@@ -2059,25 +2059,6 @@ While a step of the user's that a deploy waits on is open, the deploy SHALL have
 - **WHEN** `deploy/srv`'s card was posted as boxes with the form `boxes`, unanswered, and its step is open
 - **THEN** it is withdrawn, naming the step's card; were the step done, it would be followed by the hold-to-approve
 
-### Requirement: A stopped bolt proven again lands on proof or is asked on its card
-A bolt whose land on the user's send was stopped, held by no send that still stands, SHALL land once it reads proven again. At a new head, a bolt not marked to stay and not left SHALL land on proof, the next raise posting its land. Otherwise it SHALL be a row of its kit's landings card, at its stop's own head among them. Its land line SHALL say how it lands, never that it lands on proof or that a send holds it while no raise would post its land.
-
-#### Scenario: Proven again at a new head
-- **WHEN** `land/crew`'s answered card closed keeping the user's send for `y` at `abc1234`, the runner stopped the land of `y` that send posted, Flume naming a fix live on `bolt/y`, and that fix merged, so `y`, not marked to stay, reads proven at `def5678` with its own work unchanged
-- **THEN** `y`'s line says it lands on proof, the next rail read on the main level's host raises `land/crew`, whose raise posts one land of `y` on proof at `def5678`, and the read after it posts none
-
-#### Scenario: Marked to stay
-- **WHEN** the same holds of `z`, marked to stay
-- **THEN** no land of `z` is posted, and the raise of `land/crew` posts a card asking for `z` at `def5678` with its box
-
-#### Scenario: Proven again at the stop's own head
-- **WHEN** `land/crew`'s answered card closed keeping the user's send for `z` at `abc1234`, the runner stopped the land of `z` that send posted, Flume naming no place on `bolt/z`, and `z` still reads proven at `abc1234`
-- **THEN** no land of `z` is posted, and the raise of `land/crew` posts a card asking for `z` at `abc1234` with its box, saying what stopped its last landing
-
-#### Scenario: Beside a card waiting on the user
-- **WHEN** the same holds of `z` at `abc1234`, and the open card under `land/crew` waits on the user showing another row and not `z`
-- **THEN** the rail's read raises `land/crew`, and the card asks for `z` beside that row
-
 ### Requirement: A fix of main's land that did not land comes back on its kit's card
 A fix of main whose land crew posted SHALL stay on its kit's landings card until GitHub's main holds the commit Flume reports it landed at, or the runner reports it dropped. In flight, it SHALL hold the answered card open with no row. A land the runner or Flume stopped, a refusal at submit among them, SHALL give it its row back with its box in their words, its send spent; one Flume's verdict refused SHALL be held with no box.
 
@@ -2108,3 +2089,22 @@ A fix of main whose land crew posted SHALL stay on its kit's landings card until
 #### Scenario: Landed long ago
 - **WHEN** Flume's status has a fix of crew's main over, landed, and no card of crew's shows it or keeps a send of it
 - **THEN** it is no row, and crew reads nothing of main for it
+
+### Requirement: A stopped bolt proven again lands on proof or is asked on its card
+A bolt whose land on the user's send was stopped, held by no send that still stands, SHALL land once it reads proven again. At a new head, a bolt not marked to stay and not left SHALL land on proof, the next raise posting its land. Otherwise it SHALL be a row of its kit's landings card, at its stop's own head among them. Its land line SHALL say how it lands, never that it lands on proof or that a send holds it while no raise would post its land.
+
+#### Scenario: Proven again at a new head
+- **WHEN** `land/crew`'s answered card closed keeping the user's send for `y` at `abc1234`, the runner stopped the land of `y` that send posted, Flume naming a fix live on `bolt/y`, and that fix merged, so `y`, not marked to stay, reads proven at `def5678` with its own work unchanged
+- **THEN** `y`'s line says it lands on proof, the next rail read on the main level's host raises `land/crew`, whose raise posts one land of `y` on proof at `def5678`, and the read after it posts none
+
+#### Scenario: Marked to stay
+- **WHEN** the same holds of `z`, marked to stay
+- **THEN** no land of `z` is posted, and the raise of `land/crew` posts a card asking for `z` at `def5678` with its box
+
+#### Scenario: Proven again at the stop's own head
+- **WHEN** `land/crew`'s answered card closed keeping the user's send for `z` at `abc1234`, the runner stopped the land of `z` that send posted, Flume naming no place on `bolt/z`, and `z` still reads proven at `abc1234`
+- **THEN** no land of `z` is posted, and the raise of `land/crew` posts a card asking for `z` at `abc1234` with its box, saying what stopped its last landing
+
+#### Scenario: Beside a card waiting on the user
+- **WHEN** the same holds of `z` at `abc1234`, and the open card under `land/crew` waits on the user showing another row and not `z`
+- **THEN** the rail's read raises `land/crew`, and the card asks for `z` beside that row
