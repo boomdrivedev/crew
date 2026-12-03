@@ -112,7 +112,7 @@ has "$out" "card deploy/mac-studio: req_stub-1 closed"
 eq "$(py_calls | cut -d' ' -f1 | head -3 | tr '\n' ' ')" "whoami get_request ack_answer "
 eq "$(jq -r .outcome <<<"$(py_arg ack_answer)")" "Deployed ${s2:0:7} to mac-studio: suite ok."
 eq "$(py_calls | grep -c '^post_request ')" "1"
-eq "$(jq -c '[.idempotencyKey, .title]' <<<"$(py_arg post_request)")" '["deploy/mac-studio@swancloud:2","Deploy main ccccccc to mac-studio"]'
+eq "$(jq -c '[.idempotencyKey, .title]' <<<"$(py_arg post_request)")" '["deploy/mac-studio@swancloud:req_stub-1","Deploy main ccccccc to mac-studio"]'
 rc=0; dep word mac-studio >/dev/null 2>&1 || rc=$?; eq "$rc" "1"
 has "$(runs)" 'Rows: [{"name":"deployer","state":"ok","detail":"","before":"warn","verdict":"better"}]'
 eq "$(runs | grep -c '^Phase: ')" "3"; eq "$(runs | grep '^Phase: ' | tr '\n' ' ')" "Phase: start Phase: step Phase: end "

@@ -1428,6 +1428,37 @@ def test_the_card_that_follows_says_the_rows_that_had_no_box_wait_on_it(monkeypa
     assert "which you left" not in post["summary"]
 
 
+@pytest.mark.parametrize("status, state, answer", [("cancelled", "withdrawn", None), ("expired", "withdrawn", None),
+                                                   ("resolved", "closed", "ticked y"), ("closed", "closed", None)])
+def test_a_card_pending_you_ended_is_recorded_so_and_a_new_card_posted_under_a_key_never_used(monkeypatch, status, state, answer):
+    """The Willdan box, 2026-12-03: Atlas's and Switchboard's rows held cards Pending You had ended, given back under a
+    key used weeks before, and the raise read each as waiting, leaving it while its rows stood as it showed them, so no
+    card reached the user. A card Pending You reports ended is recorded closed as ended there, and the raise posts the
+    kit's card anew, under the key that follows it, which Pending You has never given a card."""
+    held = [dict(Act="card.post", Key="land/crew", By="swancloud-ops", Card="req_k1"),
+            dict(Act="card.close", Key="land/crew", By="swancloud-ops", Card="req_k1", State="withdrawn"),
+            dict(Act="card.post", Key="land/crew", By="swancloud-ops", Card="req_k0", Heads="y@abc1234 z@abc1234")]
+    given = {"land/crew@swancloud": "req_k1", "land/crew@swancloud:2": "req_k0"}  # Pending You's card under each key it holds
+    got = {"status": status, "turn": "agent", "version": 4, **({"answer": {"choiceIds": ["land:y"]}} if answer else {})}
+    answers = dict(POSTED, get_request=(got, None),
+                   post_request=lambda args: ({"requestId": given.get(args["idempotencyKey"], "req_k2"), "version": 1}, None))
+    acts = LandActs({"y": row("y"), "z": row("z")}, held, answers=answers)
+    assert raised(monkeypatch, acts) == "req_k2"
+    close, post = [e for e in acts.emitted if e["Act"] in ("card.close", "card.post")]
+    assert {k: close.get(k) for k in ("Card", "Key", "State", "Outcome", "Answer", "Heads")} == dict(
+        Card="req_k0", Key="land/crew", State=state, Outcome=plan.ENDED_ELSEWHERE, Answer=answer, Heads=None)
+    assert (post["Card"], post["Heads"]) == ("req_k2", "y@abc1234 z@abc1234")
+    sent = next(a for t, a in acts.calls if t == "post_request")
+    assert sent["idempotencyKey"] == "land/crew@swancloud:req_k0" and "follows" not in sent
+
+
+def test_a_waiting_or_answered_card_is_read_as_it_stands(monkeypatch):
+    held = [dict(Act="card.post", Key="land/crew", By="swancloud-ops", Card="req_k0", Heads="y@abc1234 z@abc1234")]
+    acts = LandActs({"y": row("y"), "z": row("z")}, held, answers=dict(POSTED, **WAITING))
+    assert raised(monkeypatch, acts) == "req_k0"
+    assert acts.emitted == [] and "post_request" not in [t for t, _ in acts.calls]
+
+
 def test_a_kits_card_is_raised_under_its_lock_every_read_and_act_inside_it(monkeypatch):
     """Two bolts landing at once each raise their kit's card as they close (t-journey-land, sluice's #402 on deneb,
     2026-10-30: both read the card open and closed it, the second recording "ended in Pending You already"): the raise

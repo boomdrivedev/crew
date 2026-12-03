@@ -1614,7 +1614,11 @@ def post_key(entries, key, by, label):
     """The idempotency key crew posts its card under a row's key with, from the partition's own run record's entries:
     the row's key qualified by the partition's label, <key>@<label>, for its first card, and for each card after one of
     `by`'s under it closed (answered and followed, declined, withdrawn or lost), that key with the card's revision,
-    <key>@<label>:<n>, since Pending You gives a key's card back as long as it keeps it and takes one key per question.
+    <key>@<label>:<card>, since Pending You gives a key's card back as long as it keeps it and takes one key per question.
+    The revision is the id of the newest of those closed cards, which names one close alone, so no key is used twice
+    however far back entries reach. A count of the closes would repeat, the entries being the run record's last DAYS
+    days: as old closes left that window, the Willdan box posted under keys used weeks before, and Pending You gave
+    back those cards, ended (land/switchboard-kit@wldn:218 and land/atlas-kit@wldn:20, 2026-12-02 and 2026-12-03).
     The label is in the key because every partition's main level posts under the host's one sign-in (record 0031 §6)
     and a row's key is its partition's alone: madswan's batch 16 was given swancloud's batch 16 card, closed four days
     before, when both were sent as batch/16 (briefs.16, 2026-10-26). The run record keeps the row's key, and the key's
@@ -1623,9 +1627,9 @@ def post_key(entries, key, by, label):
     every post (batch 7's card on 2026-10-19, refused "idempotencyKey: Too small: expected string to have >=8
     characters")."""
     mine = [e for e in entries if e.get("Act") == "card.close" or (e.get("Key") == key and e.get("By") == by)]
-    closed = {c["card"] for c in posted_cards(mine) if c["state"]}
+    closed = [c["card"] for c in posted_cards(mine) if c["state"]]
     sent = f"{key}@{label}"
-    return (f"{sent}:{len(closed) + 1}" if closed else sent).ljust(KEY_LEAST, FILL)
+    return (f"{sent}:{closed[-1]}" if closed else sent).ljust(KEY_LEAST, FILL)
 
 
 def posted_again(card):

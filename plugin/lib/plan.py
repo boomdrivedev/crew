@@ -3622,7 +3622,10 @@ def kit_card_state(acts, label, key, owner, card, entries):
     rows as its last post or change recorded them (card_heads), taking those it showed taking main first
     (heads_taking), next those it showed with no box (heads_next); (None,
     why) when Pending You could not be read or no longer finds it, so the raise changes nothing (read.1), but a lost
-    card, recorded lost, reads as none held, for a new one to be posted."""
+    card, recorded lost, reads as none held, for a new one to be posted, and so does one Pending You has ended
+    (cards.ended), recorded closed as ended there with what the user answered on it, its send kept by none: a card
+    Pending You gave back under a key it had used before was such a card, and read as waiting it was left, its rows
+    standing as it showed them, and no card reached the user (the Willdan box, 2026-12-03)."""
     try:
         with acts.bridge(owner, "Its landings card is not changed.") as py:
             got, words = py.answer("get_request", {"requestId": card, "name": owner})
@@ -3633,6 +3636,13 @@ def kit_card_state(acts, label, key, owner, card, entries):
             card_lost(acts, label, owner, key, card, words)
             return {"status": None}, None
         return None, f"Pending You refused get_request: {words}"
+    state = cards.ended(got)
+    if state:
+        answer = cards.answer_said(got)
+        acts.emit(label, "card.close", [cards.row_object(key, acts.kits(label)) or f"agent/{owner}"], by=owner, Card=card,
+                  Key=key, State=state, Outcome=ENDED_ELSEWHERE, **({"Answer": answer} if answer else {}))
+        print(f"card {key}: {card} was {state} in Pending You already, and the raise posts as the bolts stand")
+        return {"status": None}, None
     recorded = next((e.get("Heads") for e in reversed(entries) if e.get("Card") == card and not e.get("Refused")
                      and e.get("Act") in ("card.post", "card.update") and e.get("Heads")), None)
     heads = card_heads(recorded)
@@ -3753,8 +3763,8 @@ def landings_raised(fleet, label, kit, acts, note, dead, pane):
         if state is None:
             print(f"card {key}: {card} is not changed, since where it stands can't be read: {why}", file=sys.stderr)
             return None
-        if state["status"] is None:  # lost to its owner and recorded so: posted again
-            card, state = None, None
+        if state["status"] is None:  # lost to its owner, or ended in Pending You, and recorded so: posted again
+            card, state, entries = None, None, acts.entries(label)
         else:
             ticked = state.pop("ticked")
     rows = [got[b.name()] for b in plan.bolts() if b.name() in got]
@@ -16293,7 +16303,7 @@ def card_refusal(fleet, name, label, tool, key):
     refusal's words. The user's own name is never checked. A card's post, change or close is a question's, the agent's
     own, only from a conductor, the planner, main-level ops or the design agent (ASKERS), and never under crew's own
     key (crews_key). A post's key is its idempotencyKey, judged by its form alone, with or without the partition's
-    @<label>, :<n> or the fill of a short key (cards.post_key), and no plan read. A change or a close carries a request id and no key, so its key is
+    @<label>, :<card> or the fill of a short key (cards.post_key), and no plan read. A change or a close carries a request id and no key, so its key is
     the one this host's run record holds the card under, crew's raises and the agents' own posts alike, read locally
     with no state-branch fetch, None when it holds none; the hook refuses the call when that record can't be read. The planner's close of a card under
     batch/<n>-<k>, which it posted itself before a batch was one card and crew never raises, passes, a departure from

@@ -387,7 +387,7 @@ def test_a_change_that_finds_its_card_not_found_posts_it_again_saying_the_older_
     assert plan.row_card_change(None, "wldn", "swb-1-conductor", cards.landing_card, FACTS, "x note", WHERE, acts) == "req_c2"
     assert [(e["Act"], e.get("State"), e.get("Card")) for e in acts.emitted] == [("card.close", "lost", "req_c1"), ("card.post", None, "req_c2")]
     assert acts.calls[-1][1]["summary"].startswith(cards.DEAD)
-    assert (acts.calls[-1][1]["idempotencyKey"], acts.emitted[-1]["Key"]) == ("land/b1@wldn:2", "land/b1")
+    assert (acts.calls[-1][1]["idempotencyKey"], acts.emitted[-1]["Key"]) == ("land/b1@wldn:req_c1", "land/b1")
 
 
 ANSWERED = {"status": "answered", "turn": "agent", "version": 3}
@@ -402,7 +402,7 @@ def test_a_change_to_a_card_the_user_answered_asking_anew_acks_it_with_the_note_
     assert [t for t, _ in acts.calls] == ["get_request", "ack_answer", "match_area", "post_request"]
     assert acts.calls[1][1] == {"requestId": "req_c1", "name": "swb-1-conductor", "expectedVersion": 3, "outcome": "Head is now abc1234"}
     sent = acts.calls[3][1]
-    assert (sent["idempotencyKey"], sent["follows"], sent["kind"]) == ("land/b1@wldn:2", "req_c1", "approve")
+    assert (sent["idempotencyKey"], sent["follows"], sent["kind"]) == ("land/b1@wldn:req_c1", "req_c1", "approve")
     opening, _, rest = sent["summary"].partition("\n\n")
     assert re.fullmatch(r"You answered the card before this one, by [0-9-]+ [0-9:]+ UTC: crew holds no record of what you "
                         r"answered\. Since then: head is now abc1234\.", opening)
@@ -504,7 +504,7 @@ def test_a_card_whose_kind_changed_is_withdrawn_while_it_waits_and_its_new_versi
     assert [t for t, _ in acts.calls] == ["get_request", "cancel_request", "match_area", "post_request"]
     assert acts.calls[1][1] == {"requestId": "req_s1", "name": "swancloud-ops", "reason": note}
     sent = acts.calls[3][1]
-    assert (sent["idempotencyKey"], sent["follows"], sent["kind"]) == ("op/srv/1@swancloud:2", "req_s1", "choice")
+    assert (sent["idempotencyKey"], sent["follows"], sent["kind"]) == ("op/srv/1@swancloud:req_s1", "req_s1", "choice")
     assert [(e["Act"], e.get("Card"), e.get("State"), e.get("Outcome")) for e in acts.emitted] == [
         ("card.close", "req_s1", "withdrawn", plan.RENEWED), ("card.post", "req_s2", None, None)]
     assert capsys.readouterr().out.startswith("card op/srv/1: req_s1 withdrawn, its kind having changed, and its new version follows it\n"
@@ -592,14 +592,30 @@ POST, CLOSE = (lambda card, by="swb-1-conductor", key="land/b1": dict(Act="card.
     ([], "land/b1@wldn"),
     ([POST("req_1")], "land/b1@wldn"),
     ([POST("req_1"), POST("req_1")], "land/b1@wldn"),
-    ([POST("req_1"), CLOSE("req_1", "declined")], "land/b1@wldn:2"),
-    ([POST("req_1"), CLOSE("req_1"), POST("req_2")], "land/b1@wldn:2"),
-    ([POST("req_1"), CLOSE("req_1"), POST("req_2"), CLOSE("req_2", "lost")], "land/b1@wldn:3"),
+    ([POST("req_1"), CLOSE("req_1", "declined")], "land/b1@wldn:req_1"),
+    ([POST("req_1"), CLOSE("req_1"), POST("req_2")], "land/b1@wldn:req_1"),
+    ([POST("req_1"), CLOSE("req_1"), POST("req_2"), CLOSE("req_2", "lost")], "land/b1@wldn:req_2"),
     ([POST("req_1", by="swb-2-conductor"), CLOSE("req_1")], "land/b1@wldn"),
     ([POST("req_1", key="land/b2"), CLOSE("req_1")], "land/b1@wldn"),
     ([dict(POST("req_1"), Refused="x"), CLOSE("req_1")], "land/b1@wldn")])
 def test_a_card_is_posted_under_its_rows_key_and_after_a_closed_one_under_the_key_with_its_revision(entries, asked):
     assert cards.post_key(entries, "land/b1", "swb-1-conductor", "wldn") == asked
+
+
+def test_a_key_is_never_one_an_earlier_card_was_posted_under_however_far_back_the_entries_reach():
+    """The Willdan box, 2026-12-02 and 2026-12-03: a card's revision was the count of its key's closed cards in the
+    run record's last thirty days, so the count fell back as old closes left that window, and Pending You gave back
+    the card it holds under the key, closed weeks before. land/switchboard-kit@wldn:218 gave back req_945e1e397e844401b6cc,
+    posted 2026-11-10, thirteen times on 2026-12-02, and land/atlas-kit@wldn:20 gave back req_56de9bf4635948babdc9,
+    posted 2026-10-29, on 2026-12-03, each recorded open while Pending You held it ended. A card's revision is the
+    card that closed before it, which no window brings back."""
+    then = [POST("req_1"), CLOSE("req_1"), POST("req_2"), CLOSE("req_2"), POST("req_3")]
+    later = [POST("req_2"), CLOSE("req_2"), POST("req_3"), CLOSE("req_3")]  # req_1's post and close left the window
+    assert cards.post_key(then, "land/b1", "swb-1-conductor", "wldn") != cards.post_key(later, "land/b1", "swb-1-conductor", "wldn")
+    # a card given back and closed again moves the key on
+    given = later + [POST("req_3"), CLOSE("req_3")]
+    assert cards.post_key(given, "land/b1", "swb-1-conductor", "wldn") == "land/b1@wldn:req_3"
+    assert cards.post_key(given + [POST("req_4"), CLOSE("req_4")], "land/b1", "swb-1-conductor", "wldn") == "land/b1@wldn:req_4"
 
 
 @pytest.mark.parametrize("key", ["batch/16", "proposal/16", "land/b1", "deploy/dev", "op/dev/1", "record/crew/0031"])
@@ -612,13 +628,13 @@ def test_each_partition_sends_its_rows_key_qualified_by_its_label_and_counts_its
     by = "planner"
     swancloud = [POST("req_eafa10ee554b41edbce6", by=by, key=key), CLOSE("req_eafa10ee554b41edbce6")]
     sent = {"swancloud": cards.post_key(swancloud, key, by, "swancloud"), "madswan": cards.post_key([], key, by, "madswan")}
-    assert sent == {"swancloud": f"{key}@swancloud:2", "madswan": f"{key}@madswan"}
+    assert sent == {"swancloud": f"{key}@swancloud:req_eafa10ee554b41edbce6", "madswan": f"{key}@madswan"}
     assert {plan.crews_key(k) for k in sent.values()} == {key.split("/")[0]}
 
 
 @pytest.mark.parametrize("key, label, first, revised", [
-    ("batch/7", "wldn", "batch/7@wldn", "batch/7@wldn:2"), ("land/a", "a", "land/a@a", "land/a@a:2"),
-    ("x/1", "a", "x/1@a___", "x/1@a:2_"), ("deploy/dev", "wldn", "deploy/dev@wldn", "deploy/dev@wldn:2")])
+    ("batch/7", "wldn", "batch/7@wldn", "batch/7@wldn:req_1"), ("land/a", "a", "land/a@a", "land/a@a:req_1"),
+    ("x/1", "a", "x/1@a___", "x/1@a:req_1"), ("deploy/dev", "wldn", "deploy/dev@wldn", "deploy/dev@wldn:req_1")])
 def test_a_key_shorter_than_pending_you_takes_is_filled_out_to_eight_characters_the_same_on_every_post(key, label, first, revised):
     """rail-cards: a row's key shorter than Pending You takes. Read on mac-studio on 2026-10-19 (test D): crew could not
     post batch 7's card, the rail saying "card: batch/7, none open; its last post was refused: Pending You refused
@@ -787,7 +803,7 @@ def test_a_later_post_with_something_changed_follows_the_card_whose_answer_stand
     acts, card = record_post(stood, ["Revised at 9c0ffee: docs(adr): 0019 names the key"], follows=None)
     sent = acts.calls[-1][1]
     assert card == "req_2" and sent["follows"] == "req_1" and sent["summary"].startswith(OPENED + "revised at 9c0ffee")
-    assert sent["idempotencyKey"] == "record/crew/0019@swancloud:2"
+    assert sent["idempotencyKey"] == "record/crew/0019@swancloud:req_1"
 
 
 def test_a_post_following_no_card_the_user_answered_is_posted_as_built():

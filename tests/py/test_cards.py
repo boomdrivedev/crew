@@ -2049,7 +2049,7 @@ class TestTheRefusedDeployCards:
         follows = built.follows_of("deploy", {"env": "deneb", "head": self.HEAD}, self.ENTRIES, self.OPS)
         assert plan.row_card_post(None, "swancloud", self.OPS, built.deploy_card, self.facts(follows), self.WHERE, acts) == "req_deneb2"
         sent = next(a for t, a in acts.calls if t == "post_request")
-        assert sent["idempotencyKey"] == "deploy/deneb@swancloud:2" and "follows" not in sent
+        assert sent["idempotencyKey"] == "deploy/deneb@swancloud:req_deneb1" and "follows" not in sent
         assert sent["artifacts"][0]["lines"] == ["the-box-works-in-wldn-prod"]
         assert [(e["Act"], e["Card"], e["Key"], e["by"]) for e in acts.emitted] == [("card.post", "req_deneb2", "deploy/deneb", self.OPS)]
 
@@ -2336,7 +2336,7 @@ class TestRecordCommand:
         assert plan.raise_record(None, "wldn", f, where, "Revised at 9ab0123: ops.7 loosened", acts) == "req_c2"
         assert acts.calls[1] == ("ack_answer", {"requestId": "req_c1", "name": "wldn-design", "expectedVersion": 3,
                                                 "outcome": "Revised at 9ab0123: ops.7 loosened"})
-        assert (acts.calls[3][1]["idempotencyKey"], acts.calls[3][1]["follows"]) == ("record/switchboard-kit/0032@wldn:2", "req_c1")
+        assert (acts.calls[3][1]["idempotencyKey"], acts.calls[3][1]["follows"]) == ("record/switchboard-kit/0032@wldn:req_c1", "req_c1")
         # rail-cards "A record revised after the user's note": the card that follows says first what they answered
         assert re.match(r"You answered the card before this one, by [0-9-]+ [0-9:]+ UTC: crew holds no record of what you answered\. "
                         r"Since then: revised at 9ab0123: ops\.7 loosened\.\n\n", acts.calls[3][1]["summary"])
@@ -2377,7 +2377,7 @@ class TestRecordCommand:
             assert plan.raise_record(None, "wldn", f, where, "Revised at 9ab0123: ops.7 loosened", acts) == "req_c2"
             assert [c[0] for c in acts.calls] == ["get_request", "match_area", "post_request"]
             assert (acts.emitted[0]["Act"], acts.emitted[0]["State"], acts.emitted[0]["Outcome"]) == ("card.close", state, plan.ENDED_ELSEWHERE)
-            assert acts.calls[2][1]["idempotencyKey"] == "record/switchboard-kit/0032@wldn:2"
+            assert acts.calls[2][1]["idempotencyKey"] == "record/switchboard-kit/0032@wldn:req_c1"
             assert acts.calls[2][1].get("follows") == follows
         for status in ("resolved", "closed"):
             acts = Acts({"get_request": ({"status": status, "version": 4}, None)}, entries=held, caller="wldn-design")
@@ -2451,7 +2451,7 @@ class TestPickedUp:
         assert plan.row_card_change(None, "swancloud", self.OWNER, built.deploy_card, dict(self.OFFER, follows=follows),
                                     "Now d35fbf2", self.WHERE, acts) == "req_d2"
         assert [t for t, _ in acts.calls] == ["match_area", "post_request"]
-        assert acts.calls[1][1]["idempotencyKey"] == "deploy/mac-studio@swancloud:2" and "follows" not in acts.calls[1][1]
+        assert acts.calls[1][1]["idempotencyKey"] == "deploy/mac-studio@swancloud:req_d1" and "follows" not in acts.calls[1][1]
         entries = self.held(entries, acts)
         assert built.card_under(entries, "deploy/mac-studio", self.OWNER) == "req_d2"
 

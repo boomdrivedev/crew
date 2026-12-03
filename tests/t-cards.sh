@@ -326,7 +326,7 @@ PY
 }
 : > "$CREW_TEST_LOG"
 eq "$(land post abc1500 | head -1)" "card land/b1: req_stub-9 https://www.pendingyou.com/app/r/req_stub-9"
-eq "$(py_calls | sed -n 3p | cut -d' ' -f2- | jq -r .idempotencyKey)" "land/b1@wldn:2"
+eq "$(py_calls | sed -n 3p | cut -d' ' -f2- | jq -r .idempotencyKey)" "land/b1@wldn:req_stub-5"
 ok "a row's card raised again after its last card closed is posted under the key with its revision, a new card rather than the closed one given back"
 
 : > "$CREW_TEST_LOG"
@@ -339,7 +339,7 @@ eq "$(head -2 <<<"$raised")" "card land/b1: req_stub-9 closed, the user having a
 card land/b1: req_stub-10 https://www.pendingyou.com/app/r/req_stub-10"
 eq "$(py_calls | cut -d' ' -f1 | tr '\n' ' ')" "whoami get_request ack_answer whoami match_area post_request "
 eq "$(py_calls | sed -n 3p | cut -d' ' -f2- | jq -r .outcome)" "Head is now abc1700"
-eq "$(py_calls | sed -n 6p | cut -d' ' -f2- | jq -c '[.idempotencyKey, .follows]')" '["land/b1@wldn:3","req_stub-9"]'
+eq "$(py_calls | sed -n 6p | cut -d' ' -f2- | jq -c '[.idempotencyKey, .follows]')" '["land/b1@wldn:req_stub-9","req_stub-9"]'
 has "$(py_calls | sed -n 6p | cut -d' ' -f2- | jq -r .summary)" "Its head moved since your approval, from abc1600 to abc1700"
 eq "$(jq -r '.["req_stub-9"].status' "$stub/cards.json")" "resolved"
 eq "$(entries card.close | jq -r 'select(.Card == "req_stub-9") | [.Key, .State] | join(" ")')" "land/b1 closed"
@@ -401,7 +401,7 @@ has "$out" "card batch/1: req_stub-12 https://www.pendingyou.com/app/r/req_stub-
 eq "$(py_calls | cut -d' ' -f1 | tr '\n' ' ')" "whoami get_request whoami match_area post_request "
 posted=$(py_calls | sed -n 5p | cut -d' ' -f2-)
 has "$(jq -r .summary <<<"$posted")" "An older copy of this card was lost: dismiss it in the app."
-eq "$(jq -r .idempotencyKey <<<"$posted")" "batch/1@wldn:2"
+eq "$(jq -r .idempotencyKey <<<"$posted")" "batch/1@wldn:req_stub-11"
 eq "$(jq -r '.context.links[0].url' <<<"$posted")" "$u1"; eq "$(listed)" "$p1"
 eq "$(entries card.close | jq -r 'select(.Key == "batch/1") | [.Card, .State] | join(" ")')" "req_stub-11 lost"
 ok "a batch's card lost to the planner is raised again by the sweep's entry under its key, saying its older copy is dead, its link the session's that still runs"
@@ -538,7 +538,7 @@ has "$out" "card proposal/$n: $c withdrawn, its kind having changed, and its new
 eq "$(py_calls | cut -d' ' -f1 | tr '\n' ' ')" "whoami get_request cancel_request whoami match_area post_request "
 eq "$(py_calls | sed -n 3p | cut -d' ' -f2- | jq -c '[.requestId, .reason]')" "[\"$c\",\"Rewritten as proposal $m after your note\"]"
 eq "$(py_calls | sed -n 6p | cut -d' ' -f2- | jq -c '[.idempotencyKey, .follows, .title, [.questions[] | [.id, [.options[].id]]]]')" \
-  "[\"proposal/$n@wldn:2\",\"$c\",\"Plan change to p2: 6 new\",[[\"rows-1\",[\"add:p-a\",\"add:p-c\",\"add:p-d\"]],[\"rows-2\",[\"add:p-e\",\"add:p-f\",\"add:p-g\"]]]]"
+  "[\"proposal/$n@wldn:$c\",\"$c\",\"Plan change to p2: 6 new\",[[\"rows-1\",[\"add:p-a\",\"add:p-c\",\"add:p-d\"]],[\"rows-2\",[\"add:p-e\",\"add:p-f\",\"add:p-g\"]]]]"
 eq "$(entries card.close | jq -r "select(.Card == \"$c\") | [.State, .Outcome] | join(\": \")")" "withdrawn: changed in kind: a new card follows it"
 eq "$(as_planner crew rail --label wldn | grep -A4 "proposal $m (wldn)" | grep 'card:' | sed 's/^ *//')" \
   "card:   proposal/$n, open, asked by wldn-planner ($c1)"
@@ -555,7 +555,7 @@ has "$out" "card proposal/$n: $c1 closed, the user having answered it, and its n
 eq "$(py_calls | cut -d' ' -f1 | tr '\n' ' ')" "whoami get_request ack_answer whoami match_area post_request "
 eq "$(py_calls | sed -n 3p | cut -d' ' -f2- | jq -r .outcome)" "Rewritten as proposal $r after your note"
 eq "$(py_calls | sed -n 6p | cut -d' ' -f2- | jq -c '[.idempotencyKey, .follows, .title, [.options[].id]]')" \
-  "[\"proposal/$n@wldn:3\",\"$c1\",\"Plan change to p3: 2 new\",[\"add:p-c\",\"add:p-a\"]]"
+  "[\"proposal/$n@wldn:$c1\",\"$c1\",\"Plan change to p3: 2 new\",[\"add:p-c\",\"add:p-a\"]]"
 eq "$(entries card.post | jq -r "select(.Card == \"$c2\") | [(.On | join(\" \")), .Key, .By] | join(\" \")")" "proposal/$n proposal/$n wldn-planner"
 eq "$(as_planner crew rail --label wldn | grep -A4 "proposal $r (wldn)" | grep 'card:' | sed 's/^ *//')" \
   "card:   proposal/$n, open, asked by wldn-planner ($c2)"
