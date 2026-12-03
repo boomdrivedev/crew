@@ -500,7 +500,7 @@ decide "$p6" '{"decision": "approved"}'
 echo "cancel_request Too many requests." > "$stub/refuse"
 expect_ok planner read batch/6
 : > "$stub/refuse"
-has "$out" "card batch/6 not closed: Pending You refused the close: Too many requests."
+has "$out" "card batch/6: $c6 not closed: Pending You refused the close: Too many requests."
 has "$out" "batch/6: recorded read, Read; no notes"
 eq "$(entries card.close | jq -r "select(.Card == \"$c6\") | .Refused")" "Pending You refused the close: Too many requests."
 eq "$(entries batch.close | jq -r 'select(.Key == "batch/6") | [.Key, .State, .Outcome, .By] | join(" ")')" "batch/6 read Read; no notes wldn-planner"
