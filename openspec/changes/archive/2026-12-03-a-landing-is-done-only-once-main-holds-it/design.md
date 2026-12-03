@@ -24,7 +24,7 @@ crew keeps reading Flume's report of the place, through the runner, and takes a 
 **Rules this change relies on:**
 
 - `core.md`: `state.2` (nothing records by hand how far work has got: a fix's state is read from the runner and from main), `state.3` (a kit's main moves only through sluice, and a fix of main lands only on the user's send), `read.1` (what crew cannot read is unknown, never another outcome, and removes nothing), `read.2` (Flume's fields guarded), `roles.2` (a landing runs only on the user's word: a stopped land is posted again only on a new send), `roles.5`, `code.7` (`landed_held` and `fix_rows` are decisions on plain facts; `forge_holds` and `fix_held` are the thin reads beside them), `code.8`.
-- `plan.md`: `plan.16`, `plan.18` (main read from GitHub's main in crew's cache, never a host's checkout), `plan.21` (a bolt landed on main is recorded by the first act that reads it).
+- `plan.md`: `plan.16`, `plan.18` (main read from GitHub's main in crew's cache, never a host's checkout), `plan.21` (a bolt landed on main is recorded by the first act that reads it). This change departs from its words "as the runner's report reads it": the report alone no longer records a bolt landed, only the report together with GitHub's main holding Flume's commit, or main holding the bolt's work as the rule's stopgap has it. Why: on 2026-11-19 crew took a land's departure from the card as done, and the brief asks that nothing be marked landed until the forge holds it. The rule's page is the design agent's to amend (`docs.7`).
 - `tests.md`: `tests.4` (the reproducing cases in the logic tier), `tests.6` (the brief's new words pinned), `tests.11`, `tests.12`.
 - `docs.md`: `docs.2`, `docs.4`, `docs.6`, `docs.7`.
 
