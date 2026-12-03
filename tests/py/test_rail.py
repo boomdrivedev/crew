@@ -2633,7 +2633,7 @@ class TestMainFix:
             f"send of land/{KIT}",
             f"apex-zones, on {BOX}, in Flume stream wldn: stays: can land on your send of land/{KIT}"]
         assert land["cmds"] == []
-        assert land["fixes"] == [dict(fix="main--gone", host=BOX, can=True, send=f"land/{KIT}")]
+        assert land["fixes"] == [dict(fix="main--gone", host=BOX, can=True, send=f"land/{KIT}", stopped=False)]
         assert land["at"] == min(self.SINCE, plan.utc(iso(30)))
 
     def test_with_no_bolt_waiting_a_fix_of_main_is_its_kits_row_alone(self):
