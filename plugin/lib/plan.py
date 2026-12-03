@@ -2977,10 +2977,11 @@ def card_rows(rows):
 def card_heads(text):
     """A kit's landings card's rows as its post or change recorded them (built_fields): [(bolt, head, left)] in the
     card's order, left whether the user cleared it on their last send; [] for none recorded. A row the card showed
-    taking main first, marked :main, is among them, never left (heads_taking)."""
+    taking main first, marked :main, is among them, never left (heads_taking), and so is one it showed with no box,
+    marked :next after either mark or none (heads_next)."""
     out = []
     for w in (text or "").split():
-        m = re.fullmatch(r"([a-z0-9][a-z0-9-]*)@([0-9a-f]{7,40})(:left|:main)?", w)
+        m = re.fullmatch(r"([a-z0-9][a-z0-9-]*)@([0-9a-f]{7,40})(:left|:main)?(:next)?", w)
         if m:
             out.append((m.group(1), m.group(2), m.group(3) == ":left"))
     return out
@@ -2988,8 +2989,16 @@ def card_heads(text):
 
 def heads_taking(text):
     """The rows a kit's landings card's post or change recorded as taking main first, marked :main (cards.landings_card,
-    rail-cards "A row taking main first stays on the card"): their bolts."""
-    return {m.group(1) for w in (text or "").split() for m in [re.fullmatch(r"([a-z0-9][a-z0-9-]*)@[0-9a-f]{7,40}:main", w)] if m}
+    rail-cards "A row taking main first stays on the card"), with no box or one: their bolts."""
+    return {m.group(1) for w in (text or "").split()
+            for m in [re.fullmatch(r"([a-z0-9][a-z0-9-]*)@[0-9a-f]{7,40}:main(:next)?", w)] if m}
+
+
+def heads_next(text):
+    """The rows a kit's landings card's post or change recorded with no box, marked :next (cards.landings_card,
+    cards.landings_boxed): their bolts."""
+    return {m.group(1) for w in (text or "").split()
+            for m in [re.fullmatch(r"([a-z0-9][a-z0-9-]*)@[0-9a-f]{7,40}(?::left|:main)?:next", w)] if m}
 
 
 def at_head(head, now):
@@ -3028,15 +3037,18 @@ def left_now(card, ticked, heads, recorded, stops):
     its head now is left when it is marked left on the card held while it waits, the card held is answered and the user
     did not tick its row, or the record names it left or stopped and the card held has not ticked it; one the user
     ticked, one at another head, one that is no row and one the card showed taking main first, unticked by crew's own
-    hand (card's taking), are not. {bolt: head7}."""
+    hand (card's taking), are not, nor one the card showed with no box (card's next) unless it was marked left there
+    too, the user having left it on an earlier send, so a left row keeps its leave while it waits for a box.
+    {bolt: head7}."""
     status = (card or {}).get("status")
     ticks = set(ticked or []) if status == "answered" else set()
-    taking = set((card or {}).get("taking") or ())
+    taking, waited = set((card or {}).get("taking") or ()), set((card or {}).get("next") or ())
     out = {}
     for b, h, marked in (card or {}).get("heads") or []:
         if b in taking:
             continue
-        if at_head(h, heads.get(b)) and (marked if status == "waiting" else status == "answered" and b not in ticks):
+        if at_head(h, heads.get(b)) and (marked if status == "waiting" else
+                                         status == "answered" and b not in ticks and (marked or b not in waited)):
             out[b] = heads[b][:7]
     for b, h in list(recorded.items()) + list(stops):
         if b not in ticks and at_head(h, heads.get(b)):
@@ -3127,8 +3139,10 @@ def ticked_of(got, heads):
 
 def landings_step(rows, card, ticked, in_plan, landed=None, note=None, here=False, work=None):
     """What the raise of a kit's landings card does with it (rail-cards, record 0031 as amended 2026-10-23), from facts
-    alone (code.7): rows, its rows as landing_rows gives them; card, None when ops holds none, else {status, heads},
-    status "waiting" or "answered" and heads its rows as its last post or change recorded them (card_heads); ticked,
+    alone (code.7): rows, its rows as landing_rows gives them; card, None when ops holds none, else {status, heads,
+    taking, next}, status "waiting" or "answered", heads its rows as its last post or change recorded them
+    (card_heads), taking those it showed taking main first (heads_taking) and next those it showed with no box
+    (heads_next); ticked,
     the bolts the user ticked on it once answered (ticked_of); in_plan, the kit's bolts the plan still holds; landed,
     {bolt: the commit GitHub's main holds} for each that landed (the bolt.land entries); note, the event's own change
     note; here, that the event is a landing on the user's word in ops's pane (pane_landed), a word that answers the
@@ -3148,8 +3162,9 @@ def landings_step(rows, card, ticked, in_plan, landed=None, note=None, here=Fals
     plan, not held, or held only taking main first (landing_rows' takes_main), and its send standing at its head now,
     which stands while it takes main in, one landed and not yet closed among them, and no row reads proven since but at
     a head their send still stands at;
-    ("follow", outcome, left, landing) when one does, a bolt on no row of the card or at a head the card did not show
-    whose send does not stand, which is never added to the card they answered: it is closed saying what landed, what
+    ("follow", outcome, left, landing) when one does, a bolt on no row of the card, at a head the card did not show
+    whose send does not stand, or shown with no box (card's next), which is never added to the card they answered and
+    never one they left: it is closed saying what landed, which rows had no box on it, what
     their send still lands, each whose last landing at its head sluice or its host stopped with what stopped it (its
     row's stopped, landing_rows), which holds nothing, what takes main in first, what was held and what was left, a
     row the card showed taking main first and left unticked being no bolt they left, and what changed of a ticked bolt
@@ -3189,13 +3204,14 @@ def landings_step(rows, card, ticked, in_plan, landed=None, note=None, here=Fals
         return ("change", "; ".join(said), cards.landings_form(len(heads)) != cards.landings_form(len(shown)), left)
     ticked, work = list(ticked or []), work or {}
     was, took = {b: h for b, h, _ in heads}, set(card.get("taking") or ())
+    waited = set(card.get("next") or ())  # shown with no box, so no word of the send's: the card that follows asks for it
     at = {r["bolt"]: r["facts"]["head"] for r in rows}
 
     def stands(b):  # the user's send still stands for a bolt they ticked, at its head now
         return b in ticked and b in was and send_stands(was[b], at[b], work.get(b))
     # proven since the send: on no row of the card, at a new head their send does not stand at, or shown taking main
-    # first and left unticked by crew
-    anew = [(b, h) for b, h in now if (was.get(b) != h or b in took) and not stands(b)]
+    # first and left unticked by crew, or shown with no box
+    anew = [(b, h) for b, h in now if (was.get(b) != h or b in took or b in waited) and not stands(b)]
     moved = {b for b, _ in anew}
     main_first = {r["bolt"] for r in rows if not r["box"] and r.get("takes_main")}  # its send stands while it takes main in
     landing = [b for b in ticked if b in in_plan and (b not in held or b in main_first and stands(b)) and b not in moved]  # in flight or not yet submitted
@@ -3218,11 +3234,15 @@ def landings_step(rows, card, ticked, in_plan, landed=None, note=None, here=Fals
              "sluice has proven it, with nothing asked." if b in standing else
              f"Held: {b}, {held[b]}; {work_said(b, was[b], at[b], work.get(b))}, so a card asks for it again once it reads "
              "proven." for b in ticked if b in held and b not in landing]
-    cleared = [b for b in on if b not in ticked and b not in took]  # crew unticked a row taking main first, not they
+    # crew unticked a row taking main first, and gave a row with no box, not they
+    cleared = [b for b in on if b not in ticked and b not in took and b not in waited]
     said += [f"Left: {joined(cleared)}."] if cleared else []
-    said += ["Since your send, " + "; ".join(work_said(b, was[b], at[b], work.get(b)) if b in was and b in ticked else
-                                             f"{b}'s head is now {h}" if b in was and was[b] != h else f"{b} reads proven"
-                                             for b, h in anew)
+    proven = [work_said(b, was[b], at[b], work.get(b)) if b in was and b in ticked else
+              f"{b}'s head is now {h}" if b in was and was[b] != h else f"{b} reads proven"
+              for b, h in anew if b not in waited]
+    boxless = [b for b, _ in anew if b in waited]
+    said += [("Since your send, " if proven else "")
+             + "; ".join(proven + ([f"{joined(boxless)} had no box on this card"] if boxless else []))
              + f", and the card that follows asks for {'it' if len(anew) == 1 else 'them'}."] if anew else []
     if not ticked:
         said = ["Sent with no bolt ticked, so nothing lands."] + said
@@ -3232,19 +3252,23 @@ def landings_step(rows, card, ticked, in_plan, landed=None, note=None, here=Fals
     return ("close", " ".join(said), left if boxed else None, [(b, was[b]) for b in standing])
 
 
-def landings_since(earlier, rows):
+def landings_since(earlier, rows, waited=()):
     """What changed since the user's send on a kit's last landings card, which a new card raised after it, following it
     (cards.follows_of), says first (rail-cards "A card that follows one the user answered says so first"), from facts
     alone (code.7): earlier, that card's rows as its last post or change recorded them (card_heads); rows, the rows
-    that can land now (landing_rows, with a box). Each bolt that joins the card, each head that moved, and each bolt
-    still waiting at the head the card showed, which the user's send left; sentences."""
-    was = {b: h for b, h, _ in earlier}
+    that can land now (landing_rows, with a box); waited, the bolts that card showed with no box (heads_next). Each
+    bolt that joins the card, each head that moved, each bolt still waiting at the head the card showed, which the
+    user's send left, and each that had no box on that card, which it did not; sentences."""
+    was, waited = {b: h for b, h, _ in earlier}, set(waited)
     joins = [r["bolt"] for r in rows if r["bolt"] not in was]
     moved = [(r["bolt"], r["facts"]["head"][:7]) for r in rows if r["bolt"] in was
              and not (r["facts"]["head"].startswith(was[r["bolt"]]) or was[r["bolt"]].startswith(r["facts"]["head"]))]
-    waits = [r["bolt"] for r in rows if r["bolt"] in was and r["bolt"] not in dict(moved)]
+    stay = [r["bolt"] for r in rows if r["bolt"] in was and r["bolt"] not in dict(moved)]
+    waits, boxless = [b for b in stay if b not in waited], [b for b in stay if b in waited]
     return ([f"{joined(joins)} {'reads' if len(joins) == 1 else 'read'} proven and {'joins' if len(joins) == 1 else 'join'} the card."]
-            if joins else []) + [f"{b}'s head is now {h}." for b, h in moved] + (left_waits(waits) if waits else [])
+            if joins else []) + [f"{b}'s head is now {h}." for b, h in moved] + (left_waits(waits) if waits else []) + (
+        [f"{joined(boxless)}, which had no box on your last card, {'waits' if len(boxless) == 1 else 'wait'} on this card."]
+        if boxless else [])
 
 
 def left_waits(left):
@@ -3594,8 +3618,9 @@ def land_row_cmd(fleet, a):
 
 def kit_card_state(acts, label, key, owner, card, entries):
     """The kit's landings card ops holds (card), as landings_step reads it, with the bolts the user ticked on it:
-    ({status, heads, taking}, ticked), status "answered" once the user answered it, else "waiting", heads its rows as
-    its last post or change recorded them (card_heads), taking those it showed taking main first (heads_taking); (None,
+    ({status, heads, taking, next}, ticked), status "answered" once the user answered it, else "waiting", heads its
+    rows as its last post or change recorded them (card_heads), taking those it showed taking main first
+    (heads_taking), next those it showed with no box (heads_next); (None,
     why) when Pending You could not be read or no longer finds it, so the raise changes nothing (read.1), but a lost
     card, recorded lost, reads as none held, for a new one to be posted."""
     try:
@@ -3612,7 +3637,7 @@ def kit_card_state(acts, label, key, owner, card, entries):
                      and e.get("Act") in ("card.post", "card.update") and e.get("Heads")), None)
     heads = card_heads(recorded)
     return {"status": "answered" if got.get("status") == "answered" else "waiting", "heads": heads,
-            "taking": heads_taking(recorded), "ticked": ticked_of(got, heads)}, None
+            "taking": heads_taking(recorded), "next": heads_next(recorded), "ticked": ticked_of(got, heads)}, None
 
 
 def said_heads(entries, left=()):
@@ -3782,8 +3807,9 @@ def landings_raised(fleet, label, kit, acts, note, dead, pane):
     on = {r["bolt"] for r in shows}
     facts = dict(kit=kit, rows=[r["facts"] if r["box"] else dict(r["facts"], taking=r["why"]) for r in shows],
                  held=[dict(bolt=r["bolt"], why=r["why"]) for r in rows if r["bolt"] not in on], ops=owner)
-    # the rows its answer ticked or left; one it showed taking main first, unticked by crew, is none they left
-    offered = [f"land:{b}" for b, _, _ in (state or {}).get("heads") or [] if b not in (state or {}).get("taking", set())]
+    # the rows its answer ticked or left; one it showed taking main first, unticked by crew, or with no box, is none they left
+    offered = [f"land:{b}" for b, _, _ in (state or {}).get("heads") or []
+               if b not in (state or {}).get("taking", set()) | (state or {}).get("next", set())]
 
     def unticked(cleared):  # the rows a card shows unticked: those the step names cleared, and every bolt the user left
         return [r["bolt"] for r in rows if r["box"] and (r["bolt"] in cleared or r["bolt"] in left)]
@@ -3800,11 +3826,13 @@ def landings_raised(fleet, label, kit, acts, note, dead, pane):
                               here=True, Rows="0")
     if step[0] == "post":
         facts.update(left=unticked(step[1]), follows=cards.follows_of("land", {"kit": kit}, entries, owner))
-        earlier = card_heads(next((e.get("Heads") for e in reversed(entries) if e.get("Card") == facts["follows"] and not e.get("Refused")
-                                   and e.get("Act") in ("card.post", "card.update") and e.get("Heads")), None)) if facts["follows"] else []
+        shown_then = next((e.get("Heads") for e in reversed(entries) if e.get("Card") == facts["follows"] and not e.get("Refused")
+                           and e.get("Act") in ("card.post", "card.update") and e.get("Heads")), None) if facts["follows"] else None
+        earlier, waited = card_heads(shown_then), heads_next(shown_then)  # its rows, and those it showed with no box
         # following the user's send, what changed of a bolt asked again opens the card with the rest (card_posted)
         build = cards.landings_card if facts["follows"] else built_saying(cards.landings_card, said)
-        since = [f"{w}." for w in said] + landings_since(earlier, [r for r in rows if r["box"] and r["bolt"] not in dict(asked)])
+        since = [f"{w}." for w in said] + landings_since(earlier, [r for r in rows if r["box"] and r["bolt"] not in dict(asked)],
+                                                         waited)
         return row_card_change(fleet, label, owner, built_again(build) if dead else build, facts,
                                "; ".join(said + [note or "Raised as the bolts stand"]), where, acts,
                                since=since if facts["follows"] else None)
@@ -18808,8 +18836,8 @@ def card_uploaded(acts, key, b, got):
 def built_fields(b):
     """A built card's post or change entry's own fields: Unread, why its reading could not open (unopened), crew's own
     message (record.3), left out when it opened or the card links none; and Heads, a kit's landings card's rows as
-    <bolt>@<head>, :left after one the user cleared on their last send (cards.landings_card), which its next raise reads
-    (landings_step)."""
+    <bolt>@<head>, :main after one taking main first or :left after one the user cleared on their last send, then :next
+    after one with no box (cards.landings_card), which its next raise reads (landings_step)."""
     return ({"Unread": b["unread"]} if b.get("unread") else {}) | ({"Heads": " ".join(b["heads"])} if b.get("heads") else {})
 
 
