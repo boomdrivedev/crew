@@ -1,9 +1,10 @@
 $schema: 'https://moonrepo.dev/schemas/project.json'
 
 # crew's flake: flake.nix and flake.lock at the root, everything else of it under nix/ (record 0058, flake.3). Each
-# check is one task, tagged check-full, so tests/suite and sluice run it beside crew's suite (tests.5), run from the
-# workspace root by the tools crew's devenv shell carries. None builds: the type check and the test evaluate the flake
-# offline and read-only against no store, with the inputs the shell fetched (nix/check.sh).
+# check is one task, tagged check-full, so tests/suite runs it beside crew's suite, run from the workspace root by the
+# tools crew's devenv shell carries. format, lint and typecheck are crew's static checks, tagged check-static too, the
+# one tag sluice requires of every branch (.config/sluice.toml); test is no gate's. None builds: the type check and the
+# test evaluate the flake offline and read-only against no store, with the inputs the shell fetched (nix/check.sh).
 language: 'nix'
 
 tasks:
@@ -11,13 +12,13 @@ tasks:
   format:
     script: 'nixfmt --check flake.nix $(find nix -name "*.nix" | sort)'
     inputs: ['/flake.nix', '/nix/**/*', '/devenv.nix', '/devenv.yaml', '/devenv.lock']
-    tags: [check-full]
+    tags: [check-full, check-static]
     options: {runFromWorkspaceRoot: true}
   # statix and deadnix over the flake's own files.
   lint:
     script: 'statix check flake.nix && statix check nix && deadnix --fail flake.nix nix'
     inputs: ['/flake.nix', '/nix/**/*', '/devenv.nix', '/devenv.yaml', '/devenv.lock']
-    tags: [check-full]
+    tags: [check-full, check-static]
     options: {runFromWorkspaceRoot: true}
   # Every package of every system evaluates, and each module in a system of its platform. crew.py is among its inputs
   # since the module reads its version from it, and plugin/release.json since the package's version is the one it gives;
@@ -25,7 +26,7 @@ tasks:
   typecheck:
     command: 'sh nix/check.sh typecheck'
     inputs: ['/flake.nix', '/flake.lock', '/nix/**/*', '/devenv.nix', '/devenv.yaml', '/devenv.lock', '/plugin/lib/crew.py', '/plugin/release.json']
-    tags: [check-full]
+    tags: [check-full, check-static]
     options: {runFromWorkspaceRoot: true}
   # The cases of the crew-flake spec under nix/tests: the file pinned byte for byte, the package's version from
   # plugin/release.json and its release, each module's activation and assertions, and the activation script's own cases.

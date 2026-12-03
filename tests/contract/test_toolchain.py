@@ -4,9 +4,10 @@ proto under crew's own proto home in the git common dir (devenv.nix), never a mo
 on Python 3.13, the minor every host runs crew on (code.1), with pytest synced from tests/pyproject.toml. Each run of
 crew's tools through the shell, `devenv shell -- <command>`, gets the same (tests.7, record 0024). The toolchain crew's
 policy names (.config/sluice.toml) only activates: the script it prints installs nothing. The flake's checks are the
-moon project nix's four tasks, each tagged check-full, which tests/suite and sluice's #check-full select; they run the
-nix, nixfmt, statix and deadnix the shell carries, and read the flake's inputs where the shell fetched them, by
-CREW_FLAKE_INPUTS, with no network (flake.3, nix/moon.yml, nix/check.sh)."""
+moon project nix's four tasks, each tagged check-full, which tests/suite selects; they run the nix, nixfmt, statix and
+deadnix the shell carries, and read the flake's inputs where the shell fetched them, by CREW_FLAKE_INPUTS, with no
+network (flake.3, nix/moon.yml, nix/check.sh). Its format, lint and typecheck are crew's static checks, tagged
+check-static, the one tag sluice's #check-static, which every branch of crew's policy requires alone, selects."""
 import json
 import os
 import pathlib
@@ -76,3 +77,21 @@ def test_moon_gives_the_project_nix_its_four_checks_each_tagged_check_full():
     assert sorted(tagged) == ["format", "lint", "test", "typecheck"], f"moon gives the project nix {sorted(tagged)}"
     untagged = [name for name, tags in sorted(tagged.items()) if "check-full" not in tags]
     assert not untagged, f"the project nix's {untagged} carry no check-full tag"
+
+
+def test_the_static_checks_sluice_requires_are_the_flakes_format_lint_and_typecheck_alone():
+    """Every branch of crew's policy requires #check-static alone, and sluice's #check-static resolves to every project's
+    check-static tasks, so no test runs in a gate only while moon, in crew's checkout, gives that tag to the project
+    nix's format, lint and typecheck and to no other task (merge-gate, the user's word of 2026-12-03)."""
+    root = pathlib.Path(__file__).resolve().parents[2]
+    env = {k: v for k, v in os.environ.items() if not k.startswith("MOON_") or k == "MOON_HOME"}
+    r = subprocess.run(["moon", "query", "tasks"], cwd=root, env=env, capture_output=True, text=True,
+                       stdin=subprocess.DEVNULL, timeout=600)
+    assert r.returncode == 0, f"moon query tasks exited {r.returncode}: {r.stderr}"
+    projects = json.loads(r.stdout).get("tasks", {})
+    static = sorted(f"{project}:{name}" for project, tasks in projects.items() for name, task in tasks.items()
+                    if "check-static" in (task.get("tags") or []))
+    assert static == ["nix:format", "nix:lint", "nix:typecheck"], f"moon tags {static} check-static"
+    policy = tomllib.loads((root / ".config" / "sluice.toml").read_text())
+    required = {name: branch.get("required") for name, branch in policy["branches"].items()}
+    assert required and all(r == ["#check-static"] for r in required.values()), f"crew's policy requires {required}"
