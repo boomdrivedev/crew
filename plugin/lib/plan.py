@@ -4464,6 +4464,43 @@ def land_card_cmd(fleet, a):
     raise_landings(fleet, a.label, a.kit, note=a.note)
 
 
+def reported(fleet, a):
+    """crew _reported <label>, run by the runner's crew control plane after it commits a report whose places changed
+    (Boom decision the-crew-control-plane-runs-crews-command-after-a-report; a-proven-bolt-asks-to-land-at-once): the
+    land of each proven bolt not held, asked once for each bolt, with no rail read and no clock. It reads the drive's
+    plan, requests.rec, its runners' branches and its run record, and decides from them alone which kits hold a bolt due
+    a land on proof (reported_due). It raises each such kit's landings card, the one act that posts a land on proof
+    after forecasting the bolt against main (Decision 1 of a-proven-bolt-lands-on-proof): in this process on the
+    drive's main machine, else through crew _land-card there (code.3). It does nothing else: no sweep, no batch, no
+    hold. A second run after the land is posted finds nothing due and raises nothing. Refused, so the runner says it and
+    runs it again after its next report, when a raise fails or a started bolt's stage can't be read, naming each; every
+    other kit is still raised (read.1, read.3)."""
+    label = a.label
+    machine = crew.drive_of(fleet, label)["machine"]
+    plan = plan_of(fleet, label) or fail(f"{label}/main could not be read, so no land on proof is asked")
+    requests, reads = runner_facts(fleet, label)
+    due, failed = reported_due(plan, requests, reads, drive_entries(fleet, label))
+    for kit, bolts in due:
+        print(f"{kit}: {asks.listed(bolts)} {'is' if len(bolts) == 1 else 'are'} due a land on proof, as the runner reports "
+              f"{'it' if len(bolts) == 1 else 'them'}, so its landings card is raised on {machine}")
+        if machine == crew.this_host():
+            try:
+                raise_landings(fleet, label, kit)
+            except Refusal as e:
+                failed.append(f"{kit}'s landings card is not raised: {e}")
+            continue
+        r = crew.on_machine(fleet, machine, crew.crew_argv(fleet, machine, "_land-card", label, kit))
+        sys.stdout.write(r.stdout)
+        sys.stderr.write(r.stderr)
+        if r.returncode:
+            said = ((r.stderr or r.stdout).strip().splitlines() or [f"exit {r.returncode}"])[-1]
+            failed.append(f"{kit}'s landings card is not raised on {machine}: {said}")
+    if not due and not failed:
+        print(f"no bolt of {label} is due a land on proof, as the runner reports them")
+    if failed:
+        fail("crew _reported did not finish: " + "; ".join(failed))
+
+
 def land_end(fleet, label, bolt):
     """A bolt's reading ended on this, its team's, host, with its row on its kit's landings card, held or gone, which no
     close of a card of the bolt's own ends (row_card_close): what it said, printed. Its preview is put away by the raise
@@ -15401,6 +15438,54 @@ def landings_proven(read, label, here, kits):
     return out
 
 
+def reported_due(plan, requests, reads, entries):
+    """The kits of a drive that hold a bolt due a land on proof as the runner's report reads it, for crew _reported
+    (a-proven-bolt-asks-to-land-at-once; Boom decision the-crew-control-plane-runs-crews-command-after-a-report), from
+    facts alone (code.7): plan, the drive's plan; requests and reads, requests.rec's records and the drive's runners as
+    crew read them (runner_facts); entries, the drive's run record. A started bolt is a candidate once the runner
+    reports its base place live, every unit and chore of it merged into it and not every one landed, and no fix of it in
+    flight (runner.piece_stage, runner.fixes_in_flight). It is due where proof_due holds of it at the head Flume read its
+    base place at: not marked to stay, not left, no land of it posted at that head, and no hold on its kit or its drive.
+    Where Flume's status gives no head, it is due while it is not marked to stay, no hold stands and no land of it is
+    asked, submitted or waiting as the runner reports it (runner.landing_outcome). This decides only which kits to
+    raise. The raise of the kit's landings card reads each bolt's verification and batches and forecasts it against
+    main before it posts a land (Decision 1 of a-proven-bolt-lands-on-proof), so a run after the land is posted raises
+    nothing. Returns (due, unread): due as [(kit, [bolts])] in the plan's order; unread as one line for each started bolt
+    whose stage, or a piece's or its landing's, crew can't read (read.1)."""
+    posted, waited, kits, unread = lands_posted(entries), lands_waited(entries), {}, []
+    for b in plan.bolts():
+        name, kit = b.name(), b.get("Repo")
+        launch = runner.launch_of(requests, f"bolt/{name}") if started(b) and kit else None
+        if launch is None:  # not started, or started before bolts were base places, which lands under the crew that started it
+            continue
+        base = runner.piece_stage(requests, reads, launch)
+        pieces = [runner.piece_stage(requests, reads, l) if l else {"stage": "unlaunched"}
+                  for l in (runner.launch_of(requests, runner.work_of(u)) for u in plan.work_of(name))]
+        fixes = [(l.get("Work"), l, s) for l, s in runner.fixes_on(requests, reads, f"bolt/{name}")]
+        why = next((s["why"] for s in [base] + pieces + [s for *_, s in fixes] if s["stage"] == "unknown"), None)
+        if why:
+            unread.append(f"bolt {name}: {why}")
+            continue
+        stages = [s["stage"] for s in pieces]
+        if (base["stage"] != "live" or not stages or any(s not in ("merged", "landed") for s in stages)
+                or all(s == "landed" for s in stages) or runner.fixes_in_flight(fixes, name, requests, reads)):
+            continue
+        head = (runner.base_facts(launch, reads) or {}).get("head")
+        stays, hold = b.get("Stays") == "yes", hold_on(plan, kit)
+        if head:
+            due = proof_due({"bolt": name, "can": True, "head": head}, stays, bool(left_of(entries, f"land/{kit}", {name: head})),
+                            posted, hold)
+        else:
+            landing = runner.landing_outcome(launch, runner.lands_of(requests, launch), reads, waited)
+            if landing["outcome"] == "unknown":
+                unread.append(f"bolt {name}: {landing['why']}")
+                continue
+            due = not stays and not hold and landing["outcome"] not in ("asked", "submitted", "waiting")
+        if due:
+            kits.setdefault(kit, []).append(name)
+    return list(kits.items()), unread
+
+
 # How long an ask stands before the rail's read may take its card or row for gone (Decision 7 of
 # a-cards-preview-is-asked-of-the-runner): a card raised since the read began is not yet in it.
 PREVIEW_GRACE = 120
@@ -16069,6 +16154,8 @@ def parser(cls=argparse.ArgumentParser, only=None):
     x.add_argument("kit")
     x.add_argument("--note")
     x.add_argument("--pane")  # an older crew's landing on the user's words in ops's pane, read as nothing (land_card_cmd)
+    x = sub.add_parser("_reported")
+    x.add_argument("label")
     x = sub.add_parser("_made")
     x.add_argument("label")
     x.add_argument("unit", nargs="+")
@@ -16120,7 +16207,7 @@ COMMANDS = {
     ("chore", "add"): direct(("chore", "add")), ("chore", "order"): direct(("chore", "order")), ("chore", "after"): direct(("chore", "after")),
     ("chore", "move"): direct(("chore", "move")), ("chore", "drop"): direct(("chore", "drop")),
     ("kit", "rename"): direct(("kit", "rename")), ("plan", "hold"): direct(("plan", "hold")), ("plan", "go"): direct(("plan", "go")),
-    ("_land-row", None): land_row_cmd, ("_land-card", None): land_card_cmd,
+    ("_land-row", None): land_row_cmd, ("_land-card", None): land_card_cmd, ("_reported", None): reported,
     ("_made", None): made_cmd, ("_batch-card", None): batch_card_cmd,
     ("_sweep", None): kit_sweep, ("_main", None): main_cmd,
     ("_review", None): review_cmd, ("review-delivered", None): review_delivered, ("_console", None): console_cmd, ("_revive", None): revive_cmd,
