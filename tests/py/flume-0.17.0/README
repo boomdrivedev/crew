@@ -44,3 +44,13 @@ submission-refused.json
                     merge queue refused the submission: <reason>", waiting_on {act retry, stage null, why submission},
                     the end submission/1/refused, its line "submission refused": the place a retry of its submission
                     answers (flume 130)
+bolt-submission-refused.json
+                    made from bolt-withdrawn.json as submission-refused.json is from past-bound.json, its reason the
+                    merge queue's words of boomdrive's 2026-11-19 refusals once GitHub's allowance for the boomdrivedev
+                    App was spent ("sluice submit: GitHub's allowance of calls for app 5719968 is spent until 15:56";
+                    signal 2026-11-19-boomdrive-ops-8a7ab8ab/01 on boomdrive/main of afterthought/crew-state): a bolt's
+                    base place whose land the merge queue refused at submit, nothing of the bolt's
+main-fix-submission-refused.json
+                    made from flume-0.3.6/held.json the same way, with that reason: a fix of main whose submission,
+                    held for the user's send until its land, the merge queue refused at submit, as timber's
+                    sluice-policy-names-its-signers was on 2026-11-19 (signal 2026-11-19-boomdrive-ops-ef02bb34/01)

@@ -3225,6 +3225,104 @@ def test_a_stop_on_the_send_closes_the_card_and_asks_again_though_the_head_moved
         ("card.close", said, None), ("card.post", None, "z@abc1234")]
 
 
+class TestAFixOfMainLeavesItsCardOnlyOnMain:
+    """rail-cards "A fix of main's land that did not land comes back on its kit's card" and bolt-teams "A landing is
+    landed only once GitHub's main holds it" (fix a-landing-is-done-only-once-main-holds-it). On 2026-11-19 the user
+    sent timber's fix of main sluice-policy-names-its-signers; crew posted its land (request 2227) and closed boomdrive's
+    card at once, "Landed or left the plan", since Flume let go of the held submission and the fix left the rows; Flume's
+    submit was then refused, the boomdrivedev App's GitHub allowance spent, and the fix never came back (signal
+    2026-11-19-boomdrive-ops-ef02bb34/01 on boomdrive/main of afterthought/crew-state). Here crew's main--red, request 4,
+    ticked on req_k1's send at its head, its land 5 posted and answered done by deneb's runner."""
+    FIX = "fix/main/crew/red"
+    HEAD = "bf67379258f5c2165f8c8ee7454753332cab33f3"  # tests/py/flume-0.3.6/held.json's, where its code delivered
+    WORDS = ("the merge queue refused the submission: sluice submit: GitHub's allowance of calls for app 5719968 is spent "
+             "until 15:56")
+
+    def raised(self, monkeypatch, at, held=()):
+        """The raise of crew's card, the fix's place at the Flume fixture named and GitHub's main holding held: (acts,
+        each entry it emitted as (act, outcome, heads), the card's answer left out)."""
+        from test_runner import rec
+        posted = [dict(Act="fix.merge", On=[self.FIX], Card="req_k1", Head=self.HEAD, Request="5", Outcome="asked")]
+        card = [dict(Act="card.post", Key="land/crew", By="swancloud-ops", Card="req_k1", Heads="main--red@bf67379")]
+        answer = {"status": "answered", "turn": "agent", "version": 3, "answer": {"approved": True}}
+        monkeypatch.setattr(plan, "main_tip", lambda repo: "e" * 40)
+        monkeypatch.setattr(plan, "main_holds", lambda repo, tip, commits: {c: 0 if c in held else 1 for c in commits})
+        acts = proof_acts(monkeypatch, {}, posted + card, answers=dict(POSTED, get_request=(answer, None)),
+                          text="%rec: Bolt\n\n%rec: Unit\n\n", drive=posted,
+                          lands=[TestLandsDue().requests()[3], rec(5, "land", self.FIX, Of=4)],
+                          reads=TestLandsDue().reads(launched={4: at}, done=(5,)))
+        plan.raise_landings(FLEET, "swancloud", "crew", acts)
+        return acts, [(e["Act"], e.get("Outcome"), e.get("Heads")) for e in acts.emitted if e["Act"] != "card.answer"]
+
+    def test_a_land_sluice_refused_closes_the_card_naming_it_and_the_card_that_follows_asks_for_the_fix_again(self, monkeypatch):
+        acts, got = self.raised(monkeypatch, "flume-0.17.0/main-fix-submission-refused")
+        said = (f"main--red's landing at bf67379 was stopped, nothing of the fix's: {self.WORDS}; your send of it is spent, "
+                "and the card that follows asks for it again.")
+        assert getattr(acts, "posts", []) == []
+        assert got == [("card.close", said, None), ("card.post", None, "main--red@bf67379")]
+        post = [a for t, a in acts.calls if t == "post_request"][-1]
+        assert f"main--red's landing at bf67379 was stopped, nothing of the fix's: {self.WORDS}" in post["summary"]
+
+    def test_its_land_is_posted_again_on_a_new_cards_send_and_not_on_the_spent_one(self):
+        import runner
+        from test_runner import rec
+        requests = TestLandsDue().requests(rec(5, "land", self.FIX, Of=4))
+        reads = TestLandsDue().reads(launched={4: "flume-0.17.0/main-fix-submission-refused"}, done=(5,))
+        f, = runner.main_fixes_waiting(requests, reads)
+        assert (f["landing"]["outcome"], f["landing"]["words"], f["sent"]) == ("stopped", self.WORDS, None)
+        rows, landing, landed = plan.fix_rows("crew", [f], set(), {})
+        assert ([(r["bolt"], r["box"], r["facts"]["stopped"]) for r in rows], landing, landed) == (
+            [("main--red", True, (self.HEAD, self.WORDS))], [], {})
+        posted = [dict(work=self.FIX, card="req_k1", head=self.HEAD, request="5")]
+        assert runner.lands_due(rows, {self.FIX: ("req_k1", "bf67379")}, requests, reads, posted) == []
+        assert runner.lands_due(rows, {self.FIX: ("req_k2", "bf67379")}, requests, reads, posted) == [(self.FIX, 4)]
+        line = plan.main_fix_line("swancloud", "crew", f)
+        assert line["can"] and line["line"].endswith(
+            f"; its landing at bf67379 was stopped, nothing of the fix's: {self.WORDS}; it lands again on your send of land/crew")
+
+    def test_its_row_says_what_stopped_its_last_landing(self):
+        f = dict(bolt="main--red", kit="crew", fix=True, head=self.HEAD, brief="tests:logic failed on main.",
+                 stopped=(self.HEAD, self.WORDS))
+        assert cards.fix_said(f) == (
+            f"It fixes main's red: tests:logic failed on main. Its last landing at bf67379 was stopped, nothing of the fix's: "
+            f"{self.WORDS}. Your send of it is spent: ticked again, it lands on this send. Your send is carried to the runner, "
+            "which lands it through the merge queue.")
+
+    def test_in_flight_its_line_names_its_request_and_how_its_landing_stands(self):
+        """crew-rail "A fix in flight"."""
+        import runner
+        from test_runner import rec
+        requests = TestLandsDue().requests(rec(5, "land", self.FIX, Of=4))
+        f, = runner.main_fixes_waiting(requests, TestLandsDue().reads(launched={4: "submitted"}, done=(5,)))
+        line = plan.main_fix_line("swancloud", "crew", f)
+        assert not line["can"] and line["line"].endswith("; sent on the user's word (request 5): landing #413 under test")
+
+    def test_in_flight_its_answered_card_is_left(self, monkeypatch, capsys):
+        """Flume submitted it, #413 under test: the fix is no row and the card the user answered is left while it lands."""
+        acts, got = self.raised(monkeypatch, "submitted")
+        assert got == [] and getattr(acts, "posts", []) == []
+        assert "card land/crew: req_k1 is left as it is, the user having answered it" in capsys.readouterr().out
+
+    def test_flume_reporting_it_landed_at_a_commit_main_does_not_hold_leaves_the_card(self, monkeypatch):
+        acts, got = self.raised(monkeypatch, "landed")
+        assert got == []
+
+    def test_once_githubs_main_holds_flumes_commit_the_card_closes_naming_where(self, monkeypatch):
+        from facts import LANDED
+        acts, got = self.raised(monkeypatch, "landed", held={LANDED})
+        assert got == [("card.close", "Landed on GitHub's main: main--red at d185a87; every host's folder follows by "
+                                      "swancloud's timer within minutes.", None)]
+
+    def test_a_fix_flume_reports_landed_that_no_card_carries_is_no_row_and_reads_no_main(self):
+        import runner
+        from test_runner import rec
+        requests = TestLandsDue().requests(rec(5, "land", self.FIX, Of=4))
+        f, = runner.main_fixes_waiting(requests, TestLandsDue().reads(launched={4: "landed"}, done=(5,)))
+        assert plan.fix_rows("crew", [f], set(), {}) == ([], [], {})
+        assert plan.fix_rows("crew", [f], {"main--red"}, {"main--red": (1, "o/crew's main does not hold d185a87")}) == (
+            [], ["main--red"], {})
+
+
 def test_a_send_is_spent_for_good_once_a_land_it_posted_was_stopped():
     """rail-cards "A landing the runner or Flume stopped keeps its box" and "A later land stopped too"
     (a-stopped-bolt-proven-again-lands, Decision 1): y's land 5 on req_k1's send was stopped at abc1234. The send is spent

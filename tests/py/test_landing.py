@@ -600,6 +600,10 @@ class TestTheFirstReadActs:
         monkeypatch.setattr(plan, "unlanded_ask", lambda fleet, label, bolt, kit, n, words: self.asked.append((bolt, kit, n, words)))
         monkeypatch.setattr(plan, "take_main_launch", lambda fleet, label, t, bolt, conflict: self.taken.append((bolt, conflict)))
         monkeypatch.setattr(plan, "land_hand", lambda fleet, label, kit, note=None: self.raised.append((label, kit, note)))
+        # GitHub's main, as crew's cache would answer it, holding Flume's commit of bolt-landed.json and nothing else
+        self.on_main = {COMMIT}
+        monkeypatch.setattr(plan, "main_tip", lambda repo: "e" * 40)
+        monkeypatch.setattr(plan, "main_holds", lambda repo, tip, commits: {c: 0 if c in self.on_main else 1 for c in commits})
         monkeypatch.setenv("CREW_AGENT", "swancloud-planner")
 
     def read(self, fixture, entries=(ASKED,), card=True, **more):
@@ -717,6 +721,35 @@ class TestTheFirstReadActs:
         self.read("bolt-submitted", more={}, refused={2: "flume refused it: a place on bolt/y is live"})
         (e,) = self.emitted
         assert (e["Outcome"], e["why"]) == ("stopped", "flume refused it: a place on bolt/y is live")
+
+    def test_a_land_sluice_refused_at_submit_leaves_the_bolt_in_the_plan_and_puts_its_row_back_on_the_card(self):
+        """rail-cards "A landing the runner or Flume stopped keeps its box" and bolt-teams "A landing is landed only once
+        GitHub's main holds it" (fix a-landing-is-done-only-once-main-holds-it): the merge queue refused y's
+        submission at submit, GitHub's allowance spent, as boomdrive's were on 2026-11-19. The read records y's land
+        stopped in Flume's words and closes nothing, so y stays in the plan; it asks ops and raises crew's landings
+        card, on which the recorded stop gives y its row back, with its box and those words."""
+        import cards
+        words = ("the merge queue refused the submission: sluice submit: GitHub's allowance of calls for app 5719968 is spent "
+                 "until 15:56")
+        assert self.read("bolt-submission-refused") == (False, f"landing stopped, nothing of the bolt's: {words}")
+        (e,) = self.emitted
+        assert (e["Act"], e["Outcome"], e["Request"], e["Head"], e["why"]) == ("bolt.submit", "stopped", "2", TIP, words)
+        assert self.closed == [] and self.raised == [("swancloud", "crew", None)] and self.asked[0][:3] == ("y", "crew", "2")
+        record = [ASKED, dict(ASKED, Outcome="stopped", Why=e["why"])]
+        row, = plan.landing_rows(["y"], {"y": dict(head=TIP)}, {}, plan.stops(record))
+        assert (row["bolt"], row["box"], row["facts"]["stopped"]) == ("y", True, (TIP, words))
+        assert cards.stopped_said(row["facts"]).startswith(f"Its last landing at {TIP[:7]} was stopped, nothing of the bolt's: {words}")
+
+    def test_a_landing_flume_reports_at_a_commit_main_does_not_hold_records_and_closes_nothing(self):
+        """bolt-teams "A landing is landed only once GitHub's main holds it": the runner's report has y's base place over,
+        landed at a7c3e9f, and GitHub's main, as crew's cache holds it, does not hold a7c3e9f. Nothing is recorded or
+        closed, and the read says why; once main holds it, the next read records and closes it."""
+        self.on_main = set()
+        assert self.read("bolt-landed") == (False, "can't tell its landing: Flume reports it landed at a7c3e9f, which GitHub's "
+                                                   "main, as crew last fetched it, does not hold")
+        assert self.emitted == [] and self.closed == [] and self.asked == [] and self.raised == []
+        self.on_main = {COMMIT}
+        assert self.read("bolt-landed")[0] is True and [c[0] for c in self.closed] == ["y"]
 
     def test_a_wait_recorded_asks_ops_nothing_and_raises_no_card(self):
         """role-runs "A land that waits" and bolt-teams "Flume's landing fix launched after the land was posted" (a-land-
@@ -906,6 +939,30 @@ class TestALandingIsRecordedInTheRunRecordAsAsked:
         assert plan.landing_phase([ASKED, refused], "y")["state"] == "rejected"
 
 
+class TestForgeHolds:
+    """bolt-teams "A landing is landed only once GitHub's main holds it", its scenario "Main can't be read": plan.forge_holds
+    asks crew's cache of the kit's repository at main's tip whether main holds Flume's commit, as git's answer and why;
+    main_tip and main_holds stand for the fetch and git."""
+    REPO = "afterthought/crew"
+
+    @pytest.mark.parametrize("got, said", [
+        (0, (0, None)), (1, (1, "afterthought/crew's main does not hold a7c3e9f")),
+        (2, (None, "git could not tell whether afterthought/crew's main holds a7c3e9f"))])
+    def test_gits_answer_and_why(self, monkeypatch, got, said):
+        monkeypatch.setattr(plan, "main_tip", lambda repo: "e" * 40)
+        monkeypatch.setattr(plan, "main_holds", lambda repo, tip, commits: dict.fromkeys(commits, got))
+        assert plan.forge_holds(self.REPO, COMMIT) == said
+
+    def test_what_crew_cant_read_is_no_answer_naming_why(self, monkeypatch):
+        def refused(repo):
+            raise plan.Refusal("could not fetch main of afterthought/crew over https: timed out")
+        monkeypatch.setattr(plan, "main_tip", refused)
+        assert plan.forge_holds(self.REPO, COMMIT) == (None, "could not fetch main of afterthought/crew over https: timed out")
+        monkeypatch.setattr(plan, "main_tip", lambda repo: None)
+        assert plan.forge_holds(self.REPO, COMMIT) == (None, "crew holds no tip of afterthought/crew's main")
+        assert plan.forge_holds(None, COMMIT) == (None, "crew can't tell its kit's repository on GitHub, so it reads nothing of its main")
+
+
 class TestCrewBoltLandOfAStartedBolt:
     """bolt-plan "A landed bolt leaves the plan with its units" (Decision 7) and bolt-teams "crew bolt land closes a
     started bolt only once its base place reads landed": crew bolt land closes a started bolt once its landing reads
@@ -947,10 +1004,21 @@ class TestCrewBoltLandOfAStartedBolt:
         return plan.bolt_land({}, argparse.Namespace(cmd="bolt", sub="land", bolt=bolt, label="swancloud"), by="swancloud-ops")
 
     def test_a_landed_bolt_closes_at_flumes_commit(self, monkeypatch):
+        self.held[COMMIT] = 0
         self.land(monkeypatch, base_run("bolt-landed"))
         (subject, k), = self.written
         assert subject == "plan(y): land the bolt" and k["act"] == "bolt.land"
         assert (k["fields"]["Repo"], k["fields"]["Head"]) == ("crew", COMMIT) and k["by"] == "swancloud-ops"
+
+    def test_a_landing_flume_reports_at_a_commit_main_does_not_hold_is_refused_recording_nothing(self, monkeypatch):
+        """bolt-teams "A landing is landed only once GitHub's main holds it": y's base place over, landed at a7c3e9f,
+        which GitHub's main does not hold, nor its unit a's work."""
+        with pytest.raises(plan.Refusal) as e:
+            self.land(monkeypatch, base_run("bolt-landed"))
+        assert str(e.value).startswith("bolt y has not landed, so crew bolt land closes nothing of it: can't tell its landing: "
+                                       "Flume reports it landed at a7c3e9f, which GitHub's main, as crew last fetched it, does "
+                                       "not hold; nor does crew's main hold its work")
+        assert self.written == []
 
     @pytest.mark.parametrize("fixture, said", [
         ("bolt-submitted", "landing #412 under test"),
@@ -1035,6 +1103,7 @@ class TestCrewBoltLandOfAStartedBolt:
         from facts import ran
         from test_runner import BOLT, held, rec
         requests = held(rec(1, "launch", "bolt/y", **dict(BOLT, Name="y")), rec(2, "land", "bolt/y", Of=1))
+        self.held[COMMIT] = 0
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
             self.land(monkeypatch, (requests, ran({1: "flume-0.20.0/landed-held"}, label="swancloud", commits={1: COMMIT})))

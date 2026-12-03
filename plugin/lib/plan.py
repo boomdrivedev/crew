@@ -1696,7 +1696,8 @@ class Stages:
         {outcome: landed, commit} at main's commit that landed it once main holds its work (main_landing), the keys a
         landed report gives (a-landed-bolt-is-closed-and-offered-no-more, Decision 3). A land the run record holds
         recorded waiting reads none once Flume names no place on its branch (landing_waited), and unknown where the
-        run record can't be read to tell (read.1)."""
+        run record can't be read to tell (read.1). One the report reads landed reads so only once GitHub's main holds
+        Flume's commit (landing_held), and is read against main as any other outcome otherwise."""
         if not started(bolt):
             return None
         run = self.runner(self.label)
@@ -1711,6 +1712,7 @@ class Stages:
                 l = landing_waited(launch, requests, reads, self.entries)
             except Refusal as e:
                 l = {"outcome": "unknown", "why": f"crew can't tell whether bolt {bolt.name()}'s land waited on its branch: {e}"}
+        l = landing_held(self.fleet, self.label, bolt, l, run)
         if l.get("outcome") == "landed":
             return l
         m, _ = self.main_landing(bolt)  # read against its kit's main where the report does not read it landed (Decision 3)
@@ -1897,11 +1899,20 @@ def main_repository(fleet, label, b, run):
     it (main_kit_read); None where none names it by its owner. It reads nothing but the teams file crew has loaded
     (code.7)."""
     kit = (b.get("Repo") or "").split("/")[-1]
-    repo = b.get("Repo") or ""
+    return kit_repository(fleet, label, b.get("Repo"), run, lambda: bolt_launches(run[0], b.name()) or runner.kit_launches(run[0], kit),
+                          f"bolt {b.name()}")
+
+
+def kit_repository(fleet, label, named, run, launches, what):
+    """A kit's forge address, <owner>/<name>, as main_repository reads a bolt's: named itself where it names an owner;
+    else as the runner that took the newest of its launches (launches(), read only then) reports keeping it
+    (reported_address), from the drive's requests and runners (run, None where they can't be read); else as the drive's
+    main-level host's teams file keeps it (main_kit_read); None where none names it by its owner."""
+    kit, repo = (named or "").split("/")[-1], named or ""
     if "/" not in repo and kit and run is not None:
-        repo = reported_address(run[1], bolt_launches(run[0], b.name()) or runner.kit_launches(run[0], kit), f"bolt {b.name()}", kit) or ""
+        repo = reported_address(run[1], launches(), what, kit) or ""
     if "/" not in repo and kit:
-        repo = (((main_kit_read(fleet, label, b.get("Repo")) or {}).get("kit")) or {}).get("repo") or ""
+        repo = (((main_kit_read(fleet, label, named) or {}).get("kit")) or {}).get("repo") or ""
     return repo if "/" in repo else None
 
 
@@ -3487,7 +3498,8 @@ def landings_step(rows, card, ticked, in_plan, landed=None, note=None, work=None
     spent = {r["bolt"] for r in rows if r["box"] and r["facts"].get("stopped")}
     landing = [b for b in ticked if b in in_plan and (b not in held or b in main_first and stands(b)) and b not in moved
                and b not in spent]  # in flight or not yet submitted
-    standing = [b for b in ticked if b in in_plan and b in held and b not in landing and stands(b)]
+    # a held fix of main is no send kept: Flume's fix round moves its head, and a card asks for it again
+    standing = [b for b in ticked if b in in_plan and b in held and b not in landing and stands(b) and not b.startswith("main--")]
     if landing and not anew:
         return ("leave",)
     on = [b for b, _, _ in heads]
@@ -3501,11 +3513,13 @@ def landings_step(rows, card, ticked, in_plan, landed=None, note=None, work=None
               f"{'it' if len(lands) == 1 else 'them'} once it is lifted."] if hold else
              [f"Asked of the runner as you ticked: {joined(lands)}."]) if lands else []
     stopped = {r["bolt"]: r["facts"]["stopped"] for r in boxed if r["facts"].get("stopped")}
-    said += [f"{b}'s landing at {stopped[b][0][:7]} was stopped, nothing of the bolt's: {stopped[b][1].rstrip('.')}; your send of "
-             "it is spent, and the card that follows asks for it again." for b in ticked if b in spent and b not in moved]
+    said += [f"{b}'s landing at {stopped[b][0][:7]} was stopped, nothing of the {'fix' if b.startswith('main--') else 'bolt'}'s: "
+             f"{stopped[b][1].rstrip('.')}; your send of it is spent, and the card that follows asks for it again."
+             for b in ticked if b in spent and b not in moved]
     said += [f"Taking main in first, your send standing for it: {joined([b for b in landing if b in main_first])}."] if len(lands) < len(landing) else []
     said += [f"Held: {b}, {held[b]}; your send stands for it: it lands once a fix on it has only taken main in and "
              "it reads proven at its new head, with nothing asked." if b in standing else
+             f"Held: {b}, {held[b]}; a card asks for it again once it can land." if b.startswith("main--") else
              f"Held: {b}, {held[b]}; {work_said(b, was[b], at[b], work.get(b))}, so a card asks for it again once it reads "
              "proven." for b in ticked if b in held and b not in landing]
     # crew unticked a row taking main first, and gave a row with no box, not they
@@ -4092,6 +4106,50 @@ def fix_row(kit, f):
     return dict(bolt=name, work=work, box=True, facts=facts)
 
 
+def fix_rows(kit, fixes, carried, held):
+    """A kit's fixes of main as its landings card takes them (rail-cards "A fix of main's land that did not land comes
+    back on its kit's card", bolt-teams "A landing is landed only once GitHub's main holds it"), from facts alone
+    (code.7): fixes, runner.main_fixes_waiting's of the kit; carried, the row names (main--<name>) the card shows or a
+    standing send ticks; held, {main--<name>: (git's answer whether GitHub's main holds the commit Flume reports it
+    landed at, why)} for each carried fix Flume reports landed (forge_holds). Returns (rows, landing, landed): rows, a row
+    (fix_row) for each whose code delivered and waits held, for each whose land the runner or Flume stopped, with its
+    box and stopped, (its head, their words), and for each Flume's verdict refused, held with no box in Flume's words;
+    landing, the row names of those in flight, asked, submitted or unknown, one Flume reports landed at a commit main
+    does not hold or crew can't tell among them, which hold an answered card open and are posted no land; landed,
+    {main--<name>: commit} for each Flume reports landed at a commit GitHub's main holds, the one way a fix of main
+    leaves its card as landed. One Flume reports landed that no card carries is none of them."""
+    rows, landing, landed = [], [], {}
+    for f in fixes:
+        name, l = f"main--{f['name']}", f.get("landing")
+        if (l or {}).get("outcome") == "landed":
+            if name not in carried:
+                continue
+            l = runner.landed_held(l, *held.get(name, (None, "crew did not read GitHub's main for it")))
+            if l["outcome"] == "landed":
+                landed[name] = l["commit"]
+                continue
+        o = (l or {}).get("outcome")
+        if l is None:
+            rows.append(fix_row(kit, f))
+        elif o == "stopped":
+            row = fix_row(kit, f)
+            words = (l.get("words") or "").strip() or "the runner or Flume stopped it, giving no words"
+            rows.append(dict(row, facts=dict(row["facts"], stopped=(row["facts"]["head"], words))) if row["box"] else row)
+        elif o == "refused":
+            rows.append(dict(fix_row(kit, f), box=False, why=runner.landing_said(l)))
+        else:
+            landing.append(name)
+    return rows, landing, landed
+
+
+def fix_held(fleet, label, f, run):
+    """Whether GitHub's main holds the commit Flume reports a fix of main landed at (fix_rows): forge_holds of its kit's
+    repository as its launch names it (kit_repository, from the drive's requests and runners, run)."""
+    repo = kit_repository(fleet, label, f.get("repo") or f["kit"], run, lambda: runner.kit_launches(run[0], f["kit"]),
+                          f"fix main--{f['name']}")
+    return forge_holds(repo, f["landing"].get("commit") or "")
+
+
 def kit_card_state(acts, label, key, owner, card, entries):
     """The kit's landings card ops holds (card), as landings_step reads it, with the bolts the user ticked on it:
     ({status, heads, taking, next}, ticked), status "answered" once the user answered it, else "waiting", heads its rows
@@ -4243,9 +4301,7 @@ def landings_raised(fleet, label, kit, acts, note, dead):
             unread.add(b.name())
         elif "box" in row:
             got[b.name()] = row
-    # each fix of the kit's main whose code delivered and whose submission waits held is a row of the card, ahead of the
-    # bolts, ticked and sent as a bolt's is (crew-lands-each-bolt-through-flumes-base-place, Decision 5)
-    fixes = [fix_row(kit, f) for f in runner.main_fixes_waiting(*run) if f["kit"] == kit]
+    waiting = [f for f in runner.main_fixes_waiting(*run) if f["kit"] == kit]
     entries, whole = acts.entries(label), acts.drive(label)
     card = cards.card_under(entries, key, owner)
     state, ticked = None, None
@@ -4258,11 +4314,21 @@ def landings_raised(fleet, label, kit, acts, note, dead):
             card, state, entries = None, None, acts.entries(label)
         else:
             ticked = state.pop("ticked")
+    # each fix of the kit's main whose code delivered and whose submission waits held, or whose land was stopped, is a
+    # row of the card, ahead of the bolts, ticked and sent as a bolt's is (crew-lands-each-bolt-through-flumes-base-place,
+    # Decision 5); one in flight holds the card while it lands, and one leaves it landed only once GitHub's main holds
+    # the commit Flume reports, read for those the card carries (fix_rows)
+    carried = {b for b, _, _ in (state or {}).get("heads") or []} | set(landings_sent(entries, key, owner))
+    held = {f"main--{f['name']}": fix_held(fleet, label, f, run) for f in waiting
+            if (f["landing"] or {}).get("outcome") == "landed" and f"main--{f['name']}" in carried}
+    fixes, fixing, fixes_landed = fix_rows(kit, waiting, carried, held)
     rows = fixes + [got[b.name()] for b in plan.bolts() if b.name() in got]
     every = {r["bolt"]: r for r in rows}  # each row as read, those an earlier send lands among them (rows_unsent)
     shown = (state or {}).get("heads") or []
-    # a bolt on a row of the card held is that card's to ask for; the rest an earlier send ticked are judged by it
-    sent = {b: h for b, h in landings_sent(entries, key, owner).items() if b not in {s for s, _, _ in shown}}
+    # a bolt on a row of the card held is that card's to ask for; the rest an earlier send ticked are judged by it, but a
+    # fix of main whose newest land was stopped, which spent the send that posted it at its head, is a row again
+    stopped_fixes = {r["bolt"] for r in fixes if r["facts"].get("stopped")}
+    sent = {b: h for b, h in landings_sent(entries, key, owner).items() if b not in {s for s, _, _ in shown} and b not in stopped_fixes}
     ticked_at = {b: h for b, h, _ in shown if b in (ticked or [])}
     at = {r["bolt"]: r["facts"]["head"] for r in rows}
     # The bolts the user left (left_now), recorded when they change: a row whose host did not answer is left as recorded
@@ -4345,7 +4411,8 @@ def landings_raised(fleet, label, kit, acts, note, dead):
     boxed = [r["bolt"] for r in rows if r["box"]]
     landed = {next((o[5:] for o in e.get("On") or [] if o.startswith("bolt/")), None): e.get("Head") or ""
               for e in whole if e.get("Act") == "bolt.land" and not e.get("Refused")}
-    in_plan = {b.name() for b in plan.bolts() if b.get("Repo") == kit} | {r["bolt"] for r in fixes}
+    landed.update(fixes_landed)
+    in_plan = {b.name() for b in plan.bolts() if b.get("Repo") == kit} | {r["bolt"] for r in fixes} | set(fixing)
     told = landings_previews(fleet, label, kit, rows, hosts, unread, run)
     # each bolt landed on proof that no card the user answered or tapped told, told on the card (Decision 4)
     ids = {e["Id"] for e in whole if e.get("Id")}
@@ -4676,6 +4743,7 @@ def started_land(fleet, label, plan, b, units, by, close_why, card):
     launch = runner.launch_of(requests, f"bolt/{bolt}")
     entries = drive_entries(fleet, label)
     l = landing_waited(launch, requests, reads, entries) if launch is not None else None
+    l = landing_held(fleet, label, b, l, (requests, reads))  # landed only once GitHub's main holds Flume's commit
     kit_name = (b.get("Repo") or (launch or {}).get("Repo") or "").split("/")[-1]
     if l is None or l["outcome"] != "landed":
         # its work on its kit's main, whatever the report says, closes it at main's commit (Decision 5)
@@ -4926,6 +4994,34 @@ def main_holds(repo, tip, commits):
     return out
 
 
+def forge_holds(repo, commit):
+    """Whether a kit's main as GitHub holds it holds the commit Flume reports a landing at (runner.landed_held; bolt-teams
+    "A landing is landed only once GitHub's main holds it"): crew's cache of repo at main's tip (main_tip), asked of git
+    (main_holds), as (git's answer, why): (0, None) it does; (1, why) it does not; (None, why) where the repository can't
+    be told, main can't be fetched or git can't tell (read.1). The thin read beside landed_held (code.7)."""
+    if not repo:
+        return None, "crew can't tell its kit's repository on GitHub, so it reads nothing of its main"
+    try:
+        tip = main_tip(repo)
+    except Refusal as e:
+        return None, str(e)
+    if not tip:
+        return None, f"crew holds no tip of {repo}'s main"
+    got = main_holds(repo, tip, [commit]).get(commit)
+    return (got, None) if got == 0 else (1, f"{repo}'s main does not hold {commit[:7]}") if got == 1 else (
+        None, f"git could not tell whether {repo}'s main holds {commit[:7]}")
+
+
+def landing_held(fleet, label, b, l, run):
+    """A started bolt's landing (l, as landing_waited reads it) as crew may record it (bolt-teams "A landing is landed
+    only once GitHub's main holds it"): one the runner's report reads landed, landed only once its kit's main on
+    GitHub holds Flume's commit (forge_holds over main_repository, from the drive's requests and runners, run), else
+    unknown naming why (runner.landed_held); any other, one read on main among them, as it is, nothing read."""
+    if (l or {}).get("outcome") != "landed" or l.get("by") == "main":
+        return l
+    return runner.landed_held(l, *forge_holds(main_repository(fleet, label, b, run), l.get("commit") or ""))
+
+
 def landed_by(repo, tip, commits):
     """Main's commit that landed the commits given (Decision 4): the oldest commit of tip's first-parent line holding
     every one, the merge commit that brought them in, or a commit itself where it lies on that line, so a later landing
@@ -5163,6 +5259,10 @@ def landing_read(fleet, label, bolt, run=None, entries=None, card=True):
         entries = drive_entries(fleet, label) if entries is None else entries
         return entries
     l = landing_waited(launch, requests, reads, record_now) if launch is not None else None
+    if l is not None and l["outcome"] == "landed":  # Flume's word alone marks nothing landed: main must hold its commit
+        pl = plan_of(fleet, label)
+        if pl is not None and pl.bolt(bolt):
+            l = landing_held(fleet, label, pl.bolt(bolt), l, (requests, reads))
     if l is None or l["outcome"] != "landed":
         # its work on its kit's main, whatever the report says: recorded and closed, ops asked nothing (Decision 5)
         m = landing_on_main(fleet, label, bolt, (requests, reads), entries)
@@ -10949,7 +11049,8 @@ def rail_rows(fleet, found, sv, props, times, held=None, runs=None):
                      + (f", {path}" if path else "") + ": " + "; ".join((lands or can) + ([stand_said(stand, kit_name, l, head)] if stand else []))))
         waiting = {}
         for f in runner.main_fixes_waiting(*(runs or {}).get(l, ([], {}))):
-            waiting.setdefault(f["kit"], []).append(f)
+            if (f["landing"] or {}).get("outcome") != "landed":  # one Flume reports landed is its card's to close (fix_rows)
+                waiting.setdefault(f["kit"], []).append(f)
         told = (held.get(l, {}).get("told") or {}) if l in held else {}
         for kit_name in list(kits) + [k_ for k_ in waiting if k_ not in kits] + [k_ for k_ in told if k_ not in kits and k_ not in waiting]:
             bolts, fixes = kits.get(kit_name, []), [main_fix_line(l, kit_name, f) for f in waiting.get(kit_name, [])]
@@ -10966,7 +11067,7 @@ def rail_rows(fleet, found, sv, props, times, held=None, runs=None):
             # no command for main-level ops: the user's send on the kit's card is the one word, which crew carries to the
             # runner itself (crew-lands-each-bolt-through-flumes-base-place, Decision 4)
             rows.append(dict(group="land", label=l, key=f"land/{kit_name}",
-                             at=min([utc(x["at"]) for x in bolts] + [f["at"] for f in fixes] + [utc(t["at"]) for t in landed if t["at"]]
+                             at=min([utc(x["at"]) for x in bolts] + [f["at"] for f in fixes if f["at"]] + [utc(t["at"]) for t in landed if t["at"]]
                                     or [utc(datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))]),
                              doc=None, what=what, cmds=[],
                              bolts=[{k_: x[k_] for k_ in ("bolt", "host", "can", "head", "stays", "wait")} for x in bolts],
@@ -11115,15 +11216,23 @@ def main_fix_line(label, kit, f):
     "A delivered fix of main is a line of its kit's landings row, sent as a bolt's is"), from runner.main_fixes_waiting's f: fix main--<name> on its host
     with the first line of its brief, the failure's words, and that it lands on the user's send of its kit's landings
     card, naming no command (crew-lands-each-bolt-through-flumes-base-place, Decision 5), or that the send was carried
-    to the runner by its land's request and the runner acts on it; the time it began to wait, Flume's since, else when
-    the runner carried the status that shows it waiting. {fix, host, can, send, line, at}, send the card's key."""
-    send = f"land/{kit}"
+    to the runner by its land's request and the runner acts on it, and, once its submission no longer waits held, how
+    its landing stands (runner.landing_said): in flight, after its request; stopped, at its head in the runner's or
+    Flume's words, landing again on the user's next send; refused in Flume's words, its card asking again once it can
+    land (crew-rail "A fix of main stays on its kit's row until GitHub's main holds it"); the time it began to wait,
+    Flume's since, else when the runner carried the status that shows it waiting, None where crew read neither.
+    {fix, host, can, send, line, at}, send the card's key."""
+    send, l = f"land/{kit}", f.get("landing") or {}
     first = (f["brief"].strip().splitlines() or [""])[0]
-    then = (f"can land on your send of {send}" if f["sent"] is None else
-            f"sent on the user's word (request {f['sent']}): the runner on {f['host']} submits it")
+    words = ((l.get("words") or "").strip().splitlines() or [""])[0]
+    then = (f"its landing at {(f.get('head') or '')[:7]} was stopped, nothing of the fix's: {words}; it lands again on your "
+            f"send of {send}" if l.get("outcome") == "stopped" else
+            f"{runner.landing_said(l)}; a card asks for it again once it can land" if l.get("outcome") == "refused" else
+            f"can land on your send of {send}" if f["sent"] is None else
+            f"sent on the user's word (request {f['sent']}): " + (runner.landing_said(l) if l else f"the runner on {f['host']} submits it"))
     at = datetime.datetime.fromtimestamp(f["since"], datetime.timezone.utc) if f["since"] is not None else utc(f["carried"])
-    return dict(fix=f"main--{f['name']}", host=f["host"], can=f["sent"] is None, send=send, at=at,
-                line=f"fix main--{f['name']} on {f['host']}: {first}; {then}")
+    return dict(fix=f"main--{f['name']}", host=f["host"], can=f["sent"] is None and l.get("outcome") != "refused", send=send, at=at,
+                line=f"fix main--{f['name']}" + (f" on {f['host']}" if f["host"] else "") + f": {first}; {then}")
 
 
 def plural_of(n, one, more):

@@ -1739,6 +1739,21 @@ def landing_outcome(launch, lands, reads, waited=()):
     return asked
 
 
+def landed_held(l, held, why=None):
+    """A landing as crew may record it landed (bolt-teams "A landing is landed only once GitHub's main holds it"), from
+    plain facts (code.7): l, a bolt's or a fix of main's landing as landing_of reads it; held, git's answer whether
+    GitHub's main, as crew's cache of the kit holds it, holds the commit Flume reports the landing at: 0 it does, 1 it
+    does not, anything else crew can't tell, with why. l itself for any outcome but landed, for one read on its kit's
+    main (by main), whose commit is main's own, and for one whose commit main holds; else unknown, naming the commit
+    and why, so nothing marks it landed, closes it or posts its land again, and its row stays (read.1)."""
+    if l.get("outcome") != "landed" or l.get("by") == "main" or held == 0:
+        return l
+    c = (l.get("commit") or "")[:7]
+    said = (f"Flume reports it landed at {c}, which GitHub's main, as crew last fetched it, does not hold" if held == 1 else
+            f"Flume reports it landed at {c}, and crew can't tell whether GitHub's main holds it")
+    return {"outcome": "unknown", "commit": l.get("commit"), "why": said + (f": {why}" if why and held != 1 else "")}
+
+
 def fix_clause(l):
     """The clause a landing's words end with for its base place's landing fix (crews-bolt-kind-names-its-landing-fix,
     Decision 6), from the fix landing_of gives it, or "" where Flume holds none to say: for a refusal whose way on is
@@ -1951,28 +1966,43 @@ def sent_of(requests, reads, launch):
 
 def main_fixes_waiting(requests, reads):
     """Each fix of main a kit's landings row carries (Decision 11; crew-rail "A delivered fix of main is a line of its
-    kit's landings row, sent as a bolt's is"): those whose launch stands and whose code has delivered with its submission waiting held, their stage read
-    from the runner that took them (reads, by host; taken, piece_stage), in requests.rec's order, each {kit, name, host,
-    brief, since, carried, head, launch, sent}: kit, the kit its launch's Repo names; since, when Flume read it waiting,
-    in seconds, or None; carried, when the runner carried that status; head, the head Flume's status names its place
-    at, or None; launch, its launch's number; sent, the number of the land that carries the user's send of it (sent_of),
-    None while it waits on that send. One crew can't read is left off, as a bolt whose stage crew can't
-    read is, being in no state it can tell to send (read.1)."""
+    kit's landings row, sent as a bolt's is", "A fix of main stays on its kit's row until GitHub's main holds it"), in
+    requests.rec's order, read from the runner that took each (reads, by host; taken, piece_stage): each whose launch
+    stands and whose code has delivered with its submission waiting held, and each crew posted a land of on the user's
+    send (lands_of) that the runner does not report dropped, so a land the runner or Flume refused, withdrew or could
+    not submit keeps it on its kit's row. Each {kit, repo, name, host, brief, since, carried, head, launch, sent,
+    landing}: kit, the kit its launch's Repo names, and repo, that Repo; host, the runner's that took it, None where crew
+    can't read one; since, when Flume read it waiting, in seconds, or None; carried, when the runner carried that
+    status, or None; head, the head Flume's status names its place at, or None; launch, its launch's number; sent, the
+    number of the land that carries the user's send of it (sent_of), None while it waits on that send and once its land
+    was stopped, which spends the send; landing, None while its submission waits held and no land of it was stopped,
+    else its landing as landing_of reads it: asked, submitted or unknown while in flight, stopped or refused in the
+    runner's or Flume's words, or landed at Flume's commit, which its kit's card closes as landed only once GitHub's
+    main holds it (plan.fix_rows), the rail's line leaving it out. One crew can't read is left off while no land of it stands, being in no state
+    it can tell to send, and kept with its landing unknown once one does, so no ticked fix reads gone for a runner crew
+    could not read (read.1)."""
     out = []
     for l in standing(requests):
         work = l.get("Work") or ""
         if not work.startswith("fix/main/"):
             continue
+        n, lands = number(l.get("Request")), lands_of(requests, l)
         s = piece_stage(requests, reads, l)
-        if s["stage"] not in ("waits", "stalled") or not s.get("held"):
+        landing = landing_of(l, lands, reads) if lands else None
+        if s["stage"] in ("waits", "stalled") and s.get("held"):
+            # its submission waits held: a land not yet carried is the send standing; one the runner refused is a stop
+            landing = landing if (landing or {}).get("outcome") == "stopped" else None
+        elif landing is None or landing["outcome"] == "dropped":
             continue
-        reading = taken(reads, number(l.get("Request")))[0]
-        place, sent = reading["places"][number(l.get("Request"))], sent_of(requests, reads, l)
+        reading = taken(reads, n)[0]
+        place = reading["places"].get(n) if reading else None
+        f = flume_facts(place["status"], place["place"]) if place and not place.get("why") else None
+        sent = None if (landing or {}).get("outcome") == "stopped" else sent_of(requests, reads, l)
         _, _, kit, name = work.split("/", 3)
-        f = flume_facts(place["status"], place["place"])
-        out.append(dict(kit=(l.get("Repo") or kit).split("/")[-1], name=name, host=reading["host"], brief=l.get("Brief") or "",
-                        since=f["waiting_since"], carried=place["at"], head=f["head"], launch=number(l.get("Request")),
-                        sent=number(sent.get("Request")) if sent is not None else None))
+        out.append(dict(kit=(l.get("Repo") or kit).split("/")[-1], repo=l.get("Repo") or kit, name=name,
+                        host=reading["host"] if reading else None, brief=l.get("Brief") or "",
+                        since=(f or {}).get("waiting_since"), carried=place["at"] if place else None, head=(f or {}).get("head"),
+                        launch=n, sent=number(sent.get("Request")) if sent is not None else None, landing=landing))
     return out
 
 

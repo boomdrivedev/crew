@@ -71,7 +71,8 @@ expect_ok crewpy brief wldn main-ops
 has "$out" "run the row's \`done\` or \`decline\` command, \`crew ops settle\`"
 has "$out" "has no card until the step is done"; has "$out" "One card asks a step however many hosts wait on it"
 lacks "$out" "--ticked"
-ok "main-level ops's brief says a deploy waiting on the user's step has no card until the step is done, one card asks a step however many hosts wait on it, and the user's answer on it is crew ops settle"
+has "$out" "its row leaves once GitHub's main holds it"; has "$out" "comes back on the card in their words for the user's next send"
+ok "main-level ops's brief says a deploy waiting on the user's step has no card until the step is done, one card asks a step however many hosts wait on it, and the user's answer on it is crew ops settle; and that a fix of main leaves its row only once GitHub's main holds it, a stopped land coming back on the card"
 
 # A runner host's teams file names its kept repositories (record 0061; Decision 7 of
 # a-kept-repositorys-folder-is-the-runners-container): built there, the design agent's brief names its blueprints

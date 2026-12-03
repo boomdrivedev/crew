@@ -434,6 +434,8 @@ class TestCrewBoltsCrossed:
         from facts import crew_read, launched, madswan_fleet, ran
         monkeypatch.setattr(plan, "write", lambda *a, **k: pytest.fail("crew bolts made a plan write"))
         monkeypatch.setattr(plan.record, "emit", lambda *a, **k: pytest.fail("crew bolts recorded an entry"))
+        monkeypatch.setattr(plan, "main_tip", lambda repo: "e" * 40)  # GitHub's main, holding Flume's commit
+        monkeypatch.setattr(plan, "main_holds", lambda repo, tip, commits: dict.fromkeys(commits, 0))
         fleet = madswan_fleet()
         p, requests = launched(["x"], work=[("a", "x", [], "unit", [])], fleet=fleet)
         base = runner.launch_of(requests, "bolt/x").get("Request")
