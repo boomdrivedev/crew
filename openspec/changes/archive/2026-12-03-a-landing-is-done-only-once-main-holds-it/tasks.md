@@ -18,4 +18,4 @@ Submit nothing, and never run `wt submit --help`.
 
 ## 3. The change as a whole
 
-- [ ] 3.1 The tests the change affects pass. Verify `tests/suite --affected` ends with "0 failed".
+- [x] 3.1 The tests the change affects pass. Verify `tests/suite --affected` ends with "0 failed".
