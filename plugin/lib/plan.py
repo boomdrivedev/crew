@@ -11071,7 +11071,7 @@ def rail_rows(fleet, found, sv, props, times, held=None, runs=None):
                                     or [utc(datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))]),
                              doc=None, what=what, cmds=[],
                              bolts=[{k_: x[k_] for k_ in ("bolt", "host", "can", "head", "stays", "wait")} for x in bolts],
-                             fixes=[{k_: f[k_] for k_ in ("fix", "host", "can", "send")} for f in fixes], told=landed, asks=asks,
+                             fixes=[{k_: f[k_] for k_ in ("fix", "host", "can", "send", "stopped")} for f in fixes], told=landed, asks=asks,
                              lands={x["bolt"]: x["how"] for x in bolts}))
     return rows
 
@@ -11221,7 +11221,8 @@ def main_fix_line(label, kit, f):
     Flume's words, landing again on the user's next send; refused in Flume's words, its card asking again once it can
     land (crew-rail "A fix of main stays on its kit's row until GitHub's main holds it"); the time it began to wait,
     Flume's since, else when the runner carried the status that shows it waiting, None where crew read neither.
-    {fix, host, can, send, line, at}, send the card's key."""
+    {fix, host, can, send, stopped, line, at}, send the card's key, stopped whether its newest land was stopped, which
+    spent the send that posted it (landings_unoffered)."""
     send, l = f"land/{kit}", f.get("landing") or {}
     first = (f["brief"].strip().splitlines() or [""])[0]
     words = ((l.get("words") or "").strip().splitlines() or [""])[0]
@@ -11232,6 +11233,7 @@ def main_fix_line(label, kit, f):
             f"sent on the user's word (request {f['sent']}): " + (runner.landing_said(l) if l else f"the runner on {f['host']} submits it"))
     at = datetime.datetime.fromtimestamp(f["since"], datetime.timezone.utc) if f["since"] is not None else utc(f["carried"])
     return dict(fix=f"main--{f['name']}", host=f["host"], can=f["sent"] is None and l.get("outcome") != "refused", send=send, at=at,
+                stopped=l.get("outcome") == "stopped",
                 line=f"fix main--{f['name']}" + (f" on {f['host']}" if f["host"] else "") + f": {first}; {then}")
 
 
@@ -15442,7 +15444,8 @@ def landings_unoffered(read, label, here, kits):
     by name), each card's rows as its last post or change the drive's run record holds recorded them (shown_heads),
     the user's answer on it as the read holds it (record_reading's answered, or the sweep's, its heads the bolts they
     ticked), those of them whose land on that send was stopped (send_spent), and the sends kept on its key's closed
-    cards (landings_sent). A card whose rows the record holds no post
+    cards (landings_sent); a fix of main whose newest land the runner's report reads stopped (main_fix_line's stopped)
+    counts as a stop that spent its send, since no record of crew's holds a fix's stop (fix_rows). A card whose rows the record holds no post
     of, one the sweep posted in this read among them, is left, since it was raised as its rows stand. Only the rows a
     card asks about count, those the land row says land on the user's send (lands_by): a bolt that lands on proof, or
     waits on a hold to, is never a row the card should show (Decision 2 of a-proven-bolt-lands-on-proof)."""
@@ -15460,12 +15463,13 @@ def landings_unoffered(read, label, here, kits):
             continue
         r, answered = land[c["key"]], c.get("answered")
         ticked = [b for b, _, _ in card_heads(answered.get("heads"))] if answered else None
+        stopped = {f["fix"] for f in r.get("fixes") or [] if f.get("stopped")}  # read from the runner's report, never recorded
         names = unoffered([(b["bolt"], b.get("head"), b["can"]) for b in r.get("bolts") or []
                            if (r.get("lands") or {}).get(b["bolt"], "send") == "send"]  # a row the card asks about (lands_by)
                           + [(f["fix"], None, f["can"]) for f in r.get("fixes") or []],
                           dict(heads=card_heads(shown), taking=heads_taking(shown), next=heads_next(shown), ticked=ticked,
-                               spent=set(send_spent(entries, c["card"], ticked or []))),
-                          landings_sent(entries, c["key"], c["by"]))
+                               spent=set(send_spent(entries, c["card"], ticked or [])) | stopped),
+                          {b: h for b, h in landings_sent(entries, c["key"], c["by"]).items() if b not in stopped})
         if names:
             out[(label, kit)] = names
     return list(out.items())

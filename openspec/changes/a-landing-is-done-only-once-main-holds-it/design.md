@@ -69,9 +69,14 @@ A drive keeps every fix of main's launch for as long as it stands. afterthought'
 
 *Not taken:* reading main for every fix Flume reports landed. That costs two git calls a fix at every raise, growing with the drive's history.
 
-### Decision 4: a stopped fix's spent send hides no row
+### Decision 4: a stopped fix's spent send holds nothing
 
-`landings_sent` gives the sends a closed card kept, less those the run record holds spent by a recorded stop (`send_spent`). A fix's stop is read, not recorded, so a send kept on an earlier card would still count as standing. `rows_unsent` would then take the stopped fix off the card that follows, and no card would ask for it. So the raise leaves out of those standing sends each fix whose row reads stopped. Its newest land spent the send that posted it at its head, and `lands_due` already posts no land on that send again.
+`landings_sent` gives the sends a closed card kept, less those the run record holds spent by a recorded stop (`send_spent`). The rail's read uses the same to tell whether a send still holds a row (`unoffered`). A fix's stop is read, not recorded, so its send would still count as standing in two places:
+
+- **The raise.** `rows_unsent` would take the stopped fix off the card that follows, and no card would ask for it. So the raise leaves out of the standing sends each fix whose row reads stopped. Its newest land spent the send that posted it at its head, and `lands_due` already posts no land on that send again.
+- **The rail's read.** Nothing would raise the kit's card after the stop: a bolt's stop is recorded by the read that finds it, which raises the card, and a fix has no such read. So the rail's line of a fix carries `stopped`, and `landings_unoffered` counts a stopped fix as spent: on the answered card that ticked it, and on a closed card's kept send. The read then names the fix unoffered and raises the card, whose raise closes it naming the stop.
+
+*Not taken:* recording a fix's stop in the run record as a bolt's is, so `send_spent` would read it. That needs a read of every fix's landing at the follower's sweep, with its own write, for a fact the runner's report already gives each read.
 
 ### Decision 5: a fix's own words in the close
 

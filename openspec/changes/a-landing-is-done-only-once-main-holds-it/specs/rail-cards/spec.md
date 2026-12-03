@@ -7,6 +7,10 @@ A fix of main whose land crew posted SHALL stay on its kit's landings card until
 - **WHEN** the user sent `land/crew` with `main--red` ticked at `bf67379`, crew posted its land, the runner answered it done, and Flume's status of the fix's place carries the merge queue's refusal at submit, `the merge queue refused the submission: sluice submit: GitHub's allowance of calls for app 5719968 is spent until 15:56`
 - **THEN** the card is closed saying `main--red`'s landing at `bf67379` was stopped, nothing of the fix's, in those words, its send spent, never that it landed or left the plan, and the card that follows has `main--red` as a row with its box
 
+#### Scenario: The rail's read raises the card after the stop
+- **WHEN** the user's send on `land/crew` ticked `main--red`, its land was stopped, and no act of crew's has raised the card since
+- **THEN** the rail's next read names `main--red` as a row the card does not offer as it stands, and raises the card, which closes naming the stop; while the land is in flight, the read raises nothing for it
+
 #### Scenario: Asked again on a new send
 - **WHEN** `main--red`'s land on `req_k1`'s send was stopped at `bf67379`, and the user sends the card that follows with `main--red` ticked
 - **THEN** one land of `main--red` is posted on that send, and none on `req_k1`'s

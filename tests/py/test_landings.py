@@ -3277,8 +3277,29 @@ class TestAFixOfMainLeavesItsCardOnlyOnMain:
         assert runner.lands_due(rows, {self.FIX: ("req_k1", "bf67379")}, requests, reads, posted) == []
         assert runner.lands_due(rows, {self.FIX: ("req_k2", "bf67379")}, requests, reads, posted) == [(self.FIX, 4)]
         line = plan.main_fix_line("swancloud", "crew", f)
-        assert line["can"] and line["line"].endswith(
+        assert line["can"] and line["stopped"] and line["line"].endswith(
             f"; its landing at bf67379 was stopped, nothing of the fix's: {self.WORDS}; it lands again on your send of land/crew")
+
+    def test_the_rail_read_raises_its_kit_once_its_land_is_stopped_and_not_while_it_lands(self):
+        """rail-cards "The rail's read raises a landings card that does not show a row as it stands": no record of crew's
+        holds a fix's stop, so the rail's read takes it from the runner's report, as its line gives it: a stopped fix the
+        answered card ticked is unoffered, so the read raises the card, which closes naming the stop; one in flight is
+        not, and one a closed card's kept send ticked is held by that send no more once its land is stopped."""
+        posted = dict(Act="card.post", Key="land/crew", By="swancloud-ops", Card="req_k1", Heads="main--red@bf67379")
+
+        def read(stopped, can, entries=(posted,), answered=True):
+            return {"logs": {"swancloud": list(entries)},
+                    "cards": [dict(label="swancloud", host="mac-studio", by="swancloud-ops", key="land/crew", card=entries[-1]["Card"],
+                                   answered={"heads": entries[-1]["Heads"]} if answered else None)],
+                    "rows": [dict(label="swancloud", group="land", key="land/crew", bolts=[], lands={},
+                                  fixes=[dict(fix="main--red", host="deneb", can=can, send="land/crew", stopped=stopped)])]}
+        assert plan.landings_unoffered(read(True, True), "swancloud", "mac-studio", KITS) == [(("swancloud", "crew"), ["main--red"])]
+        assert plan.landings_unoffered(read(False, False), "swancloud", "mac-studio", KITS) == []
+        kept = [dict(posted, Act="card.close", Heads="main--red@bf67379"),
+                dict(Act="card.post", Key="land/crew", By="swancloud-ops", Card="req_k2", Heads="y@abc1234")]
+        assert plan.landings_unoffered(read(False, False, kept, False), "swancloud", "mac-studio", KITS) == []
+        assert plan.landings_unoffered(read(True, True, kept, False), "swancloud", "mac-studio", KITS) == [
+            (("swancloud", "crew"), ["main--red"])]
 
     def test_its_row_says_what_stopped_its_last_landing(self):
         f = dict(bolt="main--red", kit="crew", fix=True, head=self.HEAD, brief="tests:logic failed on main.",

@@ -13,7 +13,8 @@ Submit nothing, and never run `wt submit --help`.
 - [x] 2.1 `runner.main_fixes_waiting` carries each fix whose land crew posted, with its landing, until the runner reports it dropped, one crew can't read among them (design Decision 2; `tests/py/test_landings.py` `TestAFixOfMainLeavesItsCardOnlyOnMain`). Verify `tests/suite logic` ends with "0 failed".
 - [x] 2.2 `plan.fix_rows` gives a stopped fix its row with its box and stop, holds a refused one in Flume's words, names one in flight, and reads one Flume reports landed against main, only for the fixes the card carries. `landings_raised` keeps a stopped fix's spent send from hiding its row (design Decisions 2 to 4; `TestAFixOfMainLeavesItsCardOnlyOnMain`, `tests/py/flume-0.17.0/main-fix-submission-refused.json`). Verify `tests/suite logic` ends with "0 failed".
 - [x] 2.3 The close, the card and the rail's line say a fix's stop and hold in its own words (design Decision 5; `TestAFixOfMainLeavesItsCardOnlyOnMain`). Verify `tests/suite logic` ends with "0 failed".
-- [x] 2.4 main-level ops's brief and README say when a fix of main's row leaves and what a stopped land does, the brief's words pinned (`tests/t-briefs.sh`). Verify `tests/suite t-briefs t-docs` ends with "0 failed".
+- [x] 2.4 The rail's line of a fix carries `stopped`, and `landings_unoffered` counts a stopped fix's send as spent, so the rail's read raises its kit's card after the stop (design Decision 4; `TestAFixOfMainLeavesItsCardOnlyOnMain`). Verify `tests/suite logic` ends with "0 failed".
+- [x] 2.5 main-level ops's brief and README say when a fix of main's row leaves and what a stopped land does, the brief's words pinned (`tests/t-briefs.sh`). Verify `tests/suite t-briefs t-docs` ends with "0 failed".
 
 ## 3. The change as a whole
 
