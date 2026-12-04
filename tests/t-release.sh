@@ -79,7 +79,7 @@ line() { awk -v t="$1" 'index($0, t) { print NR; found = 1; exit } END { if (!fo
 
 release=$(job release)
 steps=('sh set-version.sh "${TAG#v}"'
-  'commit -q -m "chore(release): $TAG" -- plugin/release.json plugin/.claude-plugin/plugin.json'
+  'commit -q -m "chore(release): $TAG" -- plugin/release.json plugin/.claude-plugin/plugin.json nix/templates/darwin/flake.nix'
   'git tag "$TAG"'
   'git push origin "refs/tags/$TAG"'
   'gh release create "$TAG" --verify-tag')
@@ -93,7 +93,7 @@ lacks "$release" "--target"
 eq "$(grep -c 'git push' "$workflow")" 1
 lacks "$(grep 'git push' "$workflow")" "+"
 lacks "$(grep 'git push' "$workflow")" "--force"
-ok "the release job writes the version, commits the two files by path as chore(release): <tag>, tags that commit, pushes the tag alone and publishes the release at it"
+ok "the release job writes the version, commits the three files by path as chore(release): <tag>, tags that commit, pushes the tag alone and publishes the release at it"
 
 version=$(job version)
 has "$version" 'nix shell "$nixpkgs#git-cliff" -c sh release.sh version "$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"'
