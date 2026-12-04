@@ -4,7 +4,7 @@ Each check is a moon task run through `tests/suite`: `logic` and `contract` are 
 
 ## 1. The host's values in the teams file
 
-- [ ] 1.1 crew reads `link_host` and `deployers` from the teams file, each optional and checked before use, a malformed one refused naming the file and its writer, and a file with neither loads as before (design Decision 1; Task notes 1.1). Passes `tests/py/test_host_settings.py` (`tests/suite logic`).
+- [x] 1.1 crew reads `link_host` and `deployers` from the teams file, each optional and checked before use, a malformed one refused naming the file and its writer, and a file with neither loads as before (design Decision 1; Task notes 1.1). Passes `tests/py/test_host_settings.py` (`tests/suite logic`).
 - [ ] 1.2 `services.crew.settings` declares `link_host` and `deployers` with no default, failing evaluation for a URL or an address with no owner and leaving each out of the file where unset, and the pinned `runner.json` carries both (design Decision 1; Task notes 1.2). Verify `tests/suite nix:format nix:lint nix:test` ends with "0 failed", and passes `tests/py/test_module_file.py` (`tests/suite logic`).
 - [ ] 1.3 `crew drive set` keeps `link_host` and `deployers` as the file holds them (design Decision 1; Task notes 1.3). Passes `tests/py/test_drive_set.py` (`tests/suite logic`).
 

@@ -74,8 +74,9 @@ class TestLoad:
         """main-level, No hosts file: the file gives every key, and crew loads it with none present."""
         assert not hasattr(crew, "HOSTS") and not hasattr(crew, "read_hosts")
         fleet = loaded(tmp_path, monkeypatch, self.data())
-        assert set(fleet) == {"hosts", "drives", "repositories", "consoles"} and list(fleet["drives"]) == ["wldn", "madswan"]
+        assert set(fleet) == {"hosts", "drives", "repositories", "consoles", "link_host", "deployers"} and list(fleet["drives"]) == ["wldn", "madswan"]
         assert fleet["hosts"] == HOSTS and fleet["consoles"] == {} and fleet["repositories"] == {}
+        assert fleet["link_host"] is None and fleet["deployers"] == []
         p = crew.drive_of(fleet, "wldn")
         assert (p["machine"], p["session"], p["ssh"], p["folder"]) == (BOX, "wldn-3", BOX, "/box/willdan")
         assert "teams" not in p and "dir" not in p

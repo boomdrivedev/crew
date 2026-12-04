@@ -298,6 +298,41 @@ def consoles_of(data, labels):
     return dict(consoles)
 
 
+# A host's name as review links open on it (record 0071): `localhost`, or a name of letters, digits, dots and dashes,
+# such as the host's Tailscale name; never a URL, a port or a path.
+LINK_HOST = re.compile(r"[A-Za-z0-9.-]+")
+
+
+def link_host_of(data):
+    """The name this host's review links open on, as its teams file names it (record 0071; code.12): `localhost` or a
+    host name, such as its Tailscale name; None for a file that names none, which opens no reading. Anything else, a
+    URL, a port or a number among it, is refused naming the file, `link_host` and the teams file's writer (read.1)."""
+    if "link_host" not in data:
+        return None
+    v = data["link_host"]
+    isinstance(v, str) and LINK_HOST.fullmatch(v) or fail(
+        f"{TEAMS}: 'link_host' is the name this host's review links open on, localhost or a host name such as its "
+        f"Tailscale name, not {json.dumps(v)}: regenerate {TEAMS} from {WRITER}")
+    return v
+
+
+def deployers_of(data):
+    """The kits whose deployer offers their deploys on this host, as its teams file names them (record 0071; code.12):
+    a list of repositories, each <owner>/<name>; [] for a file that names none, which takes no deploy offer. A value
+    that is no list, or an entry that is no <owner>/<name>, is refused naming the file, `deployers` and the teams
+    file's writer (read.1)."""
+    if "deployers" not in data:
+        return []
+    v = data["deployers"]
+    fix = f"regenerate {TEAMS} from {WRITER}"
+    isinstance(v, list) or fail(f"{TEAMS}: 'deployers' lists the repositories, each <owner>/<name>, whose deployer offers "
+                                f"their deploys on this host, not {json.dumps(v)}: {fix}")
+    for repo in v:
+        isinstance(repo, str) and ADDRESS.fullmatch(repo) or fail(
+            f"{TEAMS}: 'deployers' names {json.dumps(repo)}, which is no <owner>/<name>: {fix}")
+    return list(dict.fromkeys(v))
+
+
 def read_teams(text):
     """The teams file's data from its text, or its bytes as read: refused, naming the file and the JSON parser's words,
     where it is no JSON, or no UTF-8, never a traceback (code.2)."""
@@ -349,7 +384,8 @@ def fleet_of(data, here):
     review_of), `after_changes` and `after_hours`; `hosts`, each host crew reaches or reads, with its ssh name and kind (hosts_of); and,
     for the host it is written on, its kept repositories (repositories_of, record 0061), which the fleet keeps with
     that host as `repositories`, {"host", "named"}, or {} for none, and the consoles it opens (consoles_of), {<label>:
-    <folder>}. Data that is no object, or a file at any other version, one that still lists teams among them, is
+    <folder>}, the name its review links open on (link_host_of), `link_host`, None for none, and the kits whose deployer
+    offers their deploys here (deployers_of), `deployers`, [] for none (record 0071). Data that is no object, or a file at any other version, one that still lists teams among them, is
     refused first, by known, in its words; a `teams` list in a version-6 file, which holds none, is refused here
     (code.5). No key of a former version is read: a file with no `drives` lists none."""
     known(data)
@@ -422,7 +458,8 @@ def fleet_of(data, here):
         drive["runs"] = runs_of(p, what)
         drive["sessions"] = {r: role_session(drive, r) for r in MAIN_STANDING + ("reviewer",)}
         parts[label] = drive
-    return {"hosts": hosts, "drives": parts, "repositories": repositories, "consoles": consoles_of(data, list(parts))}
+    return {"hosts": hosts, "drives": parts, "repositories": repositories, "consoles": consoles_of(data, list(parts)),
+            "link_host": link_host_of(data), "deployers": deployers_of(data)}
 
 
 
