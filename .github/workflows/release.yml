@@ -20,10 +20,11 @@ concurrency:
 
 jobs:
   # The commits since the last release are conventional (.versionrc, code.6): a commit can skip the commit-msg hook,
-  # and git-cliff releases from them. The last release is the newest v* tag by version, since a release's tag names a
-  # release commit off main's history, which git describe never reaches; its parent is the commit it was cut from, so
-  # the range from the tag is the commits main took since. Before the first release, the commits this push brought,
-  # since older history holds commits of a type crew no longer writes. Merge commits are not checked.
+  # and git-cliff releases from them. The last release is the newest release of the branch's line by version
+  # (release.sh newest), since a release's tag names a release commit off main's history, which git describe never
+  # reaches; its parent is the commit it was cut from, so the range from the tag is the commits main took since. Before
+  # the first release, the commits this push brought, since older history holds commits of a type crew no longer
+  # writes. Merge commits are not checked.
   conventional:
     runs-on: ubuntu-latest
     steps:
@@ -32,14 +33,15 @@ jobs:
           fetch-depth: 0
       - uses: cachix/install-nix-action@v31
       - run: |
-          last="$(git tag --list 'v*' --sort=-v:refname | head -n 1)"
+          last="$(sh release.sh newest "$GITHUB_REF_NAME")"
           nixpkgs="github:NixOS/nixpkgs/$(jq -r '.nodes."nixpkgs-src".locked.rev' devenv.lock)"
           nix shell "$nixpkgs#convco" -c convco check -c .versionrc "${last:-$BEFORE}..HEAD"
         env:
           BEFORE: ${{ github.event.before }}
 
-  # The next version from the commits since the newest v* tag, which --unreleased starts at though it is off main's
-  # history; empty when it is already tagged.
+  # The next version, crew's newest release's bumped by the conventional commits on main since that release's commit
+  # (release.sh version, given the branch, whose line the release follows): a version at or below the line's newest
+  # release is never cut, and the job's tag is then empty.
   version:
     runs-on: ubuntu-latest
     outputs:
@@ -52,20 +54,15 @@ jobs:
       - id: next
         run: |
           nixpkgs="github:NixOS/nixpkgs/$(jq -r '.nodes."nixpkgs-src".locked.rev' devenv.lock)"
-          tag="$(nix shell "$nixpkgs#git-cliff" -c git-cliff --unreleased --bumped-version)"
-          if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
-            echo "$tag is already released"
-          else
-            echo "tag=$tag" >> "$GITHUB_OUTPUT"
-          fi
+          nix shell "$nixpkgs#git-cliff" -c sh release.sh version "$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
 
   # Makes the release commit, cut from the pushed commit: set-version.sh writes the release's version into the release
   # file and crew's manifest, committed by path as chore(release): <tag> (code.6), which git-cliff's notes leave out.
   # The tag names that commit and is pushed alone, with no branch and no force (state.5), and the release is published
-  # at it with git-cliff's notes for the range. Nothing is committed back to main, and no tag is moved. GitHub takes a
-  # release body of at most 125,000 characters: notes longer than that (the first release's, over all of crew's
-  # history) are cut at the last whole line under 120,000 bytes, end with a line saying how many more lines there
-  # are, and go whole as notes.md attached to the release.
+  # at it with git-cliff's notes for the commits since the newest release (release.sh notes). Nothing is committed back
+  # to main, and no tag is moved. GitHub takes a release body of at most 125,000 characters: notes longer than that
+  # (the first release's, over all of crew's history) are cut at the last whole line under 120,000 bytes, end with a
+  # line saying how many more lines there are, and go whole as notes.md attached to the release.
   release:
     if: needs.version.outputs.tag != ''
     needs: [version, conventional]
@@ -79,7 +76,7 @@ jobs:
       - uses: cachix/install-nix-action@v31
       - run: |
           nixpkgs="github:NixOS/nixpkgs/$(jq -r '.nodes."nixpkgs-src".locked.rev' devenv.lock)"
-          nix shell "$nixpkgs#git-cliff" -c git-cliff --unreleased --tag "$TAG" --strip all > notes.md
+          nix shell "$nixpkgs#git-cliff" -c sh release.sh notes "$GITHUB_REF_NAME" "$TAG" > notes.md
           attach=()
           if [ "$(wc -c < notes.md)" -le 120000 ]; then
             cp notes.md body.md

@@ -88,11 +88,12 @@ in
 
   # What CI would release from here: the next version and its notes (code.10).
   scripts.release-preview = {
-    description = "The next release's version and notes: git cliff --unreleased --bump";
+    description = "The next release's version and notes, as CI reckons them on main: release.sh version and notes";
     exec = ''
       set -euo pipefail
       cd "$(git rev-parse --show-toplevel)"
-      git cliff --unreleased --bump --strip all "$@"
+      tag="$(sh release.sh version main | sed -n 's/^tag=//p')"
+      if [ -n "$tag" ]; then sh release.sh notes main "$tag"; fi
     '';
   };
 
