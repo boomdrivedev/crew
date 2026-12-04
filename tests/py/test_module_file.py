@@ -1,5 +1,5 @@
 """crew reads the teams file its flake's module writes (the crew-flake spec; record 0058, flake.3): the module's file
-for deneb's drives, pinned byte for byte as nix/tests/files/deneb.json, and with deneb's kept repositories as
+for a made-up fleet's drives, pinned byte for byte as nix/tests/files/fleet.json, and with its kept repositories as
 nix/tests/files/runner.json (record 0061), which the project nix's test holds the module to, each loaded by crew.load
 as its teams file with no hosts file, since the file gives every fact crew reads of the hosts (record 0064)."""
 import pathlib
@@ -8,9 +8,10 @@ import shutil
 import crew
 
 FILES = pathlib.Path(__file__).resolve().parents[2] / "nix/tests/files"
-PINNED = FILES / "deneb.json"
-DENEB, BOX = "deneb", "chuck-herdr-alpha"
-AFTERTHOUGHT, AGENTPLOT = "/Users/chuck/Code/github_afterthought", "/Users/chuck/Code/github_agentplot"
+PINNED = FILES / "fleet.json"
+MAC, BOX = "host-a", "host-b"
+ALDER, BIRCH = "/Users/alice/Code/alder", "/Users/alice/Code/birch"
+DOGWOOD = "/Users/alice/Code/clients/dogwood"
 
 
 def loaded(tmp_path, monkeypatch, pinned):
@@ -25,42 +26,41 @@ def loaded(tmp_path, monkeypatch, pinned):
 
 
 def test_crew_reads_the_file_the_module_writes(tmp_path, monkeypatch):
-    """crew-flake, crew reads the file the module writes: four drives, wldn's planner and reviewer in wldn-1 on account
-    ia and its other roles on willdan-alex, every role of every drive standing by its `runs`, each drive's batch setting
-    `after_changes` 5 and `after_hours` 4, and the four consoles on deneb."""
+    """crew-flake, crew reads the file the module writes: four drives, dogwood's planner and reviewer in dogwood-1 on
+    account alice-review and its other roles on alice-work, every role of every drive standing by its `runs`, each
+    drive's batch setting `after_changes` 5 and `after_hours` 4, and the four consoles on host-a."""
     fleet = loaded(tmp_path, monkeypatch, PINNED)
     assert fleet["repositories"] == {}
-    assert fleet["hosts"] == {DENEB: {"ssh": DENEB, "kind": "darwin"}, BOX: {"ssh": BOX, "kind": "nixos"}}
+    assert fleet["hosts"] == {MAC: {"ssh": MAC, "kind": "darwin"}, BOX: {"ssh": BOX, "kind": "nixos"}}
     parts = fleet["drives"]
-    assert list(parts) == ["afterthought", "agentplot", "madswan", "wldn"]
-    wldn = parts["wldn"]
-    assert wldn["sessions"] == {"design": "wldn-2", "planner": "wldn-1", "ops": "wldn-2", "operator": "wldn-2", "reviewer": "wldn-1"}
-    assert wldn["accounts"] == {"design": "willdan-alex", "planner": "ia", "reviewer": "ia", "ops": "willdan-alex",
-                                "operator": "willdan-alex"}
-    assert (wldn["folder"], wldn["checkout"]) == ("/workspace", "/workspace/willdan-blueprints/main")
+    assert list(parts) == ["alder", "birch", "cedar", "dogwood"]
+    dogwood = parts["dogwood"]
+    assert dogwood["sessions"] == {"design": "dogwood-2", "planner": "dogwood-1", "ops": "dogwood-2", "operator": "dogwood-2",
+                                   "reviewer": "dogwood-1"}
+    assert dogwood["accounts"] == {"design": "alice-work", "planner": "alice-review", "reviewer": "alice-review",
+                                   "ops": "alice-work", "operator": "alice-work"}
+    assert (dogwood["folder"], dogwood["checkout"]) == ("/home/alice/work", "/home/alice/work/blueprints/main")
     for label, p in parts.items():
         assert all(p["runs"][role] == "standing" for role in crew.KIND_ROLES), f"{label}'s roles do not all stand: {p['runs']}"
         assert p["review"] == {"after_changes": 5, "after_hours": 4}, f"{label}'s batch setting is {p['review']}"
-    assert parts["madswan"]["checkout"] == f"{AFTERTHOUGHT}/blueprints/main"
-    assert len(parts["agentplot"]["repos"]) == 24
-    assert fleet["consoles"] == {"afterthought": AFTERTHOUGHT, "agentplot": AGENTPLOT, "madswan": AFTERTHOUGHT,
-                                 "wldn": "/Users/chuck/Code/clients/github_willdan"}
-    monkeypatch.setattr(crew, "this_host", lambda: DENEB)
-    assert [crew.operator_session(fleet, l, DENEB) for l in parts] == [AFTERTHOUGHT, AGENTPLOT, AFTERTHOUGHT,
-                                                                       "/Users/chuck/Code/clients/github_willdan"]
-    assert crew.kit_kept(fleet, BOX, "crew")["main"] == "/workspace/crew/main"
+    assert parts["cedar"]["checkout"] == f"{ALDER}/blueprints/main"
+    assert len(parts["birch"]["repos"]) == 4
+    assert fleet["consoles"] == {"alder": ALDER, "birch": BIRCH, "cedar": ALDER, "dogwood": DOGWOOD}
+    monkeypatch.setattr(crew, "this_host", lambda: MAC)
+    assert [crew.operator_session(fleet, l, MAC) for l in parts] == [ALDER, BIRCH, ALDER, DOGWOOD]
+    assert crew.kit_kept(fleet, BOX, "tool")["main"] == "/home/alice/work/tool/main"
 
 
 def test_crew_reads_the_kept_repositories_the_module_writes(tmp_path, monkeypatch):
-    """crew-flake, crew reads the kept repositories the module writes: on deneb, crew's and swancloud's folder and
-    checkout are the file's, whether or not a drive lists them; the box's are wldn's folder's still."""
-    monkeypatch.setattr(crew, "this_host", lambda: DENEB)
+    """crew-flake, crew reads the kept repositories the module writes: on host-a, birch/tool's and alder/site's folder
+    and checkout are the file's, whether or not a drive lists them; host-b's are dogwood's folder's still."""
+    monkeypatch.setattr(crew, "this_host", lambda: MAC)
     fleet = loaded(tmp_path, monkeypatch, FILES / "runner.json")
-    assert list(fleet["drives"]) == ["afterthought", "agentplot", "madswan", "wldn"]
-    r, v = "/Users/chuck/.local/share/flywheel/repositories", "/Users/chuck/Code/boomdrive"
-    assert crew.kit_kept(fleet, DENEB, "crew") == {"name": "crew", "repo": "agentplot/crew", "dir": f"{r}/agentplot/crew",
-                                                   "main": f"{v}/agentplot/crew"}
-    assert crew.kit_kept(fleet, DENEB, "afterthought/swancloud") == {
-        "name": "swancloud", "repo": "afterthought/swancloud", "dir": f"{r}/afterthought/swancloud", "main": f"{v}/afterthought/swancloud"}
-    assert crew.kit_kept(fleet, BOX, "crew")["main"] == "/workspace/crew/main"
-    assert fleet["drives"]["madswan"]["checkout"] == f"{AFTERTHOUGHT}/blueprints/main"
+    assert list(fleet["drives"]) == ["alder", "birch", "cedar", "dogwood"]
+    r, v = "/Users/alice/.local/share/runner/repositories", "/Users/alice/Code/views"
+    assert crew.kit_kept(fleet, MAC, "tool") == {"name": "tool", "repo": "birch/tool", "dir": f"{r}/birch/tool",
+                                                 "main": f"{v}/birch/tool"}
+    assert crew.kit_kept(fleet, MAC, "alder/site") == {
+        "name": "site", "repo": "alder/site", "dir": f"{r}/alder/site", "main": f"{v}/alder/site"}
+    assert crew.kit_kept(fleet, BOX, "tool")["main"] == "/home/alice/work/tool/main"
+    assert fleet["drives"]["cedar"]["checkout"] == f"{ALDER}/blueprints/main"

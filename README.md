@@ -136,7 +136,7 @@ crew drive set <label> --state <owner/name> --blueprints <owner/name>... --machi
     [--repositories <owner/name> <dir> <checkout>]... [--json]
 ```
 
-A **drive** is a body of work: its main level, its kits and its loop, named by its label. Its state is the files on one branch, `<label>/main`, of the state repository the teams file names for it (`state`, one per organisation, such as `WilldanGroup/crew-state`), apart from the design:
+A **drive** is a body of work: its main level, its kits and its loop, named by its label. Its state is the files on one branch, `<label>/main`, of the state repository the teams file names for it (`state`, one per organisation, such as `acme/crew-state`), apart from the design:
 
 - `plan.rec`, the plan;
 - `moves.rec`, every signal's one move;
@@ -309,7 +309,7 @@ crew's flake, `flake.nix` with the rest of it under `nix/`, gives a host crew an
   - `user`, on NixOS, the user who runs crew; on nix-darwin that is the primary user, who must have a home.
 - The system's activation links `~/.config/crew/teams.json` to the module's file as that user: a link there is replaced, and a file there that is no link is moved once to `teams.json.before-nix`, the link refused while that path is taken. The module writes nothing else and runs no service: no file under `/etc`, no launchd job or systemd unit, and crew reads no file of the fleet's.
 
-The flake's checks are the moon project `nix` (`nix/moon.yml`): `format` (nixfmt), `lint` (statix and deadnix), `typecheck` (every package evaluates, and each module in a system of its platform) and `test` (the module's file held byte for byte to `nix/tests/files/deneb.json`, which crew's logic tier loads as its teams file, each module's activation and assertions, each module imported twice, and the link's own cases), each tagged `check-full`, so `tests/suite` runs them beside the suite; `format`, `lint` and `typecheck` are tagged `check-static` too, crew's static checks and the one thing sluice requires of its branches. They evaluate the flake offline and read-only against no store, building nothing, reading the inputs crew's devenv shell fetched from `CREW_FLAKE_INPUTS`.
+The flake's checks are the moon project `nix` (`nix/moon.yml`): `format` (nixfmt), `lint` (statix and deadnix), `typecheck` (every package evaluates, and each module in a system of its platform) and `test` (the module's file for a made-up fleet, two invented hosts with four drives and home folders under an invented user, held byte for byte to `nix/tests/files/fleet.json`, which crew's logic tier loads as its teams file, each module's activation and assertions, each module imported twice, and the link's own cases), each tagged `check-full`, so `tests/suite` runs them beside the suite; `format`, `lint` and `typecheck` are tagged `check-static` too, crew's static checks and the one thing sluice requires of its branches. They evaluate the flake offline and read-only against no store, building nothing, reading the inputs crew's devenv shell fetched from `CREW_FLAKE_INPUTS`.
 
 ## Needs
 

@@ -11,8 +11,8 @@ let
   base = t.nixosSystem { };
   inherit (base) pkgs;
 
-  # The module's file for deneb's drives: nix/tests/files/deneb.json.
-  file = (pkgs.writeText "crew-teams.json" (builtins.readFile ./files/deneb.json)).outPath;
+  # The module's file for the made-up fleet's drives: nix/tests/files/fleet.json.
+  file = (pkgs.writeText "crew-teams.json" (builtins.readFile ./files/fleet.json)).outPath;
 
   # Compared as text: a regular expression may not hold a store path.
   activationOf =
@@ -20,7 +20,7 @@ let
   # alice's alone: the link, with the module's file and the host.
   link = builtins.unsafeDiscardStringContext ''
     if [ "$(id -un)" = alice ]; then
-      ${pkgs.runtimeShell} ${../modules/activate.sh} link ${file} host-a || true
+      ${pkgs.runtimeShell} ${../modules/activate.sh} link ${file} host-b || true
     fi
   '';
 
