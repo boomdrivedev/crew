@@ -1933,6 +1933,31 @@ def revision(got, kind_changed=False, questions=False, anew=False):
     return "follow" if answered or kind_changed or questions else "change"
 
 
+# Pending You's refusal of a change or a close of a card whose thread holds a question its owner asked the person, which
+# asks that the change go on a new card that follows it: "You asked your person something in this thread; put it on a
+# new card with follows instead of closing this one." (75 of crew's closes on deneb from 2026-11-16 to 2026-12-03), and
+# its earlier words for the same, "Your latest message asks them something."
+FOLLOW_ASKED = re.compile(r"new card with follows|asked your person something|asks them something", re.I)
+
+
+def follow_asked(words):
+    """Whether Pending You's words refusing a card's change or close ask that the change go on a new card that follows
+    the card (FOLLOW_ASKED), as it refuses any change to one whose thread holds a question its owner asked the person."""
+    return isinstance(words, str) and bool(FOLLOW_ASKED.search(words))
+
+
+def follow_refused(entries, card):
+    """The words of the refusal of a card's last close or change the run record holds, when Pending You refused it
+    asking that the change go on a new card that follows it (follow_asked), so the card's next change is that card and
+    not the close tried again; None when its last close or change went through, was refused in other words, or there
+    was none. entries are in the order they were written."""
+    said = None
+    for e in entries:
+        if e.get("Card") == card and e.get("Act") in ("card.close", "card.update"):
+            said = e.get("Refused") if follow_asked(e.get("Refused")) else None
+    return said
+
+
 def form_asked(entries, card):
     """The form a card of crew's took at its last post or change the run record holds done, its Form, or None for a
     hold-to-approve or one posted before crew recorded forms: a deploy's card posted as boxes before record 0070,

@@ -4410,7 +4410,7 @@ def landings_raised(fleet, label, kit, acts, note, dead):
         _, _, cleared, landing = step
         rest, waits = [f for f in facts["rows"] if f["bolt"] not in dict(landing)], unticked(cleared)
         closed = row_card_close(fleet, label, owner, key, outcome=outcome, acts=acts, offered=offered, Rows=str(len(rest)),
-                                Heads=" ".join(f"{b}@{h}" for b, h in landing))
+                                Heads=" ".join(f"{b}@{h}" for b, h in landing)) or follow_owed(acts, label, owner, key)
         # the outcome, what changed of each bolt asked again among it (landings_step), opens the card that follows
         return closed and told_kept(label, key, told, row_card_change(
             fleet, label, owner, cards.landings_card, dict(facts, rows=rest, left=waits, follows=closed), outcome, where, acts,
@@ -4420,8 +4420,12 @@ def landings_raised(fleet, label, kit, acts, note, dead):
                             Heads=" ".join(f"{b}@{h}" for b, h in standing))  # its own, none when nothing stands (close_kept)
     if step[1] == TAPPED:  # the notice's told bolts are spent by the tap, so the card that follows tells none of them
         facts["told"] = [t for t in facts["told"] if t["bolt"] not in set((state or {}).get("landed") or [])]
-    if not closed or not (boxed and then is not None or facts["told"]):  # a close refused leaves the card open
+    if not (boxed and then is not None or facts["told"]):  # nothing follows the card, closed or left open by a refusal
         return closed
+    # a close refused leaves the card open, and a card follows it only where Pending You asked for one (follow_owed)
+    closed = closed or follow_owed(acts, label, owner, key)
+    if not closed:
+        return None
     waits = unticked(then or [])
     return told_kept(label, key, told, row_card_change(
         fleet, label, owner, cards.landings_card,
@@ -4597,6 +4601,16 @@ def told_keep(label, key, words):
     except OSError as e:
         print(f"card {key}: crew could not keep what it told the card of its previews: {e.strerror or e}; the next rail "
               "read changes it once more", file=sys.stderr)
+
+
+def follow_owed(acts, label, owner, key):
+    """The card the owner holds under key on this host whose last close Pending You refused asking that what it closes
+    go on a new card that follows it (cards.follow_refused), as it refuses the close of one whose thread holds a
+    question its owner asked the person: the card the card posted after the close follows, never a card left without
+    one (row_card_change); None when the owner holds none, or its close went through or was refused in other words."""
+    entries = acts.entries(label)
+    card = cards.card_under(entries, key, owner)
+    return card if card and cards.follow_refused(entries, card) else None
 
 
 def told_kept(label, key, words, card):
@@ -14145,7 +14159,7 @@ def asked_of(b):
     return {"Head": b["head"]} if b.get("head") else {}
 
 
-def card_posted(acts, label, owner, b, where, entries=None, since=None):
+def card_posted(acts, label, owner, b, where, entries=None, since=None, followed=False):
     """A built card posted, recorded, printed and heard; or said and recorded refused, refusing nothing else. It is
     posted under the row's key qualified by the drive's label, or that key with its revision once a card of the
     owner's under it closed, either filled out to Pending You's eight characters when shorter (post_key, from entries,
@@ -14157,7 +14171,11 @@ def card_posted(acts, label, owner, b, where, entries=None, since=None):
     that card, printed with the line that adopts it and recorded once, by the command that recorded it first. A post
     that follows a card of the owner's those entries still hold open reads that card once it is made, and records it
     closed when Pending You has ended it, as it picks up an answered card a new card follows (followed_closed); one
-    given back as recorded already reads nothing, the command that recorded it having read it.
+    given back as recorded already reads nothing, the command that recorded it having read it. With followed, the card
+    it follows is one whose close or change Pending You refused asking for a card that follows it (row_card_change),
+    which entries hold closed only so the post takes the key's next revision and opens with the user's answer: it is
+    read once the post is made as the run record as written holds it, open, so crew's record of it follows what
+    Pending You holds, never what crew asked.
 
     A post that comes after a card the user answered, the card it follows closed or declined, or the card whose answer
     stands under the row's key (cards.answered_before, record 0031 as amended 2026-10-24), opens its summary and its
@@ -14181,7 +14199,7 @@ def card_posted(acts, label, owner, b, where, entries=None, since=None):
         b = dict(b, card=cards.opened(b["card"], opening, earlier["card"])) if opening else b
     asked = cards.post_key(known, key, owner, label)
     follows = b["card"].get("follows")
-    held = cards.followed_open(known, follows, owner) if follows else None
+    held = cards.followed_open(acts.entries(label) if followed else known, follows, owner) if follows else None
     try:
         with acts.bridge(owner, CARD_LATER) as py:
             area = card_area(py, label, cwd, remote, owner)
@@ -14221,17 +14239,19 @@ def followed_read(py, card, owner):
 def followed_closed(acts, label, owner, key, card, by, got, why):
     """The card a post followed, held open under key, once read: recorded closed when Pending You has ended it, picked
     up by the card by that follows it when it reports it resolved, with what the user answered on it when its reply
-    still carries that (cards.answer_said); left as the run record holds it while it waits or is answered, for the
-    event that ends it to close, and when the read failed, which is said."""
+    still carries that, and a kit's landings card their send (close_kept), as every close of it keeps them; left as the
+    run record holds it while it waits or is answered, for the event that ends it to close, and when the read failed,
+    which is said."""
     if why:
         print(f"card {key}: whether {card} was picked up can't be read: {why}", file=sys.stderr)
         return
     state = cards.ended(got)
     if not state:
         return
-    picked, answer = got.get("status") == "resolved", cards.answer_said(got)
-    acts.emit(label, "card.close", [cards.row_object(key, acts.kits(label)) or f"agent/{owner}"], by=owner, Card=card, Key=key, State=state,
-              Outcome=FOLLOWED if picked else ENDED_ELSEWHERE, **({"Answer": answer} if answer else {}))
+    obj = cards.row_object(key, acts.kits(label)) or f"agent/{owner}"
+    picked, kept = got.get("status") == "resolved", close_kept(got, acts.entries(label), card, obj.startswith("kit/"))
+    acts.emit(label, "card.close", [obj], by=owner, Card=card, Key=key, State=state, Outcome=FOLLOWED if picked else ENDED_ELSEWHERE,
+              **kept)
     print(f"card {key}: {card} picked up in Pending You by {by}, which follows it" if picked else
           f"card {key}: {card} was {state} in Pending You already")
 
@@ -14380,7 +14400,13 @@ def row_card_change(fleet, label, owner, build, facts, note, where, acts=None, k
     event gives none, and is not posted when since is given empty (card_posted); a card posted again, the older copy
     lost or one this host can't reach handed over as dead (built_copy), is the row's card and never withheld, opening
     with note when the event gives nothing changed. A refusal is said and recorded as the change refused, refusing
-    nothing of the event. The card's id, the new card's when one was posted, or None."""
+    nothing of the event. But a change or close Pending You refuses asking that it go on a new card that follows the
+    card (cards.follow_asked), as it refuses any to a card whose thread holds a question its owner asked the person, is
+    recorded refused in its words, card.close or card.update, and the card built is posted following it under the key's
+    next revision, as a follow-on of a card closed would be, the card left as Pending You holds it and read once that
+    card is posted (card_posted's followed); so is a card built to follow the card held under its key, whose last close
+    Pending You refused so (cards.follow_refused), with no close sent again. The card's id, the new card's when one was
+    posted, or None."""
     acts = acts or CardActs(fleet)
     b = card_built(acts, label, build, facts)
     key, obj = b["key"], cards.row_object(b["key"], acts.kits(label)) or f"agent/{owner}"
@@ -14388,29 +14414,40 @@ def row_card_change(fleet, label, owner, build, facts, note, where, acts=None, k
     card = cards.card_under(entries, key, owner)
     if not card:
         return card_posted(acts, label, owner, b, where, entries, (since or [note]) if b.get("again") else since)
-    lost, how, state = None, "change", None
+    lost, how, state, changed = None, "change", None, None
     why = "its kind having changed" if kind_changed else "its questions having to be asked anew"
+    # a card built to follow the card held under its key, whose last close Pending You refused asking for a card that
+    # follows it (landings_step), follows it with no close sent again
+    refused = cards.follow_refused(entries, card) if b["card"].get("follows") == card else None
     try:
         with acts.bridge(owner, CARD_LATER) as py:
             got, lost = py.answer("get_request", {"requestId": card, "name": owner})
             if lost is None:
                 state = cards.ended(got)
                 how = cards.revision(got, kind_changed, "questions" in b["card"], anew is not None)
-            if lost is None and how == "follow":
+            if lost is None and refused and how != "ended":
+                how, state = "follow", "closed" if got.get("status") == "answered" else "withdrawn"
+            elif lost is None and how == "follow":
                 tool, args, state = cards.close_call(got, card, owner, outcome=cut(note, cards.NOTE))
                 _, lost = py.answer(tool, args)
             elif lost is None and how == "change":
                 change = dict(cards.change_args(b["card"], note), requestId=card, name=owner,
                               expectedVersion=cards.version_of(got, card))
-                got, lost = py.answer("update_request", change)
+                changed, lost = py.answer("update_request", change)
             if lost is not None and not cards.lost(lost, owner):
                 what = {"closed": "close of the card the user answered", "withdrawn": f"withdrawal of the card, {why}"}
-                fail(f"Pending You refused the {what.get(state, 'change')}: {lost}")
+                said = f"Pending You refused the {what.get(state, 'change')}: {lost}"
+                cards.follow_asked(lost) or fail(said)
+                # the card's thread holds a question its owner asked the person, so the change goes on a new card that
+                # follows it, as Pending You asks; the card stays as Pending You holds it, read once that card is posted
+                acts.emit(label, "card.close" if how == "follow" else "card.update", [obj], by=owner, refused=said, Card=card,
+                          Key=key, **({} if how == "follow" else built_fields(b)))
+                refused, lost, how, state = said, None, "follow", state or "withdrawn"
             if lost is None and how == "change":
-                card_uploaded(acts, key, b, got)
+                card_uploaded(acts, key, b, changed)
     except Refusal as e:
         acts.emit(label, "card.update", [obj], by=owner, refused=str(e), Card=card, Key=key, **built_fields(b))
-        print(f"card {key} not changed: {e}", file=sys.stderr)
+        print(f"card {key}: {card} not changed: {e}", file=sys.stderr)
         return None
     if how == "leave":
         print(f"card {key}: {card} is left as it is: the user has answered it")
@@ -14419,6 +14456,12 @@ def row_card_change(fleet, label, owner, build, facts, note, where, acts=None, k
     answered = {"Answer": answer} if answer else {}
     at = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     closed = entries + [dict(Act="card.close", Card=card, Key=key, By=owner, State="lost" if lost is not None else state, At=at, **answered)]
+    if refused and how == "follow":  # held open as Pending You holds it: closed above only for the new card's key and opening
+        if state == "closed" and anew:
+            b = card_built(acts, label, build, dict(facts, **anew))
+        print(f"card {key}: {card} stays open, and its new version follows it: {refused}")
+        return card_posted(acts, label, owner, dict(b, card=dict(b["card"], follows=card)), where, closed,
+                           [note] if since is None else since, followed=True)
     if lost is not None:
         card_lost(acts, label, owner, key, card, lost)
         return card_posted(acts, label, owner, built_copy(b), where, closed, since or [note])
@@ -14436,7 +14479,7 @@ def row_card_change(fleet, label, owner, build, facts, note, where, acts=None, k
               + ", and its new version follows it")
         return card_posted(acts, label, owner, dict(b, card=dict(b["card"], follows=card)), where, closed, [note] if since is None else since)
     acts.emit(label, "card.update", [obj], by=owner, Card=card, Key=key, **built_fields(b), **asked_of(b))
-    v = got.get("version")
+    v = changed.get("version") if isinstance(changed, dict) else None
     print(f"card {key}: {card} changed" + (f", now version {v}" if isinstance(v, int) else ""))
     return card
 
@@ -14518,7 +14561,7 @@ def card_closed(acts, label, owner, key, outcome, reason, said=None, here=False,
                 fail(f"Pending You refused the close: {lost}")
     except Refusal as e:
         acts.emit(label, "card.close", [obj], by=owner, refused=str(e), Card=card, Key=key)
-        print(f"card {key} not closed: {e}", file=sys.stderr)
+        print(f"card {key}: {card} not closed: {e}", file=sys.stderr)
         return False
     if lost is not None:
         card_lost(acts, label, owner, key, card, lost)

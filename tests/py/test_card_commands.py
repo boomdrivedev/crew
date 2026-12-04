@@ -425,13 +425,130 @@ def test_a_change_to_a_card_the_user_answered_asking_anew_acks_it_with_the_note_
     assert cards.card_under(after, "land/b1", "wldn-ops") == "req_c2"
 
 
-def test_a_close_refused_on_a_card_the_user_answered_posts_nothing_and_is_recorded_as_the_change_refused(capsys):
-    acts = Acts({"get_request": ({"status": "answered", "version": 3}, None), "ack_answer": (None, "Your latest message asks them something.")},
-                entries=HELD)
+def test_a_close_refused_in_other_words_on_a_card_the_user_answered_posts_nothing_and_names_the_card_and_pending_yous_words(capsys):
+    """rail-cards "A refusal in other words is an error naming the card": the card stays open, and the event stands."""
+    words = "This request changed since you last read it (it’s at version 4 now). Call get_request, then try again."
+    acts = Acts({"get_request": ({"status": "answered", "version": 3}, None), "ack_answer": (None, words)}, entries=HELD)
     assert plan.row_card_change(None, "wldn", "wldn-ops", cards.landing_card, FACTS, "x note", WHERE, acts, anew=MOVED) is None
     assert [t for t, _ in acts.calls] == ["get_request", "ack_answer"]
-    assert acts.emitted[0]["refused"] == ("Pending You refused the close of the card the user answered: "
-                                          "Your latest message asks them something.")
+    said = f"Pending You refused the close of the card the user answered: {words}"
+    assert [(e["Act"], e["Card"], e["Key"], e["refused"]) for e in acts.emitted] == [("card.update", "req_c1", "land/b1", said)]
+    assert f"card land/b1: req_c1 not changed: {said}" in capsys.readouterr().err
+
+
+# Pending You's refusal of a change to a card whose thread holds a question its owner asked the person, in its words
+# (crew's run record on deneb, 75 closes from 2026-11-16 to 2026-12-03, afterthought-ops's deploy/chuck-herdr-alpha card
+# req_f55311fa240a4bee810b and afterthought-planner's proposal/673 card req_9c54c1e984c44b7e9796 among them).
+ASKED = "You asked your person something in this thread; put it on a new card with follows instead of closing this one."
+
+
+def held_after(entries, acts):
+    """The run record after an act: what it held, and each entry the act emitted, as record.emit writes it."""
+    return entries + [dict({k: v for k, v in e.items() if k not in ("by", "label", "refused")}, By=e["by"],
+                           **({"Refused": e["refused"]} if "refused" in e else {})) for e in acts.emitted]
+
+
+def test_an_update_pending_you_refuses_for_a_question_in_its_thread_posts_a_card_following_it(capsys):
+    """rail-cards "Pending You refuses the change of a card whose thread holds a question": the regression of
+    afterthought's 2 and 3 December, where crew carried on as if the change worked. The refused update is recorded in
+    Pending You's words naming the card, the card built is posted following it under the key's next revision, and the
+    card it follows stays open in the run record as Pending You still holds it, waiting on the user."""
+    acts = Acts({"get_request": ({"status": "pending", "version": 3}, None), "update_request": (None, ASKED),
+                 "match_area": (MATCHED, None), "post_request": (dict(POSTED, requestId="req_c2"), None)}, entries=HELD)
+    assert plan.row_card_change(None, "wldn", "wldn-ops", cards.landing_card, FACTS, "Head is now abc1234", WHERE, acts) == "req_c2"
+    assert [t for t, _ in acts.calls] == ["get_request", "update_request", "match_area", "post_request", "get_request"]
+    sent = acts.calls[3][1]
+    assert (sent["idempotencyKey"], sent["follows"], sent["kind"]) == ("land/b1@wldn:2", "req_c1", "approve")
+    assert acts.calls[4][1] == {"requestId": "req_c1", "name": "wldn-ops"}  # the card it follows, read once it is posted
+    said = f"Pending You refused the change: {ASKED}"
+    assert [(e["Act"], e["Card"], e["Key"], e.get("refused")) for e in acts.emitted] == [
+        ("card.update", "req_c1", "land/b1", said), ("card.post", "req_c2", "land/b1", None)]
+    assert capsys.readouterr().out.startswith(f"card land/b1: req_c1 stays open, and its new version follows it: {said}\n"
+                                              "card land/b1: req_c2 https://")
+    after = held_after(HELD, acts)
+    assert cards.card_under(after, "land/b1", "wldn-ops") == "req_c2"
+    assert [(c["card"], c["state"]) for c in cards.posted_cards(after)] == [("req_c1", None), ("req_c2", None)]
+
+
+def test_a_close_pending_you_refuses_for_a_question_in_its_thread_posts_the_new_version_following_it(capsys):
+    """rail-cards "A replaced proposal's card and an offer after an answered deploy card": the ack of the card the user
+    answered, before its follow-on, is refused; the follow-on is posted all the same, opening with their answer."""
+    acts = Acts({"get_request": (ANSWERED, None), "ack_answer": (None, ASKED),
+                 "match_area": (MATCHED, None), "post_request": (dict(POSTED, requestId="req_c2"), None)}, entries=HELD)
+    assert plan.row_card_change(None, "wldn", "wldn-ops", cards.landing_card, FACTS, "Head is now abc1234", WHERE, acts,
+                                anew=MOVED) == "req_c2"
+    assert [t for t, _ in acts.calls] == ["get_request", "ack_answer", "match_area", "post_request", "get_request"]
+    sent = acts.calls[3][1]
+    assert (sent["idempotencyKey"], sent["follows"]) == ("land/b1@wldn:2", "req_c1")
+    assert sent["summary"].startswith("You answered the card before this one, by ")
+    assert "Its head moved since your approval, from 0123abc to abc1234" in sent["summary"]
+    said = f"Pending You refused the close of the card the user answered: {ASKED}"
+    assert [(e["Act"], e["Card"], e.get("State"), e.get("refused")) for e in acts.emitted] == [
+        ("card.close", "req_c1", None, said), ("card.post", "req_c2", None, None)]
+    assert cards.card_under(held_after(HELD, acts), "land/b1", "wldn-ops") == "req_c2"
+
+
+def test_a_refused_card_pending_you_resolves_once_its_follow_on_is_posted_is_recorded_closed_as_picked_up(capsys):
+    """rail-cards "The card it follows, once Pending You ends it": crew's record of the refused card follows what
+    Pending You holds after the post, never what crew asked."""
+    posted = []
+
+    def read(args):
+        return ({"status": "resolved", "version": 4, "answer": {"approved": True}} if posted else ANSWERED), None
+
+    def post_it(args):
+        posted.append(args)
+        return dict(POSTED, requestId="req_c2"), None
+    acts = Acts({"get_request": read, "ack_answer": (None, ASKED), "match_area": (MATCHED, None), "post_request": post_it},
+                entries=HELD)
+    assert plan.row_card_change(None, "wldn", "wldn-ops", cards.landing_card, FACTS, "Head is now abc1234", WHERE, acts,
+                                anew=MOVED) == "req_c2"
+    assert [(e["Act"], e["Card"], e.get("State"), e.get("Outcome"), e.get("Answer"), "refused" in e) for e in acts.emitted] == [
+        ("card.close", "req_c1", None, None, None, True), ("card.post", "req_c2", None, None, None, False),
+        ("card.close", "req_c1", "closed", plan.FOLLOWED, "approved", False)]
+    assert "card land/b1: req_c1 picked up in Pending You by req_c2, which follows it" in capsys.readouterr().out
+
+
+REFUSED_CLOSE = HELD + [dict(Act="card.close", Card="req_c1", Key="land/b1", By="wldn-ops",
+                             Refused=f"Pending You refused the close: {ASKED}")]
+
+
+def test_a_card_built_to_follow_the_card_whose_close_was_refused_for_a_question_follows_it_with_no_close_sent_again(capsys):
+    """rail-cards "A landings card's close refused for a question in its thread": the act that closed the card raises
+    the card that follows it, which follows the card left open, the close not tried again."""
+    acts = Acts({"get_request": (ANSWERED, None), "match_area": (MATCHED, None),
+                 "post_request": (dict(POSTED, requestId="req_c2"), None)}, entries=REFUSED_CLOSE)
+    facts = dict(FACTS, follows="req_c1")
+    assert plan.row_card_change(None, "wldn", "wldn-ops", cards.landing_card, facts, "Landed", WHERE, acts, since=["Landed."]) == "req_c2"
+    assert [t for t, _ in acts.calls] == ["get_request", "match_area", "post_request", "get_request"]
+    assert (acts.calls[2][1]["idempotencyKey"], acts.calls[2][1]["follows"]) == ("land/b1@wldn:2", "req_c1")
+    assert [(e["Act"], e["Card"]) for e in acts.emitted] == [("card.post", "req_c2")]
+    assert plan.follow_owed(acts, "wldn", "wldn-ops", "land/b1") == "req_c1"
+
+
+@pytest.mark.parametrize("entries", [HELD, HELD + [dict(REFUSED_CLOSE[-1], Refused="Pending You refused the close: Too many requests.")]])
+def test_a_card_whose_close_went_through_or_was_refused_in_other_words_is_followed_by_nothing_owed(entries):
+    acts = Acts(entries=entries)
+    assert plan.follow_owed(acts, "wldn", "wldn-ops", "land/b1") is None
+
+
+@pytest.mark.parametrize("words, asked", [
+    (ASKED, True), ("Pending You refused the close of the card the user answered: " + ASKED, True),
+    ("Your latest message asks them something.", True), ("Nothing changed: send only the fields that are different.", False),
+    ("They just answered this; call get_request in a few seconds, then reply_in_thread if something changed.", False),
+    ("Not found: request:req_c1.", False), ("", False), (None, False)])
+def test_a_refusal_asks_for_a_card_that_follows_only_in_the_words_pending_you_gives_a_question_in_its_thread(words, asked):
+    assert cards.follow_asked(words) is asked
+
+
+@pytest.mark.parametrize("entries, said", [
+    (REFUSED_CLOSE, REFUSED_CLOSE[-1]["Refused"]),
+    ([dict(Act="card.update", Card="req_c1", Refused=f"Pending You refused the change: {ASKED}")], f"Pending You refused the change: {ASKED}"),
+    (REFUSED_CLOSE + [dict(Act="card.close", Card="req_c1", Refused="Pending You refused the close: Too many requests.")], None),
+    (REFUSED_CLOSE + [dict(Act="card.update", Card="req_c1")], None),
+    (REFUSED_CLOSE[:1] + [dict(REFUSED_CLOSE[-1], Card="req_c0")], None), (HELD, None)])
+def test_a_cards_close_owes_a_card_that_follows_it_while_its_last_close_or_change_was_refused_so(entries, said):
+    assert cards.follow_refused(entries, "req_c1") == said
 
 
 @pytest.mark.parametrize("status, kind_changed, questions, anew, how", [
