@@ -3,7 +3,8 @@
 # Nix: its inputs, crew's flake and crew's nix-darwin and nixpkgs; and its
 # outputs called with this tree as its crew, as written: the made-up
 # developer's Mac, host-a, whose teams file is
-# nix/tests/files/developer.json byte for byte.
+# nix/tests/files/developer.json byte for byte, with flakes on and the
+# family's cache trusted as the Boomdrive flake's nixConfig names it.
 t:
 let
   inherit (t) lib;
@@ -25,6 +26,16 @@ let
   host = systems.host-a or null;
   evaluates = (builtins.tryEval host.system.drvPath).success;
   inherit (host) config;
+
+  # The Boomdrive flake crew's lock holds, imported as Nix for its
+  # nixConfig, the family's cache.
+  family = (import "${t.inputs.boomdrive}/flake.nix").nixConfig;
+  # nix-darwin keeps experimental-features as a list or as one string.
+  features =
+    let
+      given = config.nix.settings.experimental-features or [ ];
+    in
+    if builtins.isList given then given else lib.splitString " " given;
 in
 {
   "The flake's templates" =
@@ -84,5 +95,25 @@ in
       ++ t.expect (
         render config.services.crew.settings == builtins.readFile ./files/developer.json
       ) "the template's teams file is not nix/tests/files/developer.json: ${render config.services.crew.settings}"
+    );
+
+  "The cache and flakes" =
+    lib.optionals (host != null) (
+      lib.concatMap (
+        feature:
+        t.expect (builtins.elem feature features) "the template's experimental-features hold no ${feature}"
+      ) [
+        "nix-command"
+        "flakes"
+      ]
+      ++ lib.concatMap (
+        setting:
+        t.expect (
+          (config.nix.settings.${setting} or null) == family.${setting}
+        ) "the template's ${setting} are ${toString (config.nix.settings.${setting} or [ ])}, not the Boomdrive flake's ${toString family.${setting}}"
+      ) [
+        "extra-substituters"
+        "extra-trusted-public-keys"
+      ]
     );
 }
