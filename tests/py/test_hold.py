@@ -100,6 +100,18 @@ class TestDue:
         monkeypatch.setattr(crew, "installed", lambda: build(C2, "v0.44.2"))
         assert crew.due_of(fleet, "wldn-ops", STARTED) == (True, "crew's release changed", STARTED)
 
+    def test_an_agent_whose_hosts_instructions_changed_is_not_due(self, monkeypatch):
+        """host-configuration, "Instructions changed": the due check digests the brief alone and reads no Flume, so a
+        change of the host's instructions for crew-ops makes no standing agent due; it gets them at its next start."""
+        fleet = {"drives": {"wldn": {"label": "wldn", "machine": "mac-studio", "runs": {r: "standing" for r in crew.KIND_ROLES}}}}
+        l = {"model": "opus", "effort": "high", "dirs": [], "name": "wldn-ops", "defn": "main-ops"}
+        monkeypatch.setattr(crew, "launch", lambda fleet, label, role, fetch=False: l)
+        monkeypatch.setattr(crew, "brief", lambda fleet, label, defn, name: "The main-ops brief.")
+        monkeypatch.setattr(crew, "crew_command", lambda: "/crew/bin/crew")
+        monkeypatch.setattr(crew, "flume_values", lambda: pytest.fail("the due check read the host's Flume configuration"))
+        started = dict(STARTED, launch=crew.launch_digest(l, "The main-ops brief.", ["/crew/bin/crew"]))
+        assert crew.due_of(fleet, "wldn-ops", started, checkout(C1)) == (False, None, started)
+
     def test_the_launch_digest_follows_the_model_effort_folders_and_brief_and_not_the_folders_order(self):
         l = {"model": "opus", "effort": "high", "dirs": ["/a", "/b"]}
         d = crew.launch_digest(l, "brief")

@@ -2270,6 +2270,20 @@ def brief_role(fleet, name, recorded):
     return label, recorded or {"ops": "main-ops"}.get(role, role)
 
 
+def brief_back(fleet, name, recorded):
+    """What a session is given back after a compaction (brief_back_said), as crew-role gives it at the start: its brief
+    (brief_role, brief), then the host's own instructions for its kind (standing_text, host_instructions); where the
+    host's Flume configuration can't be read, its brief and a line saying the instructions could not be given back and
+    why, so a compaction never loses the brief (read.1)."""
+    label, role = brief_role(fleet, name, recorded)
+    text = brief(fleet, label, role, name)
+    kind = name[len(label) + 1:]
+    try:
+        return standing_text(text, host_instructions(flume_values(), label, kind) if kind in KIND_ROLES else None)
+    except Refusal as e:
+        return f"{text}\n\n[crew] This host's own instructions for your role could not be given back: {e}."
+
+
 def brief_back_said(name, text):
     """What a session is given back after a compaction: its brief whole, behind a line saying what it is. Claude Code
     keeps to a file one longer than its cap on a hook's context, passing its path and opening words, so the line says to read it."""
@@ -3107,8 +3121,10 @@ def standing_text(brief_text, said):
 
 def launch_shell(fleet, scope, role, extra):
     """crew-role's start, as shell assignments: CWD, NAME, LABEL, ROLE (the definition its brief comes from), LAUNCH
-    (what the start is made of besides crew's plugin, launch_digest) and the claude arguments in `args`. A resume with
-    no conversation to pick up starts the role fresh.
+    (what the start is made of besides crew's plugin, launch_digest, of its brief alone) and the claude arguments in
+    `args`, its brief followed by the host's own instructions for its kind (standing_text, host_instructions), refused
+    where the host's Flume configuration can't be read (flume_values), so no agent starts. A resume with no
+    conversation to pick up starts the role fresh.
     A main level's role, fresh or resumed, is refused on any host but its main level's (main_elsewhere_said), and on
     every host when its drive's `runs` names it on demand (on_demand; kind_said). Its kit folders are the drive's kits as its
     branch stands on GitHub, fetched once for the start (kits_on), which its brief then reads with no fetch of its own."""
@@ -3124,7 +3140,10 @@ def launch_shell(fleet, scope, role, extra):
     if session:
         args += ["--resume", session]
     text = brief(fleet, scope, l["defn"], l["name"])
-    args += ["--append-system-prompt", text]
+    # The host's own instructions for the role's kind follow its brief (record 0071), read from Flume, whose answer
+    # crew can't read refusing the start; its launch digests the brief alone, so they change no restart (teams.19).
+    said = host_instructions(flume_values(), l["label"], role) if role in KIND_ROLES else None
+    args += ["--append-system-prompt", standing_text(text, said)]
     return (f"CWD={shlex.quote(l['cwd'])}\nNAME={shlex.quote(l['name'])}\nLABEL={shlex.quote(l['label'])}\n"
             f"ROLE={shlex.quote(l['defn'])}\nLAUNCH={launch_digest(l, text)}\n"
             f"args=({' '.join(shlex.quote(a) for a in args)})")

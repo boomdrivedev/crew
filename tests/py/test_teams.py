@@ -13,6 +13,7 @@ import json
 import os
 import pathlib
 import re
+import shlex
 
 import pytest
 
@@ -956,6 +957,66 @@ class TestBriefBack:
         first, rest = said.split("\n\n", 1)
         assert first.startswith("[crew] This is your brief as wldn-planner") and "read that file whole now" in first
         assert rest == "You are wldn's planner.\n\nPlan the drive's bolts."
+
+
+class TestHostInstructionsAtStart:
+    """host-configuration, A standing role's agent gets the host's Flume instructions for its kind, and A standing
+    role is not started where Flume's configuration cannot be read (record 0071, design Decision 3): crew.launch_shell's
+    claude arguments, its brief then the host's instructions; crew.brief_back at a compaction, the same."""
+    L = {"model": "opus", "effort": "high", "dirs": [], "name": "wldn-planner", "label": "wldn", "defn": "planner",
+         "cwd": "/blueprints"}
+
+    def started(self, monkeypatch, values, role="planner"):
+        fleet = {"drives": {"wldn": {"label": "wldn", "machine": BOX, "runs": STANDING}}, "hosts": HOSTS}
+        monkeypatch.setattr(crew, "this_host", lambda: BOX)
+        monkeypatch.setattr(crew, "resolve", lambda fleet, scope, role, extra, fetch=False: (
+            dict(self.L, name=f"wldn-{role}", defn="main-ops" if role == "ops" else role), None))
+        monkeypatch.setattr(crew, "brief", lambda fleet, scope, defn, name: f"The {defn} brief.")
+        monkeypatch.setattr(crew, "crew_command", lambda: "/crew/bin/crew")
+        monkeypatch.setattr(crew, "flume_values", values if callable(values) else lambda: values)
+        out = crew.launch_shell(fleet, "wldn", role, "fresh")
+        args = shlex.split(out.split("args=(", 1)[1].rstrip(")"))
+        return args[args.index("--append-system-prompt") + 1], out
+
+    def test_the_kinds_instructions_follow_its_brief(self, monkeypatch):
+        """The kind's instructions: the planner's claude is given its brief and, after it, crew-planner's alone."""
+        values = [{"key": "kinds.crew-planner.agents.instructions", "value": '"Edit the flake."', "layer": "managed"},
+                  {"key": "agents.instructions", "value": '"Be brief."', "layer": "managed"}]
+        text, _ = self.started(monkeypatch, values)
+        assert text == f"The planner brief.\n\n{crew.HOST_SAID}\n\nEdit the flake."
+        text, _ = self.started(monkeypatch, values, "operator")
+        assert text == f"The operator brief.\n\n{crew.HOST_SAID}\n\nBe brief."
+
+    def test_none_given_leaves_the_brief_alone(self, monkeypatch):
+        text, _ = self.started(monkeypatch, [], "design")
+        assert text == "The design brief."
+
+    def test_its_launch_digests_the_brief_alone(self, monkeypatch):
+        """Instructions changed: the launch crew records is the brief's, so a change of the host's instructions does not
+        make the agent due a restart (teams.19); it gets them at its next start."""
+        _, one = self.started(monkeypatch, [{"key": "agents.instructions", "value": '"One."', "layer": "managed"}])
+        _, two = self.started(monkeypatch, [{"key": "agents.instructions", "value": '"Two."', "layer": "managed"}])
+        launch = re.compile(r"^LAUNCH=(\w+)$", re.M)
+        assert launch.search(one)[1] == launch.search(two)[1] == crew.launch_digest(dict(self.L), "The planner brief.")
+
+    def test_a_start_where_flume_cannot_be_read_is_refused(self, monkeypatch):
+        """Flume does not answer: the start is refused, naming Flume's words, and nothing is handed to claude."""
+        def fails():
+            crew.fail("crew can't read this host's Flume configuration: flume status --json: flume: no config")
+        with pytest.raises(crew.Refusal, match="flume status --json: flume: no config$"):
+            self.started(monkeypatch, fails)
+
+    def test_a_compaction_gives_the_brief_and_the_instructions_back(self, monkeypatch):
+        monkeypatch.setattr(crew, "brief", lambda fleet, scope, defn, name: f"The {defn} brief.")
+        monkeypatch.setattr(crew, "flume_values", lambda: [{"key": "kinds.crew-ops.agents.instructions", "value": '"Deploy by hand."'}])
+        assert crew.brief_back(FLEET, "wldn-ops", "main-ops") == f"The main-ops brief.\n\n{crew.HOST_SAID}\n\nDeploy by hand."
+
+        def fails():
+            crew.fail("crew can't read this host's Flume configuration: flume is not on this host's path")
+        monkeypatch.setattr(crew, "flume_values", fails)
+        assert crew.brief_back(FLEET, "wldn-ops", "main-ops") == (
+            "The main-ops brief.\n\n[crew] This host's own instructions for your role could not be given back: crew can't "
+            "read this host's Flume configuration: flume is not on this host's path.")
 
 
 class TestIdentityOnItsHost:
