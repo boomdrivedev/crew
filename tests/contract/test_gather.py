@@ -533,8 +533,8 @@ class TestStamp:
 class TestReadingsStamp:
     """What crew assumes of the file system when the host's follower checks whether a reading was sent back (the
     card-sessions spec, A reading sent on one host): a host's card readings folders' stamp (gather.readings_stamp),
-    read with no process, moves when plannotator writes a reading's result or crew tells its owner, and on nothing
-    else."""
+    read with no process, moves when crit writes how a reading ended on its command's err, which is how the user's
+    Finish Review reaches the host, or crew tells its owner, and on nothing else."""
 
     @pytest.fixture
     def cards(self, tmp_path, monkeypatch):
@@ -542,12 +542,15 @@ class TestReadingsStamp:
         folder = tmp_path / ".local/state/crew/cards/wldn/batch/3"
         folder.mkdir(parents=True)
         (folder / "session.json").write_text('{"pid": 1}')
+        (folder / "err").write_text("Started crit daemon at http://localhost:19432 (session 03bf009f5fae, PID 8238)\n")
         return folder
 
-    def test_a_result_written_moves_it_and_nothing_written_leaves_it(self, cards):
+    def test_a_reading_ended_moves_it_and_nothing_written_leaves_it(self, cards):
+        """crit's `approved: true` appended to the reading's err, as its command writes it at the user's Finish Review."""
         s = gather.readings_stamp(["wldn"])
         assert s and gather.readings_stamp(["wldn"]) == s
-        (cards / "result.json").write_text('{"decision": "approved"}')
+        with open(cards / "err", "a") as err:
+            err.write("approved: true\n")
         assert gather.readings_stamp(["wldn"]) not in (s, None)
 
     def test_its_owner_told_moves_it(self, cards):
@@ -559,7 +562,7 @@ class TestReadingsStamp:
         s = gather.readings_stamp(["wldn"])
         other = cards.parents[2] / "swancloud" / "proposal" / "4"
         other.mkdir(parents=True)
-        (other / "result.json").write_text("{}")
+        (other / "err").write_text("approved: false\n")
         assert gather.readings_stamp(["wldn"]) == s and gather.readings_stamp(["wldn", "swancloud"]) != s
 
     def test_a_missing_folder_stamps_alike_twice(self, tmp_path, monkeypatch):

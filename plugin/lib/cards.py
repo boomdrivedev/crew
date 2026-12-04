@@ -859,7 +859,7 @@ def landing_card(f):
                       f"{plural(len(chores), 'chore') if chores else 'no chores'}", f"land-{f['bolt']}.txt",
                       units + [f"{c} (chore)" for c in chores])
     counted = [f"batch {b}: {plural(sum(1 for u in units if batches.get(u) == b), 'unit')}" for b in read]
-    reading = (f"Read the bolt in one session: {f['link']}\n\n"
+    reading = (f"Read the bolt in one crit reading: {f['link']}\n\n"
                "It lands nothing: approving this card is the word to land.\n\n") if f.get("link") else ""
     tried, addresses = preview_said(f.get("preview"))
     held = list(f.get("held") or [])
@@ -870,14 +870,14 @@ def landing_card(f):
     if f.get("told"):  # bolts of its kit landed on proof, told first on its face and in its opening (Decision 4)
         said.insert(0, told_opening(f["told"]))
     if "key" in f and f.get("unread") and not f.get("link"):
-        said.insert(1, f"Its reading could not be opened on the tailnet: crew tries it again when the rail is read, and "
+        said.insert(1, f"Its reading could not be opened: crew tries it again when the rail is read, and "
                        f"main-level ops starts it with crew card session land/{f['bolt']}; this card "
                        "then carries its link.")
     defect = ("A note naming a defect holds the landing: crew withdraws this card, and raises it again, following this "
               "one, once the bolt is green again." if "key" not in f else
               f"A note naming a defect in {f['bolt']} goes to main-level ops, and holds it on "
               "this card with no box until its fix merges.")
-    unread = (f"The reading could not be opened on the tailnet: {f['unread']}\n\n"
+    unread = (f"The reading could not be opened: {f['unread']}\n\n"
               if "key" in f and f.get("unread") and not f.get("link") else "")
     background = (unread + reading + tried + ("Read in its batches:\n" + "\n".join(counted) + "\n\n" if counted else "")
                   + defect)
@@ -1488,7 +1488,7 @@ def batch_card(f):
              "hands it on to the unit's work, and the units go on building whatever you do with this card.")
     made = {u["unit"]: made_said(u["unit"], u.get("made") or [], u.get("up")) for u in units}
     tried = f"\n\n{TRY}" if made_running(units) else ""
-    background = ((f"Read it all in one session: {f['link']}\n\n" if f.get("link") else "") + notes + "\n\n"
+    background = ((f"Read it all in one crit reading: {f['link']}\n\n" if f.get("link") else "") + notes + "\n\n"
                   + "\n\n".join(f"{u['unit']} ({u['bolt']})\n{prose(u['paragraph'], 10 ** 6)}"
                                 + "".join(f"\n{m}" for m in made[u["unit"]]) for u in units) + tried)
     summary = "\n\n".join(f"**{u['bolt']} · {u['unit']}**\n\n{u['paragraph'].strip()}"
@@ -1634,7 +1634,7 @@ def proposal_card(f):
         how.append(f"{joined(staying)} " + ("stays unlanded until you say to land it." if len(staying) == 1 else
                                              "stay unlanded until you say to land them."))
     case = prose(f["case"], 10 ** 6)
-    said = ((f"Read it all in one session: {f['session']}\n\n" if f.get("session") else "")
+    said = ((f"Read it all in its crit reading: {f['session']}\n\n" if f.get("session") else "")
             + " ".join([SENTENCE.split(case)[0] if case else ""] + how))
     paragraphs = []
     for u, a in units.items():

@@ -942,9 +942,9 @@ class TestText:
 
     def test_a_read_that_swept_says_each_session_it_ended_and_each_host_it_could_not_check(self):
         out = text([], ended=[dict(key="proposal/1", unit=None, label="wldn", host=BOX, why="its row is gone",
-                                   said="ended proposal/1's session, plannotator pid 42")],
+                                   said="ended proposal/1's reading, crit pid 42 on port 19432")],
                    unchecked=[dict(label="wldn", host="mac-studio", why="did not answer (ssh: timed out)")])
-        assert out.endswith(f"card sessions ended:\n  proposal/1 (wldn) on {BOX}: its row is gone; ended proposal/1's session, plannotator pid 42\n"
+        assert out.endswith(f"card sessions ended:\n  proposal/1 (wldn) on {BOX}: its row is gone; ended proposal/1's reading, crit pid 42 on port 19432\n"
                             "card sessions not checked:\n  mac-studio (wldn): did not answer (ssh: timed out)")
 
 
@@ -1303,7 +1303,7 @@ class TestSweepJudged:
 
     # Whether a card stands without its reading, and was last tried ten minutes ago or more (card-sessions "Each rail
     # read tries the reading of a waiting card on this host that stands without it").
-    UNREAD = "plannotator did not list batch/3's session within 10 seconds, so crew ended it"
+    UNREAD = "crit gave batch/3's session no link within 10 seconds, so crew ended it"
 
     def test_a_card_posted_without_its_reading_stands_so_and_is_due_a_try_ten_minutes_on(self):
         posted = [did("card.post", 20, Key="batch/3", Card="req_b3", Unread=self.UNREAD)]
@@ -1841,7 +1841,7 @@ class TestSweep:
         assert [(d["key"], d["did"], d["words"]) for d in out["done"]] == [("proposal/5", "left", "its raise refused: proposal 5's plan can't be read")]
 
     # Each rail read tries the reading of a waiting card on this host that stands without it (card-sessions).
-    UNREAD = "plannotator did not list batch/3's session within 10 seconds, so crew ended it"
+    UNREAD = "crit gave batch/3's session no link within 10 seconds, so crew ended it"
     LINK = "http://mac-studio.ts.swancloud.net:19432"
     MINE = "This is wldn-planner's card; leave it."
 
@@ -1878,7 +1878,7 @@ class TestSweep:
     def test_a_landings_cards_try_that_refuses_is_listed_left_with_why(self):
         """card-sessions "A landings card's try that fails is left for later"."""
         k = card(f"land/{KIT}", "req_k1", "wldn-ops")
-        why = "y: plannotator is not on this host's path, and a card's session is a plannotator session"
+        why = "y: crit is not on this host's path, and a card's reading is a crit review"
         out, acts = swept(rows_=[row(f"land/{KIT}", "land")], cards_=[k], entries=self.unread(k),
                           answers={"get_request": self.owners("pending")}, readings={f"land/{KIT}": why})
         assert [(d["key"], d["did"], d["words"]) for d in out["done"]] == [(f"land/{KIT}", "left", f"its reading could not be opened: {why}")]
@@ -1910,7 +1910,7 @@ class TestSweep:
     def test_a_try_that_refuses_is_listed_left_with_why(self):
         """card-sessions "A try that fails is left for later": the next read's judgment waits on its refused entry."""
         p4 = card("proposal/4", "req_p4", "wldn-planner")
-        why = "plannotator is not on this host's path, and a card's session is a plannotator session"
+        why = "crit is not on this host's path, and a card's reading is a crit review"
         out, acts = swept(rows_=[row("proposal/4")], cards_=[p4], entries=self.unread(p4),
                           answers={"get_request": self.owners("pending")}, readings={"proposal/4": why})
         assert [(d["key"], d["did"], d["words"]) for d in out["done"]] == [("proposal/4", "left", f"its reading could not be opened: {why}")]

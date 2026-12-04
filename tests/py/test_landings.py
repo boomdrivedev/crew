@@ -1227,15 +1227,27 @@ class TestLandReadingRead:
     """crew card read land/<bolt>, main-level ops's on the host its bolt's work runs on (card-sessions "A landing's read
     gives its session's decision alone and leaves its card"): the reading's decision alone, its annotations as notes on the bolt's row,
     an approval as landing nothing, then set aside so crew card session starts it anew; the kit's card untouched."""
-    S = {"pid": 42, "document": "/c/00-y.md", "url": "http://mac-studio:19432/y", "started": "2026-10-23T10:00:00Z"}
+    S = {"pid": 42, "port": 19432, "document": "abc1234..def5678", "url": "http://mac-studio:19432", "started": "2026-10-23T10:00:00Z"}
 
-    def read(self, monkeypatch, tmp_path, result=None, session=True, who="swancloud-ops", kit="crew", key="land/y"):
+    def read(self, monkeypatch, tmp_path, result=None, session=True, who="swancloud-ops", kit="crew", key="land/y", comments=()):
+        """land/y read with its reading recorded (session), its command still running until crit wrote how it ended
+        (result, its last line on err), crit still serving the review after comments (comments, as crit comments
+        --json gives them)."""
+        import os
         d = tmp_path / "swancloud" / key
         d.mkdir(parents=True, exist_ok=True)
         if session:
-            (d / "session.json").write_text(json.dumps(self.S))
-        if result:
-            (d / "result.json").write_text(json.dumps(result))
+            (d / "session.json").write_text(json.dumps(dict(self.S, command=None if result else os.getpid())))
+            (d / "err").write_text("Started crit daemon at http://mac-studio:19432 (session 03bf009f5fae, PID 42)\n" + (result or ""))
+        ran = []
+        self.ran = ran
+
+        def run(folder, *args, timeout=8):
+            ran.append(args)
+            if args == ("comments", "--json"):
+                return json.dumps(list(comments)), None
+            return (json.dumps({"sessions": [{"pid": 42, "port": 19432}]}), None) if args[0] == "status" else ("Daemon stopped.\n", None)
+        monkeypatch.setattr(plan, "crit_run", run)
         monkeypatch.setattr(plan, "CARDS", tmp_path)
         monkeypatch.setattr(plan, "card_asker", lambda fleet, a: ("swancloud", who))
         monkeypatch.setattr(crew, "this_host", lambda: "mac-studio")
@@ -1248,16 +1260,17 @@ class TestLandReadingRead:
 
     def test_annotations_print_word_for_word_as_notes_on_its_row_and_the_reading_is_set_aside(self, monkeypatch, tmp_path, capsys):
         """card-sessions "Annotated in a landing's session"."""
-        d = self.read(monkeypatch, tmp_path, {"decision": "annotated", "feedback": "1. 03-y-diff.txt: this drops the retry\n",
-                                              "annotationCount": 1})
+        d = self.read(monkeypatch, tmp_path, "approved: false\n", comments=[
+            {"path": "src/retry.ts", "start_line": 12, "end_line": 14, "body": "this drops the retry"}])
         assert capsys.readouterr().out == (
-            "land/y: notes from its reading, as notes on the landing card:\n1. 03-y-diff.txt: this drops the retry\n"
+            "land/y: notes from its reading, as notes on the landing card:\nsrc/retry.ts:12-14: this drops the retry\n"
             "land/y: its card is left as it is; crew card session land/y opens its reading again\n")
-        assert sorted(p.name for p in d.iterdir()) == [".lock", "result.20261023T100000Z.json"]
+        assert sorted(p.name for p in d.iterdir()) == [".lock", "err.20261023T100000Z"]
+        assert self.ran == [("comments", "--json"), ("status", "--json"), ("stop",)]
 
     def test_an_approval_lands_nothing(self, monkeypatch, tmp_path, capsys):
         """card-sessions "Approved in a landing's session"."""
-        self.read(monkeypatch, tmp_path, {"decision": "approved", "annotationCount": 0})
+        self.read(monkeypatch, tmp_path, "approved: true\n")
         assert capsys.readouterr().out.splitlines()[0] == (
             "land/y: approved in its reading, which lands nothing: the card's approval is the word to land")
 
@@ -1265,7 +1278,7 @@ class TestLandReadingRead:
         """card-sessions "Nothing decided yet"."""
         d = self.read(monkeypatch, tmp_path)
         assert capsys.readouterr().out == "land/y: its reading waits on the user, who has sent nothing from it\n"
-        assert sorted(p.name for p in d.iterdir()) == ["session.json"]
+        assert sorted(p.name for p in d.iterdir()) == ["err", "session.json"]
         self.read(monkeypatch, tmp_path / "none", session=False)
         assert capsys.readouterr().out == "land/y: no reading of it runs on this host: crew card session land/y starts it\n"
 

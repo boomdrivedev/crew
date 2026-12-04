@@ -680,8 +680,9 @@ class Seen:
         return hashlib.sha256(json.dumps(self.files).encode()).hexdigest()[:32]
 
 
-# Where crew keeps each card's reading session on a host, by drive, as plan.CARDS: its session.json, plannotator's
-# result.json once the user sends a reading back, told.json once its owner is told, a landings card's main.
+# Where crew keeps each card's reading on a host, by drive, as plan.CARDS: its session.json, its crit command's err,
+# where crit says how the user ended the review once they send it back, told.json once its owner is told, a landings
+# card's main.
 CARDS = "~/.local/state/crew/cards"
 
 

@@ -418,7 +418,7 @@ def test_a_batch_whose_first_start_fails_and_second_opens_is_posted_with_its_lin
     # x1 was built where the runner that took b1's work reported switchboard-kit (plan.batch_unit_at)
     monkeypatch.setattr(plan, "batch_unit_at", lambda fleet, label, bolt, unit: {"label": label, "machine": "chuck-herdr-alpha",
                                                                                  "stream": "wldn", "kit": kit})
-    acts = RaiseActs([reviewed(3, [("x1", "b1", "aaa1")])], refusals=["plannotator did not list batch/3's session within 10 seconds"])
+    acts = RaiseActs([reviewed(3, [("x1", "b1", "aaa1")])], refusals=["crit gave batch/3's session no link within 10 seconds"])
     assert plan.raise_batch(FLEET, {"label": "wldn", "key": "batch/3", "group": "batches"}, acts) == "req_b3"
     assert acts.sessions == ["batch/3", "batch/3"]
     card = next(a for t, a in acts.calls if t == "post_request")

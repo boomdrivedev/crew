@@ -1110,7 +1110,7 @@ class TestRefresh:
         assert started == [], "a refresh started a process"
 
     def test_a_refresh_after_only_a_hosts_readings_moved_sweeps_its_card_sessions_and_reads_nothing(self, follower):
-        """The crew-board spec, A reading sent back: plannotator wrote the result in the box's readings folder, which
+        """The crew-board spec, A reading sent back: crit wrote how the user ended it in the box's readings folder, which
         the next refresh that asks the box finds, here once ten minutes have passed with nothing else moved."""
         follower.refresh()
         self.readings[BOX] = "r9"
@@ -1294,7 +1294,7 @@ class TestMoved:
         assert m["kits"] == {(BOX, "/kit/main"), (BOX, "/b/main")}
 
     def test_only_one_hosts_readings_moved_names_that_host_and_nothing_to_read(self):
-        """The crew-board spec, A reading sent back: plannotator wrote a result in the box's readings folder."""
+        """The crew-board spec, A reading sent back: crit wrote how the user ended it in the box's readings folder."""
         m = board.moved(self.KEPT, self.now(readings={BOX: "r9"}))
         assert m["readings"] == {BOX} and m["kits"] == m["state"] == m["blueprints"] == set() and not m["crew"]
         assert m["any"] and not m["read"]
