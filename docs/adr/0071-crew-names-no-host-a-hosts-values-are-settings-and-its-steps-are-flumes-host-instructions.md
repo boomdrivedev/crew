@@ -1,12 +1,12 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-04
 decision-makers: the user (decisions 1 to 4, in the exploration explore--crew-for-other-developers on 2026-12-04); boomdrive-design (decision 5 and the record's wording)
 ---
 
 # 0071. crew names no host: a host's values are settings, and its steps are Flume's host instructions
 
-Status: proposed to the user on 2026-12-04, as `briefs.15` has it; accepted only on their yes.
+Status: accepted by the user on 2026-12-04, on their card.
 
 Amends: `code.12`. Relies on `the-quick-start-is-one-line-a-person-gives-their-agent` and `a-host-that-runs-crew-takes-the-boomdrive-crew-flake` (Boom, proposed). Sources: crew main at 2a954bec, read in the exploration: `plugin/roles/operator.md` 51-55 (the operator edits swancloud's Nix files), `plugin/lib/crew.py` 2063-2108 (`SWANCLOUD_CHECKOUT`, `SWANCLOUD_FOLDER`, `SWANCLOUD_FETCH` in the briefs), `plugin/lib/plan.py` 13448-13451 (a card's reading refused on localhost), and the fleet's names in `gather.py`, `sites.py`, `board.py`, `page.py`, `ops.py` and `cards.py`.
 
