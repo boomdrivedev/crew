@@ -18,7 +18,7 @@
 - [x] 3.5 `nix/tests/host-darwin.nix` holds the spec's nix-darwin cases of the host module, the made-up developer's teams file pinned byte for byte as `nix/tests/files/developer.json` (design, Decision 9; Task notes 3.5): verify `devenv shell -- moon run nix:test` ends with "nix: test: every case holds".
 - [x] 3.6 `nix/tests/host-nixos.nix` holds the spec's NixOS cases of the host module (design, Decision 9; Task notes 3.6): verify `devenv shell -- moon run nix:test` ends with "nix: test: every case holds".
 - [x] 3.7 crew loads `nix/tests/files/developer.json` as its teams file, its one drive `elm`, its console and its kept repositories as the file names them (design, Decision 9; Task notes 3.7): passes `tests/py/test_module_file.py`, run as `devenv shell -- sh -c 'moon run tests:venv && tests/.venv/bin/python -m pytest -q -p no:cacheprovider tests/py/test_module_file.py'`.
-- [ ] 3.8 README's The flake section names Boomdrive's input, the host module, its settings, what it turns on and installs, the drive's keys it writes, its two services and its cases (design, Decisions 1 to 9; Task notes 3.8): verify `tests/run t-docs` ends with "0 failed".
+- [x] 3.8 README's The flake section names Boomdrive's input, the host module, its settings, what it turns on and installs, the drive's keys it writes, its two services and its cases (design, Decisions 1 to 9; Task notes 3.8): verify `tests/run t-docs` ends with "0 failed".
 
 ## Workflow follow-up
 
