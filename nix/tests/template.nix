@@ -50,23 +50,28 @@ in
       ++ t.expect (builtins.pathExists (
         templates.darwin.path + "/flake.nix"
       )) "templates.darwin's folder holds no flake.nix"
-      ++ lib.concatMap (
-        words:
-        t.expect (lib.hasInfix words templates.darwin.description) "templates.darwin's description names no ${words}"
-      ) [
-        "nix-darwin"
-        "boomdrive-crew"
-      ]
+      ++
+        lib.concatMap
+          (
+            words:
+            t.expect (lib.hasInfix words templates.darwin.description) "templates.darwin's description names no ${words}"
+          )
+          [
+            "nix-darwin"
+            "boomdrive-crew"
+          ]
     );
 
   "The template's inputs" =
-    t.expect (
-      builtins.attrNames inputs == [
-        "crew"
-        "nix-darwin"
-        "nixpkgs"
-      ]
-    ) "the template's inputs are ${toString (builtins.attrNames inputs)}, not crew, nix-darwin and nixpkgs"
+    t.expect
+      (
+        builtins.attrNames inputs == [
+          "crew"
+          "nix-darwin"
+          "nixpkgs"
+        ]
+      )
+      "the template's inputs are ${toString (builtins.attrNames inputs)}, not crew, nix-darwin and nixpkgs"
     ++ t.expect (lib.hasPrefix "github:boomdrivedev/crew" (
       inputs.crew.url or ""
     )) "the template's crew is ${inputs.crew.url or "no url"}, not on github:boomdrivedev/crew"
@@ -93,38 +98,47 @@ in
       ++ t.expect (
         config.services.crew.host == "host-a"
       ) "the template's services.crew.host is ${config.services.crew.host}, not host-a"
-      ++ t.expect (
-        render config.services.crew.settings == builtins.readFile ./files/developer.json
-      ) "the template's teams file is not nix/tests/files/developer.json: ${render config.services.crew.settings}"
+      ++
+        t.expect (render config.services.crew.settings == builtins.readFile ./files/developer.json)
+          "the template's teams file is not nix/tests/files/developer.json: ${render config.services.crew.settings}"
     );
 
-  "The cache and flakes" =
-    lib.optionals (host != null) (
-      lib.concatMap (
+  "The cache and flakes" = lib.optionals (host != null) (
+    lib.concatMap
+      (
         feature:
         t.expect (builtins.elem feature features) "the template's experimental-features hold no ${feature}"
-      ) [
+      )
+      [
         "nix-command"
         "flakes"
       ]
-      ++ lib.concatMap (
-        setting:
-        t.expect (
-          (config.nix.settings.${setting} or null) == family.${setting}
-        ) "the template's ${setting} are ${toString (config.nix.settings.${setting} or [ ])}, not the Boomdrive flake's ${toString family.${setting}}"
-      ) [
-        "extra-substituters"
-        "extra-trusted-public-keys"
-      ]
-    );
+    ++
+      lib.concatMap
+        (
+          setting:
+          t.expect ((config.nix.settings.${setting} or null) == family.${setting})
+            "the template's ${setting} are ${
+              toString (config.nix.settings.${setting} or [ ])
+            }, not the Boomdrive flake's ${toString family.${setting}}"
+        )
+        [
+          "extra-substituters"
+          "extra-trusted-public-keys"
+        ]
+  );
 
   "The host's own tools" = lib.optionals (host != null) (
-    lib.concatMap (
-      name:
-      t.expect (lib.any (p: lib.getName p == name) config.environment.systemPackages) "the template's system profile holds no ${name}"
-    ) [
-      "git"
-      "gh"
-    ]
+    lib.concatMap
+      (
+        name:
+        t.expect (lib.any (
+          p: lib.getName p == name
+        ) config.environment.systemPackages) "the template's system profile holds no ${name}"
+      )
+      [
+        "git"
+        "gh"
+      ]
   );
 }

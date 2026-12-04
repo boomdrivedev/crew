@@ -6,7 +6,7 @@
 - [x] 1.2 The template's one system, `host-a`, imports `darwinModules.boomdrive-crew` with the host's choices in one `let`, as written the made-up developer's, and evaluates with crew's teams file byte for byte `nix/tests/files/developer.json`, which the case "The template as written" holds (design, Decision 2; Task notes 1.2): verify `devenv shell -- moon run nix:test` ends with "nix: test: every case holds".
 - [x] 1.3 The template's system turns on `nix-command` and `flakes` and trusts the substituters and keys of the Boomdrive flake's `nixConfig`, which the case "The cache and flakes" holds (design, Decision 2; Task notes 1.3): verify `devenv shell -- moon run nix:test` ends with "nix: test: every case holds".
 - [x] 1.4 The template's system installs git and `gh`, which the case "The host's own tools" holds (design, Decisions 2 and 5; Task notes 1.4): verify `devenv shell -- moon run nix:test` ends with "nix: test: every case holds".
-- [ ] 1.5 The template and its case file are formatted and lint-clean (design, Decision 2; Task notes 1.5): verify `devenv shell -- sh -c 'nixfmt --check nix/templates/darwin/flake.nix nix/tests/template.nix && statix check nix/templates/darwin/flake.nix && statix check nix/tests/template.nix && deadnix --fail nix/templates/darwin/flake.nix nix/tests/template.nix'` exits 0.
+- [x] 1.5 The template and its case file are formatted and lint-clean (design, Decision 2; Task notes 1.5): verify `devenv shell -- sh -c 'nixfmt --check nix/templates/darwin/flake.nix nix/tests/template.nix && statix check nix/templates/darwin/flake.nix && statix check nix/tests/template.nix && deadnix --fail nix/templates/darwin/flake.nix nix/tests/template.nix'` exits 0.
 
 ## 2. The release pins the template's crew
 
