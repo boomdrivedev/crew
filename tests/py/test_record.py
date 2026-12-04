@@ -190,7 +190,7 @@ class TestEmit:
         monkeypatch.setattr(plan, "tip_of", tip_of)
         monkeypatch.setattr(plan, "git", git)
         monkeypatch.setattr(plan, "show", lambda repo, tip, path: None)
-        monkeypatch.setattr(plan, "checked", lambda files: None)
+        monkeypatch.setattr(plan, "checked", lambda files, was=None: None)
         monkeypatch.setattr(plan, "commit", lambda repo, parent, files, message: made.append(files) or f"c-{parent}")
         monkeypatch.setattr(plan.time, "sleep", lambda s: events.append(s))
         monkeypatch.setattr("random.random", lambda: 0.5)

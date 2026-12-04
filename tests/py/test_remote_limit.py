@@ -205,7 +205,7 @@ class TestAStoppedPush:
                 return "b" * 40
             return types.SimpleNamespace(returncode=0, stdout="", stderr="", stopped=False) if not check else ""
         monkeypatch.setattr(plan, "git", git)
-        monkeypatch.setattr(plan, "checked", lambda files: None)
+        monkeypatch.setattr(plan, "checked", lambda files, was=None: None)
         monkeypatch.setattr(plan, "commit", lambda repo, parent, files, message: made.append(parent) or f"c-{parent[:1]}")
         monkeypatch.setattr(plan.time, "sleep", lambda s: events.append(("sleep", s)))
         monkeypatch.setattr("random.random", lambda: 0.5)

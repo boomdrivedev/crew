@@ -7,10 +7,11 @@ under signals/, and the run record under runs/<host>/.
 The plan holds only intent: Bolt and Unit records, a Unit record marked Kind: chore being a chore (plan.11). Every
 stage is read from the kits. The planner changes it only
 by a proposal (proposals.rec) the user approves; who else writes it directly is may_write's table. A write fetches the branch
-over https, applies itself to the tip, checks each file it changed with recfix (the plan with crew's own rules
+over https, takes its turn among the host's writes to the branch, one at a time and a minute's wait at most, applies
+itself to the tip, checks the records it adds or changes in each file with recfix (the plan with crew's own rules
 too), commits through a temporary index in crew's own bare cache of the repo (no working tree is touched), and
 pushes without force. A push that is refused because someone wrote first is applied again to the new tip, up to
-five times. Each fetch and push a write makes is one try, ended at the family's limit of thirty seconds with
+six times. Each fetch and push a write makes is one try, ended at the family's limit of thirty seconds with
 everything it started (gather.tried; weir 69 and C.3, sluice record 0109): a stopped push fails the write and is not
 applied again, and the next write reads whether it landed. A kit's fetch of its origin is such a try too (FETCH). A
 write that changes several files is one commit; its run-record entry follows it as a commit of its own.
@@ -133,7 +134,7 @@ signal's id takes its full id, <capture>/<NN>-<slug>, or its short one, <capture
 
 A command that names no drive reads them all, or the agent's own (CREW_LABEL); --label names one.
 """
-import argparse, base64, bisect, contextlib, datetime, fcntl, io, json, os, pathlib, re, shlex, subprocess, sys, time
+import argparse, base64, bisect, contextlib, datetime, fcntl, io, json, os, pathlib, re, shlex, subprocess, sys, threading, time
 # getpass, hashlib, shutil, tempfile and urllib.parse are imported where they are used: every crew command starts this
 # module afresh, and those five (OpenSSL, the compression modules) were a third of its start.
 from signal import SIGTERM
@@ -165,6 +166,13 @@ REPLAYS = len(REPLAY_WAITS)
 # fetched, which git refuses as a ref that is at another commit than it read: every act pushes its entry (read.5), so
 # commands on one host fetch and push side by side.
 LOCK_TRIES = 5
+# How long a write waits, in seconds, for the write ahead of it on this host to the same branch before it is refused,
+# nothing written: a host's writes to one branch are taken one at a time (one_writer), and a write behind one that does
+# not end is refused rather than waiting without end, inside the time a command answers in (code.9).
+WRITE_WAIT = 60.0
+# The longest a write waiting its turn sleeps between two looks at the branch's lock, in seconds: it looks again at
+# once, then at a doubling interval up to this, so a turn freed is taken within it at a few looks a second.
+WRITE_LOOK = 0.25
 # What a command found out before it wrote or was refused: the drive whose run record its entry goes in.
 CONTEXT = {}
 CACHE = pathlib.Path.home() / ".cache/crew/git"
@@ -401,25 +409,271 @@ class Plan:
         self.insert(u, after=others[-1] if others else None)
 
 
+# The most one recfix --check may run, in seconds: one still running then is ended and its file refused as unread
+# (read.1), so no write or read waits on recfix without end.
+RECFIX_FOR = 30.0
+# The most records one recfix --check is given: recfix's own check of a record set grows far faster than the set (read
+# on deneb 2026-12-03, recutils 1.9: agentplot's requests.rec, 2,897 records, took 55 s whole and 1.3 s in sets of 200),
+# so a file checked whole is checked in parts of this many records, each under every descriptor the file holds, and
+# its keys across the parts by crew (key_clash).
+RECFIX_RECORDS = 200
+# The descriptor lines whose check is a record's own, but for a key's being unique among its set's records, which crew
+# checks across the file itself (key_clash). A file whose descriptors hold any other, %size, %singular, %constraint
+# or %sort among them, which look across records, is checked whole in one recfix.
+PER_RECORD = ("%rec", "%doc", "%key", "%type", "%typedef", "%mandatory", "%allowed", "%prohibit", "%unique")
+
+
+class Para:
+    """One paragraph of a recutils text, the lines between blank ones, as recutils parts records: its kind, descriptor,
+    record or comment; the descriptor it is under, by its index among the paragraphs, None for a record before any;
+    its first line's number in the text; and its lines."""
+
+    def __init__(self, kind, under, at, lines):
+        self.kind, self.under, self.at, self.lines = kind, under, at, lines
+
+
+def paras_of(text):
+    """A recutils text's paragraphs (Para), in order. A line holding only blanks parts records, as recutils reads it; a
+    paragraph whose lines are all comments is a comment, one whose other lines are all %-lines a descriptor, and any other
+    a record of the last descriptor before it. A decision on plain text (code.7)."""
+    out, cur, at, under = [], [], 0, None
+    for n, line in enumerate(text.split("\n") + [""], 1):
+        if line.strip():
+            if not cur:
+                at = n
+            cur.append(line)
+            continue
+        if not cur:
+            continue
+        rest = [l for l in cur if not l.startswith("#")]
+        if not rest:
+            out.append(Para("comment", under, at, cur))
+        elif all(l.startswith("%") or l.startswith("+") for l in rest):
+            out.append(Para("descriptor", None, at, cur))
+            under = len(out) - 1
+        else:
+            out.append(Para("record", under, at, cur))
+        cur = []
+    return out
+
+
+def directives(p):
+    """A descriptor's lines, each %-line with its + continuations joined, comments left out: [(name, value)]."""
+    out = []
+    for l in p.lines:
+        if l.startswith("#"):
+            continue
+        if l.startswith("+") and out:
+            out[-1] = (out[-1][0], out[-1][1] + " " + l[1:].strip())
+        elif l.startswith("%"):
+            name, _, value = l.partition(":")
+            out.append((name.strip(), value.strip()))
+    return out
+
+
+def per_record(paras):
+    """Whether each descriptor of a file's paragraphs holds only lines whose check is a record's own (PER_RECORD)."""
+    return all(n in PER_RECORD for p in paras if p.kind == "descriptor" for n, _ in directives(p))
+
+
+def relaxed(old, new):
+    """Whether a descriptor (new) refuses no record its earlier text (old) passed: the same lines but %doc, %allowed and
+    %mandatory, its %allowed allowing every field old's did, or allowing any, and its %mandatory asking no field old's
+    did not, as crew's own descriptors change when a field is allowed (in_step, record.DESCRIPTOR)."""
+    def split(p):
+        rest, sets = [], {}
+        for n, v in directives(p):
+            if n in ("%allowed", "%mandatory"):
+                sets.setdefault(n, set()).update(v.split())
+            elif n != "%doc":
+                rest.append((n, v))
+        return rest, sets
+    (rest_old, old_sets), (rest_new, new_sets) = split(old), split(new)
+    allowed = "%allowed" not in new_sets or ("%allowed" in old_sets and old_sets["%allowed"] <= new_sets["%allowed"])
+    return rest_old == rest_new and allowed and new_sets.get("%mandatory", set()) <= old_sets.get("%mandatory", set())
+
+
+def kept_descriptors(was, now):
+    """Whether a file's descriptors (now) pass every record their earlier text (was) passed: the same number, each the
+    same or relaxed (relaxed), so a record unchanged between the two needs no check again."""
+    old, new = ([p for p in ps if p.kind == "descriptor"] for ps in (was, now))
+    return len(old) == len(new) and all(o.lines == n.lines or relaxed(o, n) for o, n in zip(old, new))
+
+
+def changed_records(was, now):
+    """The indexes in now's paragraphs of the records was does not hold as they stand, under the same record set, each
+    record of was matched once: a record added, or one whose lines changed. A decision on plain paragraphs (code.7)."""
+    import collections
+
+    def set_of(ps, p):
+        return next((v.split()[0] for n, v in directives(ps[p.under]) if n == "%rec" and v), None) if p.under is not None else None
+    have = collections.Counter((set_of(was, p), tuple(p.lines)) for p in was if p.kind == "record")
+    out = []
+    for i, p in enumerate(now):
+        if p.kind != "record":
+            continue
+        k = (set_of(now, p), tuple(p.lines))
+        if have[k]:
+            have[k] -= 1
+        else:
+            out.append(i)
+    return out
+
+
+def key_clash(paras, chosen, what):
+    """Why the chosen records of a file's paragraphs (indexes) break a key, or None: the value of its set's %key field
+    one of them holds is held by another record of that set, which recfix checks only among the records it is given, in
+    recfix's words, the record's line the file's. A decision on plain paragraphs (code.7)."""
+    keys = {i: v.split()[0] for i, p in enumerate(paras) if p.kind == "descriptor" for n, v in directives(p) if n == "%key" and v}
+    if not keys or not chosen:
+        return None
+
+    def value(p, key):
+        return next((m.group(2).strip() for m in map(FIELD.match, p.lines) if m and m.group(1) == key), None)
+    held = {}
+    for i, p in enumerate(paras):
+        if p.kind == "record" and p.under in keys:
+            v = value(p, keys[p.under])
+            if v is not None:
+                held.setdefault((p.under, v), []).append(i)
+    for i in chosen:
+        p = paras[i]
+        if p.under in keys:
+            v = value(p, keys[p.under])
+            if v is not None and len(held[(p.under, v)]) > 1:
+                return (f"{what} fails recfix --check: {pathlib.Path(what).name}: {p.at}: error: duplicated key value in field "
+                        f"'{keys[p.under]}' in record")
+    return None
+
+
+def check_parts(paras, chosen, size=RECFIX_RECORDS):
+    """What recfix --check is given for the chosen records of a file's paragraphs (indexes): parts of at most size
+    records, each every descriptor of the file followed by the part's records under each, as (text, lines), lines the
+    file's number of each line of the text, so recfix's words name the file's lines; one part of the descriptors alone
+    when none is chosen. A decision on plain paragraphs (code.7)."""
+    descriptors = [i for i, p in enumerate(paras) if p.kind == "descriptor"]
+    parts = []
+    for part in [chosen[k:k + size] for k in range(0, len(chosen), size)] or [[]]:
+        order = [i for i in part if paras[i].under is None]
+        for d in descriptors:
+            order += [d] + [i for i in part if paras[i].under == d]
+        text, lines = [], []
+        for i in order:
+            text += paras[i].lines + [""]
+            lines += list(range(paras[i].at, paras[i].at + len(paras[i].lines))) + [paras[i].at + len(paras[i].lines)]
+        parts.append(("\n".join(text) + "\n", lines))
+    return parts
+
+
+def file_check(path, text, was=None):
+    """What a file's check runs, decided on its text and its text before (was, None for a file new there): (why it is
+    refused before recfix runs, or None; the texts recfix --check is given, each (text, lines) with lines None where its
+    line numbers are the file's). A signal's or a capture's markdown is checked by its frontmatter, one record, where it
+    changed; a .rec file by the records it adds or changes, under its descriptors, and by its keys across the file
+    (key_clash), where its descriptors pass every record they passed before (kept_descriptors) and each looks at its
+    record alone (per_record); else every record, in parts (check_parts), or whole in one recfix where a descriptor looks
+    across records. A decision on plain text (code.7; plan.1)."""
+    if path.endswith(".md"):
+        if text == was:
+            return None, []
+        m = re.match(r"^---\n(.*?\n)---\n", text, re.S)
+        if not m:
+            return f"{path} has no frontmatter", []
+        return None, [("#\n" + m.group(1), None)]  # the comment stands in for the opening ---, so the lines are the file's
+    now = paras_of(text)
+    if not per_record(now):
+        return None, [(text, None)]
+    before = paras_of(was) if was is not None else None
+    if before is not None and kept_descriptors(before, now):
+        chosen = changed_records(before, now)
+        if not chosen:
+            return None, []
+        return key_clash(now, chosen, path), check_parts(now, chosen)
+    chosen = [i for i, p in enumerate(now) if p.kind == "record"]
+    return key_clash(now, chosen, path), check_parts(now, chosen)
+
+
 def recfix(text, what):
-    """recfix --check on a plan or moves file, read from its standard input; the message names what was checked."""
-    r = subprocess.run(["recfix", "--check"], input=text, capture_output=True, text=True)
-    if r.returncode:
+    """recfix --check on a text, read from its standard input, ended at RECFIX_FOR and refused as unread then (read.1);
+    refused with recfix's words, naming what was checked, each line number the text's."""
+    try:
+        r = subprocess.run(["recfix", "--check"], input=text, capture_output=True, text=True, timeout=RECFIX_FOR)
+    except subprocess.TimeoutExpired:
+        r = None
+    if r is None:
+        fail(f"{what} could not be checked: recfix --check did not end within {RECFIX_FOR:.0f} s, and was ended")
+    elif r.returncode:
         said = (r.stderr or r.stdout).strip()
         fail(f"{what} fails recfix --check: " + re.sub(r"(?m)^stdin:", pathlib.Path(what).name + ":", said))
 
 
-def checked(files):
-    """recfix --check on every file a commit holds, {path: text}: a .rec file whole, and a signal's or a capture's
-    markdown by its frontmatter, which is one record. A comment stands in for the opening ---, so recfix's line
-    numbers are the file's."""
+def relined(said, what, lines):
+    """recfix's words of a part of a file (recfix), each line number of the part made the file's (lines, the file's
+    number of each line of the part). A decision on plain text (code.7)."""
+    name = re.escape(pathlib.Path(what).name)
+
+    def line(m):
+        n = int(m.group(3))
+        return f"{m.group(1)}{m.group(2)}{lines[n - 1] if 0 < n <= len(lines) else n}:"
+    return re.sub(rf"(?m)(^|fails recfix --check: )({name}:\s*)(\d+):", line, said)
+
+
+def check_file(path, text, was=None):
+    """A file checked as file_check decides, refused naming the file and why: the check every write makes of each file
+    it commits, and every read of a runner's file."""
+    why, parts = file_check(path, text, was)
+    why is None or fail(why)
+    for part, lines in parts:
+        try:
+            recfix(part, path)
+        except Refusal as e:
+            if lines is None:
+                raise
+            fail(relined(str(e), path, lines))
+
+
+def checked(files, was=None):
+    """Every file a commit holds, {path: text}, checked against its text at the commit's parent (was, {path: text} or
+    an AtParent, None for a file new there), so a write checks only the records it adds or changes (file_check; plan.1)."""
     for path, text in files.items():
-        if path.endswith(".md"):
-            m = re.match(r"^---\n(.*?\n)---\n", text, re.S)
-            m or fail(f"{path} has no frontmatter")
-            recfix("#\n" + m.group(1), path)
-        else:
-            recfix(text, path)
+        check_file(path, text, was.get(path) if was is not None else None)
+
+
+def escaped(name):
+    """A name made a file's: every character but a letter, a digit, a dot or a dash as _<hex>_."""
+    return re.sub(r"[^A-Za-z0-9.-]", lambda m: f"_{ord(m.group()):x}_", name)
+
+
+def blob_of(text):
+    """The id git gives a file's text as a blob, made with no process."""
+    import hashlib  # here, as the module's rarer imports are
+    data = text.encode()
+    return hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
+
+
+def read_checked(repo, ref, path, text):
+    """A file crew reads at a branch's tip checked as a write checks it (check_file): against the text of the last blob
+    of it that passed on this host, whose id crew keeps beside its cache of the repo, by branch and path, and reads from
+    that cache, so a read checks only the records changed since, and nothing when its text is the one that passed; whole
+    where none passed, or that blob is gone. The blob that passes is kept for the next read. A derived cache, remade
+    whenever it is missing and read by no decision (state.4)."""
+    blob = blob_of(text)
+    mark = CACHE.parent / "passed" / escaped(repo) / escaped(ref) / escaped(path)
+    try:
+        last = mark.read_text().strip()
+    except OSError:
+        last = ""
+    if last == blob:
+        return
+    was = cat_file(repo, [last])[0] if crew.SHA.fullmatch(last) else None
+    check_file(path, text, was)
+    try:
+        mark.parent.mkdir(parents=True, exist_ok=True)
+        new = mark.with_name(f".{mark.name}.{os.getpid()}")
+        new.write_text(blob + "\n")
+        os.replace(new, mark)
+    except OSError:
+        pass  # the next read checks again what this one passed, and nothing else changes
 
 
 def declares(p):
@@ -536,11 +790,22 @@ def gitenv(extra=None):
 
 
 def cache(repo):
-    """crew's bare cache of a repo, which holds the objects a write commits and has no working tree."""
+    """crew's bare cache of a repo, which holds the objects a write commits and has no working tree: made by the first
+    command that needs it, in a folder of its own renamed into place whole, so commands making it side by side on a
+    fresh host never meet inside git's init, and one finding it made takes the other's."""
     c = CACHE / f"{repo}.git"
     if not (c / "HEAD").exists():
+        import shutil, tempfile
         c.parent.mkdir(parents=True, exist_ok=True)
-        subprocess.run(["git", "init", "-q", "--bare", str(c)], check=True, env=gitenv())
+        new = pathlib.Path(tempfile.mkdtemp(dir=c.parent, prefix=f".{c.name}."))
+        try:
+            r = subprocess.run(["git", "init", "-q", "--bare", str(new)], capture_output=True, text=True, env=gitenv())
+            r.returncode == 0 or fail(f"crew could not make its cache of {repo} at {c}: {r.stderr.strip()}")
+            with contextlib.suppress(OSError):  # another command renamed its own into place first
+                new.rename(c)
+        finally:
+            shutil.rmtree(new, ignore_errors=True)
+        (c / "HEAD").exists() or fail(f"crew could not make its cache of {repo} at {c}")
     return c
 
 
@@ -881,7 +1146,8 @@ def hosts_of(fleet, label, runs):
 def runners(repo, label):
     """Each host's runner of the drive, read at the tip of its branch that this command's fetch of <label>/main
     brought (runner_tips; Decision 4 of teams-cross-to-flume-as-their-bolts-land): {host: runner.host_read's reading},
-    every host's files read in one cat-file (the follower's kept blobs when it reads), each checked by recfix. A host
+    every host's files read in one cat-file (the follower's kept blobs when it reads), each checked by recfix by the
+    records changed since the blob of it that last passed on this host (read_checked). A host
     with no branch is not in it, and runner.of_host names it. Kept for the command by the tips it read."""
     tips = runner_tips(repo, label)
     name = f"runners-{repo}-{label}-" + ",".join(f"{h}@{t}" for h, t in sorted(tips.items()))
@@ -896,7 +1162,9 @@ def runners(repo, label):
         for f in runner.FILES:
             text = texts[(h, f)]
             try:
-                text is None or recfix(text, f)
+                # Checked by the records changed since the text of it that last passed here (read_checked), so a
+                # runner's places.rec, megabytes on a busy host, is not checked whole at every read.
+                text is None or read_checked(repo, f"{label}/runner/{h}", f, text)
             except Refusal as e:
                 refused[f] = str(e)
             files[f] = Plan(text) if text is not None and f not in refused else None
@@ -948,6 +1216,116 @@ def commit(repo, parent, files, message):
     return git(repo, "commit-tree", tree, *(["-p", parent] if parent else []), "-F", "-", input=message)
 
 
+# This process's hold of each branch's write lock (one_writer), by (repo, ref): [its thread lock, how deep its holder
+# is in it, the lock file it holds open].
+WRITING = {}
+WRITING_GUARD = threading.Lock()
+
+
+def write_lock(repo, ref):
+    """The file a host's writes to one branch of a repo take their turns on, beside crew's caches of the repos."""
+    return CACHE.parent / "writes" / f"{escaped(repo)}--{escaped(ref)}.lock"
+
+
+def holder_line(pid, since, argv):
+    """What a branch's write lock says of its holder while it writes: its process, since when, and its command by its
+    first two words where each is a name (code.4), never what was typed after them. A decision on plain facts (code.7)."""
+    words = " ".join(w for w in argv[:2] if crew.NAME.match(w)) or "?"
+    return f"{pid} {since} {words}\n"
+
+
+def turn_refused(ref, repo, waited, held):
+    """Why a write that waited its turn is refused (one_writer): the branch, how long it waited, and the holder its lock
+    names (holder_line's text, or "" when it names none). A decision on plain facts (code.7)."""
+    pid, since, words = (held.split(" ", 2) + ["", ""])[:3] if held.strip() else ("", "", "")
+    who = f", process {pid} (crew {words.strip()}) writing since {since}" if pid and since else ""
+    return (f"another crew command on this host is writing {ref} of {repo}{who}, and this write waited {waited:.0f} s for its "
+            f"turn, the most a write waits: nothing was written")
+
+
+def turn_look(n):
+    """How long a write waiting its turn sleeps before its nth look again at the branch's lock (from 0), in seconds:
+    doubling from a hundredth of a second up to WRITE_LOOK. A decision on plain facts (code.7)."""
+    return min(0.01 * 2 ** min(n, 10), WRITE_LOOK)
+
+
+@contextlib.contextmanager
+def one_writer(repo, ref):
+    """A write to a branch of a repo, taken one at a time among every crew command on this host (state.1): the branch's
+    write lock (write_lock) held from its first make to its push's answer, so a host's writes never refuse each other's
+    pushes; a write waits its turn WRITE_WAIT at most, then is refused naming the holder (turn_refused), nothing written.
+    A thread of the same process waits as another process does, and a write inside a write of the same thread to the
+    same branch holds the turn it already has. Reads take no turn and never wait on a write."""
+    with WRITING_GUARD:
+        held = WRITING.setdefault((repo, ref), [threading.RLock(), 0, None])
+    start = time.monotonic()
+    held[0].acquire(timeout=WRITE_WAIT) or fail(turn_refused(ref, repo, time.monotonic() - start, ""))
+    try:
+        if not held[1]:
+            path = write_lock(repo, ref)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            f = open(path, "a+")
+            n = 0
+            while True:
+                try:
+                    fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    break
+                except BlockingIOError:
+                    waited = time.monotonic() - start
+                    if waited >= WRITE_WAIT:
+                        f.seek(0)
+                        said = f.read()
+                        f.close()
+                        fail(turn_refused(ref, repo, waited, said.splitlines()[0] if said.strip() else ""))
+                    time.sleep(min(turn_look(n), WRITE_WAIT - waited))
+                    n += 1
+            f.seek(0)
+            f.truncate()
+            f.write(holder_line(os.getpid(), datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), sys.argv[1:]))
+            f.flush()
+            held[2] = f
+        held[1] += 1
+        try:
+            yield
+        finally:
+            held[1] -= 1
+            if not held[1]:
+                f, held[2] = held[2], None
+                with contextlib.suppress(OSError):
+                    f.truncate(0)
+                    fcntl.flock(f, fcntl.LOCK_UN)
+                f.close()
+    finally:
+        held[0].release()
+
+
+def newest_here(repo, ref, tip):
+    """The tip a write that has its turn is made on: the one its command holds, or the cache's mark of the branch where
+    a write on this host has since pushed past it (land), or a fetch of another command's brought a later commit of it, so
+    a write that waited its turn is made on top of the one before rather than refused by it; read from the cache's files,
+    with git asked whether the mark descends from the held tip only when the two differ."""
+    here = tip_here(repo, ref)
+    if not here or not tip or here == tip:
+        return tip
+    if git(repo, "merge-base", "--is-ancestor", tip, here, check=False).returncode == 0:
+        READ.keep_tip(repo, ref, here)
+        return here
+    return tip
+
+
+class AtParent:
+    """Each file's text at a commit (sha, None for no commit), read when first asked (show) and kept: what a commit's
+    check reads of its parent (checked), carried along a chain as each commit becomes the next one's parent."""
+
+    def __init__(self, repo, sha):
+        self.repo, self.sha, self.texts = repo, sha, {}
+
+    def get(self, path):
+        if path not in self.texts:
+            self.texts[path] = show(self.repo, self.sha, path) if self.sha else None
+        return self.texts[path]
+
+
 def replay_wait(n, draw):
     """How long a refused write waits, in seconds, before its nth replay's fresh fetch (from 0): REPLAY_WAITS' nth,
     spread over its upper half by draw, a number in [0, 1) drawn afresh for each wait, so commands refused at one moment
@@ -968,39 +1346,52 @@ def land(repo, ref, path, make):
     the branch, since it may have landed: the write refuses at once with the stopped try, waiting for nothing, fetching
     nothing and making nothing again, and forgets the tip it held, so the next read fetches and the next write is
     applied on the tip it finds, every check made again there (plan.1); an entry it carried stays on the host for its
-    next push, as a refused one does (record.2)."""
-    tip, waited = tip_of(repo, ref), 0.0
-    for n in range(1 + REPLAYS):
-        made = make(tip)
-        sha = tip
-        for text, message in made if isinstance(made, list) else [made]:
-            files = text if path is None else {path: text}
-            checked(files)
-            sha = commit(repo, sha, files, message)
-        r = git(repo, "push", "--quiet", url(repo), f"{sha}:refs/heads/{ref}", check=False)
-        if r.returncode == 0:
-            # The cache's own mark of the tip: another command on this host moving it at the same moment refuses
-            # nothing the push made, and the next fetch sets it.
-            git(repo, "update-ref", f"refs/crew/{ref}", sha, check=False)
-            READ.keep_tip(repo, ref, sha)
-            return sha
-        if was_stopped(r):
-            # No refusal of the branch: the push may have landed, so it is never made again here, and the next read
-            # fetches to see (weir C.3).
-            READ.forget_tip(repo, ref)
-            fail(f"the push of {ref} to {repo} failed: {r.stderr.strip()}; it is not pushed again, and the next write reads "
-                 "whether it landed")
-        if n < REPLAYS:  # the last refusal waits for no replay, and is still fetched to tell a moved branch
-            import random  # here, as the module's rarer imports are: only a refused push draws
-            wait = replay_wait(n, random.random())
-            time.sleep(wait)
-            waited += wait
-        moved = tip_of(repo, ref, fresh=True)
-        if moved == tip:
-            fail(f"the push of {ref} to {repo} failed: {r.stderr.strip()}")
-        tip = moved
-    fail(f"{ref} of {repo} kept moving: the write was applied {1 + REPLAYS} times, waiting {waited:.1f} s in all between "
-         "them, and each push was refused")
+    next push, as a refused one does (record.2).
+
+    A host's writes to one branch are taken one at a time (one_writer), each made on the tip the one before it on this
+    host pushed (newest_here), so they never refuse each other's pushes, and a write whose make gives nothing left to
+    write, a run record's chain another write on this host already pushed, pushes nothing. Each commit's files are
+    checked against their text at its parent, so a write checks only the records it adds or changes (checked)."""
+    tip, waited = tip_of(repo, ref), 0.0  # fetched before the turn, so no write waits on another's fetch
+    with one_writer(repo, ref):
+        tip = newest_here(repo, ref, tip)
+        for n in range(1 + REPLAYS):
+            made = make(tip)
+            steps = made if isinstance(made, list) else [made]
+            if not steps:
+                return tip  # nothing left to write: a write before it on this host carried it
+            sha, parent = tip, AtParent(repo, tip)
+            for text, message in steps:
+                files = text if path is None else {path: text}
+                checked(files, parent)
+                sha = commit(repo, sha, files, message)
+                parent.sha = sha
+                parent.texts.update(files)
+            r = git(repo, "push", "--quiet", url(repo), f"{sha}:refs/heads/{ref}", check=False)
+            if r.returncode == 0:
+                # The cache's own mark of the tip, which the next write on this host takes its turn on (newest_here):
+                # another command on this host moving it at the same moment refuses nothing the push made, and the
+                # next fetch sets it.
+                git(repo, "update-ref", f"refs/crew/{ref}", sha, check=False)
+                READ.keep_tip(repo, ref, sha)
+                return sha
+            if was_stopped(r):
+                # No refusal of the branch: the push may have landed, so it is never made again here, and the next read
+                # fetches to see (weir C.3).
+                READ.forget_tip(repo, ref)
+                fail(f"the push of {ref} to {repo} failed: {r.stderr.strip()}; it is not pushed again, and the next write "
+                     "reads whether it landed")
+            if n < REPLAYS:  # the last refusal waits for no replay, and is still fetched to tell a moved branch
+                import random  # here, as the module's rarer imports are: only a refused push draws
+                wait = replay_wait(n, random.random())
+                time.sleep(wait)
+                waited += wait
+            moved = tip_of(repo, ref, fresh=True)
+            if moved == tip:
+                fail(f"the push of {ref} to {repo} failed: {r.stderr.strip()}")
+            tip = moved
+        fail(f"{ref} of {repo} kept moving: the write was applied {1 + REPLAYS} times, waiting {waited:.1f} s in all "
+             "between them, and each push was refused")
 
 
 def agent():
@@ -6972,7 +7363,8 @@ def check_ops(fleet, label, w, argvs, n, seen=Proposed):
             refuse(*command_refused(a, e))
     try:
         check(scratch.plan)
-        checked({"plan.rec": scratch.plan.text(), **scratch.files})
+        files = {"plan.rec": scratch.plan.text(), **scratch.files}
+        checked(files, {p: show(w.repo, w.tip, p) for p in files} if w.tip else None)
     except Refusal as e:
         fail(f"the proposal as a whole: {e}")
     return scratch
