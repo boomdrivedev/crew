@@ -20,5 +20,5 @@
 
 ## Workflow follow-up
 
-- The verify stage runs crew's checks once, after every task is done, `tests/suite --affected` among them.
+- The verify stage proves the change once, after every task is done, by the logic tier and the checks that name what it changed: `tests/suite logic t-release t-docs`, and the `nix` project's `format`, `lint`, `typecheck` and `test`; never `tests/suite --affected` or the whole suite (crew's CLAUDE.md, Tests).
 - After the landing, the design agent amends `code.10` to name the template's crew input among the files the release commit writes (design, Decision 3; `docs.7`).
