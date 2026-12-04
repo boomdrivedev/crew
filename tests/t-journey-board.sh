@@ -92,7 +92,10 @@ eq "$(j '[.drives[0].hosts[] | "\(.host) \([.bolts[] | "\(.bolt) \(.repo)"] | jo
   "$box tenant-environments switchboard-kit; mac-studio atlas-maps atlas-kit"
 ok "crew sites lists each started bolt under the host whose runner took its work"
 
-s1=$(printf 'a%.0s' $(seq 40))
+# A commit of atlas-kit's main on the box, wldn's main level's host, whose teams file names atlas-kit's deployer
+# (record 0071).
+s1=$(git -C "$(space $box willdan)/atlas-kit/main" rev-parse HEAD)
+f=$(home_of $box)/.config/crew/teams.json; jq '.deployers = ["WilldanGroup/atlas-kit"]' "$f" > "$f.new" && mv "$f.new" "$f"
 expect_ok crew ops offer mac-studio --label wldn --from none --to "$s1"
 before=$(tip); n=$(records)
 expect_ok crew board --label wldn; b=$out

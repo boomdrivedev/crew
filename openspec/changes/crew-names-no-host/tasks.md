@@ -33,7 +33,7 @@ Each check is a moon task run through `tests/suite`: `logic` and `contract` are 
 
 ## 5. A deploy offer needs its kit's deployer named
 
-- [ ] 5.1 `crew ops offer` is refused, recording and raising nothing, for a kit the teams file's `deployers` does not list and for a commit no kept checkout holds (design Decision 6; Task notes 5.1). Passes `tests/py/test_ops.py` (`tests/suite logic`), and verify `tests/suite t-journey-ops` ends with "0 failed".
+- [x] 5.1 `crew ops offer` is refused, recording and raising nothing, for a kit the teams file's `deployers` does not list and for a commit no kept checkout holds (design Decision 6; Task notes 5.1). Passes `tests/py/test_ops.py` (`tests/suite logic`), and verify `tests/suite t-journey-ops` ends with "0 failed".
 
 ## 6. crew says no fleet's words
 

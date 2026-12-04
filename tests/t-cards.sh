@@ -679,7 +679,9 @@ ok "the rail read, asking after each card in crew's own name, records lost a car
 # A deploy offered: crew ops offer raises its card in main-level ops's name on the box; the box signs in to Pending You
 # again, so the card reads not found, and the read records it lost and raises it again through the deploy's raise,
 # saying its older copy is dead.
-s1=$(printf 'a%.0s' $(seq 40)); d=deploy/mac-studio
+# A commit of switchboard-kit's main on the box, whose teams file names switchboard-kit's deployer (record 0071).
+s1=$(git -C "$(space $box willdan)/switchboard-kit/main" rev-parse HEAD); d=deploy/mac-studio
+f=$(home_of $box)/.config/crew/teams.json; jq '.deployers = ["WilldanGroup/switchboard-kit"]' "$f" > "$f.new" && mv "$f.new" "$f"
 HOST=$box expect_ok crew ops offer mac-studio --label wldn --from none --to "$s1"
 dc=$(sed -n "s|^card $d: \(req_stub-[0-9]*\) https.*|\1|p" <<<"$out")
 [[ $dc == req_stub-* ]] || fail "the deploy's card was not raised:"$'\n'"$out"
