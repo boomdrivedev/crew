@@ -1,5 +1,6 @@
 """The logic tier (tests.11): crew's decisions called in-process on plain facts. Nothing here starts a process: every
-way Python starts one raises, so a decision that still reaches a tool fails its test, naming the call."""
+way Python starts one raises, so a decision that still reaches a tool fails its test, naming the call; nor does it
+signal a process group, which a reading's end does (plan.end_reading)."""
 import os
 import pathlib
 import subprocess
@@ -18,6 +19,10 @@ def no_process(monkeypatch):
         monkeypatch.setattr(subprocess, name, refuse)
     for name in ("system", "popen", "execv", "execvp", "execvpe", "spawnv", "spawnvp", "fork"):
         monkeypatch.setattr(os, name, refuse)
+
+    def no_signal(pgid, sig):
+        raise AssertionError(f"a logic test signals no process group, and this one signalled {pgid}")
+    monkeypatch.setattr(os, "killpg", no_signal)
 
 
 @pytest.fixture(autouse=True)

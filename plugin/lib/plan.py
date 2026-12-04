@@ -13152,25 +13152,51 @@ def crit_run(folder, *args, timeout=8):
     return r.stdout, None
 
 
-def crit_sessions(folder):
-    """The crit reviews running in a reading's folder, ([{pid, port}], None), as `crit status --json` there lists them
-    (crit 0.23.3: its `sessions`, each with the review's pid and port); (None, why) when the list can't be read."""
-    out, why = crit_run(folder, "status", "--json")
-    if why:
-        return None, why
+def sid_of(pid):
+    """The session a process is in, as the system gives it (getsid), None for a pid that no longer runs or that this
+    user cannot read."""
     try:
-        got = json.loads(out).get("sessions")
-    except (ValueError, AttributeError):
-        got = None
-    if not isinstance(got, list):
-        return None, "crit status --json gave no list of sessions"
-    return [{"pid": x["pid"], "port": x["port"]} for x in got
-            if isinstance(x, dict) and isinstance(x.get("pid"), int) and isinstance(x.get("port"), int)], None
+        return os.getsid(pid)
+    except (ProcessLookupError, PermissionError):
+        return None
 
 
-def crit_listed(listed, s):
-    """Whether crit lists the review crew recorded (s) in its folder: a session of the recorded pid on the recorded port."""
-    return any(x["pid"] == s["pid"] and x["port"] == s["port"] for x in listed or [])
+def reading_processes(s, sid_of):
+    """The processes of a reading crew recorded (s) that are still its own, by the pids it recorded at their start, never
+    by a listing crit keeps (card-sessions "A review never outlives its card"): the command crew started, in a session
+    of its own, and crit's review, its child, which crit makes the leader of a session of its own, each while it still
+    leads the session it was started as (sid_of(pid) == pid); a pid that no longer runs, or that now names another
+    process, is left alone (read.4). Each is ended with its process group, so what it started goes with it. A decision
+    of the facts alone (code.7)."""
+    return [p for p in dict.fromkeys((s.get("command"), s.get("pid"))) if isinstance(p, int) and p > 1 and sid_of(p) == p]
+
+
+# Seconds a reading's processes have, once sent SIGTERM, before crew sends them SIGKILL (end_reading).
+READING_GRACE = 5
+
+
+def end_reading(s):
+    """A reading's processes ended by the pids crew recorded (reading_processes), whether or not crit still lists the
+    review: each one's process group sent SIGTERM, then SIGKILL for any still there READING_GRACE seconds later, so no
+    review outlives its card, as Plannotator's did, orphaned after each landing (boomdrive-design's reading on deneb,
+    2026-12-04). Returns the pids it ended."""
+    from signal import SIGKILL
+    pids = reading_processes(s, sid_of)
+    for p in pids:
+        try:
+            os.killpg(p, SIGTERM)
+        except ProcessLookupError:
+            pass
+    deadline = time.monotonic() + READING_GRACE
+    while any(pid_runs(p) for p in pids) and time.monotonic() < deadline:
+        time.sleep(0.05)
+    for p in pids:
+        if pid_runs(p):
+            try:
+                os.killpg(p, SIGKILL)
+            except ProcessLookupError:
+                pass
+    return pids
 
 
 def pid_runs(pid):
@@ -13217,11 +13243,10 @@ def card_recorded(d):
                 folder=s.get("folder") if isinstance(s.get("folder"), str) else str(d))
 
 
-def serving(listed, s, runs):
-    """Whether the reading crew recorded (s) still serves (card-sessions): its command still runs (runs) and crit, in
-    the reading's folder, lists its review on its recorded port (listed, crit_sessions). A decision of the facts alone
-    (code.7)."""
-    return bool(runs) and crit_listed(listed, s)
+def serving(s, sid_of):
+    """Whether the reading crew recorded (s) still serves (card-sessions): its command and crit's review both still run as
+    crew recorded them (reading_processes). A decision of the facts alone (code.7)."""
+    return len(reading_processes(s, sid_of)) == 2
 
 
 def crit_decision(err, runs):
@@ -13572,25 +13597,21 @@ def session_open(d, name, write, link_host):
     else started anew on what write() gives (files_review, range_review), as one review, with no browser, its command
     in a session of its own, on the first free port of crew's range (card_port), listening on the host's link host
     (reading_listen), and recorded once crit gives its link (CRIT_STARTED), which is its link on the host's link host
-    (reading_link). One the user left unfinished, or whose command ended, is stopped and its notes set aside, so a new
-    one starts. Returns its link, whether the user decided in it before it ended, and whether it was started anew
-    rather than given again. Refused, any review it started stopped, when crit's status can't be read, crit is not on
-    this host's path, every port of crew's range is held, or crit ends or gives no link in time, in crit's words, or
-    gives another link (read.1)."""
+    (reading_link), crit's pid for its review and the command's kept, by which crew ends it (end_reading). One the user
+    left unfinished, or whose command ended, is ended and its notes set aside, so a new one starts. Returns its link, whether the user decided in it before it ended, and whether it was started anew
+    rather than given again. Refused, any review it started ended, when crit is not on this host's path, every port of
+    crew's range is held, or crit ends or gives no link in time, in crit's words, or gives another link (read.1)."""
     import shutil
     d.mkdir(parents=True, exist_ok=True)
     with open(d / ".lock", "w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         s = card_recorded(d)
         if s:
-            listed, why = crit_sessions(s["folder"]) if os.path.isdir(s["folder"]) else ([], None)
-            listed is not None or fail(f"crew can't tell whether {name} still runs: {why}")
             decided = card_result(d)
-            verdict = session_verdict(s, serving(listed, s, pid_runs(s["command"])), decided)
+            verdict = session_verdict(s, serving(s, sid_of), decided)
             if verdict in ("serving", "decided"):
                 return s["url"], verdict == "decided", False
-            if crit_listed(listed, s):
-                crit_stop(s["folder"])
+            end_reading(s)
             set_aside(d, s)
         shutil.which("crit") or fail("crit is not on this host's path, and a card's reading is a crit review")
         untold(d)  # a told mark is the last reading's, and this one is told of when the user sends it
@@ -13624,8 +13645,7 @@ def session_open(d, name, write, link_host):
                 fail(f"crit gave {name} no link within {CARD_START} seconds, so crew ended it")
             time.sleep(0.1)
         if got[1] != link:
-            card_stop(proc)
-            crit_stop(review["folder"])
+            end_reading({"command": proc.pid, "pid": int(got[3])})
             fail(f"crit gave {name} the link {got[1]}, not {link} as this host's link host ({link_host}) and its port "
                  "give it, so crew ended it")
         tmp = d / ".session.json"
@@ -14026,8 +14046,8 @@ def land_waited(name, decided, recorded, gone=False):
 
 def reading_decided(d, decided):
     """A landing's or a long proposal's reading once crew card read printed the user's decision (card-sessions): an
-    approval or annotations set aside (set_aside), the review crit still serves for annotations stopped first, now its
-    comments are read, so the next crew card session starts it anew and changes the card's link, and the rail's refresh
+    approval or annotations set aside (set_aside), the review crit still serves for annotations ended first by the pids
+    crew recorded (end_reading), now its comments are read, so the next crew card session starts it anew and changes the card's link, and the rail's refresh
     tells nobody of it again (card_sweep). Anything else, and a reading crew ended meanwhile, is left as it is."""
     if not decided or decided[0] not in ("approved", "annotated"):
         return
@@ -14039,10 +14059,7 @@ def reading_decided(d, decided):
         fcntl.flock(lock, fcntl.LOCK_EX)
         s = card_recorded(d)
         if s and card_result(d):
-            if os.path.isdir(s["folder"]):
-                listed, _ = crit_sessions(s["folder"])
-                if crit_listed(listed, s):
-                    crit_stop(s["folder"])
+            end_reading(s)
             set_aside(d, s)
             untold(d)
 
@@ -14058,16 +14075,15 @@ def untold(d):
 
 def end_session(label, key, unit=None):
     """End the crit review crew started for a card key on this host, an old batch card's (batch/<n>-<k>) for one of its
-    units, and forget it (card-sessions "crew ends only a session crit lists as its own"): only while crit, in the
-    reading's folder, lists the recorded review on its recorded port, by `crit stop` there, its command then ended
-    while it still runs, and its key's folder removed. When crit's status can't be read, nothing is ended and the
-    reading is kept as recorded, so a later rail read ends it (read.1); a review crit no longer lists is stopped by
-    nobody and its key forgotten (read.4). The answers crew plan answer gathered for a proposal's card stay, and with
-    them their folder: they go only with the approval or the decline. Returns what it did, in words, and whether it
-    stopped a review. crew's card hook runs it when a crew agent closes or withdraws a keyed card, the act when crew
-    closes or withdraws one of its own (row_card_close), and crew card sweep for each reading the rail judges dead. A
-    reading that ended as the user sent it is forgotten, said so. A folder or file of the key's that another of these
-    ends swept first, while this one read crit's status, is swept as empty, never raised."""
+    units, and forget it (card-sessions "A review never outlives its card"): its processes ended by the pids crew
+    recorded at their start, the command and crit's review, each with its process group (end_reading), whether or not
+    crit still lists the review, then its key's folder removed; a recorded process that no longer runs, or now names
+    another, is left alone (read.4). The answers crew plan answer gathered for a proposal's card stay, and with them
+    their folder: they go only with the approval or the decline. Returns what it did, in words, and whether it ended a
+    process. crew's card hook runs it when a crew agent closes or withdraws a keyed card, the act when crew closes or
+    withdraws one of its own (row_card_close), and crew card sweep for each reading the rail judges dead. A reading
+    that ended as the user sent it is forgotten, said so. A folder or file of the key's that another of these ends
+    swept first is swept as empty, never raised."""
     any(re.fullmatch(k, key) for k in CARD_KEYS) or fail(f"{key} is not a card key")
     d = CARDS / label / key / unit if unit else CARDS / label / key
     key = f"{key} {unit}" if unit else key
@@ -14081,19 +14097,7 @@ def end_session(label, key, unit=None):
         decided = card_result(d)
     except Refusal:
         decided = None
-    listed, why = (crit_sessions(s["folder"]) if os.path.isdir(s["folder"]) else ([], None)) if s else (None, None)
-    if s and listed is None:
-        return end_said(key, s, None, why), False
-    stopped = None
-    if s and crit_listed(listed, s):
-        stopped = crit_stop(s["folder"])
-        if stopped and d.is_dir():
-            return f"crew can't stop {key}'s reading ({stopped}): it ended nothing, and keeps {key} to end later", False
-        if not stopped and pid_runs(s["command"]):
-            try:
-                os.kill(s["command"], SIGTERM)
-            except ProcessLookupError:
-                pass
+    ended = end_reading(s) if s else []
     import shutil
     try:
         left = list(d.iterdir())
@@ -14116,23 +14120,19 @@ def end_session(label, key, unit=None):
             continue  # another end swept it first: swept as empty
         except NotADirectoryError:
             break
-    if s and crit_listed(listed, s):
-        return ((f"{key}'s reading had already ended, and {key} is forgotten", False) if stopped  # another end swept it
-                else (f"ended {key}'s reading, crit pid {s['pid']} on port {s['port']}", True))
+    if ended:
+        return f"ended {key}'s reading, crit pid {s['pid']} on port {s['port']}", True
     if s and decided and decided[0] != "dismissed":
         return f"{key}'s reading had ended as the user sent it, and {key} is forgotten", False
-    return end_said(key, s, listed, why), False
+    return end_said(key, s), False
 
 
-def end_said(key, s, listed, why):
-    """What crew card end says when it ends nothing (read.1, read.4): crit's status could not be read (listed None), so
-    the reading recorded (s) is kept; none was recorded, so only the key's folder goes; or crit lists no review of the
-    recorded pid on its port, so nothing is stopped and the key is forgotten."""
-    if s and listed is None:
-        return f"crew can't read crit's status ({why}): it ended nothing, and keeps {key} to end later"
+def end_said(key, s):
+    """What crew card end says when it ends nothing (read.4): none was recorded, so only the key's folder goes; or no
+    process crew recorded for it still runs as its own, so nothing is signalled and the key is forgotten."""
     if not s:
         return f"no session was recorded for {key}; its folder is removed"
-    return f"crit lists no review of pid {s['pid']} on port {s['port']} in {s['folder']}: crew ended nothing, and {key} is forgotten"
+    return f"no process crew recorded for {key}'s reading still runs (crit pid {s['pid']}): crew ended nothing, and {key} is forgotten"
 
 
 def card_end(fleet, a):

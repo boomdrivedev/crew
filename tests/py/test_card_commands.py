@@ -1168,74 +1168,59 @@ def test_the_rest_of_the_environment_passes_through_and_the_one_given_is_not_cha
 
 
 # --------------------------------------------------------------------------------- a session's end, swept
-# plan.end_session, and crew card read on a batch whose card's close ends its session: the key's folder swept whether
-# or not the drive's cards folder for it exists, a folder another end swept first, as the card hook's crew card end
-# or the rail's sweep may while this one reads crit's status, swept as empty and never raised.
+# plan.end_session, and crew card read on a batch whose card's close ends its session: the reading's processes ended
+# by the pids crew recorded, never by a listing of crit's; the key's folder swept whether or not the drive's cards
+# folder for it exists, a folder another end swept first, as the card hook's crew card end or the rail's sweep may
+# while this one ends its processes, swept as empty and never raised.
 
 class TestSessionEnd:
     S = {"pid": 42, "command": 43, "port": 19432, "document": "/c/00-summary.md", "url": "http://chuck-herdr-alpha.ts.swancloud.net:19432",
          "started": "2026-10-23T10:00:00Z"}
 
     def recorded(self, monkeypatch, tmp_path, key):
-        """The key's reading recorded under the drive's cards folder, and another end sweeping its folder and stopping
-        its review while this one reads crit's status, which still lists the review, so this one's crit stop finds
-        its folder gone."""
+        """The key's reading recorded under the drive's cards folder, and another end sweeping its folder and ending its
+        processes while this one goes to end them, so it finds none still running."""
         d = tmp_path / "wldn" / key
         d.mkdir(parents=True)
         (d / "session.json").write_text(json.dumps(dict(self.S, folder=str(d))))
         (tmp_path / "wldn" / "proposal").mkdir()  # another key's folder, so the drive's stays
 
-        def listed(folder):
+        def other_end(s):
             for f in d.iterdir():
                 f.unlink()
             d.rmdir()
-            return [{"pid": 42, "port": 19432}], None
-
-        def run(folder, *args, timeout=8):
-            assert args == ("stop",) and not plan.os.path.isdir(folder)
-            return None, f"{folder} is gone"
+            return []
         monkeypatch.setattr(plan, "CARDS", tmp_path)
-        monkeypatch.setattr(plan, "crit_sessions", listed)
-        monkeypatch.setattr(plan, "crit_run", run)
+        monkeypatch.setattr(plan, "end_reading", other_end)
         monkeypatch.setattr(plan, "pid_runs", lambda pid: False)
         return d
 
     def test_a_folder_swept_by_another_end_meanwhile_is_swept_as_empty_and_its_end_said(self, monkeypatch, tmp_path):
         d = self.recorded(monkeypatch, tmp_path, "batch/3")
-        assert plan.end_session("wldn", "batch/3") == ("batch/3's reading had already ended, and batch/3 is forgotten", False)
+        assert plan.end_session("wldn", "batch/3") == (
+            "no process crew recorded for batch/3's reading still runs (crit pid 42): crew ended nothing, and batch/3 is forgotten", False)
         assert not d.parent.exists() and (tmp_path / "wldn" / "proposal").is_dir()
 
-    def test_crews_review_is_stopped_in_its_folder_and_its_command_ended(self, monkeypatch, tmp_path):
-        """card-sessions "A review card closed after approval": crit stop runs in the reading's folder, then the command
-        is ended while it runs, and the key forgotten."""
+    def test_a_review_left_serving_after_its_card_is_ended_by_the_pid_crew_recorded(self, monkeypatch, tmp_path):
+        """card-sessions "A review never outlives its card" (boomdrive-design, 2026-12-04, on deneb: Plannotator's
+        review server stayed up after each landing, orphaned to launchd, and crew's end found no session to end): the
+        user finished batch 3 with comments, so crit's command ended and its review, 42, serves on; the card's close
+        ends that review by the pid crew recorded, its process group sent SIGTERM and, still there after the grace,
+        SIGKILL, whatever crit lists or cannot list, the command, gone, signalled not at all; and nothing is left."""
         d = tmp_path / "wldn" / "batch/3"
         d.mkdir(parents=True)
         (d / "session.json").write_text(json.dumps(dict(self.S, folder=str(d))))
-        ran, killed = [], []
+        (d / "err").write_text("Started crit daemon at http://x:19432 (session 03bf009f5fae, PID 42)\napproved: false\n")
+        signalled, clock = [], iter(range(0, 1000, 1))
         monkeypatch.setattr(plan, "CARDS", tmp_path)
-        monkeypatch.setattr(plan, "crit_run", lambda folder, *args, timeout=8: ran.append((folder, args)) or (
-            json.dumps({"sessions": [{"pid": 42, "port": 19432}]}) if args[0] == "status" else "Daemon stopped.\n", None))
-        monkeypatch.setattr(plan, "pid_runs", lambda pid: pid == 43)
-        monkeypatch.setattr(plan.os, "kill", lambda pid, sig: killed.append(pid))
+        monkeypatch.setattr(plan, "crit_run", lambda *a, **k: pytest.fail("crew read crit to end its review"))
+        monkeypatch.setattr(plan, "sid_of", lambda pid: {42: 42}.get(pid))  # the review leads its session; the command is gone
+        monkeypatch.setattr(plan, "pid_runs", lambda pid: pid == 42)  # the review ignores SIGTERM
+        monkeypatch.setattr(plan.os, "killpg", lambda pgid, sig: signalled.append((pgid, sig)))
+        monkeypatch.setattr(plan.time, "monotonic", lambda: next(clock))
+        monkeypatch.setattr(plan.time, "sleep", lambda s: None)
         assert plan.end_session("wldn", "batch/3") == ("ended batch/3's reading, crit pid 42 on port 19432", True)
-        assert ran == [(str(d), ("status", "--json")), (str(d), ("stop",))] and killed == [43] and not d.exists()
-
-    def test_a_review_crit_does_not_list_as_crews_is_stopped_by_nobody(self, monkeypatch, tmp_path):
-        """card-sessions "A process that is not crew's": crit lists another pid on the port, so nothing is stopped and
-        the key is forgotten; and "crit's status can't be read": nothing ended, the key kept."""
-        d = tmp_path / "wldn" / "proposal/4"
-        d.mkdir(parents=True)
-        (d / "session.json").write_text(json.dumps(dict(self.S, folder=str(d))))
-        monkeypatch.setattr(plan, "CARDS", tmp_path)
-        monkeypatch.setattr(plan, "crit_run", lambda folder, *args, timeout=8: (None, "crit status: exit 1"))
-        assert plan.end_session("wldn", "proposal/4") == (
-            "crew can't read crit's status (crit status: exit 1): it ended nothing, and keeps proposal/4 to end later", False)
-        assert (d / "session.json").exists()
-        monkeypatch.setattr(plan, "crit_run", lambda folder, *args, timeout=8: (json.dumps({"sessions": [{"pid": 7, "port": 19432}]}), None)
-                            if args[0] == "status" else pytest.fail("crit stop run"))
-        assert plan.end_session("wldn", "proposal/4") == (
-            f"crit lists no review of pid 42 on port 19432 in {d}: crew ended nothing, and proposal/4 is forgotten", False)
-        assert not d.exists()
+        assert signalled == [(42, plan.SIGTERM), (42, 9)] and not d.exists()
 
     def test_a_key_with_no_folder_ends_nothing_and_makes_none(self, monkeypatch, tmp_path):
         monkeypatch.setattr(plan, "CARDS", tmp_path)
@@ -1252,7 +1237,7 @@ class TestSessionEnd:
         assert [e["Act"] for e in acts.emitted] == ["card.close"]
         assert capsys.readouterr().out.splitlines() == [
             "batch/3: sent back on its card, with a note:", "Read.", "card batch/3: req_b3 closed",
-            "batch/3's reading had already ended, and batch/3 is forgotten"]
+            "no process crew recorded for batch/3's reading still runs (crit pid 42): crew ended nothing, and batch/3 is forgotten"]
         assert not d.parent.exists()
 
 

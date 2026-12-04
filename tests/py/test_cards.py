@@ -1288,20 +1288,20 @@ class TestSessionWords:
             "no row of wldn's rail has the card key verify/x/1, and whether one would can't be known: box did not answer (ssh)")
 
     def test_an_end_that_ends_nothing_says_why(self):
-        """card-sessions, "crit's status can't be read" and "A process that is not crew's"."""
+        """card-sessions, "A process that is not crew's"."""
         s = {"pid": 42, "port": 19432, "document": "/r/v.md", "folder": "/r"}
-        assert plan.end_said("v", s, None, "crit status: exit 1") == (
-            "crew can't read crit's status (crit status: exit 1): it ended nothing, and keeps v to end later")
-        assert plan.end_said("v", None, [], None) == "no session was recorded for v; its folder is removed"
-        assert plan.end_said("v", s, [], None) == "crit lists no review of pid 42 on port 19432 in /r: crew ended nothing, and v is forgotten"
+        assert plan.end_said("v", None) == "no session was recorded for v; its folder is removed"
+        assert plan.end_said("v", s) == "no process crew recorded for v's reading still runs (crit pid 42): crew ended nothing, and v is forgotten"
 
-    def test_crit_lists_crews_review_by_its_pid_on_its_port(self):
-        """card-sessions, "crew ends only a session crit lists as its own": a review of another pid, or on another port,
-        is not crew's; one whose command ended no longer serves."""
-        s = {"pid": 42, "port": 19432}
-        assert plan.crit_listed([{"pid": 42, "port": 19432}], s) and plan.serving([{"pid": 42, "port": 19432}], s, True)
-        assert not plan.crit_listed([{"pid": 42, "port": 19433}, {"pid": 7, "port": 19432}], s)
-        assert not plan.crit_listed(None, s) and not plan.serving([{"pid": 42, "port": 19432}], s, False)
+    def test_a_readings_processes_are_those_crew_recorded_still_leading_their_sessions(self):
+        """card-sessions, "A review never outlives its card" and "A process that is not crew's": crew ends a reading by
+        the pids it recorded, the command and crit's review, each while it still leads the session it was started as;
+        a pid gone, or now another process's, is left alone; a reading serves while both are crew's."""
+        s = {"pid": 42, "command": 43}
+        assert plan.reading_processes(s, {42: 42, 43: 43}.get) == [43, 42] and plan.serving(s, {42: 42, 43: 43}.get)
+        assert plan.reading_processes(s, {42: 42}.get) == [42] and not plan.serving(s, {42: 42}.get)
+        assert plan.reading_processes(s, {42: 7, 43: 7}.get) == [] and not plan.serving(s, {42: 7, 43: 7}.get)
+        assert plan.reading_processes({"pid": 42, "command": None}, {42: 42}.get) == [42]
 
     def test_a_session_gone_undecided_ends_its_wait(self):
         assert plan.waited("v", None, True, gone=True) == "v: the session ended with no decision"
@@ -1321,22 +1321,22 @@ class TestSessionWords:
             "land/y: crew ended its reading, as its row was held or left its kit's landings card, or crew card end was run")
 
     def test_a_decided_landing_reading_is_set_aside_and_forgotten_and_an_undecided_one_kept(self, tmp_path, monkeypatch):
-        """A reading crew card read printed is set aside: crit's review, which it still serves after comments, stopped in
-        its folder, what its command said kept beside its start, crit's data for it gone and its record forgotten."""
+        """A reading crew card read printed is set aside: crit's review, which it still serves after comments, ended by the
+        pids crew recorded, what its command said kept beside its start, crit's data for it gone and its record
+        forgotten."""
         s = {"pid": 42, "command": None, "port": 19432, "document": "/c/00-y.md", "url": "http://mac-studio.ts.swancloud.net:19432",
              "started": "2026-10-19T10:00:00Z"}
         (tmp_path / "session.json").write_text(json.dumps(s))
         (tmp_path / "err").write_text("crit daemon shut down before review was finished.\n")
         ran = []
-        monkeypatch.setattr(plan, "crit_run", lambda folder, *args, timeout=8: ran.append((folder, args)) or (
-            json.dumps({"sessions": [{"pid": 42, "port": 19432}]}) if args[0] == "status" else "Daemon stopped.\n", None))
+        monkeypatch.setattr(plan, "end_reading", lambda s: ran.append(s["pid"]) or [s["pid"]])
         plan.reading_decided(tmp_path, ("dismissed", None, None))
         assert sorted(p.name for p in tmp_path.iterdir()) == ["err", "session.json"] and ran == []
         (tmp_path / "err").write_text("approved: false\n")
         (tmp_path / "reviews").mkdir()
         plan.reading_decided(tmp_path, ("annotated", "x", 1))
         assert sorted(p.name for p in tmp_path.iterdir()) == [".lock", "err.20261019T100000Z"]
-        assert ran == [(str(tmp_path), ("status", "--json")), (str(tmp_path), ("stop",))]
+        assert ran == [42]
         assert plan.card_recorded(tmp_path) is None and plan.card_result(tmp_path) is None
         plan.reading_decided(tmp_path / "gone", ("approved", None, 0))
 

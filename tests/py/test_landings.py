@@ -1248,6 +1248,7 @@ class TestLandReadingRead:
                 return json.dumps(list(comments)), None
             return (json.dumps({"sessions": [{"pid": 42, "port": 19432}]}), None) if args[0] == "status" else ("Daemon stopped.\n", None)
         monkeypatch.setattr(plan, "crit_run", run)
+        monkeypatch.setattr(plan, "end_reading", lambda s: ran.append(("ended", s["pid"])) or [s["pid"]])
         monkeypatch.setattr(plan, "CARDS", tmp_path)
         monkeypatch.setattr(plan, "card_asker", lambda fleet, a: ("swancloud", who))
         monkeypatch.setattr(crew, "this_host", lambda: "mac-studio")
@@ -1266,7 +1267,7 @@ class TestLandReadingRead:
             "land/y: notes from its reading, as notes on the landing card:\nsrc/retry.ts:12-14: this drops the retry\n"
             "land/y: its card is left as it is; crew card session land/y opens its reading again\n")
         assert sorted(p.name for p in d.iterdir()) == [".lock", "err.20261023T100000Z"]
-        assert self.ran == [("comments", "--json"), ("status", "--json"), ("stop",)]
+        assert self.ran == [("comments", "--json"), ("ended", 42)]
 
     def test_an_approval_lands_nothing(self, monkeypatch, tmp_path, capsys):
         """card-sessions "Approved in a landing's session"."""

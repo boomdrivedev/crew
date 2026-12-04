@@ -4,7 +4,8 @@ to behave on deneb on 2026-12-04, and serving nothing.
 
 `crit <file>... [--range <base>..<head>] [-p <port>] [-o <dir>] [--host <host>] [--allow-unauthenticated-network]
 [--no-open]` is a review, run as crit runs one: the command, its client, and a review process apart, crit's daemon,
-which it starts in a process group of its own and which outlives the client when the user finished with comments. A
+its child, which it makes the leader of a session of its own and which outlives the client when the user finished
+with comments. A
 --host that is no loopback name is refused before anything starts, in crit's words, unless
 --allow-unauthenticated-network or CRIT_ALLOW_UNAUTHENTICATED_NETWORK=1 is given; a port a live review holds is
 refused as crit's daemon is when it cannot listen; a --range is reviewed only in a git repository holding both commits;
@@ -153,8 +154,8 @@ said = reg / f"client-{os.getpid()}.said"
 tested = int(os.environ.get("CREW_TEST_PID") or 0)
 
 daemon = os.fork()
-if daemon == 0:  # crit's daemon: a process group of its own, as crit's _serve is
-    os.setpgid(0, 0)
+if daemon == 0:  # crit's daemon: the leader of a session of its own, as crit's _serve is
+    os.setsid()
     me = reg / f"{os.getpid()}.json"
     entry = {"pid": os.getpid(), "port": port, "url": url, "id": key, "cwd": here, "args": review_args,
              "argv": args, "env": {k: v for k, v in os.environ.items() if k.startswith("CRIT_")}}

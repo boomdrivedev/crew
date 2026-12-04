@@ -43,16 +43,20 @@ crew SHALL start every card's reading on the first port of its own range, 19432â
 - **WHEN** crew starts a batch's reading where the environment gives `CRIT_PORT=19440`
 - **THEN** the reading starts on the first free port of crew's range, 19432 when none is held
 
-### Requirement: crew ends only a session crit lists as its own, and nothing when the list cannot be read
-crew SHALL end only a crit review it started for a card's key, and only while its recorded process runs and crit's status in the session's folder lists it on its recorded port; a key with no session ends nothing and is not an error. When crit's status cannot be read, crew SHALL end nothing, SHALL keep the key's session as recorded, and SHALL say so, so a later rail read ends it.
+### Requirement: A review never outlives its card
+crew SHALL keep the pids of the processes a card's reading starts, the crit command it runs and crit's review, and SHALL end the reading by them, each with its process group, SIGTERM then SIGKILL after a grace, when its card closes or its row goes, whatever crit lists. A recorded process that no longer runs, or no longer leads the session it was started as, SHALL be left alone; a key with no reading ends nothing and is not an error.
+
+#### Scenario: A reading finished with comments
+- **WHEN** the user finishes batch 3's reading with comments, so crit's command ends and its review serves on, and the planner's `crew card read batch/3` closes its card
+- **THEN** crew ends the review by the pid it recorded, its process group with it, and no process of batch 3's reading runs
+
+#### Scenario: A review that ignores SIGTERM
+- **WHEN** the review crew ends is still there five seconds after SIGTERM
+- **THEN** crew sends its process group SIGKILL
 
 #### Scenario: A process that is not crew's
-- **WHEN** the process recorded for a key no longer runs, or crit lists no session on its recorded port
-- **THEN** crew stops nothing and forgets the key's session
-
-#### Scenario: crit's status can't be read
-- **WHEN** crew withdraws a long proposal's card and `crit status --json` fails in the session's folder
-- **THEN** crew ends nothing, says it could not read crit's status, and keeps the key's session, which the next rail read ends
+- **WHEN** the pid recorded for a key no longer runs, or now names a process that leads no session of its own
+- **THEN** crew signals nothing and forgets the key's session
 
 ### Requirement: A landing's reading is the bolt's range against main, as one review
 A `land/<bolt>` card's reading SHALL be one crit review of the bolt's commit range in the folder its head is in, from where the bolt last met main to its head, so its diff, every unit's and chore's change among it, opens as crit shows it, cut nowhere.
@@ -194,7 +198,7 @@ When crew closes or withdraws a card, the session started for its key SHALL be e
 - **THEN** the session for `land/y` is ended with it, and the card raised once `y` reads proven again carries a new session's link
 
 ### Requirement: Each rail read ends the sessions crew started for closed cards and gone rows
-Each time `crew rail` runs, and each time the host's follower refreshes after a state tip or a kit it read has moved, whether a job of the host's or a rail tab runs it, crew SHALL end, on every host of each drive read, each session it started for a card key whose row is gone, or whose card the run record holds as closed with no card open under the key. It SHALL end only sessions it recorded, and only a review crit lists as the recorded one.
+Each time `crew rail` runs, and each time the host's follower refreshes after a state tip or a kit it read has moved, whether a job of the host's or a rail tab runs it, crew SHALL end, on every host of each drive read, each session it started for a card key whose row is gone, or whose card the run record holds as closed with no card open under the key. It SHALL end only sessions it recorded, by the processes it recorded at their start.
 
 #### Scenario: A verify card's session from before
 - **WHEN** the session crew started for `verify/x/20261009-1412`, before a verify report had no row, still runs on chuck-herdr-alpha
@@ -286,7 +290,7 @@ Each try of a batch's, a long proposal's or a bolt's reading that is not part of
 
 ### Requirement: crew ends only a session plannotator lists as its own, and nothing when the list cannot be read
 **Reason**: crew runs no Plannotator: a card's reading is a crit review (record 0071).
-**Migration**: "crew ends only a session crit lists as its own, and nothing when the list cannot be read" says which reading crew ends.
+**Migration**: "A review never outlives its card" says which reading crew ends, and how.
 
 ### Requirement: A landing's session opens its page, its units' changes and its diff, each file whole
 **Reason**: A landing's reading is one crit review of the bolt's range, which shows the diff and every change in it itself.
