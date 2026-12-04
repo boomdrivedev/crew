@@ -47,7 +47,7 @@ write that changes several files is one commit; its run-record entry follows it 
                                              the design agent's transcript as theirs, a choice when a rule decided,
                                              saying an older copy is dead when another host holds one, changing it on
                                              a revision and closing it on accepted or rejected
-  crew card session|end <key> [<unit>]       a plannotator session on what the rail row with that card key asks the
+  crew card session|end <key> [<unit>]       a crit reading on what the rail row with that card key asks the
                                              user to read, started on this host with no browser and its link printed,
                                              a batch's on the main level's host and a landing's where its bolt's work
                                              runs, as the runner that took it reported; a reading
@@ -103,7 +103,7 @@ write that changes several files is one commit; its run-record entry follows it 
                                              crew raises its card in the planner's name, or changes the card of the
                                              one it replaces
   crew plan proposed [<n>] [--json] [--open] the open proposals, or one as the user reads it; --open writes that to a
-                                             file on this host and opens it in plannotator
+                                             file on this host and opens it in crit
   crew plan card <n>                         the proposal's Pending You card as JSON, from the branch alone, and its
                                              picture, a PNG crew draws, written on this host
   crew plan approve <n> [--clear <unit>...]  the proposal applied as read, in one commit, but for the new units the
@@ -8339,8 +8339,9 @@ def open_proposals(fleet, labels, found=None):
 def plan_proposed(fleet, a):
     """crew plan proposed [<n>] [--label L] [--json] [--open]: the open proposals, or one as the user would read it.
     Reads the drives' branches only, so any host can answer. With --open, one proposal's page is written to
-    ~/.local/state/crew/proposals/<label>-<n>.md on this host, replacing any earlier copy, and opened in plannotator:
-    beside the caller in herdr, inline in the terminal otherwise. The file is a copy for reading; nothing reads it back."""
+    ~/.local/state/crew/proposals/<label>-<n>.md on this host, replacing any earlier copy, and opened in crit in the
+    caller's terminal (proposal_opened), for the user to read and comment on. The file is a copy for reading; nothing
+    reads it back."""
     why = open_refusal(a.n, a.open, a.json)
     not why or fail(why)
     label = default_label(fleet, a)
@@ -8349,14 +8350,8 @@ def plan_proposed(fleet, a):
         w, _, p, _ = at_tip(fleet, label, a.n)
         d = describe(fleet, label, w.plan, p)
         if a.open:
-            f = pathlib.Path.home() / ".local/state/crew/proposals" / f"{label}-{a.n}.md"
-            f.parent.mkdir(parents=True, exist_ok=True)
-            f.write_text(page(d, label))
-            argv = ["plannotator-tui", "herdr", "open", str(f)] if os.environ.get("HERDR_ENV") == "1" else ["plannotator-tui", str(f)]
-            try:
-                sys.exit(subprocess.run(argv).returncode)
-            except FileNotFoundError:
-                fail(f"plannotator-tui is not on this host's path; the proposal is written to {f}")
+            argv = proposal_opened(pathlib.Path.home() / ".local/state/crew/proposals" / f"{label}-{a.n}.md", page(d, label))
+            sys.exit(subprocess.run(argv).returncode)
         print(json.dumps(d, indent=1) if a.json else page(d, label), end="" if not a.json else "\n")
         return
     rows = [dict(d, waits=["the user"])
@@ -8377,8 +8372,20 @@ def open_refusal(n, open_, as_json):
     if open_ and n is None:
         return "--open needs a proposal's number: crew plan proposed <n> --open"
     if open_ and as_json:
-        return "--open shows the proposal in plannotator and --json prints it: use one"
+        return "--open shows the proposal in crit and --json prints it: use one"
     return None
+
+
+def proposal_opened(f, text):
+    """A proposal's page, as crew plan proposed <n> prints it (text), written to f on this host, replacing any earlier
+    copy, and the command that opens it in crit in the caller's terminal, for the user to read and comment on
+    (plan-proposals "A proposal opens in crit as crew plan proposed prints it"). Refused, naming crit and the file,
+    where crit is not on this host's path, the page written all the same."""
+    import shutil
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text(text)
+    shutil.which("crit") or fail(f"crit is not on this host's path, so the proposal can't open in it; it is written to {f}")
+    return ["crit", str(f)]
 
 
 # ------------------------------------------------------------------------------------------- a proposal's card
@@ -11495,12 +11502,9 @@ def age(at, now):
 
 
 def opener(fleet, host, here, path):
-    """The command that opens a file or folder on a host in plannotator: beside the rail when the host is the one it
-    runs on, else inline over ssh by the name the teams file's `hosts` gives the host (crew.ssh_of), quoted again for
-    the shell on the other end; a path relative to the home ssh starts in there opens the file under that home."""
-    if host == here:
-        return f"plannotator-tui herdr open {shlex.quote(path)}"
-    return f"ssh -t {crew.ssh_of(fleet, host)} plannotator-tui {shlex.quote(shlex.quote(path))}"
+    """The command that opens a file or folder in crit, for the rail's row (crew-rail): `crit <path>` where it is on the
+    host the rail runs on (here), and none where it is on another host, whose file no command here opens."""
+    return f"crit {shlex.quote(path)}" if host == here else None
 
 
 # How far back the rail reads the run record for the cards still open.
@@ -11731,10 +11735,8 @@ def rail_rows(fleet, found, sv, props, times, held=None, runs=None):
             for key, part in batch_cards(n, units, h.get("posts", set())):
                 if key in h["closed"]:
                     continue
-                # On another host, the report by its path under the home ssh starts in there (record 0064, Decision 7),
-                # for a host the teams file's `hosts` names, opened over its ssh name (opener).
-                f = (str(batch_file(l, n)) if main == here else
-                     f".local/state/crew/{l}-main/reports/batch-{l}-{n}.md" if main in fleet["hosts"] else None)
+                # The report opens in crit where it is, on the main level's host; on another, the row carries no open (opener).
+                f = str(batch_file(l, n)) if main == here else None
                 k = key.partition("-")[2]
                 card = f", card {k} of {-(-len(units) // 5)}" if k else ""
                 rows.append(dict(group="batches", label=l, key=key, at=utc(at), doc=("batch", l, n),

@@ -186,9 +186,9 @@
 #   crew plan  propose|proposed|approve|answer|drop ...
 #                                      the planner's proposals: a change to the plan, waiting on the user alone and applied
 #                                      once the user approves it,
-#                                      crew raising its Pending You card at propose; approve --clear leaves out the new
-#                                      units the user cleared; answer records the card's answers and applies the
-#                                      approval once it holds them all
+#                                      crew raising its Pending You card at propose; proposed <n> --open opens its page
+#                                      in crit; approve --clear leaves out the new units the user cleared; answer
+#                                      records the card's answers and applies the approval once it holds them all
 #   crew rail  [--label L]             what waits on the user: proposals, review batches and bolts to land,
 #                                      each with when it began to wait, the command that answers it and its Pending
 #                                      You card, the one in the row owner's name, any other copy named apart, an
@@ -231,7 +231,7 @@
 #                                      environment's deploys and the operations waiting); each rail row a marker on its
 #                                      object, what needs attention at the foot; it answers nothing
 #   crew card  session|end <key> [<unit>] [--label L]
-#                                      the plannotator session on what a rail row's card asks the user to read, which
+#                                      the crit reading on what a rail row's card asks the user to read, which
 #                                      crew starts with a batch's card, a landing card and a long proposal's: session
 #                                      prints its link (the running one's, else one started on this host with no
 #                                      browser), a batch card's one on the whole batch, on the main level's host, a

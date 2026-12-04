@@ -1351,8 +1351,22 @@ class TestSessionWords:
 
 def test_a_proposal_opens_by_its_number_and_prints_no_json_beside_it():
     assert plan.open_refusal(None, True, False) == "--open needs a proposal's number: crew plan proposed <n> --open"
-    assert plan.open_refusal(1, True, True) == "--open shows the proposal in plannotator and --json prints it: use one"
+    assert plan.open_refusal(1, True, True) == "--open shows the proposal in crit and --json prints it: use one"
     assert plan.open_refusal(1, True, False) is None
+
+
+def test_a_proposal_opens_in_crit_as_crew_plan_proposed_prints_it(tmp_path, monkeypatch):
+    """plan-proposals, "Opened from the rail's shell" and "No crit on the host": the page written as printed, opened by
+    crit <file>; refused naming crit and the file where crit is not on the host's path, the page written all the same."""
+    import shutil
+    f = tmp_path / "proposals" / "wldn-3.md"
+    monkeypatch.setattr(shutil, "which", lambda name: f"/bin/{name}")
+    assert plan.proposal_opened(f, "# Proposal 3\n") == ["crit", str(f)] and f.read_text() == "# Proposal 3\n"
+    monkeypatch.setattr(shutil, "which", lambda name: None)
+    with pytest.raises(plan.Refusal, match=f"^crit is not on this host's path, so the proposal can't open in it; it is "
+                                           f"written to {re.escape(str(f))}$"):
+        plan.proposal_opened(f, "# Proposal 3, again\n")
+    assert f.read_text() == "# Proposal 3, again\n"
 
 
 # ------------------------------------------------------------------- the six cards crew builds (record 0031 §5)
