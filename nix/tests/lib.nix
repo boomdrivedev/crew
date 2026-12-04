@@ -61,6 +61,23 @@ let
       ];
     };
 
+  # The crit crew's reviews are built and tested against: the version
+  # tests/stubs/crit says it behaves as, on its docstring's first line.
+  critTested =
+    let
+      said = map (builtins.match ".*behaving as crit ([0-9]+[.][0-9]+[.][0-9]+) was read.*") (
+        inputs.nixpkgs.lib.splitString "\n" (builtins.readFile ../../tests/stubs/crit)
+      );
+    in
+    builtins.head (
+      builtins.head (
+        builtins.filter (m: m != null) said
+        ++ [
+          (throw "tests/stubs/crit says no crit it behaves as, `behaving as crit <x.y.z> was read`")
+        ]
+      )
+    );
+
   # The made-up developer's settings, enabled.
   developer = (import ./settings.nix).developer // {
     enable = true;
@@ -138,7 +155,12 @@ in
       ];
     };
 
-  inherit hostDarwin hostNixos developer;
+  inherit
+    hostDarwin
+    hostNixos
+    developer
+    critTested
+    ;
 
   # The made-up developer's systems with the module `given`: alice's Mac
   # and alice's NixOS machine, each with services.boomdrive-crew enabled

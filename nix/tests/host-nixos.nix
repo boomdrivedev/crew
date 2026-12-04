@@ -92,7 +92,9 @@ in
 
   "The profile on NixOS" =
     t.expect (named "recutils" != [ ]) "the system profile holds no recutils, whose recsel agents run"
-    ++ t.expect (named "crit" != [ ]) "the system profile holds no crit";
+    ++
+      t.expect (map lib.getVersion (named "crit") == [ t.critTested ])
+        "the system profile holds crit [${toString (map lib.getVersion (named "crit"))}], not crit ${t.critTested} alone, the one tests/stubs/crit behaves as";
 
   "crew's follower on NixOS" =
     t.expect (
