@@ -17,7 +17,7 @@ an overview watch a test started in the background and never ended because it fa
 SIGKILL when it is still there GRACE seconds later; then this process exits as the command did, 128 and the signal's
 number when a signal ended it. SIGTERM, SIGINT or SIGHUP sent to this process is passed to the group, and the group is
 ended all the same. A process the command starts in a session of its own has left the group and is not reached: crew
-starts a card's plannotator session so, and the stub of it ends once its test's shell has (tests/stubs/plannotator).
+starts a card's crit reading so, and the stub of it ends once its test's shell has (tests/stubs/crit).
 
 A test runs with CREW_TEST_SLOT naming its slot. A suite or test started inside it (t-suite's) runs in that slot
 rather than waiting on another one its own test may be holding, and what it leaves running is ended with it all the

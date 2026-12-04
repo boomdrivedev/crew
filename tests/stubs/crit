@@ -1,0 +1,211 @@
+#!/usr/bin/env python3
+"""Stub crit for crew's tests: a review, `status --json`, `comments --json` and `stop`, behaving as crit 0.23.3 was read
+to behave on deneb on 2026-12-04, and serving nothing.
+
+`crit <file>... [--range <base>..<head>] [-p <port>] [-o <dir>] [--host <host>] [--allow-unauthenticated-network]
+[--no-open]` is a review, run as crit runs one: the command, its client, and a review process apart, crit's daemon,
+which it starts in a process group of its own and which outlives the client when the user finished with comments. A
+--host that is no loopback name is refused before anything starts, in crit's words, unless
+--allow-unauthenticated-network or CRIT_ALLOW_UNAUTHENTICATED_NETWORK=1 is given; a port a live review holds is
+refused as crit's daemon is when it cannot listen; a --range is reviewed only in a git repository holding both commits;
+a file that is not there is refused. Once the daemon is registered in $HOME/.stub-crit/<daemon pid>.json (its pid,
+port, url, session id, the folder it runs in, its args and, for the test alone, its argv and environment), the client
+says `Started crit daemon at <url> (session <id>, PID <daemon pid>)` on stderr, its url http://localhost:<port> for a
+loopback host and http://<host>:<port> for any other, and, unless --no-open, records `<host> crit opened a browser on
+<url> for <args>` in $CREW_TEST_LOG. The daemon then waits for the decision a test writes to
+$HOME/.stub-crit/<daemon pid>.decision: `approved`, the user's Finish Review with no comment, or a JSON list of
+comments as crit comments --json gives them, the user's Finish Review with those. On `approved` the client prints
+`approved: true` on stderr and exits 0, and the daemon ends; with comments the client prints `approved: false` and
+exits 0, and the daemon serves on, listing them, until `crit stop`. A daemon stopped before any decision ends, and
+its client says `crit daemon shut down before review was finished.` and exits 0.
+
+`crit status --json` lists the live daemons registered for the folder it runs in, each with its pid, port and id;
+`crit comments --json` prints the comments of the folder's review, [] while none are given; `crit stop` stops the
+folder's review, saying `Daemon stopped.`, and, with none, says crit's `Error: no running daemon found for current
+directory and branch.` and exits 1. A daemon whose pid is no longer alive is unregistered as it is listed.
+
+A test makes the next starts fail by writing a count to $HOME/.stub-crit/refuse-starts: each review while it is above
+zero takes one from it and exits 1 before its daemon is registered, saying `stub: refused to start` on stderr, as a
+crit whose daemon ends before it serves does.
+
+A daemon ends by itself, writing no decision, once its test's shell, CREW_TEST_PID, has ended, which tests/slot's end
+of the test's process group does not reach, crew starting a card's reading in a session of its own; when its registry
+is gone, as when tests/run removes a passed test's scratch directory; or after five minutes; so no stub outlives its
+test. The client ends with its daemon."""
+import hashlib, json, os, pathlib, signal, subprocess, sys, time
+
+reg = pathlib.Path(os.environ["HOME"]) / ".stub-crit"
+here = os.path.realpath(os.getcwd())
+LOOPBACK = ("127.0.0.1", "localhost", "::1")
+
+
+def alive(pid):
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
+
+
+def live():
+    out = []
+    for f in sorted(reg.glob("*.json")) if reg.is_dir() else []:
+        try:
+            s = json.loads(f.read_text())
+        except (OSError, ValueError):
+            continue
+        if alive(s["pid"]):
+            out.append(s)
+        else:
+            f.unlink(missing_ok=True)
+    return out
+
+
+def mine():
+    return [s for s in live() if s["cwd"] == here]
+
+
+args = sys.argv[1:]
+if args[:1] == ["status"]:
+    got = mine()
+    first = got[0] if got else None
+    print(json.dumps({"branch": "", "daemon": ({"pid": first["pid"], "port": first["port"], "running": True} if first
+                                               else {"running": False}),
+                      "review_file": "", "review_file_exists": False,
+                      "sessions": [{"args": s["args"], "branch": "", "id": s["id"], "pid": s["pid"], "port": s["port"],
+                                    "review_file": ""} for s in got], "vcs": ""}, indent=2))
+    sys.exit(0)
+if args[:1] == ["comments"]:
+    got = mine()
+    print(json.dumps(got[0].get("comments", []) if got else [], indent=2))
+    sys.exit(0)
+if args[:1] == ["stop"]:
+    got = mine()
+    if not got:
+        print("Error: no running daemon found for current directory and branch.\nexit", file=sys.stderr)
+        sys.exit(1)
+    os.kill(got[0]["pid"], signal.SIGTERM)
+    end = time.monotonic() + 10
+    while alive(got[0]["pid"]) and time.monotonic() < end:
+        time.sleep(0.02)
+    print("Daemon stopped.")
+    sys.exit(0)
+if args[:1] and not args[0].startswith("-") and args[0] in ("live", "preview", "plan", "share", "comment", "review", "install"):
+    print(f"stub crit: {' '.join(args)} is not stubbed", file=sys.stderr)
+    sys.exit(2)
+
+# A review.
+paths, flags, i = [], {}, 0
+while i < len(args):
+    a = args[i]
+    if a in ("-p", "--port", "-o", "--output", "--host", "--range"):
+        flags[a.lstrip("-")[0] if a in ("-p", "--port", "-o", "--output") else a[2:]] = args[i + 1]
+        i += 2
+        continue
+    if a.startswith("-"):
+        flags[a.lstrip("-")] = True
+    else:
+        paths.append(a)
+    i += 1
+host = flags.get("host", "127.0.0.1")
+if host not in LOOPBACK and not flags.get("allow-unauthenticated-network") \
+        and os.environ.get("CRIT_ALLOW_UNAUTHENTICATED_NETWORK") != "1":
+    print(f'refusing unauthenticated network exposure (listen host "{host}").\n\n  Crit has no network authentication. '
+          "Anyone who can reach the port can\n  read review/repo files and write comments (including agent-triggering "
+          "ones).\n\n  To proceed deliberately on a trusted network, pass:\n    --allow-unauthenticated-network\n  or set "
+          "CRIT_ALLOW_UNAUTHENTICATED_NETWORK=1", file=sys.stderr)
+    sys.exit(1)
+for p in paths:
+    if not os.path.exists(p):
+        print(f"Error: {p}: no such file or directory", file=sys.stderr)
+        sys.exit(1)
+if "range" in flags:
+    for sha in flags["range"].split(".."):
+        r = subprocess.run(["git", "rev-parse", "--verify", "--quiet", f"{sha}^{{commit}}"], capture_output=True, text=True)
+        if r.returncode:
+            print("Error: not in a version-controlled repository and no files specified" if subprocess.run(
+                ["git", "rev-parse", "--git-dir"], capture_output=True).returncode else f"Error: unknown revision {sha}",
+                file=sys.stderr)
+            sys.exit(1)
+refuse = reg / "refuse-starts"
+if refuse.exists():
+    import fcntl
+    with open(refuse, "r+") as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        left = int(f.read().strip() or 0)
+        if left > 0:
+            f.seek(0)
+            f.truncate()
+            f.write(f"{left - 1}\n")
+            print("stub: refused to start", file=sys.stderr)
+            sys.exit(1)
+port = int(flags.get("p") or next(p for p in range(49152, 65536) if p not in {s["port"] for s in live()}))
+if port in {s["port"] for s in live()}:
+    print(f"daemon exited: Error starting server: listen tcp {host}:{port}: bind: address already in use", file=sys.stderr)
+    sys.exit(1)
+url = f"http://{'localhost' if host in LOOPBACK else host}:{port}"
+review_args = paths + (["--range", flags["range"]] if "range" in flags else [])
+key = hashlib.sha256(json.dumps([here, review_args]).encode()).hexdigest()[:12]
+reg.mkdir(parents=True, exist_ok=True)
+said = reg / f"client-{os.getpid()}.said"
+tested = int(os.environ.get("CREW_TEST_PID") or 0)
+
+daemon = os.fork()
+if daemon == 0:  # crit's daemon: a process group of its own, as crit's _serve is
+    os.setpgid(0, 0)
+    me = reg / f"{os.getpid()}.json"
+    entry = {"pid": os.getpid(), "port": port, "url": url, "id": key, "cwd": here, "args": review_args,
+             "argv": args, "env": {k: v for k, v in os.environ.items() if k.startswith("CRIT_")}}
+
+    def end(*_):
+        me.unlink(missing_ok=True)
+        if not said.exists():
+            said.write_text("stopped")
+        os._exit(0)
+    signal.signal(signal.SIGTERM, end)
+    me.write_text(json.dumps(entry))
+    decision, give_up = reg / f"{os.getpid()}.decision", time.monotonic() + 300
+    while not decision.exists():
+        if not reg.is_dir() or time.monotonic() > give_up or (tested and not alive(tested)):
+            end()
+        time.sleep(0.05)
+    time.sleep(0.05)  # the test's write is whole
+    text = decision.read_text().strip()
+    if text == "approved":
+        said.write_text("approved")
+        me.unlink(missing_ok=True)
+        os._exit(0)
+    me.write_text(json.dumps(dict(entry, comments=json.loads(text))))
+    said.write_text("annotated")
+    while me.exists():  # it serves on, listing the comments, until crit stop
+        if not reg.is_dir() or time.monotonic() > give_up or (tested and not alive(tested)):
+            end()
+        time.sleep(0.05)
+    os._exit(0)
+
+while not (reg / f"{daemon}.json").exists():
+    if os.waitpid(daemon, os.WNOHANG)[0]:
+        print("daemon exited before it served", file=sys.stderr)
+        sys.exit(1)
+    time.sleep(0.01)
+print(f"Started crit daemon at {url} (session {key}, PID {daemon})", file=sys.stderr, flush=True)
+if not flags.get("no-open") and os.environ.get("CREW_TEST_LOG"):
+    with open(os.environ["CREW_TEST_LOG"], "a") as log:
+        log.write(f"{os.environ.get('CREW_TEST_HOST', '?')} crit opened a browser on {url} for {' '.join(review_args)}\n")
+while not said.exists():
+    if os.waitpid(daemon, os.WNOHANG)[0]:
+        break
+    time.sleep(0.05)
+ended = said.read_text() if said.exists() else "stopped"
+said.unlink(missing_ok=True)
+if ended == "approved":
+    print("Review approved with no comments — no changes requested.")
+    print("approved: true\n\nSession: reviewed", file=sys.stderr)
+elif ended == "annotated":
+    print("The review finished with unresolved comments.")
+    print("approved: false", file=sys.stderr)
+else:
+    print("crit daemon shut down before review was finished.", file=sys.stderr)
+sys.exit(0)

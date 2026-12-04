@@ -1,0 +1,27 @@
+#!/usr/bin/env python3
+"""Stub flume for crew's tests: `flume status --json`, as flume 0.41.0 gives it, its host's resolved configuration under
+.status.host.configuration.values, each {key, value, layer}, the value a TOML literal, which is all crew reads of it.
+
+It answers with $HOME/.stub-flume/status.json as the test wrote it, else with a status whose configuration gives no
+values, a host whose Flume configuration names no instructions. A test makes it fail by writing Flume's words to
+$HOME/.stub-flume/status-fails: it says them on stderr and exits 1. Each call is recorded as `<host> flume <args>` in
+$CREW_TEST_ROOT/flume.log, so a test knows crew read it. Anything else crew does not run, and is refused."""
+import json, os, pathlib, sys
+
+reg = pathlib.Path(os.environ["HOME"]) / ".stub-flume"
+args = sys.argv[1:]
+if os.environ.get("CREW_TEST_ROOT"):
+    with open(os.path.join(os.environ["CREW_TEST_ROOT"], "flume.log"), "a") as log:
+        log.write(f"{os.environ.get('CREW_TEST_HOST', '?')} flume {' '.join(args)}\n")
+if args != ["status", "--json"]:
+    print(f"stub flume: {' '.join(args)} is not stubbed", file=sys.stderr)
+    sys.exit(2)
+fails = reg / "status-fails"
+if fails.exists():
+    print(fails.read_text().strip(), file=sys.stderr)
+    sys.exit(1)
+given = reg / "status.json"
+if given.exists():
+    print(given.read_text())
+else:
+    print(json.dumps({"status": {"places": [], "host": {"configuration": {"local": [], "values": []}}}}))
