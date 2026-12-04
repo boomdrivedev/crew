@@ -448,23 +448,96 @@ FIELD = re.compile(r"^([A-Za-z][A-Za-z0-9_]*):\s?(.*)$")
 def parse(text):
     """Entries from run-record text, each a dict: On, From and Commit as lists, the other fields as strings.
     Descriptors and comments are skipped."""
+    return [e for e in map(entry_of, records_of(text)) if e is not None]
+
+
+def records_of(text):
+    """Each paragraph of run-record text, its run of lines that are not blank joined, in order: one record, descriptor
+    or comment each, as parse reads them. A decision on plain text (code.7)."""
     out, cur = [], []
-    for line in text.split("\n") + [""]:
+    for line in text.split("\n"):
         if line.strip():
             cur.append(line)
+        elif cur:
+            out.append("\n".join(cur))
+            cur = []
+    if cur:
+        out.append("\n".join(cur))
+    return out
+
+
+def entry_of(para):
+    """One paragraph of run-record text (records_of) as its entry, a dict as parse gives it; None for a descriptor, a
+    comment, or a record with no Id or At. A decision on plain text (code.7)."""
+    lines = para.split("\n")
+    if any(l.startswith(("%", "#")) for l in lines):
+        return None
+    e = {k: [] for k in LISTS}
+    for l in lines:
+        m = FIELD.match(l)
+        if m:
+            if m.group(1) in LISTS:
+                e[m.group(1)].append(m.group(2))
+            else:
+                e[m.group(1)] = m.group(2)
+    return e if e.get("Id") and e.get("At") else None
+
+
+# This host's run record day files read (day_entries), by path: (their size and time when read, how many bytes of
+# them its whole records reach, the entries of those records, each record's entry by its text).
+DAYS_READ = {}
+
+
+def day_entries(path):
+    """The entries of one of this host's run record day files (record.4), oldest first, read as a reader that keeps them
+    reads them (the host's follower, plan.12): unchanged since its last read, by its size and time, the entries as read,
+    the file not read; grown, as a host's file grows by whole entries appended, only the bytes after its last whole
+    record are read and only their records parsed; shrunk or gone, read whole again or none. The entries are those
+    parse gives of the whole file."""
+    try:
+        st = path.stat()
+    except FileNotFoundError:
+        DAYS_READ.pop(path, None)
+        return []
+    held = DAYS_READ.get(path)
+    if held is not None and held[0] == (st.st_size, st.st_mtime_ns):
+        return held[2] + held[4]
+    start, whole, records = (held[1], held[2], held[3]) if held is not None and st.st_size >= held[1] else (0, [], {})
+    with open(path, "rb") as f:
+        f.seek(start)
+        data = f.read()
+    end = data.rfind(b"\n\n") + 2 if b"\n\n" in data else 0  # past its last whole record; the rest read again next time
+
+    def entries(text):  # each record parsed once, though the bytes after the last whole one are read again
+        return [e for e in (records[p] if p in records else records.setdefault(p, entry_of(p)) for p in records_of(text))
+                if e is not None]
+    whole = whole + entries(data[:end].decode(errors="replace"))
+    rest = entries(data[end:].decode(errors="replace"))
+    DAYS_READ[path] = ((st.st_size, st.st_mtime_ns), start + end, whole, records, rest)
+    return whole + rest
+
+
+# This host's run record entries kept (host_days), by (its folder, the day from): (each day's file with its size and
+# time when read, the entries).
+HOST_DAYS = {}
+
+
+def host_days(label, host, since):
+    """This host's run record entries of the label from since on, each day's file read as day_entries reads it, in the
+    files' order: one list while no day's file has moved, by its size and time (Gathered), no file read."""
+    d = ROOT / label / "runs" / host
+    files, stats = [f for f in (sorted(d.glob("*.rec")) if d.is_dir() else []) if f.stem >= since], []
+    for f in files:
+        try:
+            st = f.stat()
+        except FileNotFoundError:
             continue
-        if cur and not any(l.startswith(("%", "#")) for l in cur):
-            e = {k: [] for k in LISTS}
-            for l in cur:
-                m = FIELD.match(l)
-                if m:
-                    if m.group(1) in LISTS:
-                        e[m.group(1)].append(m.group(2))
-                    else:
-                        e[m.group(1)] = m.group(2)
-            if e.get("Id") and e.get("At"):
-                out.append(e)
-        cur = []
+        stats.append((f.name, st.st_size, st.st_mtime_ns))
+    held = HOST_DAYS.get((str(d), since))
+    if held is not None and held[0] == stats:
+        return held[1]
+    out = Gathered(e for f in files for e in day_entries(f))
+    HOST_DAYS[(str(d), since)] = (stats, out)
     return out
 
 
@@ -481,39 +554,101 @@ def acts_in(text, act):
     return out
 
 
+class Gathered(list):
+    """Run record entries as a reader keeps them, which no caller changes: a branch's at a commit, each once and sorted
+    (once_each), as on_branch keeps them, which gather hands on as it stands; and this host's own, in its files' order,
+    as host_days keeps them while no day's file has moved."""
+
+
+# What a decision over a run record's entries worked out (once_over), {(decision, id of the list, its length, words):
+# (the list, the answer, the kept lists among the words)}: kept while the list is, and at most ONCE_KEPT answers, the
+# oldest dropped first.
+ONCE = {}
+ONCE_KEPT = 1 << 16
+
+
+def once_over(decide=None, keyed=None):
+    """A decision over a run record's entries, oldest first, that reads nothing else but the plain words after them,
+    worked out once for each list it is given: asked again of the same list, the same length, with the same words, it
+    answers as it did, so a read that asks it for every bolt, card or kit scans the entries once, and the host's
+    follower, whose list stands while its branch's commit does (on_branch, plan.gathered_at), works it out again
+    only once the branch moves (plan.12). Only a kept list is worked out once (Gathered), which no
+    caller changes; any other list, one a caller made or may change, is worked out each time it is asked. A kept list
+    among the words is keyed as the entries are. With keyed, only that many words after the entries make the key, the
+    rest handed on as they stand. No caller changes what it answers. A decision on plain facts (code.7)."""
+    import functools  # here, as the module's rarer imports are
+    if decide is None:
+        return lambda d: once_over(d, keyed)
+
+    name = f"{decide.__module__}.{decide.__qualname__}"
+
+    @functools.wraps(decide)
+    def once(entries, *args):
+        if not isinstance(entries, Gathered):
+            return decide(entries, *args)
+        words = args if keyed is None else args[:keyed]
+        lists = [w for w in words if isinstance(w, Gathered)]  # a kept list among the words, keyed as the entries are
+        key = (name, id(entries), len(entries), tuple(("kept", id(w), len(w)) if isinstance(w, Gathered) else w for w in words))
+        hit = ONCE.get(key)
+        if hit is not None and hit[0] is entries and all(a is b for a, b in zip(hit[2], lists)):
+            return hit[1]
+        out = decide(entries, *args)
+        if len(ONCE) >= ONCE_KEPT:
+            for k in list(ONCE)[:ONCE_KEPT // 2]:
+                del ONCE[k]
+        ONCE[key] = (entries, out, lists)
+        return out
+    return once
+
+
 def on_branch(fleet, label, since_day, tips=None):
-    """The entries the label's branch of its state repository holds, from since_day on. tips, when given, is told the
-    commit they were read at, {label: sha}, None for a branch not started."""
+    """The entries the label's branch of its state repository holds, from since_day on, each once and sorted
+    (once_each): one list for each commit read, kept for the command, and by the host's follower across its refreshes
+    while the commit stands (plan.gathered_at), so whatever is worked out from it is worked out once (once_over).
+    tips, when given, is told the commit they were read at, {label: sha}, None for a branch not started."""
     import plan  # plan.py imports this module; its git layer is only needed here
     repo, ref = plan.state_of(fleet, label)
     tip = plan.tip_of(repo, ref)
     if tips is not None:
         tips[label] = tip
-    return at(repo, tip, since_day) if tip else []
+    return plan.gathered_at(repo, tip, since_day, lambda: Gathered(once_each(at(repo, tip, since_day)))) if tip else Gathered()
 
 
 def at(repo, tip, since_day):
-    """The entries a state repository's branch holds at the commit tip, from since_day on, as on_branch reads them."""
+    """The entries a state repository's branch holds at the commit tip, from since_day on, as on_branch reads them: a
+    day's file the host's follower parsed before served as it parsed it, and of one it has not, only the records it has
+    not parsed (plan.kept_entries)."""
     import plan
     out = []
     for path in plan.paths_at(repo, tip, "runs/"):
         if path.endswith(".rec") and pathlib.PurePath(path).stem >= since_day:
-            out += parse(plan.show(repo, tip, path) or "")
+            kept = plan.kept_entries(repo, tip, path)
+            out += kept if kept is not None else parse(plan.show(repo, tip, path) or "")
     return out
+
+
+def once_each(entries):
+    """Entries each once by its Id, the first read kept, sorted by time then Id. A decision on plain facts (code.7)."""
+    seen = {}
+    for e in entries:
+        seen.setdefault(e["Id"], e)
+    return sorted(seen.values(), key=lambda e: (e["At"], e["Id"]))
 
 
 def gather(fleet, labels, since_day, tips=None):
     """Every entry of the labels' run records from since_day on, read from each label's branch alone, sorted by time
     then Id; and each branch that could not be read, {<label>/main: why}. No host is asked for the record (read.5).
-    tips, when given, is told the commit each branch was read at, as on_branch tells it."""
-    entries, missing = {}, {}
+    tips, when given, is told the commit each branch was read at, as on_branch tells it. One label's entries are the
+    one list its branch's commit gives (on_branch, Gathered), which no caller changes."""
+    lists, missing = [], {}
     for l in labels:
         try:
-            for e in on_branch(fleet, l, since_day, tips):
-                entries.setdefault(e["Id"], e)
+            lists.append(on_branch(fleet, l, since_day, tips))
         except Refusal as err:
             missing[f"{l}/main"] = str(err)
-    return sorted(entries.values(), key=lambda e: (e["At"], e["Id"])), missing
+    if len(lists) == 1 and isinstance(lists[0], Gathered):
+        return lists[0], missing
+    return once_each(e for es in lists for e in es), missing
 
 
 def when(text):

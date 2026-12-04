@@ -125,6 +125,35 @@ def number(v):
     return int(v) if isinstance(v, str) and v.isdigit() else None
 
 
+# Each requests list's index (indexed), {id of the list: (the list, its length, the index)}, the newest INDEXES_KEPT.
+INDEXES = {}
+INDEXES_KEPT = 64
+
+
+def indexed(requests):
+    """requests.rec's records, in its order, as one index worked out once for each list it is given (a read hands
+    the same list to every step, and the host's follower the same one while requests.rec's blob stands): each record by
+    its number, the last for a number written twice; each act's records by the launch they name, {(act, Of): [record]};
+    the launches a drop names; and the launches no drop names (standing). Asked again of the same list at the same
+    length, it answers as it did; no caller changes what it answers. A decision of facts alone (code.7)."""
+    hit = INDEXES.get(id(requests))
+    if hit is not None and hit[0] is requests and hit[1] == len(requests):
+        return hit[2]
+    by, of, dropped = {}, {}, set()
+    for r in requests:
+        act, n, o = r.get("Act"), r.get("Request"), r.get("Of")
+        by[n] = r
+        of.setdefault((act, o), []).append(r)
+        if act == "drop":
+            dropped.add(o)
+    idx = {"by": by, "of": of, "dropped": dropped,
+           "standing": [r for r in requests if r.get("Act") == "launch" and r.get("Request") not in dropped]}
+    if len(INDEXES) >= INDEXES_KEPT:
+        del INDEXES[next(iter(INDEXES))]
+    INDEXES[id(requests)] = (requests, len(requests), idx)
+    return idx
+
+
 def next_request(requests):
     """The number the next request takes (Decision 4): one past the highest requests.rec holds, 1 for the first."""
     return max((number(r.get("Request")) or 0 for r in requests), default=0) + 1
@@ -335,7 +364,7 @@ FILES = {"runner.rec": "Runner", "answers.rec": "Answer", "places.rec": "Place",
          "previews.rec": "Preview"}
 
 
-def host_read(label, host, tip, files, refused):
+def host_read(label, host, tip, files, refused, decoded=None):
     """A host's runner as crew reads it from its branch (Decision 4), from facts: tip, the branch's commit in crew's
     cache, None when no such branch exists; files, each of FILES parsed at the tip as the plan is (plan.Plan), None
     for one the tip lacks, answers and places then none; refused, recfix's words for each file it refused. Returns
@@ -347,7 +376,9 @@ def host_read(label, host, tip, files, refused):
     (roles.9); and its answer to each preview request by its number, {outcome, text, status, listed, words, at,
     why}: sluice's answer (text) and listing (status) parsed, None where it carried none, listed True, False or
     None, and why, naming the file, where either is no JSON, which marks that preview alone (Decision 3 of
-    a-cards-preview-is-asked-of-the-runner); none where the tip holds no previews.rec."""
+    a-cards-preview-is-asked-of-the-runner); none where the tip holds no previews.rec. decoded, a reader's
+    {status's text: what it decoded to}, serves each place's status decoded before and takes each decoded now, so a
+    report that changed one place decodes that place's alone (the host's follower's, plan.runner_read)."""
     branch = runner_branch(label, host)
     out = {"host": host, "branch": branch, "tip": tip, "why": None}
     if tip is None:
@@ -373,10 +404,16 @@ def host_read(label, host, tip, files, refused):
                             + ("a record with no request's number" if n is None else f"request {n} twice"))
             into[n] = r
     for n, r in places.items():
-        try:
-            status, why = json.loads(r.get("Status") or ""), None
-        except ValueError as e:
-            status, why = None, f"{at}: places.rec's status of the place of request {n} is no JSON ({e})"
+        text = r.get("Status") or ""
+        if decoded is not None and text in decoded:
+            status, why = decoded[text], None
+        else:
+            try:
+                status, why = json.loads(text), None
+                if decoded is not None:
+                    decoded[text] = status
+            except ValueError as e:
+                status, why = None, f"{at}: places.rec's status of the place of request {n} is no JSON ({e})"
         places[n] = {"place": r.get("Place"), "at": r.get("At"), "status": status, "why": why}
     runs = {}
     for r in files["places.rec"].recs("Run") if files.get("places.rec") is not None else []:
@@ -620,14 +657,14 @@ def drop_kept_said(kind, name, base):
 def launch_of(requests, work):
     """The launch a piece's stage is read from (Decision 8): the newest launch request of the work that no drop request
     names, None when it has none; requests in requests.rec's order."""
-    dropped = {r.get("Of") for r in requests if r.get("Act") == "drop"}
+    dropped = indexed(requests)["dropped"]
     return next((r for r in reversed(requests)
                  if r.get("Act") == "launch" and r.get("Work") == work and r.get("Request") not in dropped), None)
 
 
 def after_work(requests, launch):
     """The work each launch a launch comes after serves, as its waiting stage names it (Decision 5)."""
-    by = {r.get("Request"): r for r in requests}
+    by = indexed(requests)["by"]
     return [by[a].get("Work") if a in by else f"request {a}" for a in launch.all("After")]
 
 
@@ -1072,9 +1109,8 @@ def whole(v):
 
 
 def standing(requests):
-    """The launches no drop names, in requests.rec's order."""
-    dropped = {r.get("Of") for r in requests if r.get("Act") == "drop"}
-    return [r for r in requests if r.get("Act") == "launch" and r.get("Request") not in dropped]
+    """The launches no drop names, in requests.rec's order (indexed)."""
+    return list(indexed(requests)["standing"])
 
 
 def built_order(work):
@@ -1515,7 +1551,7 @@ def lands_of(requests, launch):
     """The land requests of a launch (Decision 4 of crew-lands-each-bolt-through-flumes-base-place), in requests.rec's
     order: each land whose Of names it."""
     n = launch.get("Request") if launch is not None else None
-    return [r for r in requests if r.get("Act") == "land" and n is not None and r.get("Of") == n]
+    return list(indexed(requests)["of"].get(("land", n), [])) if n is not None else []
 
 
 def base_facts(launch, reads):
@@ -1545,7 +1581,7 @@ def hold_requests(requests, launch):
     """The hold requests of a launch (Decision 3 of a-bolt-waiting-on-the-user-waits-under-words), in requests.rec's
     order: each hold whose Of names it."""
     n = launch.get("Request") if launch is not None else None
-    return [r for r in requests if r.get("Act") == "hold" and n is not None and r.get("Of") == n]
+    return list(indexed(requests)["of"].get(("hold", n), [])) if n is not None else []
 
 
 def hold_due(launch, words, requests, reads, now):

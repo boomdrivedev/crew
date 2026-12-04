@@ -196,19 +196,27 @@ def records_proposed(entries, cards):
     writes on record/<kit>/<number>, oldest first: each {kit, number, at, settled}, settled when the user's yes was
     given in the pane, and its card, {by, card, at} while one is open under the record's key, as record 0031 keys it or
     with the commit after it as it was keyed before, else None."""
+    out = []
+    for obj, r in records_open(entries).items():
+        open_ = [c for c in cards if c["key"] and (c["key"] == obj or c["key"].startswith(obj + "/"))]
+        out.append(dict(r, card={"by": open_[-1]["by"], "card": open_[-1]["card"], "at": iso(open_[-1]["at"])} if open_ else None))
+    return out
+
+
+@record.once_over
+def records_open(entries):
+    """The decision records proposed and not yet accepted or rejected, by their object, oldest first, each {kit,
+    number, at, settled}, from the run record's entries (records_proposed). A decision of facts alone (code.7)."""
     out = {}
     for e in entries:
         m = re.fullmatch(r"record\.(proposed|accepted|rejected)", e.get("Act") or "")
-        obj = next((o for o in e.get("On") or [] if re.fullmatch(r"record/[a-z0-9][a-z0-9-]*/[0-9]{4}", o)), None)
+        obj = next((o for o in e.get("On") or [] if re.fullmatch(r"record/[a-z0-9][a-z0-9-]*/[0-9]{4}", o)), None) if m else None
         if not m or not obj or e.get("Refused"):
             continue
         out.pop(obj, None)
         if m.group(1) == "proposed":
             out[obj] = {"kit": obj.split("/")[1], "number": obj.split("/")[2], "at": e["At"], "settled": e.get("State") == "settled in the pane"}
-    for obj, r in out.items():
-        open_ = [c for c in cards if c["key"] and (c["key"] == obj or c["key"].startswith(obj + "/"))]
-        r["card"] = {"by": open_[-1]["by"], "card": open_[-1]["card"], "at": iso(open_[-1]["at"])} if open_ else None
-    return list(out.values())
+    return out
 
 
 def environments(fleet, label, entries, rows, cards, since, logs):
@@ -216,11 +224,25 @@ def environments(fleet, label, entries, rows, cards, since, logs):
     and the operations waiting on it, as ops.environments reads them from the run record (plan.14, state.4) and the
     card entries it read (logs), each deploy and operation with its rail row's marker, every host's entry of a shared
     step the one row that carries it (record 0070)."""
-    carded = [e for e in logs if (e.get("Act") or "").startswith("card.")]
+    carded = card_acts(logs)
     return [{"env": env,
              "deploys": [dict(d, markers=keyed(rows, cards, label, d["row"], logs)) for d in v["deploys"]],
              "waiting": [dict(w, markers=keyed(rows, cards, label, w["row"], logs)) for w in v["waiting"]]}
-            for env, v in ops.environments(entries, iso(since), carded).items()]
+            for env, v in lane_environments(entries, iso(since), carded).items()]
+
+
+@record.once_over
+def card_acts(entries):
+    """The card acts among the run record's entries, oldest first, kept as the entries are (record.Gathered). A
+    decision of facts alone (code.7)."""
+    return record.Gathered(e for e in entries if (e.get("Act") or "").startswith("card."))
+
+
+@record.once_over
+def lane_environments(entries, since, carded):
+    """ops.environments of the Operation lane's entries, worked out once for its kept lists (record.once_over). A
+    decision of facts alone (code.7)."""
+    return ops.environments(entries, since, carded)
 
 
 def board_data(fleet, labels, read, now):

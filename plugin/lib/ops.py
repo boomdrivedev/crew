@@ -84,11 +84,7 @@ DAYS = 60  # how far back the operations are read: an offer, a word or a step ol
 def entries(label, days=DAYS):
     """The ops entries of the drive's run record on this host, oldest first."""
     since = (datetime.datetime.now(datetime.timezone.utc).date() - datetime.timedelta(days=days)).isoformat()
-    d = record.ROOT / label / "runs" / crew.this_host()
-    out = []
-    for f in sorted(d.glob("*.rec")) if d.is_dir() else []:
-        if f.stem >= since:
-            out += [e for e in record.parse(f.read_text()) if (e.get("Act") or "").startswith("ops.")]
+    out = [e for e in record.host_days(label, crew.this_host(), since) if (e.get("Act") or "").startswith("ops.")]
     return sorted(out, key=lambda e: (e["At"], e["Id"]))
 
 

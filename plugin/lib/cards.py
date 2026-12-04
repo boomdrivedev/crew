@@ -2075,13 +2075,8 @@ def host_entries(record, label, host):
     """This host's run record entries for the label, the last DAYS days', oldest first: an owner posts from its own
     host, so its card acts are here before they reach the branch."""
     import datetime
-    d = record.ROOT / label / "runs" / host
     since = (datetime.datetime.now(datetime.timezone.utc).date() - datetime.timedelta(days=DAYS)).isoformat()
-    out = []
-    for f in sorted(d.glob("*.rec")) if d.is_dir() else []:
-        if f.stem >= since:
-            out += record.parse(f.read_text())
-    return out
+    return record.host_days(label, host, since)  # each day's file read only where it grew (record.day_entries)
 
 
 def git_remote(cwd):
