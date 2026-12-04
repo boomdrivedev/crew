@@ -46,6 +46,16 @@ def scratch_cache(monkeypatch, tmp_path_factory):
 
 
 @pytest.fixture(autouse=True)
+def scratch_git_cache(monkeypatch, tmp_path_factory):
+    """crew's caches of the state repositories, its branches' write locks and the blobs it found passing (plan.CACHE
+    and the folders beside it) are a scratch folder's, never the host's own under ~/.cache/crew: a case that stands in
+    land takes a branch's write lock, and one reading the host's cache would read a real drive's tip. A case that names
+    its own folder sets plan.CACHE itself."""
+    import plan
+    monkeypatch.setattr(plan, "CACHE", tmp_path_factory.mktemp("crew-cache") / "git")
+
+
+@pytest.fixture(autouse=True)
 def pushed(monkeypatch):
     """record.emit pushes each entry it writes through record.reach, which fetches and pushes the drive's branch:
     here reach stands for it, recording each label it was asked to push, so every case that emits still runs and one
