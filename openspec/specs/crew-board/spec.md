@@ -290,7 +290,7 @@ Before it reads, the host's follower SHALL check whether anything the refresh ac
 - **THEN** the follower's next refresh after its clock's fetch brings it reads wldn again at its tips, and gathers no kit whose stamp did not move
 
 #### Scenario: A reading sent back
-- **WHEN** the user sends back a batch's reading on mac-studio, and plannotator writes its result into the card's readings folder there, with nothing else moved
+- **WHEN** the user finishes a batch's crit review on mac-studio, and crit's ending is written into the card's readings folder there, with nothing else moved
 - **THEN** the follower's next refresh, within a few seconds, takes mac-studio's readings as moved and sweeps its card sessions there, which is where the reading's owner is told, and gathers no kit and reads no state branch
 
 #### Scenario: sluice's folder moves
