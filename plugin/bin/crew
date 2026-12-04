@@ -394,6 +394,12 @@
 #                                      whose main level is on the host runs a role as its kind, it runs Pending You's
 #                                      notice, pendingyou watch -- crew _answered, which makes each change on a card in a
 #                                      role's run's name an ask of the role, reading nothing of the card
+#   crew _reported <label>             the runner's call after each report of its crew control plane whose places
+#                                      changed: the land of each bolt the report reads proven, not marked to stay, not
+#                                      left and under no hold, asked once at its head by a raise of its kit's landings
+#                                      card on the drive's main machine, which forecasts it against main and posts the
+#                                      land on proof; nothing else, and nothing when none is due; refused, naming each,
+#                                      when a raise fails or a bolt's stage can't be read, so the runner runs it again
 #   crew _release                      what this crew is, as one line of JSON: its root, commit and version, the
 #                                      commit null where a release names none, and where they were read from,
 #                                      "checkout" from git, "release" from a build's plugin/release.json, or null, with
@@ -553,7 +559,7 @@ for a in ${args[@]+"${args[@]:1}"}; do
   case $cmd in
     bolts | bolt | unit | chore | kit | fix | signal | state | drive | plan | rail | card | record | answer | role | events | trace | \
       page | sites | ops | board | _views | _board | _rail | _follow | _hold | _go | _update | _renew | \
-      _answered | _made | _batch-card | _land-row | _land-card | \
+      _answered | _made | _batch-card | _land-row | _land-card | _reported | \
       _release) break ;;  # their own arms below
     _sweep) exec python3 "$here/../lib/plan.py" "${args[@]}" ;;  # plan.py's of that name, before its label is asked for
     main) [[ ${2:-} == fix ]] && break ;;
@@ -641,6 +647,10 @@ case $cmd in
     # the drive's main machine: the kit's landings card raised from each row, which every event that changes a row
     # hands there (Decision 2 of one-landings-card-lands-the-proven-bolts-in-order, code.3)
     exec python3 "$here/../lib/plan.py" "${args[@]}" ;;
+  _reported)  # crew _reported <label>: run by the runner's crew control plane after each report whose places changed;
+    # each kit holding a bolt the report reads due a land on proof has its landings card raised on the drive's main
+    # machine, which posts the land; nothing else (a-proven-bolt-asks-to-land-at-once)
+    need_label "${2:-}"; exec python3 "$here/../lib/plan.py" "${args[@]}" ;;
   main)
     [[ ${2:-} == fix ]] && exec python3 "$here/../lib/plan.py" "${args[@]}"  # a plan write, on the asking host
     need_label "${3:-}"

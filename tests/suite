@@ -3,8 +3,9 @@
 # contract tier (tests/contract) are a task each, run by pytest; crew's mod's own cases are the task mod, run by
 # tests/mod under Claude Code's test kit; and each tests/t-*.sh but the live one is a task that runs that one
 # end-to-end test through tests/run (tests/moon.yml, written by tests/moon-tasks); beside them run every other
-# project's check-full tasks, the flake's checks of the project nix among them (nix/moon.yml, flake.3), as sluice
-# selects them by #check-full; the tasks run side by side (tests.5, tests.11). A task whose inputs are identical to a
+# project's check-full tasks, the flake's checks of the project nix among them (nix/moon.yml, flake.3); the tasks run
+# side by side (tests.5, tests.11). sluice runs none of the tests: crew's policy requires #check-static alone, the
+# flake's format, lint and typecheck (.config/sluice.toml). A task whose inputs are identical to a
 # run that passed on this host, in any worktree of crew, is replayed from moon's archives instead of run again; a run
 # that failed is never replayed.
 #
@@ -79,7 +80,7 @@ if (( ${#names[@]} )); then
     targets+=("tests:$n")
   done
 else
-  # Every project's check-full tasks, the one target sluice's #check-full resolves to (moon 2.6.1).
+  # Every project's check-full tasks (moon 2.6.1).
   targets=(":#check-full")
 fi
 args=(--on-failure continue)

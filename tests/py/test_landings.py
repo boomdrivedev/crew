@@ -1482,7 +1482,9 @@ class LandActs:
 
     def emit(self, label, act, on, **fields):
         self.emitted.append(dict(fields, Act=act, On=on))
-        self.held.append(dict(fields, Act=act, On=on, By=fields.get("by")))
+        # held as record.emit writes it: a refusal as Refused, which every reader of the run record judges an act by
+        refused = {"Refused": fields["refused"]} if "refused" in fields else {}
+        self.held.append(dict({k: v for k, v in fields.items() if k != "refused"}, Act=act, On=on, By=fields.get("by"), **refused))
 
     def tell(self, name, text):
         self.told.append((name, text))
@@ -1581,6 +1583,39 @@ def test_a_send_with_rows_waiting_for_a_box_posts_the_card_that_follows_asking_f
     assert [o["id"] for o in post["options"]] == ["land:b6", "land:b7", "land:b8"]
     assert post["recommendedIds"] == ["land:b6", "land:b7", "land:b8"]
     assert acts.emitted[-1]["Act"] == "card.post" and acts.emitted[-1]["Heads"] == "b6@abc1234 b7@abc1234 b8@abc1234"
+
+
+def test_a_send_whose_close_pending_you_refuses_for_a_question_in_its_thread_still_raises_the_card_that_follows(monkeypatch, capsys):
+    """rail-cards "A landings card's close refused for a question in its thread": afterthought's landings card of
+    3 December, ended and never raised again. The close is recorded refused in Pending You's words, the card that
+    follows is posted following the card left open, with no close sent again, and once Pending You reports that card
+    picked up its close keeps the user's send, as every close of a landings card does."""
+    asked = "You asked your person something in this thread; put it on a new card with follows instead of closing this one."
+    eight = [f"b{i}" for i in range(1, 9)]
+    held = [dict(Act="card.post", Key="land/crew", By="swancloud-ops", Card="req_k1", Heads=" ".join(EIGHT))]
+    answer = {"status": "answered", "turn": "agent", "version": 3, "answer": {"choiceIds": [f"land:b{i}" for i in range(1, 6)]}}
+    posted = []
+
+    def read(args):
+        return dict(answer, status="resolved") if posted else answer, None
+
+    def post_it(args):
+        posted.append(args)
+        return {"requestId": "req_k2", "version": 1}, None
+    answers = dict(POSTED, get_request=read, ack_answer=(None, asked), post_request=post_it)
+    monkeypatch.setattr(plan, "plan_of", lambda fleet, label: plan.Plan(
+        "%rec: Bolt\n\n" + "".join(f"Bolt: {b}\nRepo: crew\nPath: flume\nStays: yes\n\n" for b in eight) + "%rec: Unit\n\n"))
+    acts = LandActs({b: row(b) for b in eight}, held, answers=answers)
+    assert plan.raise_landings(FLEET, "swancloud", "crew", acts) == "req_k2"
+    assert [t for t, _ in acts.calls].count("ack_answer") == 1
+    closes = [e for e in acts.emitted if e["Act"] == "card.close"]
+    assert closes[0]["refused"] == f"Pending You refused the close: {asked}" and closes[0]["Card"] == "req_k1"
+    post = posted[0]
+    assert (post["follows"], post["idempotencyKey"]) == ("req_k1", "land/crew@swancloud:2")
+    assert [o["id"] for o in post["options"]] == ["land:b6", "land:b7", "land:b8"]
+    assert (closes[1]["Card"], closes[1]["State"], closes[1]["Outcome"], "refused" in closes[1]) == ("req_k1", "closed", plan.FOLLOWED, False)
+    assert closes[1]["Heads"] == "b1@abc1234 b2@abc1234 b3@abc1234 b4@abc1234 b5@abc1234"
+    assert "card land/crew: req_k1 stays open, and its new version follows it" in capsys.readouterr().out
 
 
 def test_a_kits_card_is_raised_under_its_lock_every_read_and_act_inside_it(monkeypatch):

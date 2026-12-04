@@ -22,8 +22,10 @@
 # made, and the kit's checkout on the box keeps its HEAD, index and refs but its remotes' (Decision 1). Those bolts are
 # planned to stay, so the card and the send land them; a bolt planned with no mark, proven at its head, lands on proof:
 # the rail's read on the main level's host posts one land of its launch, recorded Form: proof, with no card asking for
-# it, and the next read posts none (a-proven-bolt-lands-on-proof, Decisions 1 and 2). Every decision on the way is a
-# logic case (tests/py/test_runner.py, test_landings.py, test_landing.py).
+# it, and the next read posts none (a-proven-bolt-lands-on-proof, Decisions 1 and 2); and one whose proof the runner
+# records lands on proof with no rail read, crew _reported, the runner's call after its report, posting its land, and a
+# second run asking nothing again (a-proven-bolt-asks-to-land-at-once). Every decision on the way is a logic case
+# (tests/py/test_runner.py, test_landings.py, test_landing.py, test_reported.py).
 # Reads: plugin/lib/board.py plugin/roles/
 . "${TESTS:?run crew tests through tests/run, which puts stub herdr, ssh and claude first}/lib.sh" || exit 2
 bolt_world
@@ -258,6 +260,27 @@ eq "$asked" "0"
 expect_ok on_box rail --label wldn
 eq "$(req -e "Act = 'land' && Work = 'bolt/p'" -c)" "1"
 ok "a proven bolt not marked to stay lands on proof at the rail's read on the main level's host, one land of its launch recorded Form: proof, no card asking for it, and the next read posts none"
+
+# A bolt's proof recorded by the runner posts its land with no rail read: the runner's crew control plane, having
+# committed its report of q's chore landed on q, runs crew _reported, which raises q's kit's card on the main level's
+# host and posts one land of its launch on proof; a second run, after the runner's next report, asks nothing again
+# (a-proven-bolt-asks-to-land-at-once)
+expect_ok crew bolt new q "Q's files." --repo switchboard-kit
+expect_ok crew chore add q-files "Q's files." --bolt q
+expect_ok crew bolt start q
+base_launched q
+flume_builds q-files q q.txt
+head=$(git -C "$k" rev-parse origin/bolt/q)
+eq "$(req -e "Act = 'land' && Work = 'bolt/q'" -c)" "0"
+expect_ok on_box _reported wldn
+has "$out" "switchboard-kit: q is due a land on proof, as the runner reports it, so its landings card is raised on $box"
+eq "$(req -e "Act = 'land' && Work = 'bolt/q'" -c)" "1"
+eq "$(field $box bolt.submit Form bolt/q) $(field $box bolt.submit Outcome bolt/q) $(field $box bolt.submit Request bolt/q)" "proof asked $(land_of q)"
+eq "$(field $box bolt.submit Head bolt/q)" "$head"
+expect_ok on_box _reported wldn
+has "$out" "no bolt of wldn is due a land on proof, as the runner reports them"
+eq "$(req -e "Act = 'land' && Work = 'bolt/q'" -c)" "1"
+ok "a bolt's proof recorded by the runner posts its land with no rail read: crew _reported raises its kit and posts one land of its launch on proof, and a second run asks nothing again"
 
 # Nothing of crew's ran sluice, wt or gh, nor moved the kit's checkout but its remotes
 # each stub logs its call as `<host> <tool> <args>`, wherever it runs, a command run over ssh among them
