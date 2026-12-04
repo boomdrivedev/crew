@@ -1,9 +1,10 @@
 # What every case reads: flake.nix imported as an attribute set, and its
 # outputs called with the lock's inputs and `self` as this tree, as
-# flake-compat calls them (Boomdrive's nix/tests/lib.nix).
+# flake-compat calls them (Boomdrive's nix/tests/lib.nix). An input that
+# follows the root flake is this `self` too.
 { paths }:
 let
-  inherit ((import ../inputs.nix { inherit paths; })) inputs;
+  inherit ((import ../inputs.nix { inherit paths self; })) inputs;
   flake = import ../../flake.nix;
   outputs = flake.outputs (inputs // { inherit self; });
   # The tree by its path, never copied: the checks write nothing.

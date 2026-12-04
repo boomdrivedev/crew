@@ -2,7 +2,7 @@
 
 ## 1. Boomdrive's flake is an input, and its crew is this flake
 
-- [ ] 1.1 `nix/inputs.nix` resolves an input that follows the root flake to the `self` its caller gives, and `nix/tests/lib.nix` gives it the flake under check (design, Decision 2; Task notes 1.1): verify `devenv shell -- moon run nix:test` ends with "nix: test: every case holds".
+- [x] 1.1 `nix/inputs.nix` resolves an input that follows the root flake to the `self` its caller gives, and `nix/tests/lib.nix` gives it the flake under check (design, Decision 2; Task notes 1.1): verify `devenv shell -- moon run nix:test` ends with "nix: test: every case holds".
 - [ ] 1.2 `flake.nix` takes Boomdrive's flake at `v0.42.3` as `boomdrive`, its `crew` following this flake and this flake's `nixpkgs` and `nix-darwin` following Boomdrive's, and `flake.lock` locks it so (design, Decision 2; Task notes 1.2): verify `devenv shell -- moon run nix:typecheck` ends with "nix: typecheck: every case holds".
 
 ## 2. The revive script
