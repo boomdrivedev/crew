@@ -26,10 +26,18 @@
     # made with. A host's configuration follows its own, which changes none
     # of the packages.
     nix-darwin.follows = "boomdrive/nix-darwin";
+    # crit, which crew's readings run and Boomdrive's set does not install,
+    # from its own flake at the release tag crew's reviews are built and
+    # tested against, the version tests/stubs/crit behaves as, built with
+    # Boomdrive's nixpkgs as crew is.
+    crit = {
+      url = "github:tomasz-tomczyk/crit/v0.23.3";
+      inputs.nixpkgs.follows = "boomdrive/nixpkgs";
+    };
   };
 
   outputs =
-    {
+    inputs@{
       self,
       nixpkgs,
       boomdrive,
@@ -78,12 +86,11 @@
         imports = [ (import file { inherit packages; }) ];
       };
 
-      # crit for a system, from the numtide/llm-agents.nix Boomdrive's lock
-      # holds, so the host holds one llm-agents.
+      # crit for a system, from crit's own flake at its release tag.
       crit =
         system:
-        boomdrive.inputs.llm-agents.packages.${system}.crit
-          or (throw "boomdrive-crew installs crit from numtide/llm-agents.nix, which Boomdrive's lock holds, and it gives no crit for ${system}");
+        inputs.crit.packages.${system}.crit
+          or (throw "boomdrive-crew installs crit from crit's own flake, which gives no crit for ${system}");
 
       # A crew host's module of a platform, boomdrive-crew: Boomdrive's set
       # module of the platform, crew's own module, `crew`, and the host

@@ -118,6 +118,28 @@
         "type": "github"
       }
     },
+    "crit": {
+      "inputs": {
+        "nixpkgs": [
+          "boomdrive",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1794596355,
+        "narHash": "sha256-Ej8In4XSX2aRWTLUZrsDDCfw9OIMwD+WaC9x8O0swXU=",
+        "owner": "tomasz-tomczyk",
+        "repo": "crit",
+        "rev": "bfce56ffc935a15c4f99cc526f1085cd5450aeeb",
+        "type": "github"
+      },
+      "original": {
+        "owner": "tomasz-tomczyk",
+        "ref": "v0.23.3",
+        "repo": "crit",
+        "type": "github"
+      }
+    },
     "flake-parts": {
       "inputs": {
         "nixpkgs-lib": [
@@ -388,6 +410,7 @@
     "root": {
       "inputs": {
         "boomdrive": "boomdrive",
+        "crit": "crit",
         "nix-darwin": [
           "boomdrive",
           "nix-darwin"

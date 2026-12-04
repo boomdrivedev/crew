@@ -29,11 +29,11 @@ tasks:
     tags: [check-full, check-static]
     options: {runFromWorkspaceRoot: true}
   # The cases of the crew-flake spec under nix/tests: the file pinned byte for byte, the package's version from
-  # plugin/release.json and its release, each module's activation and assertions, and the activation script's own cases;
-  # and the host-setup spec's: the template as written, and the package holding crew's setup skill, which is an input
-  # since that case finds it by its path.
+  # plugin/release.json and its release, each module's activation and assertions, the host module's crit at the version
+  # tests/stubs/crit behaves as, and the activation script's own cases; and the host-setup spec's: the template as
+  # written, and the package holding crew's setup skill, which is an input since that case finds it by its path.
   test:
     command: 'sh nix/check.sh test'
-    inputs: ['/flake.nix', '/flake.lock', '/nix/**/*', '/devenv.nix', '/devenv.yaml', '/devenv.lock', '/plugin/lib/crew.py', '/plugin/release.json', '/plugin/skills/setting-up-crew/SKILL.md']
+    inputs: ['/flake.nix', '/flake.lock', '/nix/**/*', '/devenv.nix', '/devenv.yaml', '/devenv.lock', '/plugin/lib/crew.py', '/plugin/release.json', '/plugin/skills/setting-up-crew/SKILL.md', '/tests/stubs/crit']
     tags: [check-full]
     options: {runFromWorkspaceRoot: true}

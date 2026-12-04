@@ -356,11 +356,11 @@ With `services.boomdrive-crew` enabled, the module SHALL turn on the runner, and
 - **THEN** `services.boomdrive.pendingyou.enable` and `services.boomdrive.portless.enable` are true, and so are Flume's and sluice's modules
 
 ### Requirement: The host module installs recutils and crit
-With `services.boomdrive-crew` enabled, the system profile SHALL hold recutils and crit, beside crew.
+With `services.boomdrive-crew` enabled, the system profile SHALL hold recutils and crit, beside crew. Its crit SHALL be the version crew's reviews are built and tested against, the one `tests/stubs/crit` says it behaves as, from crit's own flake at that release tag.
 
 #### Scenario: The profile
 - **WHEN** a system of either platform enables `services.boomdrive-crew`
-- **THEN** its system profile holds recutils's `recsel` and crit's `crit`
+- **THEN** its system profile holds recutils's `recsel` and crit's `crit`, and its one crit is at the version `tests/stubs/crit` says it behaves as
 
 ### Requirement: The host module writes the drive into crew's teams file
 With `services.boomdrive-crew` enabled, the module SHALL enable crew's module and write `drive` into crew's teams file: its blueprints repository the first of `repositories`, its `repos` all of them, its `accounts`, its session named `drive`, its folder and console the runner's repository root, every role standing and a batch setting of 5 changes or 4 hours; this host with its kind; and `link_host`.
