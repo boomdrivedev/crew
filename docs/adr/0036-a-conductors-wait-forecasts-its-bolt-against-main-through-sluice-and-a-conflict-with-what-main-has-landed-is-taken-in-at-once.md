@@ -1,13 +1,15 @@
 ---
 number: 36
 title: A conductor's wait forecasts its bolt against main through sluice, and a conflict with what main has landed is taken in at once
-status: accepted
+status: superseded
 date: 2026-10-20
 decision-makers:
 - Chuck Swanberg
 ---
 
 # A conductor's wait forecasts its bolt against main through sluice, and a conflict with what main has landed is taken in at once
+
+Status: superseded on 2026-12-04 by Boom's decision `the-runner-takes-main-into-each-bolt-that-main-has-moved-past`, which the user accepted that day: the runner asks flume to take main into each bolt that main has moved past, and crew's forecast and take-main fix stop.
 
 Status: accepted by the user on 2026-10-21 in the sluice design session that wrote sluice's early-conflicts change and proposed this record on 2026-10-20 ("yes: mark crew record 0036 accepted, push the blueprints C.5 row, and land crew with wt submit main"); their card req_8d4eaee655104222a6cd asked the same.
 
