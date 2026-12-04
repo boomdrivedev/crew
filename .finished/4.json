@@ -1,0 +1,29 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 4,
+  "branch": "bolt/a-developer-runs-crew-on-their-own-mac",
+  "head": "a9f97450047a3572edc1f9b1a9143d9c4346f65e",
+  "from": {
+    "agent": "change/crew-names-no-host",
+    "worktree": "change/crew-names-no-host",
+    "path": "/Users/chuck/.local/share/flume/places/4cc24a519e73/change--crew-names-no-host",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-04T21:14:10Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "withdrawn",
+  "conflict": {
+    "paths": [
+      "openspec/specs/crew-flake/spec.md",
+      "tests/py/test_module_file.py"
+    ],
+    "with": []
+  },
+  "withdrawn": {
+    "by": "resubmission",
+    "at": "2026-12-04T21:34:00Z"
+  },
+  "drive": "local"
+}

@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 8,
+  "branch": "bolt/a-developer-runs-crew-on-their-own-mac",
+  "head": "cd8e9804cabbaaa52791136bed02dad709f3dc32",
+  "from": {
+    "agent": "fix/a-developer-runs-crew-on-their-own-mac--crit-matches-what-reviews-were-tested-on",
+    "worktree": "fix/a-developer-runs-crew-on-their-own-mac--crit-matches-what-reviews-were-tested-on",
+    "path": "/Users/chuck/.local/share/flume/places/4cc24a519e73/fix--a-developer-runs-crew-on-their-own-mac--crit-matches-what-reviews-were-tested-on",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-04T22:01:47Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "37ed072e0a557a62ae5162b34be9e83567103b7d",
+    "on": "927ab7c27348a291b1c33fb4050b1a03eec9d4fe",
+    "submissions": [
+      8
+    ]
+  },
+  "result": "passed",
+  "landed_as": "d150d2453523ae592ba5a9ab1649457e2ae72c6a",
+  "drive": "73a1a8d3-50fe-8cc9-8db1-c1ba60202317",
+  "under_test_ms": 91000
+}

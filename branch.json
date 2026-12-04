@@ -1,0 +1,23 @@
+{
+  "schema": "sluice/branch@1",
+  "branch": "bolt/a-developer-runs-crew-on-their-own-mac",
+  "log": "sluice/log@1",
+  "base": "4d5c7e564f070c88e8784ace749b4e4829db3b1c",
+  "verified": true,
+  "covered_by": {
+    "at": "4d5c7e564f070c88e8784ace749b4e4829db3b1c",
+    "result": "passed",
+    "ran": 3,
+    "replayed": 3
+  },
+  "window": 4,
+  "next_place": 11,
+  "next_candidate": 6,
+  "candidates": [],
+  "landing": null,
+  "release": [],
+  "outbox": [],
+  "lead": "deneb",
+  "landed": "4d5c7e564f070c88e8784ace749b4e4829db3b1c",
+  "kept": "2026-12-04T22:11:50Z"
+}

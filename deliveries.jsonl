@@ -1,0 +1,8 @@
+{"format": "weir-known/1", "reader": "change/crews-flake-sets-up-a-crew-host", "known_at": "2026-12-04T20:06:51Z"}
+{"format": "weir-known/1", "reader": "change/crew-names-no-host", "known_at": "2026-12-04T21:14:25Z"}
+{"format": "weir-known/1", "reader": "fix/a-developer-runs-crew-on-their-own-mac--crit-matches-what-reviews-were-tested-on", "known_at": "2026-12-04T22:05:23Z"}
+{"format": "weir-known/1", "reader": "change/crews-setup-skill-writes-the-hosts-flake", "known_at": "2026-12-04T22:05:31Z"}
+{"format": "weir-known/1", "reader": "fix/a-developer-runs-crew-on-their-own-mac--main-up-reads-flume-on-a-test-host", "known_at": "2026-12-04T22:05:36Z"}
+{"format": "weir-delivery/1", "key": "11:landed", "readers": ["change/crews-setup-skill-writes-the-hosts-flake"], "message": "[sluice] #11 landed on bolt/a-developer-runs-crew-on-their-own-mac as 4d5c7e5.", "recorded_at": "2026-12-04T22:11:38Z", "expires_at": "2026-12-11T22:11:38Z"}
+{"format": "weir-handover/1", "key": "11:landed", "reader": "change/crews-setup-skill-writes-the-hosts-flake", "by": "inbox", "at": "2026-12-04T22:11:46Z"}
+{"format": "weir-confirmation/1", "key": "11:landed", "reader": "change/crews-setup-skill-writes-the-hosts-flake", "at": "2026-12-04T22:11:50Z"}

@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 6,
+  "branch": "bolt/a-developer-runs-crew-on-their-own-mac",
+  "head": "2c45db3ce5b76e4e035cc1f1e6da02c7dfd6cbe0",
+  "from": {
+    "agent": "change/crew-names-no-host",
+    "worktree": "change/crew-names-no-host",
+    "path": "/Users/chuck/.local/share/flume/places/4cc24a519e73/change--crew-names-no-host",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-04T21:34:00Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 2,
+  "state": "landed",
+  "tested": {
+    "combination": "9499a5d69bc085ac9f7e12121f5408ea79501c82",
+    "on": "45eefbbbf240a1b0c98dea769c7007faa5d2de0b",
+    "submissions": [
+      6
+    ]
+  },
+  "result": "passed",
+  "landed_as": "927ab7c27348a291b1c33fb4050b1a03eec9d4fe",
+  "drive": "local",
+  "under_test_ms": 70000
+}
