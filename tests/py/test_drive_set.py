@@ -255,6 +255,20 @@ class TestTeamsSet:
                                  "box-2": {"ssh": "box-2", "kind": "nixos"}}
         assert changed == ["hosts.box-2", f"hosts.{MAC}"]
 
+    def test_the_hosts_link_host_and_deployers_are_kept_as_the_file_holds_them(self):
+        """host-configuration (record 0071): a set of one drive over a file naming the host's link_host and deployers
+        keeps both as they were, naming neither changed, and the file it writes loads with both."""
+        first, _ = self.set(None)
+        held = dict(first, link_host="pats-mac.tail1234.ts.net", deployers=["pat/site", "pat/blueprints"])
+        data, changed = self.set(held, session=["pat-2"])
+        assert (data["link_host"], data["deployers"]) == ("pats-mac.tail1234.ts.net", ["pat/site", "pat/blueprints"])
+        assert changed == ["drives.pat.session"]
+        fleet = crew.fleet_of(data, MAC)
+        assert (fleet["link_host"], fleet["deployers"]) == ("pats-mac.tail1234.ts.net", ["pat/site", "pat/blueprints"])
+        data, changed = self.set(held, label="lab", **lab_flags())
+        assert (data["link_host"], data["deployers"]) == (held["link_host"], held["deployers"])
+        assert "link_host" not in self.set(None)[0] and "deployers" not in self.set(None)[0]
+
     def test_a_console_is_set_and_one_removed_consoles_left_out_when_empty(self):
         first, _ = self.set(None, leave=("--console",))
         assert "consoles" not in first
