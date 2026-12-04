@@ -51,9 +51,11 @@ let
             fsType = "ext4";
           };
           system.stateVersion = "26.11";
-          services.crew.host = "host-b";
-          services.boomdrive.user = "alice";
-          services.boomdrive-crew = settings;
+          services = {
+            crew.host = "host-b";
+            boomdrive.user = "alice";
+            boomdrive-crew = settings;
+          };
         }
         given
       ];
