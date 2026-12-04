@@ -817,9 +817,68 @@ POST, CLOSE = (lambda card, by="wldn-ops", key="land/b1": dict(Act="card.post", 
     ([POST("req_1"), CLOSE("req_1"), POST("req_2"), CLOSE("req_2", "lost")], "land/b1@wldn:3"),
     ([POST("req_1", by="wldn-planner"), CLOSE("req_1")], "land/b1@wldn"),
     ([POST("req_1", key="land/b2"), CLOSE("req_1")], "land/b1@wldn"),
-    ([dict(POST("req_1"), Refused="x"), CLOSE("req_1")], "land/b1@wldn")])
+    ([dict(POST("req_1"), Refused="x"), CLOSE("req_1")], "land/b1@wldn"),
+    # req_1's close refused asking for a card that follows it: req_2 follows it under :2, req_1 open in the record
+    ([POST("req_1"), dict(CLOSE("req_1"), Refused=ASKED), POST("req_2")], "land/b1@wldn:2"),
+    ([POST("req_1"), dict(CLOSE("req_1"), Refused=ASKED), POST("req_2"), CLOSE("req_2")], "land/b1@wldn:3"),
+    # a revision Pending You answered with no new card is spent, the card it gave back an earlier one or not
+    ([POST("req_1"), CLOSE("req_1"), dict(POST("req_1"), Refused="x", State=cards.GIVEN)], "land/b1@wldn:3"),
+    ([POST("req_1"), CLOSE("req_1"), dict(POST("req_0"), Refused="x", State=cards.GIVEN)], "land/b1@wldn:3")])
 def test_a_card_is_posted_under_its_rows_key_and_after_a_closed_one_under_the_key_with_its_revision(entries, asked):
     assert cards.post_key(entries, "land/b1", "wldn-ops", "wldn") == asked
+
+
+def keyed(given):
+    """Pending You's post_request as it answers a key: the card it gave for that key, from given ({key: (card, its
+    status)}), and a new card for a key it gave none, req_new<n>, pending, as each key is one question."""
+    def post(args):
+        k = args["idempotencyKey"]
+        if k not in given:
+            given[k] = (f"req_new{len(given) + 1}", "pending")
+        card, status = given[k]
+        return dict(POSTED, requestId=card, url=f"https://www.pendingyou.com/app/r/{card}", status=status), None
+    return post
+
+
+def test_a_post_pending_you_answers_with_an_ended_card_is_never_the_rows_card_and_goes_on_under_the_next_revision(capsys):
+    """rail-cards "A card posted under a key whose last card closed takes the key's revision": Pending You gives a key's
+    card back as long as it keeps it, so a revision asked again, as afterthought's deploy/chuck-herdr-alpha was on
+    2026-12-04, answers with the ended card. That card is no new card: the post is recorded refused naming it, given
+    back, and asked again under the next revision, which gives a new card, the row's."""
+    entries = [POST("req_1"), CLOSE("req_1"), POST("req_2"), CLOSE("req_2")]
+    # :3 is a revision Pending You still keeps for req_0, a card this host's record no longer holds
+    given = {"land/b1@wldn:3": ("req_0", "resolved")}
+    acts = Acts({"match_area": (MATCHED, None), "post_request": keyed(given)}, entries=entries)
+    assert act_post(acts) == "req_new2"
+    asked = [a["idempotencyKey"] for t, a in acts.calls if t == "post_request"]
+    assert asked == ["land/b1@wldn:3", "land/b1@wldn:4"]
+    said = "Pending You gave back req_0, ended already, for land/b1@wldn:3: it is no new card, so crew asks under the key's next revision"
+    assert [(e["Act"], e["Card"], e.get("State"), e.get("refused")) for e in acts.emitted] == [
+        ("card.post", "req_0", cards.GIVEN, said), ("card.post", "req_new2", None, None)]
+    after = held_after(entries, acts)
+    assert cards.card_under(after, "land/b1", "wldn-ops") == "req_new2" and cards.post_key(after, "land/b1", "wldn-ops", "wldn") == "land/b1@wldn:4"
+    assert said in capsys.readouterr().err
+
+
+def test_a_post_given_back_an_earlier_card_of_its_key_for_every_revision_it_asks_is_refused_and_the_next_post_goes_on_after_them():
+    """An earlier card of the key, closed in the record, given back for each revision asked: none is the row's card,
+    the last refusal stands on the row, and the next act's post asks from the revision after the last one asked."""
+    entries = [POST("req_1"), CLOSE("req_1")]
+    acts = Acts({"match_area": (MATCHED, None), "post_request": (dict(POSTED, requestId="req_1", status="pending"), None)}, entries=entries)
+    assert act_post(acts) is None
+    assert [a["idempotencyKey"] for t, a in acts.calls if t == "post_request"] == ["land/b1@wldn:2", "land/b1@wldn:3", "land/b1@wldn:4"]
+    assert [(e["Act"], e["Card"], e["State"]) for e in acts.emitted] == [("card.post", "req_1", cards.GIVEN)] * plan.GIVEN_BACK
+    after = held_after(entries, acts)
+    assert cards.card_under(after, "land/b1", "wldn-ops") is None
+    assert plan.last_refusal(after, "land/b1").startswith("Pending You gave back req_1, an earlier card of its key, for land/b1@wldn:4")
+    assert cards.post_key(after, "land/b1", "wldn-ops", "wldn") == "land/b1@wldn:5"
+
+
+def test_a_post_given_back_the_card_open_under_its_key_adopts_it_ended_or_not():
+    """The card open under the key is given back by design (rail-cards "A card still open under its key keeps its key"):
+    no refusal, whatever Pending You says of it, for the rail's sweep to read."""
+    acts = Acts({"match_area": (MATCHED, None), "post_request": (dict(POSTED, status="resolved"), None)}, entries=HELD)
+    assert act_post(acts) == "req_c1" and acts.emitted == []
 
 
 @pytest.mark.parametrize("key", ["batch/16", "proposal/16", "land/b1", "deploy/dev", "op/dev/1", "record/crew/0031"])

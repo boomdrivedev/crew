@@ -1505,6 +1505,9 @@ class LandActs:
 
 POSTED = {"match_area": ({"decision": "use", "suggestions": [{"areaId": "prj_crew"}]}, None),
           "post_request": ({"requestId": "req_k1", "version": 1}, None)}
+# A post after req_k1 closed is under the key's next revision, which Pending You answers with a new card, never
+# req_k1 again (cards.post_key, given_back).
+ANEW = dict(POSTED, post_request=({"requestId": "req_k2", "version": 1}, None))
 
 
 def raised(monkeypatch, acts, note=None):
@@ -1892,10 +1895,10 @@ def test_a_card_posted_after_the_kits_last_one_says_which_bolts_joined_moved_or_
     held = [dict(Act="card.post", Key="land/crew", By="swancloud-ops", Card="req_k1", Heads="y@abc1234 z@abc1234", At="2026-10-23T13:10:00Z"),
             dict(Act="card.close", Key="land/crew", By="swancloud-ops", Card="req_k1", State="closed", Rows="1", At="2026-10-23T14:02:00Z",
                  Answer="ticked y, left z")]
-    acts = LandActs({"z": row("z"), "w": row("w", H2)}, held, [dict(Act="bolt.land", On=["bolt/y"], Head="1" * 40)], POSTED)
+    acts = LandActs({"z": row("z"), "w": row("w", H2)}, held, [dict(Act="bolt.land", On=["bolt/y"], Head="1" * 40)], ANEW)
     monkeypatch.setattr(plan, "plan_of", lambda fleet, label: plan.Plan(
         "%rec: Bolt\n\n" + "".join(f"Bolt: {b}\nRepo: crew\nPath: flume\nStays: yes\n\n" for b in ("z", "w")) + "%rec: Unit\n\n"))
-    assert plan.raise_landings(FLEET, "swancloud", "crew", acts) == "req_k1"
+    assert plan.raise_landings(FLEET, "swancloud", "crew", acts) == "req_k2"
     post = next(a for t, a in acts.calls if t == "post_request")
     assert post["follows"] == "req_k1" and post["summary"].startswith(
         "You answered the card before this one, posted 2026-10-23 13:10 UTC, by 14:02 UTC: ticked y, left z. Since then: w reads proven and "
@@ -1922,8 +1925,8 @@ def test_the_card_that_follows_says_the_rows_that_had_no_box_wait_on_it(monkeypa
                  Answer="ticked b1, b2, b3, b4 and b5", Heads=" ".join(f"b{i}@abc1234" for i in range(1, 6)))]
     monkeypatch.setattr(plan, "plan_of", lambda fleet, label: plan.Plan(
         "%rec: Bolt\n\n" + "".join(f"Bolt: {b}\nRepo: crew\nPath: flume\nStays: yes\n\n" for b in eight) + "%rec: Unit\n\n"))
-    acts = LandActs({b: row(b) for b in eight}, held, answers=POSTED)
-    assert plan.raise_landings(FLEET, "swancloud", "crew", acts) == "req_k1"
+    acts = LandActs({b: row(b) for b in eight}, held, answers=ANEW)
+    assert plan.raise_landings(FLEET, "swancloud", "crew", acts) == "req_k2"
     post = next(a for t, a in acts.calls if t == "post_request")
     assert post["follows"] == "req_k1" and [o["id"] for o in post["options"]] == ["land:b6", "land:b7", "land:b8"]
     assert post["summary"].startswith(
@@ -2280,8 +2283,8 @@ def test_rows_leaving_a_card_of_boxes_for_one_that_can_land_follow_it_with_an_ap
     sends an approval's recommended id over boxes that offer none, as the refused changes of 2026-11-08 did."""
     monkeypatch.setattr(plan, "plan_of", lambda fleet, label: plan.Plan(FOUR))
     held = {b: dict(row(b), box=False, why="held for a fix: one zone is missing (fix/a/gap)") for b in "abc"}
-    acts = LandActs(dict(held, d=row("d")), [FOUR_POSTED], answers=dict(POSTED, **WAITING))
-    assert plan.raise_landings(FLEET, "swancloud", "crew", acts) == "req_k1"
+    acts = LandActs(dict(held, d=row("d")), [FOUR_POSTED], answers=dict(ANEW, **WAITING))
+    assert plan.raise_landings(FLEET, "swancloud", "crew", acts) == "req_k2"
     tools = [t for t, _ in acts.calls]
     assert "update_request" not in tools and tools.count("cancel_request") == 1 and tools.count("post_request") == 1
     post = next(a for t, a in acts.calls if t == "post_request")
@@ -2399,8 +2402,8 @@ def test_a_refused_bolt_whose_fix_only_took_main_in_lands_on_the_same_send_with_
 def test_a_refused_bolt_whose_fix_committed_a_change_is_asked_again_on_a_card_naming_it(monkeypatch):
     """rail-cards "A fix that changes the bolt's work merges": z has a box again, the card naming the fix's commit."""
     entries = refused_and_closed(monkeypatch)
-    acts = LandActs({"z": row("z", H2)}, entries, answers=POSTED, works={"z": work([LEASE])})
-    assert plan.raise_landings(FLEET, "swancloud", "crew", acts) == "req_k1"
+    acts = LandActs({"z": row("z", H2)}, entries, answers=ANEW, works={"z": work([LEASE])})
+    assert plan.raise_landings(FLEET, "swancloud", "crew", acts) == "req_k2"
     post = next(a for t, a in acts.calls if t == "post_request")
     assert post["title"] == "Land the bolt z on crew's main"
     assert post["summary"].startswith("z's head is now def5678, with work of its own since your send at abc1234: fix: "
@@ -2431,11 +2434,11 @@ def test_a_card_posted_after_the_users_send_opens_with_what_changed_of_a_bolt_as
     held = [dict(Act="card.post", Key="land/crew", By="swancloud-ops", Card="req_k1", Heads="y@abc1234 z@abc1234", At="2026-10-23T13:10:00Z"),
             dict(Act="card.close", Key="land/crew", By="swancloud-ops", Card="req_k1", State="closed", Rows="1", Heads="z@abc1234",
                  At="2026-10-23T14:02:00Z", Answer="ticked y and z")]
-    acts = LandActs({"z": row("z", H2), "w": row("w")}, held, [dict(Act="bolt.land", On=["bolt/y"], Head="1" * 40)], POSTED,
+    acts = LandActs({"z": row("z", H2), "w": row("w")}, held, [dict(Act="bolt.land", On=["bolt/y"], Head="1" * 40)], ANEW,
                     works={"z": work([LEASE])})
     monkeypatch.setattr(plan, "plan_of", lambda fleet, label: plan.Plan(
         "%rec: Bolt\n\n" + "".join(f"Bolt: {b}\nRepo: crew\nPath: flume\nStays: yes\n\n" for b in ("z", "w")) + "%rec: Unit\n\n"))
-    assert plan.raise_landings(FLEET, "swancloud", "crew", acts) == "req_k1"
+    assert plan.raise_landings(FLEET, "swancloud", "crew", acts) == "req_k2"
     changed = "z's head is now def5678, with work of its own since your send at abc1234: fix: keep the lease"
     post = next(a for t, a in acts.calls if t == "post_request")
     assert post["follows"] == "req_k1" and post["summary"].startswith(
@@ -3242,7 +3245,7 @@ def test_a_stop_on_the_send_closes_the_card_and_asks_again_though_the_head_moved
                dict(Act="bolt.submit", On=["bolt/z"], Head=H1, Request="5", Outcome="stopped", Why=stop)]
     card = [dict(Act="card.post", Key="land/crew", By="swancloud-ops", Card="req_k1", Heads="z@abc1234")]
     answer = {"status": "answered", "turn": "agent", "version": 3, "answer": {"approved": True}}
-    acts = proof_acts(monkeypatch, {"z": row("z", H2)}, stopped + card, answers=dict(POSTED, get_request=(answer, None)),
+    acts = proof_acts(monkeypatch, {"z": row("z", H2)}, stopped + card, answers=dict(ANEW, get_request=(answer, None)),
                       drive=stopped, lands=[rec(5, "land", "bolt/z", Of=2)], reads=TestLandsDue().reads(refused={5: stop}),
                       works={"z": work()})
     plan.raise_landings(FLEET, "swancloud", "crew", acts)
@@ -3252,7 +3255,7 @@ def test_a_stop_on_the_send_closes_the_card_and_asks_again_though_the_head_moved
     assert [(e["Act"], e.get("State"), e.get("Outcome"), e.get("Heads")) for e in acts.emitted if e["Act"] != "card.answer"] == [
         ("card.close", "closed", said, None), ("card.post", None, None, "z@def5678")]
     # its head unmoved, the step reads the stop at the head now as before: the same close, and z asked for at abc1234
-    acts = proof_acts(monkeypatch, {"z": row("z", stopped=(H1, stop))}, stopped + card, answers=dict(POSTED, get_request=(answer, None)),
+    acts = proof_acts(monkeypatch, {"z": row("z", stopped=(H1, stop))}, stopped + card, answers=dict(ANEW, get_request=(answer, None)),
                       drive=stopped, lands=[rec(5, "land", "bolt/z", Of=2)], reads=TestLandsDue().reads(refused={5: stop}))
     plan.raise_landings(FLEET, "swancloud", "crew", acts)
     assert getattr(acts, "posts", []) == []
@@ -3282,7 +3285,7 @@ class TestAFixOfMainLeavesItsCardOnlyOnMain:
         answer = {"status": "answered", "turn": "agent", "version": 3, "answer": {"approved": True}}
         monkeypatch.setattr(plan, "main_tip", lambda repo: "e" * 40)
         monkeypatch.setattr(plan, "main_holds", lambda repo, tip, commits: {c: 0 if c in held else 1 for c in commits})
-        acts = proof_acts(monkeypatch, {}, posted + card, answers=dict(POSTED, get_request=(answer, None)),
+        acts = proof_acts(monkeypatch, {}, posted + card, answers=dict(ANEW, get_request=(answer, None)),
                           text="%rec: Bolt\n\n%rec: Unit\n\n", drive=posted,
                           lands=[TestLandsDue().requests()[3], rec(5, "land", self.FIX, Of=4)],
                           reads=TestLandsDue().reads(launched={4: at}, done=(5,)))
@@ -3500,7 +3503,7 @@ def test_a_bolt_a_spent_kept_send_held_lands_on_proof_once_proven_at_a_new_head(
     assert len(acts.posts) == 1 and not any(t == "post_request" for t, _ in acts.calls)
     # z, marked to stay: no land, and a card asking for z at def5678 with its box
     entries, lands = spent_kept("z", 2)
-    acts = proof_acts(monkeypatch, {"z": row("z", H2)}, entries, drive=entries, lands=lands, works={"z": work()},
+    acts = proof_acts(monkeypatch, {"z": row("z", H2)}, entries, drive=entries, lands=lands, works={"z": work()}, answers=ANEW,
                       reads=TestLandsDue().reads(refused={5: WAIT}))
     plan.raise_landings(FLEET, "swancloud", "crew", acts)
     assert getattr(acts, "posts", []) == [] and posted_heads(acts) == [[("z", "def5678", False)]]
@@ -3509,7 +3512,7 @@ def test_a_bolt_a_spent_kept_send_held_lands_on_proof_once_proven_at_a_new_head(
     entries, lands = spent_kept("y", 1)
     entries += [dict(Act="bolt.submit", On=["bolt/y"], Form="proof", Head=H2, Request="6", Outcome="asked"),
                 dict(Act="bolt.submit", On=["bolt/y"], Head=H2, Request="6", Outcome="stopped", Why=stop)]
-    acts = proof_acts(monkeypatch, {"y": row("y", H2, stopped=(H2, stop))}, entries, drive=entries, works={"y": work()},
+    acts = proof_acts(monkeypatch, {"y": row("y", H2, stopped=(H2, stop))}, entries, drive=entries, works={"y": work()}, answers=ANEW,
                       lands=lands + [rec(6, "land", "bolt/y", Of=1)], reads=TestLandsDue().reads(refused={5: WAIT, 6: stop}))
     plan.raise_landings(FLEET, "swancloud", "crew", acts)
     post = next(a for t, a in acts.calls if t == "post_request")
@@ -3523,7 +3526,7 @@ def test_a_bolt_a_spent_kept_send_held_at_its_stops_head_is_asked_on_the_card(mo
     it. No send holds it: no land is posted, and the card posted asks for z at abc1234 with its box, saying what stopped
     its last landing."""
     entries, lands = spent_kept("z", 2)
-    acts = proof_acts(monkeypatch, {"z": row("z", stopped=(H1, WAIT))}, entries, drive=entries, lands=lands,
+    acts = proof_acts(monkeypatch, {"z": row("z", stopped=(H1, WAIT))}, entries, drive=entries, lands=lands, answers=ANEW,
                       reads=TestLandsDue().reads(refused={5: WAIT}))
     plan.raise_landings(FLEET, "swancloud", "crew", acts)
     post = next(a for t, a in acts.calls if t == "post_request")
@@ -3691,7 +3694,7 @@ def test_a_bolt_landed_on_proof_is_told_until_the_user_taps(monkeypatch):
     assert got is None and not any(t == "post_request" for t, _ in acts.calls)
     closed = acts.held
     assert plan.told_on(Y_LANDED + W_LANDED + closed, "land/crew", "swancloud-ops", "crew") == []
-    acts, _ = raise_({"z": row("z")}, Y_LANDED + W_LANDED + closed, POSTED)
+    acts, _ = raise_({"z": row("z")}, Y_LANDED + W_LANDED + closed, ANEW)
     assert acts.emitted[-1]["Act"] == "card.post" and acts.emitted[-1]["Heads"] == "z@abc1234"
 
     # A bolt marked to stay reads proven while the notice is open: a card following it asks for z, opening with y.

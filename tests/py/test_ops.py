@@ -1113,6 +1113,37 @@ class TestAskedAgain:
             "You answered the card before this one, posted 2026-10-12 11:01 UTC, by 11:02 UTC: declined, with a note. Since then: "
             "raised again.\n\n" + cards.DEAD)
 
+    def test_a_release_offered_after_the_environments_card_ended_raises_a_new_card_never_the_ended_one(self, monkeypatch, tmp_path):
+        """The regression of afterthought's release bafb266 to chuck-herdr-alpha, 2026-12-04 (signal
+        a-deploy-card-is-not-raised-for-a-new-release): req_d1 asked for aaaaaaa, the user approved it, and Pending
+        You refused its ack asking for a card that follows it, so it stays open in the run record; req_d2 followed it
+        under the key's revision :2 and closed at aaaaaaa's deploy's end. bbbbbbb is offered: the raise posts a new card
+        under :3, the card Pending You gives for a key it has not given, and the run record holds it as the row's card.
+        Asking :2 again, as crew did, Pending You gave back req_d2, ended, every time, and no card reached the user."""
+        from test_card_commands import ASKED, Acts, MATCHED, keyed
+        monkeypatch.setattr(ops, "ops_where", lambda fleet, label: ("/b/main", "github.com/o/b"))
+        monkeypatch.setattr(ops, "kept", lambda label, env, to: tmp_path)
+        monkeypatch.setattr(ops, "entries", lambda label, days=ops.DAYS: [
+            OFFER, e("ops.approve", minutes=3, Head=S1), e("ops.deploy", minutes=4, Head=S1, Phase="start"),
+            e("ops.deploy", minutes=5, Head=S1, Phase="end", Outcome="ok"), e("ops.offer", minutes=8, Head=S2, Base="none")])
+        mine = [dict(Act="card.post", Key=self.KEY, By=self.OWNER, Card="req_d1", Head=S1, At="2026-10-12T10:01:30Z"),
+                dict(Act="card.answer", Key=self.KEY, By=self.OWNER, Card="req_d1", At="2026-10-12T10:02:00Z", Answer="approved"),
+                dict(Act="card.close", Key=self.KEY, By=self.OWNER, Card="req_d1", At="2026-10-12T10:02:30Z",
+                     Refused=f"Pending You refused the close of the card the user answered: {ASKED}"),
+                dict(Act="card.post", Key=self.KEY, By=self.OWNER, Card="req_d2", Head=S1, At="2026-10-12T10:02:40Z"),
+                dict(Act="card.close", Key=self.KEY, By=self.OWNER, Card="req_d2", State="closed", At="2026-10-12T10:05:00Z",
+                     Outcome="Deployed aaaaaaa to mac-studio.")]
+        monkeypatch.setattr(ops.record, "gather", lambda fleet, labels, since: (mine, {}))
+        given = {f"{self.KEY}@swancloud": ("req_d1", "answered"), f"{self.KEY}@swancloud:2": ("req_d2", "resolved")}
+        a = Acts({"match_area": (MATCHED, None), "post_request": keyed(given)}, entries=mine, caller=self.OWNER)
+        a.kits = lambda label: ()
+        assert ops.raise_deploy(FLEET, {"label": "swancloud", "key": self.KEY}, a) == "req_new3"
+        sent = [x for t, x in a.calls if t == "post_request"]
+        assert [x["idempotencyKey"] for x in sent] == [f"{self.KEY}@swancloud:3"] and sent[0]["title"] == "Deploy main bbbbbbb to mac-studio"
+        assert [(x["Act"], x["Card"], x.get("Head"), "refused" in x) for x in a.emitted] == [("card.post", "req_new3", S2, False)]
+        after = mine + [dict(x, By=x["by"]) for x in a.emitted]
+        assert cards.card_under(after, self.KEY, self.OWNER) == "req_new3"
+
     def test_a_step_after_the_step_before_says_that_one_is_behind_them(self):
         assert cards.step_since("op/mac-studio/1", "mac-studio", 2) == ["Step 1 is behind you, and this is step 2."]
         assert cards.step_since(None, "mac-studio", 1) == [] and cards.step_since("deploy/box", "mac-studio", 1) == []

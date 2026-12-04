@@ -1732,6 +1732,7 @@ def heads_envs(entries, card, key):
 # ------------------------------------------------------------------------- a card asked again (record 0031)
 
 STANDS = "stands"  # the State of a follow-on crew withheld, its earlier card's answer standing (plan.card_posted)
+GIVEN = "given back"  # the State of a post Pending You answered with no new card, refused (given_back, plan.card_posted)
 
 
 def standing(entries, key, owner):
@@ -2001,8 +2002,13 @@ def head_anew(entries, card, head):
 def post_key(entries, key, by, label):
     """The idempotency key crew posts its card under a row's key with, from the drive's own run record's entries:
     the row's key qualified by the drive's label, <key>@<label>, for its first card, and for each card after one of
-    `by`'s under it closed (answered and followed, declined, withdrawn or lost), that key with the card's revision,
+    `by`'s under it (answered and followed, declined, withdrawn or lost), that key with the card's revision,
     <key>@<label>:<n>, since Pending You gives a key's card back as long as it keeps it and takes one key per question.
+    The revision counts every card posted under the key in `by`'s name but the one still open under it, closed or not,
+    and each revision Pending You answered with no new card (GIVEN, given_back), so no revision is asked twice. A card
+    whose close Pending You refused asking for a card that follows it stays open in the run record and still counts: afterthought's deploy/chuck-herdr-alpha card req_e75bad1d53b2437fb752 followed req_f55311fa240a4bee810b,
+    whose ack was refused so, and once req_e75bad1d closed at its deploy's end, counting closed cards alone asked its
+    revision again, and Pending You gave it back for every offer after (2026-12-04, bafb266).
     The label is in the key because every drive's main level posts under the host's one sign-in (record 0031 §6)
     and a row's key is its drive's alone: madswan's batch 16 was given swancloud's batch 16 card, closed four days
     before, when both were sent as batch/16 (briefs.16, 2026-10-26). The run record keeps the row's key, and the key's
@@ -2010,10 +2016,35 @@ def post_key(entries, key, by, label):
     gives it back. A key shorter than Pending You takes is filled out to KEY_LEAST at its end with FILL, the same on
     every post (batch 7's card on 2026-10-19, refused "idempotencyKey: Too small: expected string to have >=8
     characters")."""
-    mine = [e for e in entries if e.get("Act") == "card.close" or (e.get("Key") == key and e.get("By") == by)]
-    closed = {c["card"] for c in posted_cards(mine) if c["state"]}
+    posted, back = given_under(entries, key, by)
+    n = len(posted - {card_under(entries, key, by)}) + len(back)
     sent = f"{key}@{label}"
-    return (f"{sent}:{len(closed) + 1}" if closed else sent).ljust(KEY_LEAST, FILL)
+    return (f"{sent}:{n + 1}" if n else sent).ljust(KEY_LEAST, FILL)
+
+
+def given_under(entries, key, by):
+    """What the run record shows a row's key was given in `by`'s name: each card posted under it, done, as a set; and
+    each post Pending You answered with no new card, refused as given back (GIVEN), the card it named, one a post,
+    in written order, since each spends the revision it asked. entries are in written order."""
+    mine = [e for e in entries if e.get("Act") == "card.post" and e.get("Key") == key and e.get("By") == by and e.get("Card")]
+    return {e["Card"] for e in mine if not e.get("Refused")}, [e["Card"] for e in mine if e.get("Refused") and e.get("State") == GIVEN]
+
+
+def given_back(entries, key, by, card, got):
+    """Whether Pending You answered a post under a row's key with no new card: with one it reports ended (ended), or
+    one the key was given before (given_under) that `by` no longer holds open under it, closed or followed, either of
+    which it gives back for a key it keeps; never the card `by` holds open under the key, which a post gives back by
+    design. Such a card is never the row's open card (plan.card_posted), from the run record's entries and
+    post_request's answer (got)."""
+    posted, back = given_under(entries, key, by)
+    return card != card_under(entries, key, by) and (ended(got) is not None or card in posted or card in back)
+
+
+def given_said(card, asked, got):
+    """What crew records and says of a post Pending You answered with a card it gave back (given_back): the card, the
+    key asked, and that crew asks under the key's next revision."""
+    how = "ended already" if ended(got) else "an earlier card of its key"
+    return f"Pending You gave back {card}, {how}, for {asked.rstrip(FILL)}: it is no new card, so crew asks under the key's next revision"
 
 
 def posted_again(card):
