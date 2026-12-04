@@ -7,7 +7,7 @@
 
 ## 2. The revive script
 
-- [ ] 2.1 `nix/modules/revive.sh` waits, within its bound, for each session it is given to restore its layout, then runs `crew revive` once, and `nix/tests/revive.sh` holds its cases, which `nix/check.sh test` runs (design, Decision 8; Task notes 2.1): verify `devenv shell -- sh nix/tests/revive.sh` prints no line and exits 0.
+- [x] 2.1 `nix/modules/revive.sh` waits, within its bound, for each session it is given to restore its layout, then runs `crew revive` once, and `nix/tests/revive.sh` holds its cases, which `nix/check.sh test` runs (design, Decision 8; Task notes 2.1): verify `devenv shell -- sh nix/tests/revive.sh` prints no line and exits 0.
 
 ## 3. The host module and its cases
 
