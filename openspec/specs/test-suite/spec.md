@@ -8,7 +8,7 @@ How crew's own tests are run: one task per test file, side by side, a test whose
 
 ### Requirement: The suite runs as one task per test file, in parallel
 
-crew's suite SHALL run as one moon task per `tests/t-*.sh`, each running that one test through `tests/run`, with the tasks run side by side. One command SHALL run every task, the tasks named, or only the tasks a change affects, and sluice SHALL run the same tasks, by their `check-full` tag, on every submission to a bolt or to main. The live test SHALL NOT be a task.
+crew's suite SHALL run as one moon task per `tests/t-*.sh`, each running that one test through `tests/run`, with the tasks run side by side. One command SHALL run every task, the tasks named, or only the tasks a change affects, and sluice SHALL run none of them on a submission to any branch. The live test SHALL NOT be a task.
 
 #### Scenario: Every test runs, side by side
 - **WHEN** the whole suite is run on a tree no run has passed
@@ -56,11 +56,11 @@ Every test SHALL pass when the whole suite runs in parallel exactly as when it r
 
 ### Requirement: An agent runs only the tests its change affects
 
-A coder building or fixing a change, and a verify checking one, SHALL run only the tests its change affects, or tests it names, and never the whole suite by hand; the whole suite SHALL be run by sluice on each submission. CLAUDE.md and the coder's, verify's and construct's briefs SHALL say so, and a change's tasks SHALL end with the tests it affects green, not the whole suite.
+A coder building or fixing a change, and a verify checking one, SHALL run only the tests its change affects, or tests it names, and never the whole suite by hand; sluice SHALL run no test on a submission. CLAUDE.md and the coder's, verify's and construct's briefs SHALL say so, and a change's tasks SHALL end with the tests it affects green, not the whole suite.
 
 #### Scenario: A coder checks its work
 - **WHEN** a coder in a unit's place wants to know its change is green
-- **THEN** CLAUDE.md tells it to run the suite for the tests its change affects, with uncommitted edits counted, and that sluice runs the rest
+- **THEN** CLAUDE.md tells it to run the suite for the tests its change affects, with uncommitted edits counted, once before its merge, and that sluice runs no test
 
 #### Scenario: A change touching only one test
 - **WHEN** a coder's change edits only `tests/t-merge.sh`, on a bolt that holds nothing main doesn't, and it runs the affected tests
@@ -131,7 +131,7 @@ A crew checkout SHALL carry an `.envrc` that enters crew's devenv shell, for a p
 
 ### Requirement: A test whose inputs already passed on the host is replayed
 
-A task SHALL be replayed from moon's cache, without running the test, when its inputs are identical to those of a run of the same task that passed on the same host, in any worktree of crew or the main checkout. A run that failed SHALL never be replayed. The command SHALL run every selected task without the cache when asked to, and sluice's run of a submission to a bolt or to main SHALL replay nothing.
+A task SHALL be replayed from moon's cache, without running the test, when its inputs are identical to those of a run of the same task that passed on the same host, in any worktree of crew or the main checkout. A run that failed SHALL never be replayed. The command SHALL run every selected task without the cache when asked to, and sluice's run of a submission's required checks SHALL replay nothing.
 
 #### Scenario: A worktree replays another's run
 - **WHEN** a coder's run passed every test on a unit's tree, and another worktree of crew on the host runs the suite on the same inputs
@@ -139,7 +139,7 @@ A task SHALL be replayed from moon's cache, without running the test, when its i
 
 #### Scenario: A submission replays nothing
 - **WHEN** a unit is submitted to its bolt, or a bolt to main
-- **THEN** sluice runs every test afresh, since crew's policy accepts no replay
+- **THEN** sluice runs each `check-static` task the change affects afresh, since crew's policy accepts no replay, and runs no test
 
 #### Scenario: A test-only edit reruns one test
 - **WHEN** only `tests/t-merge.sh` changed since a run that passed
@@ -191,7 +191,7 @@ A test that counts what crew's follower read in one round SHALL count from that 
 - **THEN** the tick's count starts at its fetch and holds one fetch, no git, no gather and one stamp of the box, and the check fails only when the tick itself reads
 
 ### Requirement: The suite runs every project's checks
-`tests/suite` SHALL select every moon project's `check-full` tasks when given no name, as sluice selects them by `#check-full`, take a task of another project than `tests` by `<project>:<task>`, and name such a task `<project>:<task>` in its lines and its failure output.
+`tests/suite` SHALL select every moon project's `check-full` tasks when given no name, take a task of another project than `tests` by `<project>:<task>`, and name such a task `<project>:<task>` in its lines and its failure output.
 
 #### Scenario: Every project's checks in one run
 - **WHEN** `tests/suite` runs with no name in a workspace whose project `nix` has a `check-full` task `test` beside the tests' tasks
@@ -210,11 +210,11 @@ A test that counts what crew's follower read in one round SHALL count from that 
 - **THEN** only the project `nix`'s tasks whose inputs hold that file run
 
 ### Requirement: The flake's checks are the moon project nix
-crew's flake SHALL be the moon project `nix`, whose tasks `format`, `lint`, `typecheck` and `test` are each tagged `check-full`, and whose checks evaluate the flake offline and read-only, building nothing, with the inputs crew's shell fetched.
+crew's flake SHALL be the moon project `nix`, whose tasks `format`, `lint`, `typecheck` and `test` are each tagged `check-full`, `format`, `lint` and `typecheck` tagged `check-static` too, and whose checks evaluate the flake offline and read-only, building nothing, with the inputs crew's shell fetched.
 
 #### Scenario: The flake's four checks
 - **WHEN** moon lists crew's projects and their tasks in crew's checkout
-- **THEN** the project `nix` gives `format`, `lint`, `typecheck` and `test`, each tagged `check-full`
+- **THEN** the project `nix` gives `format`, `lint`, `typecheck` and `test`, each tagged `check-full`, and `format`, `lint` and `typecheck` each tagged `check-static`, which `test` is not
 
 ### Requirement: crew's shell carries the flake's tools and inputs
 crew's devenv shell SHALL carry nix, nixfmt, statix and deadnix, from its own nixpkgs, and SHALL give `CREW_FLAKE_INPUTS`, the store path of each input `flake.lock` locks, fetched by the shell, so the flake's checks read them with no network.

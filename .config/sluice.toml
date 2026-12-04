@@ -1,7 +1,7 @@
 # crew's policy for sluice, read from each branch's own revision: what crew's toolchain and tests are, with which sluice
 # equips every working copy of crew it runs in, and a Flume place of crew's at Flume's asking (`sluice equip`, sluice's
 # clause 147; Flume's record 0036), crew readying none: the toolchain only activates, and sluice's equip installs what
-# .prototools pins (the kit standard's toolchain.8); and what gates a merge into a bolt and a landing on main. Every
+# .prototools pins (the kit standard's toolchain.8); and what gates every merge into one of crew's branches. Every
 # merge into crew's branches is a submission (record 0026): units, chores and fixes `wt submit bolt/<bolt>`, main-level
 # ops's landing `crew bolt submit <bolt>`; nothing else moves them (teams.5, plan.8).
 [tests]
@@ -21,17 +21,22 @@ kind = "open"
 [signers.sessions]
 ssh = "deneb ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHGx/Ip3yodP/Rg3DdMAjJXoYuBmMxTLpPrka3ei69M/ sluice deneb"
 
+# What every branch requires: "#check-static" alone, crew's format, lint and typecheck tasks, which are the project
+# nix's format, lint and typecheck (nix/moon.yml), of the projects a candidate affects. No test runs in any gate of any
+# Boomdrive kit (the user's word of 2026-12-03, through afterthought-design and boomdrive-design's ruling): no test task,
+# no build, and no check-fast, check-tools, check-e2e or check-full; the flake's type check stays, since it evaluates
+# the flake and builds nothing. The tests stay moon tasks for agents and people to run by hand (tests/suite). A merge
+# and a landing each run the required tasks the change affects, run open and afresh: neither trusts a replay, and a
+# change that affects none lands with nothing run (sluice ADR 0044). One run past twenty minutes is stuck and is ended
+# rather than holding the queue for sluice's default hour; a task that both passes and fails on the same tree fails.
+#
 # A bolt lives on GitHub (plan.19): sluice makes it there at `crew bolt give` and deletes it at `crew bolt land`, every
 # round fetches it from origin and forms on it, and a landing is a push leased on where the round found it, so a
 # submission to a bolt GitHub lacks is refused. A bolt made before stays on its host until the merge that brings it this
-# line. A merge into a bolt and a landing each take the required check-full tasks the change affects, run open and
-# afresh: neither trusts a replay, and a change that affects none lands with nothing run (sluice ADR 0044; tests.5,
-# tests.10). A run takes about two minutes and has taken seven on a loaded host, so one past twenty is stuck and is
-# ended rather than holding the queue for sluice's default hour; a task that both passes and fails on the same tree
-# fails.
+# line.
 [branches."bolt/*"]
 remote = "origin"
-required = ["#check-full"]
+required = ["#check-static"]
 flaky = "fail"
 timeout = "20m"
 trust = ["sessions"]
@@ -42,7 +47,7 @@ trust = ["sessions"]
 # GitHub's, since the user's word on the bolt's landing card is the approval (plan.16). Bolts live on GitHub beside it.
 [branches.main]
 remote = "origin"
-required = ["#check-full"]
+required = ["#check-static"]
 flaky = "fail"
 timeout = "20m"
 trust = ["sessions"]
@@ -52,7 +57,7 @@ trust = ["sessions"]
 # through sluice, as a push leased on where the round found it, with no pull request (the user, 2026-11-03).
 [branches."teamless/deneb"]
 remote = "origin"
-required = ["#check-full"]
+required = ["#check-static"]
 flaky = "fail"
 timeout = "20m"
 trust = ["sessions"]
