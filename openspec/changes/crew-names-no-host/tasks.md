@@ -23,7 +23,7 @@ Each check is a moon task run through `tests/suite`: `logic` and `contract` are 
 
 ## 3. Briefs and the host's instructions
 
-- [ ] 3.1 `crew.host_instructions` picks the host's Flume instructions for `crew-<role>`, its kind's over its drive's stream's over every agent's, from `flume status --json`'s values, refusing an answer it cannot read (design Decision 3; Task notes 3.1). Passes `tests/py/test_host_instructions.py` (`tests/suite logic`).
+- [x] 3.1 `crew.host_instructions` picks the host's Flume instructions for `crew-<role>`, its kind's over its drive's stream's over every agent's, from `flume status --json`'s values, refusing an answer it cannot read (design Decision 3; Task notes 3.1). Passes `tests/py/test_host_instructions.py` (`tests/suite logic`).
 - [ ] 3.2 A standing role starts with its brief and then the host's instructions, gets both again at a session's return, is refused where Flume's configuration cannot be read, and its due restart is judged on its brief alone (design Decision 3; Task notes 3.2). Passes `tests/py/test_teams.py` and `tests/py/test_hold.py` (`tests/suite logic`), and verify `tests/suite t-roles t-session-hook` ends with "0 failed".
 - [ ] 3.3 No brief's token names a fleet's checkout, folder, fetch or the drives that keep one, `SHOWING` names no fleet's domain, and the operator's *Changing the drives* follows the host's instructions (design Decision 4; Task notes 3.3). Passes `tests/py/test_teams.py` (`tests/suite logic`), and verify `tests/suite t-briefs` ends with "0 failed".
 

@@ -3043,6 +3043,68 @@ def resolve(fleet, scope, role, extra, fetch=False):
     return (dict(l, cwd=found[1]), found[0]) if found else (l, None)
 
 
+# The line crew puts between a standing role's brief and the host's own instructions after it (record 0071).
+HOST_SAID = "[crew] This host's own instructions for your role, from its Flume configuration, follow your brief."
+
+
+def host_instructions(values, label, role):
+    """The host's own instructions for a standing role (host-configuration; record 0071; design Decision 3), from the
+    values `flume status --json` gives (flume_values), each {key, value, layer} with the value a TOML literal: for its
+    kind, crew-<role>, `kinds.crew-<role>.agents.instructions`, else its drive's stream's, `agents.streams.<label>.
+    instructions`, else every agent's, `agents.instructions`, the order Flume gives a run with no repository (Flume
+    clause 32), each read as Flume reads TOML (tomllib, code.1); None where none is given. A value that does not read as
+    a string is refused naming its key (read.2). A decision of the values alone (code.7)."""
+    import tomllib
+    given = {v["key"]: v["value"] for v in values if isinstance(v, dict) and isinstance(v.get("key"), str)
+             and isinstance(v.get("value"), str)}
+    for key in (f"kinds.crew-{role}.agents.instructions", f"agents.streams.{label}.instructions", "agents.instructions"):
+        if key not in given:
+            continue
+        try:
+            text = tomllib.loads("v = " + given[key])["v"]
+        except tomllib.TOMLDecodeError as e:
+            fail(f"crew can't read this host's Flume configuration: {key} is {given[key][:80]}, which reads as no TOML "
+                 f"string ({e})")
+        isinstance(text, str) or fail(f"crew can't read this host's Flume configuration: {key} is {given[key][:80]}, "
+                                      "which is no string")
+        return text
+    return None
+
+
+def flume_values_of(text):
+    """The host's Flume configuration's values from `flume status --json`'s answer (text), as flume 0.41.0 gives them
+    under status.host.configuration.values; refused, naming what is missing, where the answer is no JSON or gives none
+    (read.1, read.2). A decision of the text alone (code.7)."""
+    try:
+        got = json.loads(text)["status"]["host"]["configuration"]["values"]
+    except (ValueError, KeyError, TypeError):
+        got = None
+    isinstance(got, list) or fail("crew can't read this host's Flume configuration: flume status --json gives no "
+                                  "status.host.configuration.values")
+    return got
+
+
+@functools.lru_cache(maxsize=None)
+def flume_values():
+    """The host's Flume configuration's values, read once a process by `flume status --json` (flume_values_of), which
+    takes some seconds on a host with many places; refused, naming Flume's words, where it fails or is not on the path."""
+    try:
+        r = subprocess.run(["flume", "status", "--json"], capture_output=True, text=True, timeout=60)
+    except FileNotFoundError:
+        fail("crew can't read this host's Flume configuration: flume is not on this host's path")
+    except subprocess.TimeoutExpired:
+        fail("crew can't read this host's Flume configuration: flume status --json did not answer in 60 seconds")
+    r.returncode == 0 or fail("crew can't read this host's Flume configuration: flume status --json: "
+                              + ((r.stderr or r.stdout).strip().splitlines() or [f"exit {r.returncode}"])[-1])
+    return tuple(flume_values_of(r.stdout))
+
+
+def standing_text(brief_text, said):
+    """What a standing role's claude is given after Claude Code's system prompt: its brief, then, where the host gives
+    instructions for its kind (said, host_instructions), crew's line and them."""
+    return f"{brief_text}\n\n{HOST_SAID}\n\n{said}" if said else brief_text
+
+
 def launch_shell(fleet, scope, role, extra):
     """crew-role's start, as shell assignments: CWD, NAME, LABEL, ROLE (the definition its brief comes from), LAUNCH
     (what the start is made of besides crew's plugin, launch_digest) and the claude arguments in `args`. A resume with
