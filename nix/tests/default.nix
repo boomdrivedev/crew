@@ -23,5 +23,6 @@ in
     // import ./darwin.nix t
     // import ./nixos.nix t
     // import ./host-darwin.nix t
+    // import ./host-nixos.nix t
   );
 }
