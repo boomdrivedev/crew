@@ -745,7 +745,9 @@ def flume_facts(status, place):
     is-live, Decision 1); and, as flume 0.26.0 gives it, waiting_hold, the hold standing on the move the place waits on
     its caller for, its words, since, in seconds, and bound, in seconds or None, as {words, since, bound}, None where
     none stands, it lapsed, or its words or since are absent or of another shape (Decision 3 of
-    a-bolt-waiting-on-the-user-waits-under-words; flume 130). None when status holds no entry for it. Each also names the
+    a-bolt-waiting-on-the-user-waits-under-words; flume 130); and running, the stages whose state is one Flume holds its
+    agent running in (RUNNING), by name, None where the status gives no list of stages (Decision 2 of
+    a-refused-amendment-retry-is-posted-again). None when status holds no entry for it. Each also names the
     folder of the place's repository on its host, and the stream it runs in, which say where the runner that took it
     keeps the kit (where)."""
     places = at(status, "status", "places")
@@ -789,6 +791,8 @@ def flume_facts(status, place):
         "fixes_unread": tuple((text(at(x, "name")) or f"fix {i + 1} of {len(listed)}") for i, x in enumerate(listed) if fixes[i] is None),
         "on_branch": tuple(text(x) or UNREAD_PLACE for x in p["on_branch"]) if isinstance(p.get("on_branch"), list) else None,
         "waiting_hold": waiting_hold(p.get("holds")),
+        "running": tuple(s["name"] for s in p["stages"] if isinstance(s, dict) and isinstance(s.get("name"), str)
+                         and s.get("state") in RUNNING) if isinstance(p.get("stages"), list) else None,
     }
 
 
@@ -1270,6 +1274,69 @@ def amending(work, launch, answer, place, read):
         how = {"merged": "merged into its bolt", "landed": "landed on main", "dropped": "been dropped"}[s["stage"]]
         return "refused", f"{work}'s place {s['place']} has {how}, so it is not amended: a defect in it is a fix, and new work is a new unit"
     return "retry", None
+
+
+# The words every retry an amendment asks carries (plan.again_words), by which crew knows its own amendment's retry from
+# any other retry of a place, an answer's among them (Decision 1 of a-refused-amendment-retry-is-posted-again).
+AMENDED = " This unit's intent was amended by "
+# Flume's words when it refuses a retry for its place's live agent alone, which a retry once that agent has ended
+# overcomes: one whose stage started or began under it, which a retry never ends (flume crates/flume-core/src/acts.rs
+# working; clauses 49, 50), and one that is not quiet, which a retry ends only forced (acts.rs end_agent_at; clause 31).
+LIVE_REFUSALS = ("a retry never ends a working session", "is not quiet; ask again forced")
+# The states of a stage in which Flume holds its agent running (flume crates/flume-seams/src/held.rs StageState::running),
+# as its status spells them.
+RUNNING = ("starting", "started", "begun", "stuck")
+
+
+def amendment_retry(r):
+    """Whether a request is an amendment's retry (plan.amend_place): a retry of construct whose words carry AMENDED."""
+    return r.get("Act") == "retry" and r.get("Stage") == "construct" and AMENDED in (r.get("Words") or "")
+
+
+def instant(v):
+    """A record's date as crew and the runner write it, <date>T<time>Z, as a moment; None for anything else (read.2)."""
+    try:
+        return datetime.datetime.strptime(v or "", "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=datetime.timezone.utc)
+    except ValueError:
+        return None
+
+
+def amendment_retries_due(requests, reads):
+    """The amendments' retries a rail read asks again (Decision 2 of a-refused-amendment-retry-is-posted-again;
+    bolt-teams "An amendment's retry refused while its place's stage is live is asked again once it is not"), from plain
+    facts (code.7): requests, requests.rec's records; reads, the drive's runners as crew read them (host_read's, by
+    host). For each launch of a unit standing whose newest amendment's retry (amendment_retry) the runner that took the
+    launch answered refused for the place's live agent alone (LIVE_REFUSALS), as Flume refuses one while a stage runs,
+    and whose place Flume's status, as that runner carried it after the refusal, reads live with no stage running
+    (RUNNING): that retry asked again, ("retry", work, its fields), naming the same launch, stage and words, so the
+    amendment reaches the place with no word of the user's asked again (plan.15). Once for each refusal: a retry asked
+    again and not yet answered is the newest and asks none, and one refused again is asked again only once the place's
+    stage has ended again. Nothing for a refusal of any other words, a place over or being made, a status carried no
+    later than the refusal, or anything crew can't read (read.1)."""
+    out, idx = [], indexed(requests)
+    for l in idx["standing"]:
+        work = l.get("Work") or ""
+        asked = [r for r in idx["of"].get(("retry", l.get("Request")), []) if amendment_retry(r)]
+        if not work.startswith("unit/") or not asked:
+            continue
+        n = number(l.get("Request"))
+        reading, why = taken(reads, n)
+        if why or reading is None:
+            continue
+        answer = reading["answers"].get(number(asked[-1].get("Request")))
+        if answer is None or answer.get("Outcome") != "refused" or not any(w in (answer.get("Words") or "") for w in LIVE_REFUSALS):
+            continue
+        place = reading["places"].get(n)
+        if place is None or place.get("why"):
+            continue
+        carried, refused = instant(place.get("at")), instant(answer.get("At"))
+        if carried is None or refused is None or carried <= refused:
+            continue
+        f = flume_facts(place["status"], place["place"])
+        if f is None or f["phase"] != "live" or f["running"] is None or f["running"]:
+            continue
+        out.append(("retry", work, {"Of": l.get("Request"), "Stage": asked[-1].get("Stage"), "Words": asked[-1].get("Words")}))
+    return out
 
 
 def launched_refusal(requests, work, how):
