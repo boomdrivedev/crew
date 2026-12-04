@@ -15,7 +15,7 @@
 
 ## 3. The setup skill
 
-- [ ] 3.1 `plugin/skills/setting-up-crew/SKILL.md` is crew's setup skill, self-contained, with the steps, asks and keeping of the design's Decisions 4 to 8, and `nix/tests/package.nix`'s case "The package holds the skill" finds it by its path in each system's package, `nix/moon.yml`'s `test` taking it as an input (design, Decisions 1 and 4 to 8; Task notes 3.1): verify `devenv shell -- moon run nix:test` ends with "nix: test: every case holds".
+- [x] 3.1 `plugin/skills/setting-up-crew/SKILL.md` is crew's setup skill, self-contained, with the steps, asks and keeping of the design's Decisions 4 to 8, and `nix/tests/package.nix`'s case "The package holds the skill" finds it by its path in each system's package, `nix/moon.yml`'s `test` taking it as an input (design, Decisions 1 and 4 to 8; Task notes 3.1): verify `devenv shell -- moon run nix:test` ends with "nix: test: every case holds".
 - [ ] 3.2 README's opening says the quick start's line has the agent follow crew's setup skill, `setting-up-crew`, and The flake section names `templates.darwin`, what it gives and that a release pins its crew (design, Decisions 1 to 3; Task notes 3.1): verify `tests/run t-docs` ends with "0 failed".
 
 ## Workflow follow-up
