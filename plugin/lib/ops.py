@@ -151,7 +151,7 @@ def waits_on_user(e):
     return e.get("State") == "waiting" and (e.get("Doer") == "user" or held(e))
 
 
-BEFORE = "before"  # a step the deploy waits on, among the when words as the deployer marks it (swancloud record 0038)
+BEFORE = "before"  # a step the deploy waits on, among the when words as the deployer marks it (record 0059)
 
 
 def waits_before(e):
@@ -256,7 +256,7 @@ def words_of(text):
 
 
 def waited_on(handed, es, env):
-    """The steps the open offer's deploy of env waits on (swancloud record 0038, record 0059), from the steps it was
+    """The steps the open offer's deploy of env waits on (record 0059), from the steps it was
     handed (handed_steps') and the drive's ops entries (es, oldest first): each handed step marked before, in the
     order handed, with the user's step the record holds on env in the same words (words_of), the one whose latest
     entry is newest when several are: each {n, text, why, to, key, state}, its to, key and state None while its
@@ -279,14 +279,13 @@ def waited_on(handed, es, env):
 def marked_before(doer, text, handed):
     """Whether a step recorded now is one the open offer's deploy waits on (record 0059): the user's, in the words of a
     step the offer was handed marked before (handed_steps'). The deployer records such a step as it records any
-    user's step, with no mark (swancloud's record_waited), so crew carries the offer's mark onto the record by the
+    user's step, with no mark, so crew carries the offer's mark onto the record by the
     step's words."""
     return doer == "user" and bool(words_of(text)) and any(s.get("before") and words_of(s["text"]) == words_of(text) for s in handed or [])
 
 
 def deploy_waits(es, env, handed=None):
-    """The steps of the user's that env's open offer waits on and that are not done (swancloud record 0038, record
-    0070), from the drive's ops entries: from the steps the offer was handed (handed, handed_steps'), each it waits on
+    """The steps of the user's that env's open offer waits on and that are not done (records 0059 and 0070), from the drive's ops entries: from the steps the offer was handed (handed, handed_steps'), each it waits on
     as waited_on reads it; handed None, where the offer's files are not kept on this host, each user's step recorded on
     env marked before that still waits. Each {text, k, state}, k its (env, to, key), None while its deployer has not
     recorded it."""
@@ -604,7 +603,7 @@ def doer_of(doer, agent, label, env):
 def handed_steps(text, env, label):
     """The steps a deployer hands crew ops offer --steps, one a line, tab-separated, as its after-deploy.awk prints
     them: step <n> <doer> <when> <environments> <why> <text>, held among the when words for an agent's step held for
-    the user's word, and before for a step the deploy waits on, the user's alone (swancloud record 0038). Those for
+    the user's word, and before for a step the deploy waits on, the user's alone (record 0059). Those for
     env, or for every environment when they name none, in the order handed, each {n, text, doer, held, before, why},
     its doer as a card names it: ([steps], None), or (None, why) naming the first line crew can't read, a step the
     deploy waits on whose doer is not the user among them (read.1)."""
@@ -686,7 +685,7 @@ def deploy_move(es, env, held_card, waits=(), rowed=None, answered=False):
 def deploy_outcome(es, env, to, outcome, log=None, does=None, word=None):
     """What the deploy's card closes with at the deploy's end (record 0031 §1): each step of its run with its outcome,
     or the step that failed and its log, from the drive's ops entries since its start, and after them, when the
-    end was handed them, the deployer's words of what the user does, as it wrote them (swancloud deploy.6); and, when
+    end was handed them, the deployer's words of what the user does, as it wrote them; and, when
     the card asked for another commit, word, the head the user approved, that this newer deploy ended before it
     (plan.14)."""
     mine = [e for e in es if e.get("Act") == "ops.deploy" and env_of(e) == env and e.get("Head") == to]

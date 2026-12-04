@@ -130,7 +130,7 @@ write that changes several files is one commit; its run-record entry follows it 
 A signal recorded through crew is on the drive's branch, under signals/; one the daily pass read from a meeting or
 a channel is in the drive's first blueprints repo. An id is looked up in that order. Every command that takes a
 signal's id takes its full id, <capture>/<NN>-<slug>, or its short one, <capture>/<NN>, such as
-2026-10-20-swancloud-planner-72efd8ec/01: the one signal of that capture numbered NN, written by its full id.
+2026-10-20-wldn-planner-72efd8ec/01: the one signal of that capture numbered NN, written by its full id.
 
 A command that names no drive reads them all, or the agent's own (CREW_LABEL); --label names one.
 """
@@ -8668,7 +8668,7 @@ def raise_proposal(fleet, row, acts=None, event="sweep"):
     copy this host can't reach as the row's dead; or, with event relink, its card changed to carry its reading's link
     (reading_again). The rail's read of the plan can be older than an approval or a drop its run record already holds
     (wldn's proposal 538 on 2026-10-23, approved at 9b8c8c1 and its card closed, then posted again by the sweep 15 s
-    after on the read's tip, signal 2026-10-23-swancloud-planner-727dc1ea/01), so the sweep's raise fetches the tip
+    after on the read's tip, read that day), so the sweep's raise fetches the tip
     again, the one fetch of the state branch past a command's first (plan.12), made only for a card about to be posted:
     a chain the plan as it stands shows approved or dropped raises none, and a card the planner still holds open under
     its key on this host is closed as one whose row is gone (chain_closed), so the user is not asked what was answered.
@@ -10142,7 +10142,7 @@ def console_cmd(fleet, a):
     follows (board.follower_here), since its loop is then the host's follower (console_tabs). Up keeps each tab already
     open, named or not, and a tab whose pane holds its shell alone, as herdr brings each pane back after a restart, runs
     its command there again, while one running anything else is left and said (crew.tab_holds, read.4); a tab the
-    user closed is forgotten and opened again only when named. swancloud's timer runs it every five minutes. An operator
+    user closed is forgotten and opened again only when named. A job of the host's may run it on a clock. An operator
     agent this host's console held before the operator was a main-level role is ended and its workspace closed once it
     is not working (retire_operator). Down closes the console's tabs."""
     import board  # board imports this module
@@ -13178,7 +13178,7 @@ READING_GRACE = 5
 def end_reading(s):
     """A reading's processes ended by the pids crew recorded (reading_processes), whether or not crit still lists the
     review: each one's process group sent SIGTERM, then SIGKILL for any still there READING_GRACE seconds later, so no
-    review outlives its card, as Plannotator's did, orphaned after each landing (boomdrive-design's reading on deneb,
+    review outlives its card, as the review server crew ran before crit did, orphaned after each landing (boomdrive-design's reading on deneb,
     2026-12-04). Returns the pids it ended."""
     from signal import SIGKILL
     pids = reading_processes(s, sid_of)

@@ -368,7 +368,7 @@ def load():
     """The drives, and everything crew reads of the hosts that serve them, from the teams file alone (record 0064;
     code.5): the file read (readable) and checked whole (fleet_of), once a process, a later call answered with the
     same fleet. The file is written by crew's own module, by `crew drive set` at setup's asking where Nix does not link
-    it, or by the machine's configuration (WRITER); no file of swancloud's or of any fleet's is read. This host is read
+    it, or by the machine's configuration (WRITER); no fleet's file is read. This host is read
     only where the file names kept repositories. A missing file is refused naming its writers."""
     TEAMS.exists() or fail(f"{TEAMS} is missing: it must be written by {WRITER}; crew has done nothing.")
     return fleet_of(readable(TEAMS.read_bytes()), this_host)
@@ -1373,7 +1373,7 @@ def dead_said(scope, role, item, status):
     herdr lists none (teams.2): item is the pane's in herdr's pane list, and status its agent's. herdr 0.9.3 lists a
     pane it could not bring back when its server started, its saved folder gone, with a restore_error, and answers its
     read, run, send-keys and process-info with pane_not_found, so nothing typed there runs, while pane close closes it
-    (read.2: read on mac-studio on 2026-10-19 in a scratch session, and in swancloud's, where crw-3's w10:p6 stood in a
+    (read.2: read on mac-studio on 2026-10-19 in a scratch session, and in a fleet's, where crw-3's w10:p6 stood in a
     removed worktree). A pane an agent holds is never dead (read.4), nor one whose folder went while herdr ran, whose
     shell takes what crew types."""
     err = unrestored(item)
@@ -3158,7 +3158,7 @@ def working_said(agent):
 # focuses, so Enter takes it. Read in Claude Code 2.1.307's bundle on 2026-10-22: "Background work is running", "The
 # following will stop when you exit:", then Exit and stop tasks, Move to background and exit when the session can be
 # moved, and Stay (read.2); a give's restart of swc-3's and swc-4's conductors stopped there on their landing-card waits
-# (signal 2026-10-22-swancloud-dispatch-deneb-bddc208d/01).
+# (read that day on deneb).
 EXIT_ASKS = ("Background work is running", "Exit and stop tasks")
 
 

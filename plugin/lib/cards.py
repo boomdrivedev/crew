@@ -205,8 +205,8 @@ HOLDER = re.compile(r"This is (\S+?)'s card\b")  # Pending You's refusal of a ca
 def held_elsewhere(words, owner):
     """Whether Pending You's refusal of a read, change or close made in the name of the card's recorded owner says
     another assistant holds it: "This is <name>'s card", <name> not the owner (design Decision 6 of
-    a-wait-on-the-user-is-one-open-card-the-rail-agrees-with), as madswan's batch cards 16 to 31, posted under
-    swancloud-planner's name, were refused to madswan-planner on every close from 2026-10-25."""
+    a-wait-on-the-user-is-one-open-card-the-rail-agrees-with), as one drive's batch cards 16 to 31, posted under another
+    drive's planner's name, were refused to its own planner on every close from 2026-10-25."""
     m = HOLDER.match(words) if isinstance(words, str) and owner else None
     return bool(m) and m.group(1) != owner
 
@@ -1204,7 +1204,7 @@ def deploy_card(f):
     deploy, which carries all of main, and naming the environments before and after it; on its face the kit's release
     notes as the deployer hands them, as inline Markdown, crew writing none, or the landings' subjects when it hands
     none, saying so, and the after-deploy steps with their doers; the landings' subjects in its details. A deploy that
-    waited on steps of the user's (swancloud record 0038) says so first, each done, and lists them first on its face,
+    waited on steps of the user's (record 0059) says so first, each done, and lists them first on its face,
     before the notes. f: env, head, base (what the environment runs) or None, landings ([{pr, subject}], oldest
     first), landings_why (why they can't be read) or None, notes (Markdown) or None, release (the notes' name) or None,
     steps ([{n, text, doer, held}]), waited ([{n, text, why, state}], ops.waited_on), before ([env]), after ([{env,
@@ -2004,7 +2004,7 @@ def post_key(entries, key, by, label):
     `by`'s under it closed (answered and followed, declined, withdrawn or lost), that key with the card's revision,
     <key>@<label>:<n>, since Pending You gives a key's card back as long as it keeps it and takes one key per question.
     The label is in the key because every drive's main level posts under the host's one sign-in (record 0031 §6)
-    and a row's key is its drive's alone: madswan's batch 16 was given swancloud's batch 16 card, closed four days
+    and a row's key is its drive's alone: one drive's batch 16 was given another drive's batch 16 card, closed four days
     before, when both were sent as batch/16 (briefs.16, 2026-10-26). The run record keeps the row's key, and the key's
     first part is still crew's (plan.crews_key). A card still open under the key keeps its own key, so posting it again
     gives it back. A key shorter than Pending You takes is filled out to KEY_LEAST at its end with FILL, the same on
