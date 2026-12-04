@@ -245,13 +245,14 @@ Keep the comments' form: say why each follows. Relock in the devenv shell with `
 
 **3.1** `nix/modules/host-options.nix` declares `options.services.boomdrive-crew`: `enable` (`mkEnableOption`) and the five settings, typed as decision 3 says, each description saying what it holds. `accounts` is a submodule whose options are the five roles, as `options.nix`'s `accounts` type is. Share the role list by importing it, or write it the same, with the same names as crew.py's `KIND_ROLES`. No option has a default.
 
-**3.2** `nix/modules/host.nix`: a function `{ packages, crit }`, returning a module, imported by both platforms' files. Under `lib.mkIf cfg.enable` it sets:
-- What decisions 4, 5 and 6 list. `kind` and `home` come from the platform's file, as module arguments or through a small internal option.
+**3.2** `nix/modules/host.nix`: a function `{ crit, kind, userOf }`, returning a module, imported by both platforms' files: `kind` is the host's kind in crew's file, and `userOf` gives the platform's user from the system's configuration, whose `home` the module reads. Under `lib.mkIf cfg.enable` it sets:
+- What decisions 4, 5 and 6 list.
 - Each of decision 5's values as its own leaf at `lib.mkDefault`: `hosts.<host>.ssh` and `.kind`, each role of `runs`, `review.after_changes` and `review.after_hours`, and each key of the drive. Never `mkDefault` on a whole attribute set: the module system keeps only the highest-priority definitions of an option, so a host that gives one leaf of a submodule would drop every other leaf the module gave.
 - The account's repositories, grouped by owner in their first-seen order: `lib.groupBy` keeps order within an owner. Owners are written in name order by Boomdrive's module.
-- The assertion that one session names one account. Compute each role's session from the final `config.services.crew.settings.drives.${drive}`: its `roles.<role>.session` where given, else its `session`. The message names the roles and accounts and `services.crew.settings.drives.${drive}.roles.<role>.session`.
+- The assertion that one session names one account. Compute each role's session from the final `config.services.crew.settings.drives.${drive}` as crew.py's `role_session` does: its `roles.<role>.session` where given, ops's under `main-ops`, else its `session`, the reviewer's the planner's. The message names the roles and accounts and `services.crew.settings.drives.${drive}.roles.<role>.session`.
+- `services.boomdrive-crew.sessions`, internal and read-only: each herdr session the drive's roles run in, the drive's `session` first, which the revive job is given.
 
-**3.3** `nix/modules/host-darwin.nix` and `nix/modules/host-nixos.nix` each import `host.nix` and declare the two jobs, as decision 7 describes.
+**3.3** `nix/modules/host-darwin.nix` and `nix/modules/host-nixos.nix`, each a function `{ crit }` returning a module, import `host.nix` and declare the two jobs, as decision 7 describes.
 
 On nix-darwin:
 - The user is `config.system.primaryUser`, with `system.requiresPrimaryUser` naming `services.boomdrive-crew.enable`.
@@ -263,18 +264,18 @@ On NixOS:
 - The home is `config.users.users.${user}.home`.
 - The kind is `nixos`.
 
-The PATH list is Boomdrive's runner's, copied with the source named in a comment, plus `<home>/.local/bin`. The revive line passes `${pkgs.jq}/bin/jq` and the sessions.
+The PATH list is Boomdrive's runner's, copied with the source named in a comment, plus `<home>/.local/bin`. The revive line passes `${pkgs.jq}/bin/jq` and `services.boomdrive-crew.sessions`.
 
 **3.4** `flake.nix`: build `hostModuleOf = platform: file:` as `moduleOf` is, keyed `github:boomdrivedev/crew#${platform}Modules.boomdrive-crew`, with `imports`:
 - `inputs.boomdrive."${platform}Modules".default`
 - this flake's `"${platform}Modules".crew`
-- `import file { inherit packages; crit = …; }`, where `crit` is a function of the system that gives `inputs.boomdrive.inputs.llm-agents.packages.${system}.crit`, or a throw naming the system.
+- `import file { crit = …; }`, where `crit` is a function of the system that gives `inputs.boomdrive.inputs.llm-agents.packages.${system}.crit`, or a throw naming the system.
 
 Add `boomdrive-crew` to `darwinModules` and `nixosModules`. Take `boomdrive` in the outputs' arguments.
 
 `nix/tests/typecheck.nix` gains "The nix-darwin host module" and "The NixOS host module" cases. Each evaluates the made-up developer's system of its platform (`aarch64-darwin` and `x86_64-linux`). These need the made-up developer in `nix/tests/settings.nix` and its builders in `nix/tests/lib.nix`, which this task adds, and which 3.5 and 3.6 use:
-- `developerDarwin given`: alice at `/Users/alice`, `host-a`.
-- `developerNixos given`: alice a normal user, `services.boomdrive.user = "alice"`, `host-b`, with the same boot and file-system stubs `nixosSystem` uses.
+- `hostDarwin settings given`: alice at `/Users/alice`, `host-a`, with `services.boomdrive-crew` the `settings`; `developerDarwin given` is it with the made-up developer's settings, enabled.
+- `hostNixos settings given`: alice a normal user, `services.boomdrive.user = "alice"`, `host-b`, with the same boot and file-system stubs `nixosSystem` uses; `developerNixos given` likewise.
 
 **3.5** `nix/tests/host-darwin.nix`, one case per scenario of the spec on nix-darwin:
 - The file, compared as text to `nix/tests/files/developer.json`. Write the pinned file from the evaluated file once, then read it against the spec's scenario: one drive, `host-a` darwin, two kept repositories with checkouts under `/Users/alice/Code/elm`, and `link_host`.
