@@ -47,7 +47,7 @@ write that changes several files is one commit; its run-record entry follows it 
                                              the design agent's transcript as theirs, a choice when a rule decided,
                                              saying an older copy is dead when another host holds one, changing it on
                                              a revision and closing it on accepted or rejected
-  crew card session|end <key> [<unit>]       a plannotator session on what the rail row with that card key asks the
+  crew card session|end <key> [<unit>]       a crit reading on what the rail row with that card key asks the
                                              user to read, started on this host with no browser and its link printed,
                                              a batch's on the main level's host and a landing's where its bolt's work
                                              runs, as the runner that took it reported; a reading
@@ -103,7 +103,7 @@ write that changes several files is one commit; its run-record entry follows it 
                                              crew raises its card in the planner's name, or changes the card of the
                                              one it replaces
   crew plan proposed [<n>] [--json] [--open] the open proposals, or one as the user reads it; --open writes that to a
-                                             file on this host and opens it in plannotator
+                                             file on this host and opens it in crit
   crew plan card <n>                         the proposal's Pending You card as JSON, from the branch alone, and its
                                              picture, a PNG crew draws, written on this host
   crew plan approve <n> [--clear <unit>...]  the proposal applied as read, in one commit, but for the new units the
@@ -130,7 +130,7 @@ write that changes several files is one commit; its run-record entry follows it 
 A signal recorded through crew is on the drive's branch, under signals/; one the daily pass read from a meeting or
 a channel is in the drive's first blueprints repo. An id is looked up in that order. Every command that takes a
 signal's id takes its full id, <capture>/<NN>-<slug>, or its short one, <capture>/<NN>, such as
-2026-10-20-swancloud-planner-72efd8ec/01: the one signal of that capture numbered NN, written by its full id.
+2026-10-20-wldn-planner-72efd8ec/01: the one signal of that capture numbered NN, written by its full id.
 
 A command that names no drive reads them all, or the agent's own (CREW_LABEL); --label names one.
 """
@@ -231,7 +231,7 @@ def need_recutils():
     for c in ("recsel", "recfix"):
         if not any(os.access(os.path.join(d, c), os.X_OK) for d in os.environ.get("PATH", "").split(os.pathsep) if d):
             sys.exit(f"crew's plan needs recutils, and {c} is not on PATH: install the recutils package "
-                     "(crew's devenv.nix declares it; on a host, swancloud's packages)")
+                     "(crew's devenv.nix declares it; on a host, the host's configuration)")
 
 
 # ---------------------------------------------------------------------------------------------------- records
@@ -2142,8 +2142,8 @@ def stamped(fleet, host, kits, labels=(), routes=False):
 def survey(fleet, held, sites=False, board=False, fetch=False):
     """Read the kits of every host holding active bolts, one call per host. held is [(where, bolt)], where a bolt's work
     runs as the runner that took it reported (bolt_at, its host and the kit's folder there), bolt None for the kit
-    alone. The answer is per host: its kits by folder, or why it did not answer. With sites, each worktree's devurl
-    names and the host's running portless routes too; board implies sites and adds the explorations on each kit's main,
+    alone. The answer is per host: its kits by folder, or why it did not answer. With sites, the host's running portless
+    routes too; board implies sites and adds the explorations on each kit's main,
     for the board. With fetch, each kit's GitHub is fetched on its host before it is read, for a read a decision of the moment
     rests on (plan.18, plan.19), and a fetch that fails reads that kit unread with git's words; a kit in the runner's
     clone, which crew fetches nothing in, is read as the runner last fetched it (crew.fetches_in). A kit the command has
@@ -3438,10 +3438,10 @@ def unheld_refusal(fleet, bolt, units, kit, t, label):
 
 def landed_words(head, submission):
     """What a bolt's landing card closes with at crew bolt land (plan.16, record 0032 §3): where GitHub's main holds the
-    landing, with sluice's submission number when its head carries one, and that every host's folder follows by the
-    fleet's timer, since nothing waits on a host."""
+    landing, with sluice's submission number when its head carries one, and that each host's folder follows as that
+    host updates it, since nothing waits on a host and crew names no fleet's timer (record 0071)."""
     n = f" (#{submission.strip()})" if re.fullmatch(r"\d+", (submission or "").strip()) else ""
-    return f"landed on GitHub's main at {head[:7]}{n}; every host's folder follows by swancloud's timer within minutes"
+    return f"landed on GitHub's main at {head[:7]}{n}; each host's folder follows as that host updates it"
 
 
 def landing_card_keys(entries, bolt, owner):
@@ -4128,7 +4128,7 @@ def landings_step(rows, card, ticked, in_plan, landed=None, note=None, work=None
     on = [b for b, _, _ in heads]
     gone = [b for b in ticked if b not in in_plan]
     said = ([f"Landed on GitHub's main: " + joined([f"{b} at {landed[b][:7]}" if b in (landed or {}) else b for b in gone])
-             + "; every host's folder follows by swancloud's timer within minutes."]
+             + "; each host's folder follows as that host updates it."]
             if gone and all(b in (landed or {}) for b in gone) else
             [f"Landed or left the plan: {joined(gone)}."] if gone else [])
     lands = [b for b in landing if b not in main_first]
@@ -4446,7 +4446,7 @@ def landing_opened(fleet, label, plan, b, t, card, acts):
         why = str(e)
     fetch = crew.fetches_in(fleet, t["machine"], main)
     name = t["kit"]["name"]
-    print(f"card {key}: its reading could not be opened on the tailnet: {why}; crew "
+    print(f"card {key}: its reading could not be opened: {why}; crew "
           + (f"fetches {name}'s main" if fetch else f"reads {name}'s main as its runner last fetched it")
           + " and tries once more", file=sys.stderr)
     try:
@@ -4470,7 +4470,7 @@ def landing_opened(fleet, label, plan, b, t, card, acts):
             return dict(got, link=acts.reading(label, key, got)[0])
         except Refusal as e:
             card, why = got, str(e)
-    print(f"card {key}: its reading could not be opened on the tailnet: {why}; crew card session {key} starts it", file=sys.stderr)
+    print(f"card {key}: its reading could not be opened: {why}; crew card session {key} starts it", file=sys.stderr)
     return dict(card, unread=why)
 
 
@@ -8339,8 +8339,9 @@ def open_proposals(fleet, labels, found=None):
 def plan_proposed(fleet, a):
     """crew plan proposed [<n>] [--label L] [--json] [--open]: the open proposals, or one as the user would read it.
     Reads the drives' branches only, so any host can answer. With --open, one proposal's page is written to
-    ~/.local/state/crew/proposals/<label>-<n>.md on this host, replacing any earlier copy, and opened in plannotator:
-    beside the caller in herdr, inline in the terminal otherwise. The file is a copy for reading; nothing reads it back."""
+    ~/.local/state/crew/proposals/<label>-<n>.md on this host, replacing any earlier copy, and opened in crit in the
+    caller's terminal (proposal_opened), for the user to read and comment on. The file is a copy for reading; nothing
+    reads it back."""
     why = open_refusal(a.n, a.open, a.json)
     not why or fail(why)
     label = default_label(fleet, a)
@@ -8349,14 +8350,8 @@ def plan_proposed(fleet, a):
         w, _, p, _ = at_tip(fleet, label, a.n)
         d = describe(fleet, label, w.plan, p)
         if a.open:
-            f = pathlib.Path.home() / ".local/state/crew/proposals" / f"{label}-{a.n}.md"
-            f.parent.mkdir(parents=True, exist_ok=True)
-            f.write_text(page(d, label))
-            argv = ["plannotator-tui", "herdr", "open", str(f)] if os.environ.get("HERDR_ENV") == "1" else ["plannotator-tui", str(f)]
-            try:
-                sys.exit(subprocess.run(argv).returncode)
-            except FileNotFoundError:
-                fail(f"plannotator-tui is not on this host's path; the proposal is written to {f}")
+            argv = proposal_opened(pathlib.Path.home() / ".local/state/crew/proposals" / f"{label}-{a.n}.md", page(d, label))
+            sys.exit(subprocess.run(argv).returncode)
         print(json.dumps(d, indent=1) if a.json else page(d, label), end="" if not a.json else "\n")
         return
     rows = [dict(d, waits=["the user"])
@@ -8377,8 +8372,20 @@ def open_refusal(n, open_, as_json):
     if open_ and n is None:
         return "--open needs a proposal's number: crew plan proposed <n> --open"
     if open_ and as_json:
-        return "--open shows the proposal in plannotator and --json prints it: use one"
+        return "--open shows the proposal in crit and --json prints it: use one"
     return None
+
+
+def proposal_opened(f, text):
+    """A proposal's page, as crew plan proposed <n> prints it (text), written to f on this host, replacing any earlier
+    copy, and the command that opens it in crit in the caller's terminal, for the user to read and comment on
+    (plan-proposals "A proposal opens in crit as crew plan proposed prints it"). Refused, naming crit and the file,
+    where crit is not on this host's path, the page written all the same."""
+    import shutil
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text(text)
+    shutil.which("crit") or fail(f"crit is not on this host's path, so the proposal can't open in it; it is written to {f}")
+    return ["crit", str(f)]
 
 
 # ------------------------------------------------------------------------------------------- a proposal's card
@@ -8661,7 +8668,7 @@ def raise_proposal(fleet, row, acts=None, event="sweep"):
     copy this host can't reach as the row's dead; or, with event relink, its card changed to carry its reading's link
     (reading_again). The rail's read of the plan can be older than an approval or a drop its run record already holds
     (wldn's proposal 538 on 2026-10-23, approved at 9b8c8c1 and its card closed, then posted again by the sweep 15 s
-    after on the read's tip, signal 2026-10-23-swancloud-planner-727dc1ea/01), so the sweep's raise fetches the tip
+    after on the read's tip, read that day), so the sweep's raise fetches the tip
     again, the one fetch of the state branch past a command's first (plan.12), made only for a card about to be posted:
     a chain the plan as it stands shows approved or dropped raises none, and a card the planner still holds open under
     its key on this host is closed as one whose row is gone (chain_closed), so the user is not asked what was answered.
@@ -10135,7 +10142,7 @@ def console_cmd(fleet, a):
     follows (board.follower_here), since its loop is then the host's follower (console_tabs). Up keeps each tab already
     open, named or not, and a tab whose pane holds its shell alone, as herdr brings each pane back after a restart, runs
     its command there again, while one running anything else is left and said (crew.tab_holds, read.4); a tab the
-    user closed is forgotten and opened again only when named. swancloud's timer runs it every five minutes. An operator
+    user closed is forgotten and opened again only when named. A job of the host's may run it on a clock. An operator
     agent this host's console held before the operator was a main-level role is ended and its workspace closed once it
     is not working (retire_operator). Down closes the console's tabs."""
     import board  # board imports this module
@@ -11495,12 +11502,9 @@ def age(at, now):
 
 
 def opener(fleet, host, here, path):
-    """The command that opens a file or folder on a host in plannotator: beside the rail when the host is the one it
-    runs on, else inline over ssh by the name the teams file's `hosts` gives the host (crew.ssh_of), quoted again for
-    the shell on the other end; a path relative to the home ssh starts in there opens the file under that home."""
-    if host == here:
-        return f"plannotator-tui herdr open {shlex.quote(path)}"
-    return f"ssh -t {crew.ssh_of(fleet, host)} plannotator-tui {shlex.quote(shlex.quote(path))}"
+    """The command that opens a file or folder in crit, for the rail's row (crew-rail): `crit <path>` where it is on the
+    host the rail runs on (here), and none where it is on another host, whose file no command here opens."""
+    return f"crit {shlex.quote(path)}" if host == here else None
 
 
 # How far back the rail reads the run record for the cards still open.
@@ -11731,10 +11735,8 @@ def rail_rows(fleet, found, sv, props, times, held=None, runs=None):
             for key, part in batch_cards(n, units, h.get("posts", set())):
                 if key in h["closed"]:
                     continue
-                # On another host, the report by its path under the home ssh starts in there (record 0064, Decision 7),
-                # for a host the teams file's `hosts` names, opened over its ssh name (opener).
-                f = (str(batch_file(l, n)) if main == here else
-                     f".local/state/crew/{l}-main/reports/batch-{l}-{n}.md" if main in fleet["hosts"] else None)
+                # The report opens in crit where it is, on the main level's host; on another, the row carries no open (opener).
+                f = str(batch_file(l, n)) if main == here else None
                 k = key.partition("-")[2]
                 card = f", card {k} of {-(-len(units) // 5)}" if k else ""
                 rows.append(dict(group="batches", label=l, key=key, at=utc(at), doc=("batch", l, n),
@@ -12916,10 +12918,10 @@ def rail_view(fleet, a):
 
 # ------------------------------------------------------------------------------------------------ crew card
 
-# A card's plannotator session, by its card key, in ~/.local/state/crew/cards/<label>/<key>/ on the owner's host, the
-# key's slashes as folders, an old batch card's per unit under <key>/<unit>/: session.json (pid, document, url,
-# started, its document the files plannotator was given joined by ", "), and plannotator's result.json once the user
-# decides.
+# A card's reading, a crit review, by its card key, in ~/.local/state/crew/cards/<label>/<key>/ on the owner's host,
+# the key's slashes as folders, an old batch card's per unit under <key>/<unit>/: session.json (crit's pid for the
+# review, the command's pid, its port, its link, its document, when it started and the folder crit runs in), the
+# command's out and err, where crit says the user's Finish Review, and crit's own data for the review (-o).
 CARDS = pathlib.Path.home() / ".local/state/crew/cards"
 
 
@@ -12948,10 +12950,10 @@ VERIFY_KEY = r"verify/[a-z0-9][a-z0-9-]*/\d{8}-\d{4}"
 # record/<kit>/<number>/<commit>, is the record's too (cards.row_object), closed at the record's status as one under
 # this key is.
 RECORD_KEY = r"record/([a-z0-9][a-z0-9-]*)/(\d{4})"
-CARD_START = 10  # seconds a start waits for plannotator to list its session
-# The ports a card's session takes the first free one of when its environment names no range: swancloud's agents'
-# range, set in its lib/agent-config.nix (session_env).
-CARD_PORTS = "19432-19451"
+CARD_START = 10  # seconds a start waits for crit to give its link
+# The ports a card's reading takes the first free one of, crew's own range, wherever crew runs (card-sessions "A
+# reading takes a free port of crew's range wherever it is started"): no environment variable changes it (card_port).
+CARD_PORTS = range(19432, 19452)
 CARD_GRACE = 120  # seconds a session is left alone after it starts, since the rail's read may not have seen its row
 
 
@@ -13051,12 +13053,14 @@ def card_of(fleet, a, unit_needed=True):
     return label, CARDS / label / a.key / a.unit if old and a.unit else CARDS / label / a.key
 
 
-def session_refusal(key, label, main, here, host=None, kits=()):
+def session_refusal(key, label, main, here, host=None, kits=(), starts=False, link_host=None):
     """Why a card key's session is not started or waited on here, before its row is read: a batch card's one session
     runs on the drive's main level's host (main), where its summary is written and its card raised; a bolt's
     reading, land/<bolt>, on the host its work runs on (host, bolt_at), where the runner that took it keeps its kit; a
     kit's landings card, land/<kit> (kits, the drive's kits' names, land_key), has no reading of its own, each of
-    its rows having its bolt's."""
+    its rows having its bolt's. Where a reading would start here (starts), the host's teams file names the link host
+    its link opens on (link_host, crew.link_host_of), and one that names none starts none (card-sessions "No session
+    is started for ... a host with no link host"; record 0071)."""
     kind = land_key(key, kits)
     if kind and kind[0] == "kit":
         return (f"{key} is {kind[1]}'s landings card, {label}-ops's, which has no reading of its own: each of its rows "
@@ -13067,7 +13071,61 @@ def session_refusal(key, label, main, here, host=None, kits=()):
     if key.startswith("batch/") and not old_batch(key) and main != here:
         return (f"{key}'s reading session runs on {main}, where {label}'s main level writes the batch's summary: run crew card "
                 f"session {key} there")
+    if starts and link_host is None:
+        return NO_LINK_HOST
     return None
+
+
+# Why no reading starts on a host whose teams file names no link host (session_refusal; record 0071).
+NO_LINK_HOST = "this host's teams file names no link host for review links (link_host)"
+
+
+def reading_link(link_host, port):
+    """The link a card's reading opens on (card-sessions "A reading's link names the host's link host"), from the
+    host's link host and the reading's port: http://localhost:<port> for localhost, which opens on the host alone and
+    is never refused, else http://<link_host>:<port>. A decision of the two alone (code.7)."""
+    return f"http://{link_host}:{port}"
+
+
+def reading_listen(link_host):
+    """crit's listen flags for a card's reading on the host's link host: none for localhost, where crit listens on
+    loopback; else --host <link_host> --allow-unauthenticated-network, which crit asks for any host but loopback, so
+    the reading listens on the name its link opens on (record 0071)."""
+    return [] if link_host == "localhost" else ["--host", link_host, "--allow-unauthenticated-network"]
+
+
+def card_port(recorded, free):
+    """The port a card's reading starts on (card-sessions "A reading takes a free port of crew's range wherever it is
+    started"): the first of crew's own range, CARD_PORTS, that no reading crew recorded on the host holds (recorded,
+    their ports) and that free(port) finds free; None when every one is held. A decision of the facts alone (code.7)."""
+    return next((p for p in CARD_PORTS if p not in recorded and free(p)), None)
+
+
+def recorded_ports():
+    """The ports of every reading crew recorded on this host, of every drive, as their session.json files hold them."""
+    ports = set()
+    for f in CARDS.rglob("session.json") if CARDS.is_dir() else []:
+        try:
+            s = card_recorded(f.parent)
+        except Refusal:
+            continue
+        if s:
+            ports.add(s["port"])
+    return ports
+
+
+def port_free(listen, port):
+    """Whether port is free on the name crit would listen on (listen, None for loopback): it binds there. A name this
+    host cannot resolve is taken as free, so crit says in its own words why it cannot listen."""
+    import socket
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+            sock.bind((listen or "127.0.0.1", port))
+    except socket.gaierror:
+        return True
+    except OSError:
+        return False
+    return True
 
 
 def no_row(label, key, down):
@@ -13077,30 +13135,95 @@ def no_row(label, key, down):
             + (", and whether one would can't be known: " + "; ".join(down) if down else ": its row is gone, so its card has nothing to read"))
 
 
-def plannotator_sessions():
-    """The plannotator sessions running on this host, ({pid: session}, None), as `plannotator sessions --json` lists
-    them, each with the pid, target and url it lists; (None, why) when the list can't be read."""
+def crit_run(folder, *args, timeout=8):
+    """crit run in a reading's folder, where crit finds the review it started there: (its answer, None), or (None,
+    why) when crit is not on this host's path, did not answer in time or failed, in crit's words."""
     try:
-        r = subprocess.run(["plannotator", "sessions", "--json"], capture_output=True, text=True, timeout=8)
+        r = subprocess.run(["crit", *args], cwd=folder, capture_output=True, text=True, timeout=timeout,
+                           env=session_env(os.environ))
     except FileNotFoundError:
-        return None, "plannotator is not on this host's path"
+        return None, "crit is not on this host's path"
+    except NotADirectoryError:
+        return None, f"{folder} is gone"
     except subprocess.TimeoutExpired:
-        return None, "plannotator sessions did not answer in 8 seconds"
+        return None, f"crit {args[0]} did not answer in {timeout} seconds"
     if r.returncode:
-        return None, "plannotator sessions: " + ((r.stderr or r.stdout).strip().splitlines() or [f"exit {r.returncode}"])[-1]
+        return None, f"crit {args[0]}: " + ((r.stderr or r.stdout).strip().splitlines() or [f"exit {r.returncode}"])[-1]
+    return r.stdout, None
+
+
+def sid_of(pid):
+    """The session a process is in, as the system gives it (getsid), None for a pid that no longer runs or that this
+    user cannot read."""
     try:
-        got = json.loads(r.stdout)
-    except ValueError:
-        got = None
-    if not isinstance(got, list):
-        return None, "plannotator sessions --json printed no list"
-    return {s["pid"]: s for s in got if isinstance(s, dict) and isinstance(s.get("pid"), int) and isinstance(s.get("target"), str)
-            and isinstance(s.get("url"), str)}, None
+        return os.getsid(pid)
+    except (ProcessLookupError, PermissionError):
+        return None
+
+
+def reading_processes(s, sid_of):
+    """The processes of a reading crew recorded (s) that are still its own, by the pids it recorded at their start, never
+    by a listing crit keeps (card-sessions "A review never outlives its card"): the command crew started, in a session
+    of its own, and crit's review, its child, which crit makes the leader of a session of its own, each while it still
+    leads the session it was started as (sid_of(pid) == pid); a pid that no longer runs, or that now names another
+    process, is left alone (read.4). Each is ended with its process group, so what it started goes with it. A decision
+    of the facts alone (code.7)."""
+    return [p for p in dict.fromkeys((s.get("command"), s.get("pid"))) if isinstance(p, int) and p > 1 and sid_of(p) == p]
+
+
+# Seconds a reading's processes have, once sent SIGTERM, before crew sends them SIGKILL (end_reading).
+READING_GRACE = 5
+
+
+def end_reading(s):
+    """A reading's processes ended by the pids crew recorded (reading_processes), whether or not crit still lists the
+    review: each one's process group sent SIGTERM, then SIGKILL for any still there READING_GRACE seconds later, so no
+    review outlives its card, as the review server crew ran before crit did, orphaned after each landing (boomdrive-design's reading on deneb,
+    2026-12-04). Returns the pids it ended."""
+    from signal import SIGKILL
+    pids = reading_processes(s, sid_of)
+    for p in pids:
+        try:
+            os.killpg(p, SIGTERM)
+        except ProcessLookupError:
+            pass
+    deadline = time.monotonic() + READING_GRACE
+    while any(pid_runs(p) for p in pids) and time.monotonic() < deadline:
+        time.sleep(0.05)
+    for p in pids:
+        if pid_runs(p):
+            try:
+                os.killpg(p, SIGKILL)
+            except ProcessLookupError:
+                pass
+    return pids
+
+
+def pid_runs(pid):
+    """Whether a process runs: a child of this process that has ended is reaped and read as ended."""
+    if not isinstance(pid, int) or pid <= 1:
+        return False
+    try:
+        if os.waitpid(pid, os.WNOHANG) != (0, 0):
+            return False
+    except ChildProcessError:
+        pass
+    try:
+        os.kill(pid, 0)
+    except PermissionError:  # alive, as another user's
+        return True
+    except OSError:
+        return False
+    return True
 
 
 def card_recorded(d):
-    """The session crew started for a key, as session.json records it, or None when none is recorded. A record crew
-    can't read is refused, so nothing is done to a process it names."""
+    """The reading crew started for a key, as session.json records it, or None when none is recorded: crit's pid for
+    the review and its port, the command's pid (command), its link (url), its document, when it started and the folder
+    crit runs in (folder, the key's own where the record names none). A record from before crew's readings were crit's,
+    with no port, gives the port its link names and no command, so crit lists nothing of it and it is forgotten. A
+    record crew can't read is refused, so nothing is done to a process it names."""
+    import urllib.parse
     f = d / "session.json"
     try:
         s = json.loads(f.read_text())
@@ -13110,32 +13233,87 @@ def card_recorded(d):
         fail(f"crew can't read {f}: {e}")
     ok = (isinstance(s, dict) and isinstance(s.get("pid"), int) and s["pid"] > 1
           and all(isinstance(s.get(k), str) for k in ("document", "url", "started")))
-    return s if ok else fail(f"{f} is not a session crew recorded: it lacks a pid, document, url or started")
+    ok or fail(f"{f} is not a session crew recorded: it lacks a pid, document, url or started")
+    if not isinstance(s.get("port"), int):
+        try:
+            s["port"] = urllib.parse.urlsplit(s["url"]).port
+        except ValueError:
+            s["port"] = None
+    return dict(s, command=s.get("command") if isinstance(s.get("command"), int) else None,
+                folder=s.get("folder") if isinstance(s.get("folder"), str) else str(d))
 
 
-def serving(listed, s):
-    """Whether plannotator lists the recorded session's pid as serving its document, path by path: a session of
-    several files is listed with their paths joined by ", ", as crew records its document, and a folder's target, as
-    a session started before crew gave plannotator files, without its last slash."""
-    got = listed.get(s["pid"])
-    return bool(got) and [os.path.realpath(p) for p in got["target"].split(", ")] == s["document"].split(", ")
+def serving(s, sid_of):
+    """Whether the reading crew recorded (s) still serves (card-sessions): its command and crit's review both still run as
+    crew recorded them (reading_processes). A decision of the facts alone (code.7)."""
+    return len(reading_processes(s, sid_of)) == 2
+
+
+def crit_decision(err, runs):
+    """The user's decision in a reading, from what its crit command wrote on standard error (err) and whether it still
+    runs (runs), as crit 0.23.3 ends a review: `approved: true` once the user clicked Finish Review with no unresolved
+    comment, approved; `approved: false` once they finished with comments, annotated, the comments read apart
+    (crit_comments); a command that ended with neither, its review stopped unfinished, dismissed; None while it runs
+    undecided. As (decision, feedback, count), feedback and count None, as card_result gives them. A decision of the
+    text alone (code.7)."""
+    said = [line.strip() for line in (err or "").splitlines()]
+    if "approved: true" in said:
+        return ("approved", None, None)
+    if "approved: false" in said:
+        return ("annotated", None, None)
+    return None if runs else ("dismissed", None, None)
 
 
 def card_result(d):
-    """The user's decision in a key's session, as plannotator wrote it to result.json: (decision, feedback, how many
-    annotations), feedback None when it gave none and the count None when it gave none; None while there is no result."""
-    f = d / "result.json"
-    try:
-        r = json.loads(f.read_text())
-    except FileNotFoundError:
+    """The user's decision in a key's reading (crit_decision), read from its command's standard error in the key's
+    folder and whether that command still runs; None when no reading is recorded or it runs undecided. A record or an
+    err crew can't read is refused (read.1)."""
+    s = card_recorded(d)
+    if not s:
         return None
-    except (OSError, ValueError) as e:
-        fail(f"crew can't read plannotator's result {f}: {e}")
-    if not isinstance(r, dict) or r.get("decision") not in ("approved", "annotated", "dismissed"):
-        fail(f"plannotator's result {f} holds no decision crew knows: approved, annotated or dismissed")
-    fb, k = r.get("feedback"), r.get("annotationCount")
-    return (r["decision"], fb if isinstance(fb, str) and fb.strip() else None,
-            k if isinstance(k, int) and not isinstance(k, bool) and k >= 0 else None)
+    try:
+        err = (d / "err").read_text()
+    except FileNotFoundError:
+        err = ""
+    except OSError as e:
+        fail(f"crew can't read {d / 'err'}, where crit says how the reading ended: {e.strerror or e}")
+    return crit_decision(err, pid_runs(s["command"]))
+
+
+def crit_comments(text):
+    """The notes of a reading the user finished with comments, from `crit comments --json`'s answer (text): (feedback,
+    count), feedback each unresolved comment a paragraph, its file and lines first, `<path>:<line>` or
+    `<path>:<start>-<end>`, then its words as the user wrote them, a comment on the whole review its words alone, and
+    count how many; (None, 0) for none. None when the answer is no list of comments crew can read (read.2). A
+    decision of the text alone (code.7)."""
+    try:
+        got = json.loads(text)
+    except (ValueError, TypeError):
+        return None
+    if not isinstance(got, list) or not all(isinstance(c, dict) and isinstance(c.get("body"), str) for c in got):
+        return None
+    notes = []
+    for c in got:
+        path, a, b = c.get("path"), c.get("start_line"), c.get("end_line")
+        where = (f"{path}:{a}" + (f"-{b}" if isinstance(b, int) and b != a else "")) if isinstance(path, str) and isinstance(a, int) else path
+        body = c["body"].rstrip("\n")
+        notes.append(f"{where}: {body}" if isinstance(where, str) and where else body)
+    return ("\n\n".join(notes) if notes else None), len(notes)
+
+
+def card_feedback(d, decided):
+    """A reading's decision (card_result's) with the user's comments as its notes when they finished it with some
+    (annotated): `crit comments --json` read in the reading's folder while crit still serves the review, its comments
+    turned into notes (crit_comments). Anything else is given as it is. Refused, naming crit's words, when the
+    comments can't be read (read.1)."""
+    if not decided or decided[0] != "annotated":
+        return decided
+    s = card_recorded(d) or fail(f"no reading is recorded in {d}, so its comments can't be read")
+    out, why = crit_run(s["folder"], "comments", "--json")
+    got = crit_comments(out) if not why else None
+    got or fail(f"crew can't read the comments of the reading in {s['folder']}: "
+                + (why or "crit comments --json gave no list of comments") + "; read it again later")
+    return (decided[0], got[0], got[1])
 
 
 def card_row(fleet, label, key):
@@ -13166,24 +13344,30 @@ def card_stop(proc):
         proc.wait()
 
 
+def crit_stop(folder):
+    """The review crit serves in a reading's folder stopped, by `crit stop` there: None once it stopped, else why not,
+    in crit's words."""
+    return crit_run(folder, "stop")[1]
+
+
 def card_session(fleet, a, acts=None):
-    """crew card session <key> [<unit>] [--label L]: the plannotator session of a card that has one, on what the rail
-    row with that card key asks the user to read, started on this host with an Approve button and no browser if none
+    """crew card session <key> [<unit>] [--label L]: the crit reading of a card that has one, on what the rail
+    row with that card key asks the user to read, started on this host with a Finish Review and no browser if none
     runs, and its link printed (session_open). A batch card's, batch/<n>, is one session on the whole batch, started on
     the drive's main level's host and refused elsewhere, naming it: crew writes the batch's folder (batch_folder)
-    and gives plannotator its files as one review. A proposal's is on its page, for a proposal whose card links one
+    and gives crit its files as one review. A proposal's is on its page, for a proposal whose card links one
     (proposal_reads), and refused for any other, whose card holds it whole. Either is opened by reading_again, so a
     start anew is recorded and the planner's card, while it waits on the user, changed to carry the link, and a card
     the user has answered left as it is. An old batch card's, batch/<n>-<k>, is one
     session for each unit it holds, on that unit's whole change as its Markdown files, started on the host its work ran
     on (batch_at, code.3) and refused for a unit the card does not hold. A landing's, land/<bolt>, is one session on
     what the bolt brings to main, on the host its work runs on (land_session). Refused for a key
-    with no row, a document crew can't read whole, and a link that would open only on this host."""
+    with no row, a document crew can't read whole, and a host whose teams file names no link host."""
     label, d = card_of(fleet, a)
     if a.key.startswith("land/"):
         return land_session(fleet, label, a.key, acts)
     here = crew.this_host()
-    why = session_refusal(a.key, label, fleet["drives"][label]["machine"], here)
+    why = session_refusal(a.key, label, fleet["drives"][label]["machine"], here, starts=True, link_host=fleet.get("link_host"))
     not why or fail(why)
     row, props = card_row(fleet, label, a.key)
     row["doc"] or fail(f"{a.key}'s card has no document to read, so it has no session")
@@ -13210,8 +13394,8 @@ def card_session(fleet, a, acts=None):
     u = p.item(a.unit) if p else None
     at = (row.get("commits") or {}).get(a.unit) if u is not None and crossed_bolt(p, u.get("Bolt")) else None
     folder, name = change_folder(fleet, t, a.unit, d / "change", at), f"{a.key}'s session of {a.unit}"
-    said(*session_open(d, name, lambda: change_files(folder) or fail(
-        f"{a.unit}'s change {folder} on {here} holds no Markdown file to read"))[:2])
+    said(*session_open(d, name, lambda: files_review(d, change_files(folder) or fail(
+        f"{a.unit}'s change {folder} on {here} holds no Markdown file to read")), fleet.get("link_host"))[:2])
 
 
 # The change note of a card changed to carry its reading's new link, a kit's landings card a row's (card-sessions).
@@ -13255,7 +13439,8 @@ def land_session(fleet, label, key, acts=None, say=None):
     plan, b, t = land_held(fleet, label, bolt)
     b or fail(f"{label}'s plan holds no bolt {bolt}, so {key} has no reading")
     t or fail(f"bolt {bolt} is not started, so it is no row of its kit's landings card, and it has no reading")
-    why = session_refusal(key, label, fleet["drives"][label]["machine"], acts.host(), t["machine"], kits)
+    why = session_refusal(key, label, fleet["drives"][label]["machine"], acts.host(), t["machine"], kits, starts=True,
+                          link_host=fleet.get("link_host"))
     not why or fail(why)
     owner, obj, kit = reading_owner(label, key), cards.row_object(key, kits), b.get("Repo") or t["kit"]["name"]
     try:
@@ -13367,115 +13552,161 @@ def proposal_reads(argvs):
     return len(new_units(argvs)) > cards.CARD_NEW
 
 
-# What a card's session does not carry of the agent that starts it: herdr's reading of the agent's pane, which the
-# Claude plannotator starts to answer the user would report its own session to, so herdr took it for a new session in
-# the agent's pane and dropped the agent's name (swc-3-conductor on deneb, 2026-10-23: its landing card's session,
-# started by `crew card wait`, gave herdr the session of the Claude that answered the user's question on the page, and
-# crew read the conductor ended; signal 2026-10-23-swc-3-conductor-8556b697/01); and the identity crew-role gives
-# the agent (teams.6), which would record that Claude's start as the agent's own (hooks/session-start), and the
-# agent's Claude session a command carries to another host (record.session), so the session and what it starts act
-# under no agent's name (briefs.17).
+# What a card's reading does not carry of the agent that starts it: herdr's reading of the agent's pane, which a
+# Claude the reading starts would report its own session to, so herdr took it for a new session in the agent's pane and
+# dropped the agent's name (swc-3-conductor on deneb, 2026-10-23: its landing card's session, started by `crew card
+# wait`, gave herdr the session of the Claude that answered the user's question on the page, and crew read the
+# conductor ended; signal 2026-10-23-swc-3-conductor-8556b697/01); and the identity crew-role gives the agent
+# (teams.6), which would record that Claude's start as the agent's own (hooks/session-start), and the agent's Claude
+# session a command carries to another host (record.session), so the reading and what it starts act under no agent's
+# name (briefs.17).
 NOT_CARRIED = ("HERDR_ENV", "HERDR_PANE_ID", "HERDR_TAB_ID", "HERDR_WORKSPACE_ID", "HERDR_AGENT", "HERDR_SESSION",
                "HERDR_SOCKET_PATH", "CREW_AGENT", "CREW_LABEL", "CREW_ROLE", "CREW_LAUNCH", "CREW_SESSION", "SLUICE_AGENT",
                "SLUICE_BRANCH")
 
 
+# What a card's reading does not carry of crit's own settings in the caller's environment: where it listens, the link it
+# gives and its port (crit 0.23.3, crit --help, Environment), which are the host's link host's and crew's range's
+# (reading_listen, reading_link, card_port). A caller's CRIT_HOST or CRIT_PUBLIC_URL had crit refuse every reading on
+# a localhost host, "refusing unauthenticated network exposure", and its CRIT_PUBLIC_URL moved a named host's link
+# (verify of crew-names-no-host at 32b1d905, probed on deneb).
+CRIT_PLACED = ("CRIT_HOST", "CRIT_PUBLIC_URL", "CRIT_ALLOW_UNAUTHENTICATED_NETWORK", "CRIT_PORT")
+
+
 def session_env(environ):
-    """The environment a card's session starts plannotator in, from the caller's environ, which is not changed:
-    everything but what it does not carry of the agent (NOT_CARRIED), with no browser opened and its links for another
-    host (session_open), and PLANNOTATOR_PORT kept when it names a range plannotator 0.28.26 reads (<a>-<b>,
-    1 <= a <= b <= 65535), else crew's own, CARD_PORTS, so the session takes the first free port of a range wherever
-    crew runs: unset, one port, which plannotator holds alone, and a value it can't read, which in remote mode it takes
-    as the one port 19432."""
-    env = {**{k: v for k, v in environ.items() if k not in NOT_CARRIED}, "PLANNOTATOR_SKIP_BROWSER_OPEN": "1", "PLANNOTATOR_REMOTE": "1"}
-    m = re.fullmatch(r"([0-9]+)-([0-9]+)", env.get("PLANNOTATOR_PORT", ""))
-    if not (m and 1 <= int(m[1]) <= int(m[2]) <= 65535):
-        env["PLANNOTATOR_PORT"] = CARD_PORTS
-    return env
+    """The environment a card's reading runs crit in, from the caller's environ, which is not changed: everything but
+    what it does not carry of the agent (NOT_CARRIED) and crit's settings of where it listens and what link it gives
+    (CRIT_PLACED), with crit's check for a newer crit and for its integrations left out, since a reading answers
+    nobody's terminal. Its port and listen host are its flags (session_open), so no variable of the caller's moves
+    them."""
+    return {**{k: v for k, v in environ.items() if k not in NOT_CARRIED + CRIT_PLACED}, "CRIT_NO_UPDATE_CHECK": "1",
+            "CRIT_NO_INTEGRATION_CHECK": "1"}
 
 
-def session_open(d, name, write):
-    """The plannotator session of a card key on this host, kept in its folder d, called name in what is said: the one
-    crew recorded given again while it serves its document, or kept for crew card read when the user decided in it
-    before it ended; else started anew on the files write() writes and returns, as one review in their order, with an
-    Approve button and no browser (plannotator 0.28.6), recorded once plannotator lists it. One the user closed
-    undecided has its result moved aside, so a new one starts. Returns its link, whether the user decided in it before
-    it ended, and whether it was started anew rather than given again. Refused, any session it started ended, when
-    plannotator can't be listed, is not on this host, does not list it in time, ends first, or gives a link only this
-    host could open (read.1)."""
+# crit's word on standard error once its review serves (crit 0.23.3): its link, its session's key and the review's pid.
+CRIT_STARTED = re.compile(r"Started crit daemon at (\S+) \(session (\S+), PID (\d+)\)")
+
+
+def files_review(d, files):
+    """A reading of files (session_open), each its own path, opened as one review in their order, crit run in the key's
+    own folder d: what crit is given, the folder it runs in, and the reading's document, the files joined by ", "."""
+    files = [os.path.realpath(f) for f in files]
+    return {"args": files, "folder": str(d), "document": ", ".join(files), "files": files}
+
+
+def range_review(folder, base, head):
+    """A reading of a commit range (session_open): crit given --range <base>..<head> in folder, a repository of its
+    own holding both commits (landing_write), its document the range."""
+    return {"args": ["--range", f"{base}..{head}"], "folder": str(folder), "document": f"{base}..{head}", "files": []}
+
+
+def session_open(d, name, write, link_host):
+    """The crit review of a card key's reading on this host, kept in its folder d, called name in what is said: the one
+    crew recorded given again while it serves, or kept for crew card read when the user finished it before it ended;
+    else started anew on what write() gives (files_review, range_review), as one review, with no browser, its command
+    in a session of its own, on the first free port of crew's range (card_port), listening on the host's link host
+    (reading_listen), and recorded once crit gives its link (CRIT_STARTED), which is its link on the host's link host
+    (reading_link), crit's pid for its review and the command's kept, by which crew ends it (end_reading). One the user
+    left unfinished, or whose command ended, is ended and its notes set aside, so a new one starts. Returns its link, whether the user decided in it before it ended, and whether it was started anew
+    rather than given again. Refused, any review it started ended, when crit is not on this host's path, every port of
+    crew's range is held, or crit ends or gives no link in time, in crit's words, or gives another link (read.1)."""
     import shutil
     d.mkdir(parents=True, exist_ok=True)
     with open(d / ".lock", "w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         s = card_recorded(d)
         if s:
-            listed, why = plannotator_sessions()
-            listed is not None or fail(f"crew can't tell whether {name} still runs: {why}")
-            verdict = session_verdict(s, serving(listed, s), card_result(d))
+            decided = card_result(d)
+            verdict = session_verdict(s, serving(s, sid_of), decided)
             if verdict in ("serving", "decided"):
                 return s["url"], verdict == "decided", False
-            if verdict == "dismissed":
-                (d / "result.json").rename(d / f"result.{re.sub(r'[-:]', '', s['started'])}.json")
-            (d / "session.json").unlink()
-        shutil.which("plannotator") or fail("plannotator is not on this host's path, and a card's session is a plannotator session")
+            end_reading(s)
+            set_aside(d, s)
+        shutil.which("crit") or fail("crit is not on this host's path, and a card's reading is a crit review")
         untold(d)  # a told mark is the last reading's, and this one is told of when the user sends it
         here = crew.this_host()
-        files = [os.path.realpath(f) for f in write()]
-        gone = [f for f in files if not os.path.isfile(f)]
+        review = write()
+        gone = [f for f in review["files"] if not os.path.isfile(f)]
         not gone or fail(f"{name}'s document {gone[0]} is not on {here}")
-        doc = ", ".join(files)  # as plannotator lists a session of several files
+        listen = None if link_host == "localhost" else link_host
+        port = card_port(recorded_ports(), lambda p: port_free(listen, p)) or fail(
+            f"every port of crew's range for readings, {CARD_PORTS[0]}-{CARD_PORTS[-1]}, is held on {here}, so {name} "
+            "could not start: crew card end <key> ends a reading crew no longer needs")
         started = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-        env = session_env(os.environ)
+        link = reading_link(link_host, port)
         with open(d / "out", "w") as out, open(d / "err", "w") as err:
-            # Several files, each its own path, open as one review in that order with one decision (plannotator 0.28.6).
             # Its own session, so it outlives the command that started it, and the shell that ran that.
-            proc = subprocess.Popen(["plannotator", "annotate", *files, "--gate", "--json", "--result-file", str(d / "result.json")],
-                                    stdin=subprocess.DEVNULL, stdout=out, stderr=err, env=env, start_new_session=True)
+            proc = subprocess.Popen(["crit", *review["args"], "--no-open", "-p", str(port), "-o", str(d), *reading_listen(link_host)],
+                                    cwd=review["folder"], stdin=subprocess.DEVNULL, stdout=out, stderr=err,
+                                    env=session_env(os.environ), start_new_session=True)
         deadline = time.monotonic() + CARD_START
         while True:
-            listed, why = plannotator_sessions()
-            got = (listed or {}).get(proc.pid)
+            said = (d / "err").read_text()
+            got = CRIT_STARTED.search(said)
             if got:
                 break
             if proc.poll() is not None:
-                said = (d / "err").read_text().strip().splitlines()
-                fail(f"plannotator ended before {name} was ready" + (f": {said[-1]}" if said else f", exit {proc.returncode}"))
+                last = said.strip().splitlines()
+                fail(f"crit ended before {name} was ready" + (f": {last[-1].strip()}" if last else f", exit {proc.returncode}"))
             if time.monotonic() > deadline:
                 card_stop(proc)
-                fail(f"plannotator did not list {name} within {CARD_START} seconds" + (f" ({why})" if why else "")
-                     + ", so crew ended it")
-            time.sleep(0.2)
-        if local_link(got["url"]):
-            card_stop(proc)
-            fail(f"plannotator gave {name} the link {got['url']}, which would open only on {here}, so crew ended it: "
-                 "a card's session needs PLANNOTATOR_URL_HOST naming the host on the tailnet (swancloud sets it to auto)")
+                crit_stop(review["folder"])
+                fail(f"crit gave {name} no link within {CARD_START} seconds, so crew ended it")
+            time.sleep(0.1)
+        if got[1] != link:
+            end_reading({"command": proc.pid, "pid": int(got[3])})
+            fail(f"crit gave {name} the link {got[1]}, not {link} as this host's link host ({link_host}) and its port "
+                 "give it, so crew ended it")
         tmp = d / ".session.json"
-        tmp.write_text(json.dumps({"pid": proc.pid, "document": doc, "url": got["url"], "started": started}) + "\n")
+        tmp.write_text(json.dumps({"pid": int(got[3]), "command": proc.pid, "port": port, "url": link,
+                                   "document": review["document"], "started": started, "folder": review["folder"]}) + "\n")
         tmp.replace(d / "session.json")
-    return got["url"], False, True
+    return link, False, True
+
+
+def set_aside(d, s):
+    """A reading crew no longer serves set aside in its key's folder d, so a new one starts there: what its command
+    said, err and out, kept as err.<started> and out.<started>, crit's own data for it removed, so crit starts the next
+    review anew rather than resume this one, and its record forgotten. s is its record (card_recorded)."""
+    import shutil
+    stamp = re.sub(r"[-:]", "", s["started"])
+    for f in ("err", "out"):
+        try:
+            (d / f).rename(d / f"{f}.{stamp}")
+        except FileNotFoundError:
+            pass
+    shutil.rmtree(d / "reviews", ignore_errors=True)
+    try:
+        (d / "session.json").unlink()
+    except FileNotFoundError:
+        pass
 
 
 def reading_open(fleet, label, key, facts):
-    """The reading session of a card crew raises with one (briefs.9), started on this host or given again while it
-    serves (session_open): a batch's, batch/<n>, on its folder, the reviewer's summary and every unit's change at the
-    commit the batch read it at (facts' units), and refused but on the drive's main level's host; a landing's,
-    land/<bolt>, on what the bolt brings to main at its head (landing_write), in the head's own folder, and refused but
-    on the host its work runs on (facts' host), a session of the key on another head ended first; a long
-    proposal's on its page, as crew plan proposed <n> prints it, a session of the key serving an older page of its
-    chain ended first. As session_open returns it: its link, whether the user decided in it before it ended, and
-    whether it was started anew; a Refusal says why it could not open."""
+    """The reading of a card crew raises with one (briefs.9), a crit review started on this host or given again while it
+    serves (session_open), on the host's link host (crew.link_host_of): a batch's, batch/<n>, on its folder, the
+    reviewer's summary and every unit's change at the commit the batch read it at (facts' units), and refused but on
+    the drive's main level's host; a landing's, land/<bolt>, on the bolt's range from where it last met main to its head
+    (landing_write), in a repository of its head's own, and refused but on the host its work runs on (facts' host), a
+    reading of the key on another range ended first; a long proposal's on its page, as crew plan proposed <n> prints
+    it, a reading of the key serving an older page of its chain ended first. Refused on a host whose teams file names
+    no link host. As session_open returns it: its link, whether the user decided in it before it ended, and whether it
+    was started anew; a Refusal says why it could not open."""
     d = CARDS / label / key
-    why = session_refusal(key, label, fleet["drives"][label]["machine"], crew.this_host(), facts.get("host"))
+    link_host = fleet.get("link_host")
+    why = session_refusal(key, label, fleet["drives"][label]["machine"], crew.this_host(), facts.get("host"), starts=True,
+                          link_host=link_host)
     not why or fail(why)
+    name = f"{key}'s session"
     if key.startswith("batch/"):
         units = [(u["unit"], u["bolt"], u["commit"]) for u in facts["units"]]
-        return session_open(d, f"{key}'s session", lambda: batch_folder_write(fleet, label, facts["n"], units))
+        return session_open(d, name, lambda: files_review(d, batch_folder_write(fleet, label, facts["n"], units)), link_host)
     if key.startswith("land/"):
         folder = d / facts["head"][:7]
         s = card_recorded(d) if d.is_dir() else None
-        if s and not all(os.path.dirname(p) == os.path.realpath(folder) for p in s["document"].split(", ")):
+        if s and s["document"] != f"{facts['base']}..{facts['head']}":
             print(end_session(label, key)[0])
-        return session_open(d, f"{key}'s session", lambda: landing_write(fleet, facts, folder))
+        return session_open(d, name, lambda: landing_write(fleet, facts, folder), link_host)
     f = d / f"proposal-{facts['n']}.md"
     s = card_recorded(d) if d.is_dir() else None
     if s and s["document"] != os.path.realpath(f):
@@ -13485,8 +13716,8 @@ def reading_open(fleet, label, key, facts):
         p = next((x for x in open_proposals(fleet, [label]) if str(x["proposal"]) == str(facts["n"])), None) or fail(
             f"proposal {facts['n']} of {label} is not open, so it has no page to read")
         f.write_text(page(p, label))
-        return [str(f)]
-    return session_open(d, f"{key}'s session", write)
+        return files_review(d, [str(f)])
+    return session_open(d, name, write, link_host)
 
 
 def session_verdict(s, serves, decided):
@@ -13499,13 +13730,6 @@ def session_verdict(s, serves, decided):
     if decided and decided[0] != "dismissed":
         return "decided"
     return "dismissed" if decided else "ended"
-
-
-def local_link(url):
-    """Whether plannotator's link would open only on the host it runs on, so a card's session can't use it."""
-    import urllib.parse
-    host = urllib.parse.urlsplit(url).hostname or ""
-    return host in ("localhost", "::1") or host.startswith("127.")
 
 
 def change_folder(fleet, t, unit, into, at=None):
@@ -13564,31 +13788,27 @@ def change_written(main, ref, unit, into):
 
 
 def landing_write(fleet, f, folder):
-    """Write a landing's reading afresh into folder, its head's, on the host the bolt's work runs on, in the kit's folder
-    there, from the landing's facts (land_facts, its host and main): each unit's change as the kit holds it at the bolt's head, open or archived
-    (change_held), and the bolt's diff against main from where it last met main (base) to its head, less
-    openspec/changes/, whose Markdown the units' files show whole, named and ordered by landing_reading, the diff in as
-    many files as plannotator's limit for one file asks (diff_parts), each written as the UTF-8 it was measured in.
-    Every file is read before any is written: what crew can't read refuses, naming it, and nothing is written (read.1).
-    Returns the files' paths, in order."""
+    """A landing's reading made ready on the host the bolt's work runs on, from the landing's facts (land_facts, its
+    host, kit, main, base and head): the bolt's range from where it last met main (base) to its head, which crit shows
+    whole as one review, every unit's and chore's change among it, cut nowhere (card-sessions "A landing's reading is
+    the bolt's range against main, as one review"). crit reviews a range in the repository it runs in, and gives every
+    review of one folder one session, so the reading runs in a repository of its own, folder, the head's in the key's
+    folder: made once, with no checkout and no ref, reading the kit's objects where they are (git's alternates), so
+    nothing of the kit is written and no file of the diff is. Refused, nothing made, when either commit is not in the
+    kit on this host (read.1). As range_review gives it."""
     t = {"label": None, "machine": f["host"], "kit": kit_of(f.get("repo") or f["kit"], f["main"])}
-    main, head = t["kit"]["main"], f["head"]
-    changes = []
-    for u in f["units"]:
-        held = change_held(main, head, u)
-        held is not None or fail(f"unit {u}'s change is not on bolt {f['bolt']} at {head[:7]}, open or archived, in {main} on {t['machine']}")
-        held or fail(f"unit {u}'s change on bolt {f['bolt']} at {head[:7]} holds no Markdown file to read")
-        changes.append((u, held))
-    _, diff = kit_git(fleet, t, main, "diff", "--no-color", "--no-ext-diff", f["base"], head, "--", ".", ":(exclude)openspec/changes")
-    whole = dict(repo=t["kit"]["repo"], base=f["base"], main=main, host=t["machine"])
-    out = landing_reading(f["bolt"], f["kit"], head, f["units"], f.get("chores") or [], changes, diff + "\n" if diff else "", whole)
+    main, base, head = t["kit"]["main"], f["base"], f["head"]
+    for sha, what in ((base, f"where bolt {f['bolt']} last met main"), (head, f"bolt {f['bolt']}'s head")):
+        code, _ = kit_git(fleet, t, main, "cat-file", "-e", f"{sha}^{{commit}}", ok=(0, 1, 128))
+        code == 0 or fail(f"{what}, {sha[:7]}, is no commit of {main} on {t['machine']}, so its reading can't be read")
+    _, common = kit_git(fleet, t, main, "rev-parse", "--path-format=absolute", "--git-common-dir")
+    objects = os.path.join(common, "objects")
     folder.mkdir(parents=True, exist_ok=True)
-    for old in folder.iterdir():
-        if old.is_file():
-            old.unlink()
-    for name, text in out:
-        (folder / name).write_text(text, encoding="utf-8")
-    return [str(folder / name) for name, _ in out]
+    if not (folder / ".git").is_dir():
+        kit_git(fleet, t, str(folder), "init", "-q")
+    (folder / ".git/objects/info").mkdir(parents=True, exist_ok=True)
+    (folder / ".git/objects/info/alternates").write_text(objects + "\n")
+    return range_review(folder, base, head)
 
 
 def change_order(path):
@@ -13599,7 +13819,7 @@ def change_order(path):
 
 def change_files(folder):
     """A change's Markdown files in a folder on this host, each a path, in the order of its reading (change_order):
-    what plannotator is given, never the folder, whose listed files the user would have to open one by one."""
+    what crit is given, never the folder, whose listed files the user would have to open one by one."""
     root = pathlib.Path(folder)
     found = [p.relative_to(root).as_posix() for p in root.rglob("*.md") if p.is_file()]
     return [str(root / p) for p in sorted(found, key=change_order)]
@@ -13656,7 +13876,7 @@ def batch_folder_write(fleet, label, n, units):
     """Write batch n's folder afresh, on the main level's host, from the batch the run record holds, its units in the
     batch's order as (unit, its bolt, the commit the batch read it at): 00-summary.md, the reviewer's summary as written,
     then for the k-th unit each Markdown file of its change at that commit, named <kk>-<unit>-<its path under the
-    change, / as ->, so each file plannotator shows by its name alone names its unit. Every file is read before any is
+    change, / as ->, so each file crit shows by its name alone names its unit. Every file is read before any is
     written: what crew can't read refuses, naming it, and nothing is written (read.1). Returns the files' paths, in that
     order."""
     f = batch_file(label, n)
@@ -13675,100 +13895,6 @@ def batch_folder_write(fleet, label, n, units):
     for name, text in out:
         (folder / name).write_text(text)
     return [str(folder / name) for name, _ in out]
-
-
-def landing_reading(bolt, kit, head, units, chores, changes, diff, whole):
-    """A landing's reading, the files its one session opens as one review, in order, each (name, text) (card-sessions,
-    briefs.9): 00-<bolt>.md, a page naming the bolt, its kit and its head, the units and chores that land, one a line,
-    and saying that the reading lands nothing, approving the card being the word to land, and that what the user sends
-    from it reaches main-level ops as notes on the card, a note naming a defect holding the landing for a fix;
-    then for the k-th unit each Markdown file of its change as the head holds it, named <kk>-<unit>-<its path under the
-    change, / as ->, in a change's reading order (change_order), as a batch's folder names them; then the bolt's diff
-    against main, numbered after the last unit, as text, which plannotator opens beside Markdown in one review where it
-    refuses a .diff (plannotator 0.28.23): <nn>-<bolt>-diff.txt, or, when it passes the most plannotator opens in one
-    file, its parts (diff_parts), <nn>-<bolt>-diff-<k>-of-<m>.txt, the page saying how many. A file whose own change
-    passes that most is in no part: the page names each such file with its size, how many there are, and where to read
-    them whole, GitHub's compare view of the bolt's base against its head and the git command on the kit's host
-    (sluice core.43's shape for a request's commits past the forge's limit). changes: [(unit, [(path under the change,
-    text)])] in the plan's order; diff: the diff's text; whole: where the diff is read whole, the kit's GitHub repo
-    (owner/name), the commit the diff is from (base), and the kit's main checkout and host."""
-    parts, past = diff_parts(diff) if diff.strip() else (["The bolt changes nothing against main outside its change folders.\n"], [])
-    lines = [f"# Bolt {bolt}, landing on {kit}'s main", "", f"What lands, at its head {head[:7]}:", ""]
-    lines += [f"- {u}" for u in units] + [f"- {c} (chore)" for c in chores]
-    lines += ["", "This reading lands nothing: approving the landing card is the word to land, and its Approve here lands "
-                  "nothing.", "",
-              "What you send from it reaches main-level ops as notes on the landing card, and a note naming a defect "
-              "holds the landing for a fix.", "",
-              "After this page come each unit's change as the bolt holds it, then what the bolt changes against main, "
-              "from where it last met main to its head, less its change folders, shown whole before it."]
-    if len(parts) > 1:
-        lines += ["", f"That diff comes in {len(parts)} files, each holding whole files' changes in git's order, since "
-                      f"plannotator opens no file over {megabytes(PLANNOTATOR_MOST)}."]
-    if past:
-        url = f"https://github.com/{whole['repo']}/compare/{whole['base']}...{head}"
-        lines += ["", f"Left out of this reading, {plural_of(len(past), 'file', 'files')} whose change alone passes the "
-                      f"{megabytes(PLANNOTATOR_MOST)} plannotator opens in one file, each named in its place in the diff:", ""]
-        lines += [f"- `{p}`, {megabytes(n)}" for p, n in past]
-        lines += ["", f"Read {'it' if len(past) == 1 else 'them'} whole in GitHub's compare view of the bolt against main, "
-                      f"{url}, or on {whole['host']} with `git -C {whole['main']} diff {whole['base']} {head} -- <path>`."]
-    out = [(f"00-{bolt}.md", "\n".join(lines) + "\n")]
-    for k, (u, files) in enumerate(changes, 1):
-        out += [(f"{k:02d}-{u}-{p.replace('/', '-')}", text) for p, text in sorted(files, key=lambda f: change_order(f[0]))]
-    n = len(changes) + 1
-    if len(parts) == 1:
-        return out + [(f"{n:02d}-{bolt}-diff.txt", parts[0])]
-    return out + [(f"{n:02d}-{bolt}-diff-{k}-of-{len(parts)}.txt", text) for k, text in enumerate(parts, 1)]
-
-
-# The most bytes plannotator opens in one file: a file one byte longer, by its size on disk, is refused with "File too
-# large to annotate (max 2MB)", and with it the whole review that names it, while a review of several files has no cap
-# on them together (plannotator 0.28.48, MAX_ANNOTATABLE_FILE_BYTES in resolveAnnotateBundleFiles; read 2026-11-05 on
-# deneb, a file of exactly this many bytes opening, one of a byte more refused, and five of 7.8 MB together opening,
-# each served whole).
-PLANNOTATOR_MOST = 2 * 1024 * 1024
-
-
-def megabytes(n):
-    """A count of bytes in MB as plannotator counts them, 2**20 to one, rounded up to a tenth, so a size past its 2 MB
-    never reads 2.0; a whole count with no tenth."""
-    tenths = -(-n * 10 // 2**20)
-    return f"{tenths // 10} MB" if tenths % 10 == 0 else f"{tenths / 10:.1f} MB"
-
-
-def diff_path(section):
-    """The file a section of git's diff is of, from its header, `diff --git a/<path> b/<path>`: the path when both
-    sides name it alike, else the two sides as git wrote them, as for a rename or a path git quotes."""
-    sides = section.split("\n", 1)[0].removeprefix("diff --git ")
-    p = sides[2:2 + (len(sides) - 5) // 2]
-    return p if sides == f"a/{p} b/{p}" else sides
-
-
-def diff_parts(diff, most=PLANNOTATOR_MOST):
-    """A bolt's diff as its landing's reading holds it, so plannotator opens every file of it: (parts, past). parts, the
-    texts of its files, git's sections, one to a file changed, each whole and in git's order, as many to a part as keep
-    it within most bytes as UTF-8, a new part begun where the next section would pass it. past, [(path, bytes)] in git's
-    order, each file whose own section passes most, which no part can hold whole and none holds cut (sluice core.43: an
-    item is never cut within itself to fit a limit): a line in its place says so, naming it and its size, and the
-    reading's first page says where to read it whole (landing_reading)."""
-    parts, past, part, size = [], [], [], 0
-    for section in re.split(r"(?m)^(?=diff --git )", diff):
-        if not section:
-            continue
-        n = len(section.encode())
-        if n > most:
-            path = diff_path(section)
-            past.append((path, n))
-            section = (f"{path}: its change, {megabytes(n)}, passes the {megabytes(most)} plannotator opens in one file, "
-                       "so it is not in this reading; its first page says where to read it whole.\n")
-            n = len(section.encode())
-        if part and size + n > most:
-            parts.append("".join(part))
-            part, size = [], 0
-        part.append(section)
-        size += n
-    if part:
-        parts.append("".join(part))
-    return parts, past
 
 
 def forward_card(fleet, t, a, label):
@@ -13901,10 +14027,10 @@ def read_outcome(notes):
 
 def waited(name, decided, recorded, gone=False):
     """What a wait on a key's session says once it ends: the user's decision, approved or annotated with their words
-    after it as they are, or closed in plannotator with no decision; that crew ended the session (no longer recorded);
-    or that it ended with no decision (gone: plannotator lists it serving nothing). None while it runs undecided."""
+    after it as they are, or ended in crit unfinished, with no decision; that crew ended the session (no longer
+    recorded); or that it ended with no decision (gone: crit lists it serving nothing). None while it runs undecided."""
     if decided:
-        said = {"approved": "approved", "annotated": "annotated", "dismissed": "closed in plannotator with no decision"}[decided[0]]
+        said = {"approved": "approved", "annotated": "annotated", "dismissed": "ended in crit unfinished, with no decision"}[decided[0]]
         return f"{name}: {said}" + (f"\n{decided[1].rstrip(chr(10))}" if decided[1] else "")
     if not recorded:
         return f"{name}: crew ended its session, as its card closed or crew card end was run"
@@ -13913,7 +14039,7 @@ def waited(name, decided, recorded, gone=False):
 
 def land_waited(name, decided, recorded, gone=False):
     """What a wait on a landing's reading says once it ends (card-sessions, briefs.9): its annotations, with the user's
-    words as plannotator gives them, as notes on the landing card; an approval, with any words after it, as landing
+    comments as crit gives them, as notes on the landing card; an approval, with any words after it, as landing
     nothing, the card's approval being the word to land; a reading crew ended (no longer recorded) as ended with its
     row or by crew card end, which no card's close does (row_card_close); anything else as waited says it. None while
     it runs undecided."""
@@ -13929,21 +14055,21 @@ def land_waited(name, decided, recorded, gone=False):
 
 def reading_decided(d, decided):
     """A landing's or a long proposal's reading once crew card read printed the user's decision (card-sessions): an
-    approval or annotations set aside, as result.<started>.json, and the session forgotten, plannotator having ended
-    with the decision, so the next crew card session starts it anew and changes the card's link, and the rail's refresh
-    tells nobody of it again (card_sweep). Anything else, and a session crew ended meanwhile, is left as it is."""
+    approval or annotations set aside (set_aside), the review crit still serves for annotations ended first by the pids
+    crew recorded (end_reading), now its comments are read, so the next crew card session starts it anew and changes the card's link, and the rail's refresh
+    tells nobody of it again (card_sweep). Anything else, and a reading crew ended meanwhile, is left as it is."""
     if not decided or decided[0] not in ("approved", "annotated"):
         return
     try:
         lock = open(d / ".lock", "w")
     except FileNotFoundError:
-        return  # crew ended the session, its card closed, while the wait printed
+        return  # crew ended the reading, its card closed, while the read printed
     with lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         s = card_recorded(d)
-        if s and (d / "result.json").exists():
-            (d / "result.json").rename(d / f"result.{re.sub(r'[-:]', '', s['started'])}.json")
-            (d / "session.json").unlink()
+        if s and card_result(d):
+            end_reading(s)
+            set_aside(d, s)
             untold(d)
 
 
@@ -13957,16 +14083,16 @@ def untold(d):
 
 
 def end_session(label, key, unit=None):
-    """End the plannotator session crew started for a card key on this host, an old batch card's (batch/<n>-<k>) for
-    one of its units, and forget it: its folder goes first, so a wait on it hears crew ended it, then the recorded pid is sent SIGTERM only
-    while plannotator lists it as serving the recorded document (read.4). When plannotator's list can't be read, nothing
-    is ended and the session is kept as recorded, so a later rail read ends it (read.1). The answers crew plan answer
-    gathered for a proposal's card stay, and with them their folder: they go only with the approval or the decline.
-    Returns what it did, in words, and whether it sent SIGTERM. crew's card hook runs it when a crew agent closes or
-    withdraws a keyed card, the act when crew closes or withdraws one of its own (row_card_close), and crew card sweep
-    for each session the rail judges dead. A session that ended as the user sent it is forgotten, said so. A folder or
-    file of the key's that another of these ends swept first, while this one read plannotator's list, is swept as
-    empty, never raised, so a wait whose card's close ends the session returns."""
+    """End the crit review crew started for a card key on this host, an old batch card's (batch/<n>-<k>) for one of its
+    units, and forget it (card-sessions "A review never outlives its card"): its processes ended by the pids crew
+    recorded at their start, the command and crit's review, each with its process group (end_reading), whether or not
+    crit still lists the review, then its key's folder removed; a recorded process that no longer runs, or now names
+    another, is left alone (read.4). The answers crew plan answer gathered for a proposal's card stay, and with them
+    their folder: they go only with the approval or the decline. Returns what it did, in words, and whether it ended a
+    process. crew's card hook runs it when a crew agent closes or withdraws a keyed card, the act when crew closes or
+    withdraws one of its own (row_card_close), and crew card sweep for each reading the rail judges dead. A reading
+    that ended as the user sent it is forgotten, said so. A folder or file of the key's that another of these ends
+    swept first is swept as empty, never raised."""
     any(re.fullmatch(k, key) for k in CARD_KEYS) or fail(f"{key} is not a card key")
     d = CARDS / label / key / unit if unit else CARDS / label / key
     key = f"{key} {unit}" if unit else key
@@ -13980,10 +14106,8 @@ def end_session(label, key, unit=None):
         decided = card_result(d)
     except Refusal:
         decided = None
-    listed, why = plannotator_sessions() if s else (None, None)
+    ended = end_reading(s) if s else []
     import shutil
-    if s and listed is None:
-        return end_said(key, s, None, why), False
     try:
         left = list(d.iterdir())
     except FileNotFoundError:
@@ -14005,26 +14129,19 @@ def end_session(label, key, unit=None):
             continue  # another end swept it first: swept as empty
         except NotADirectoryError:
             break
-    if s and decided and decided[0] != "dismissed" and not serving(listed, s):
-        return f"{key}'s session had ended as the user sent it, and {key} is forgotten", False
-    if not s or not serving(listed, s):
-        return end_said(key, s, listed, why), False
-    try:
-        os.kill(s["pid"], SIGTERM)
-    except ProcessLookupError:
-        return f"{key}'s session had already ended, and {key} is forgotten", False
-    return f"ended {key}'s session, plannotator pid {s['pid']}", True
+    if ended:
+        return f"ended {key}'s reading, crit pid {s['pid']} on port {s['port']}", True
+    if s and decided and decided[0] != "dismissed":
+        return f"{key}'s reading had ended as the user sent it, and {key} is forgotten", False
+    return end_said(key, s), False
 
 
-def end_said(key, s, listed, why):
-    """What crew card end says when it ends nothing (read.1, read.4): plannotator's list could not be read (listed
-    None), so the session recorded (s) is kept; none was recorded, so only the key's folder goes; or plannotator lists
-    the recorded pid on no session of the recorded document, so nothing is killed and the key is forgotten."""
-    if s and listed is None:
-        return f"crew can't read plannotator's sessions ({why}): it ended nothing, and keeps {key} to end later"
+def end_said(key, s):
+    """What crew card end says when it ends nothing (read.4): none was recorded, so only the key's folder goes; or no
+    process crew recorded for it still runs as its own, so nothing is signalled and the key is forgotten."""
     if not s:
         return f"no session was recorded for {key}; its folder is removed"
-    return f"plannotator lists no session of pid {s['pid']} on {s['document']}: crew ended nothing, and {key} is forgotten"
+    return f"no process crew recorded for {key}'s reading still runs (crit pid {s['pid']}): crew ended nothing, and {key} is forgotten"
 
 
 def card_end(fleet, a):
@@ -14290,7 +14407,7 @@ def card_read(fleet, a, acts=None):
                    and not stop_spends(stopped_by(whole, b, stopped[b][0]), card)}
         d = CARDS / label / a.key
         reads = a.key.startswith("proposal/") and d.is_dir()
-        decided = card_result(d) if reads else None
+        decided = card_feedback(d, card_result(d)) if reads else None
         r = reading_read(a.key, got, decided) if reads else dict(lines=[], aside=False)
         print("\n".join(cards.answer_lines(a.key, card, got)
                         + (landing_lines(label, got, heads, earlier, unknown, stopped, first, gone,
@@ -14329,7 +14446,7 @@ def batch_card_read(fleet, label, key, who, as_json=False, acts=None):
     not why or fail(why)
     "@" in who or who == owner or fail(f"{key}'s card and reading are {owner}'s to read, not {who}'s")
     entries, d = acts.entries(label), CARDS / label / key
-    card, s, decided = cards.card_under(entries, key, owner), card_recorded(d), card_result(d)
+    card, s, decided = cards.card_under(entries, key, owner), card_recorded(d), card_feedback(d, card_result(d))
     card or s or decided or fail(f"no card and no reading of {key} is open on {here}: crew raises both when the reviewer's "
                                  f"summary is delivered, with crew review {label} --wait")
     answered, got = pane_answered(entries).get(key), None
@@ -14384,7 +14501,7 @@ def land_reading_read(fleet, label, key, who, as_json=False, acts=None):
     owner = reading_owner(label, key)
     "@" in who or who == owner or fail(f"{key}'s reading is {owner}'s to read, not {who}'s")
     d = CARDS / label / key
-    decided = card_result(d) if d.is_dir() else None
+    decided = card_feedback(d, card_result(d)) if d.is_dir() else None
     r = reading_read(key, None, decided, recorded=bool(card_recorded(d)) if d.is_dir() else False)
     reading_said(key, None, r, as_json)
     if r["aside"]:
@@ -15180,11 +15297,11 @@ def unopened(b, why):
     (unread), for its post's or change's entry in the run record."""
     key = b["key"]
     owner = "main-level ops" if key.startswith("land/") else "the planner"
-    said = (f"Its reading could not be opened on the tailnet: crew tries it again when the rail is read, and {owner} "
+    said = (f"Its reading could not be opened: crew tries it again when the rail is read, and {owner} "
             f"starts it with crew card session {key}; this card then carries its link.")
     first, _, rest = b["card"]["summary"].partition("\n\n")
     summary = cards.prose("\n\n".join(x for x in (first, said, rest) if x))
-    context = dict(b["card"]["context"], background=f"The reading could not be opened on the tailnet: {why}\n\n"
+    context = dict(b["card"]["context"], background=f"The reading could not be opened: {why}\n\n"
                    + b["card"]["context"]["background"])
     return dict(b, card=dict(b["card"], summary=summary, context=context), unread=why)
 
@@ -15204,7 +15321,7 @@ def card_built(acts, label, build, facts):
     key, why = b["key"], facts.get("unread")
     for again in range(0 if why else 1 if kind == "land" else 2):
         if again:
-            print(f"card {key}: its reading could not be opened on the tailnet: {why}; crew tries once more", file=sys.stderr)
+            print(f"card {key}: its reading could not be opened: {why}; crew tries once more", file=sys.stderr)
         try:
             with READ.fresh() if again else contextlib.nullcontext():
                 url = acts.session(label, key, facts)
@@ -15212,7 +15329,7 @@ def card_built(acts, label, build, facts):
             why = str(e)
         else:
             return build(dict(facts, **{READING[kind]: url}))
-    print(f"card {key}: its reading could not be opened on the tailnet: {why}; crew card session {key} starts it", file=sys.stderr)
+    print(f"card {key}: its reading could not be opened: {why}; crew card session {key} starts it", file=sys.stderr)
     return unopened(b, why)
 
 
@@ -16667,11 +16784,11 @@ def swept_landing(g):
 def readings_sent(root, live, blind):
     """The readings of a drive's live card keys on this host, as readings_due reads them: (key, the reading's
     result as card_result gives it, whether it carries crew's told mark), for each key folder under root, the
-    drive's CARDS folder, holding a result, a batch's, a long proposal's or a bolt's reading, never an old batch
-    card's unit, a key the rail's judgment holds dead or one it can't judge (judged_dead). A result crew can't read is
-    left out, said on standard error, and read at the next refresh (read.1)."""
+    drive's CARDS folder, holding a reading crit has ended, a batch's, a long proposal's or a bolt's, never an old
+    batch card's unit, a key the rail's judgment holds dead or one it can't judge (judged_dead). A reading crew can't
+    read is left out, said on standard error, and read at the next refresh (read.1)."""
     found = []
-    for f in sorted(root.rglob("result.json")) if root.is_dir() else []:
+    for f in sorted(root.rglob("session.json")) if root.is_dir() else []:
         got = card_folder(f.parent.relative_to(root))
         if not got or got[1] or got[0] not in live or got[0].startswith(tuple(blind)) or old_batch(got[0]):
             continue
@@ -16680,7 +16797,8 @@ def readings_sent(root, live, blind):
         except Refusal as e:
             print(f"card {got[0]}: {e}", file=sys.stderr)
             continue
-        found.append((got[0], decided, (f.parent / "told.json").exists()))
+        if decided:
+            found.append((got[0], decided, (f.parent / "told.json").exists()))
     return found
 
 

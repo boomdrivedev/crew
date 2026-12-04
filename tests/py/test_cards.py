@@ -2,7 +2,8 @@
 record 0031): crew's card hook (plugin/hooks/cards), loaded as a module, on the result shapes it reads, what it records
 after a call, and a call in another agent's name, on any Pending You tool (name_refusal), with the matcher that runs it;
 plan.card_refusal on who may post, change or close a card and under which key, and make an area; the decisions of a
-card's plannotator session: plan.card_of, session_verdict, local_link, waited, card_folder, judged_dead and young; the
+card's crit reading: plan.card_of, session_verdict, reading_link, reading_listen, session_refusal, crit_decision,
+crit_comments, waited, card_folder, judged_dead and young; the
 six cards crew builds from their events' facts, the words rule, what a card follows and the act's decisions; and crew
 record's: a record's facts and the status its file holds (plan.record_facts), its refusals made on the teams file
 alone (record_status) and its raise (raise_record). A question asked through the hook, and the commands' wiring, are
@@ -12,6 +13,7 @@ import datetime
 import importlib.machinery
 import importlib.util
 import json
+import os
 import pathlib
 import re
 
@@ -30,7 +32,7 @@ _loader.exec_module(cards)
 
 KIT = {"name": "switchboard-kit", "repo": "WilldanGroup/switchboard-kit", "main": "/kit/main", "dir": "/kit"}
 FLEET = {"drives": {"wldn": BASE["drives"]["wldn"], "madswan": {"label": "madswan", "machine": "mac-studio"}},
-         "hosts": {"mac-studio": HOSTS["mac-studio"]}}
+         "hosts": {"mac-studio": HOSTS["mac-studio"]}, "link_host": "mac-studio.ts.swancloud.net"}
 # Where work ran, as the runner that took it reported (plan.bolt_at, plan.batch_unit_at), by the name a case gives it: a
 # bolt's, or the team a batch entry written before names in its place.
 WHERE = {"swb-1": {"label": "wldn", "machine": "chuck-herdr-alpha", "stream": "wldn", "kit": KIT},
@@ -353,11 +355,10 @@ class TestSessions:
                      "HERDR_SESSION": "swancloud-1", "HERDR_SOCKET_PATH": "/s/herdr.sock", "HERDR_BIN_PATH": "/bin/herdr",
                      "CREW_AGENT": "swc-3-conductor", "CREW_LABEL": "swancloud", "CREW_ROLE": "conductor", "CREW_LAUNCH": "73d5",
                      "CREW_SESSION": "deneb:0b1c",
-                     "SLUICE_AGENT": "swc-3-conductor", "SLUICE_BRANCH": "bolt/builds-reach-the-phone", "PLANNOTATOR_URL_HOST": "auto"}
+                     "SLUICE_AGENT": "swc-3-conductor", "SLUICE_BRANCH": "bolt/builds-reach-the-phone", "CRIT_PORT": "19440"}
         assert plan.session_env(conductor) == {"PATH": "/bin", "HOME": "/home/c", "CLAUDE_CONFIG_DIR": "/home/c/.claude-sub-madswan",
-                                               "CREW_TEST_HOST": "box", "HERDR_BIN_PATH": "/bin/herdr", "PLANNOTATOR_URL_HOST": "auto",
-                                               "PLANNOTATOR_SKIP_BROWSER_OPEN": "1", "PLANNOTATOR_REMOTE": "1",
-                                               "PLANNOTATOR_PORT": plan.CARD_PORTS}
+                                               "CREW_TEST_HOST": "box", "HERDR_BIN_PATH": "/bin/herdr",
+                                               "CRIT_NO_UPDATE_CHECK": "1", "CRIT_NO_INTEGRATION_CHECK": "1"}
 
     def test_a_card_command_runs_on_a_rails_key_for_its_drive(self):
         label, d = plan.card_of(BASE, self.args("batch/1"))
@@ -384,16 +385,44 @@ class TestSessions:
     def test_a_recorded_session_is_given_again_kept_for_its_wait_or_started_anew(self, serves, decided, verdict):
         assert plan.session_verdict({"pid": 9}, serves, decided) == verdict
 
-    @pytest.mark.parametrize("url, local", [("http://localhost:19432", True), ("http://127.0.0.1:19432", True),
-                                            ("http://[::1]:19432", True), ("http://mac-studio.ts.swancloud.net:19432", False)])
-    def test_a_link_only_its_host_could_open_is_refused(self, url, local):
-        assert plan.local_link(url) is local
+    def test_a_localhost_link_host_opens_on_localhost_and_is_never_refused(self):
+        """card-sessions, "A Mac that keeps its links local": crit listens on loopback, the link is
+        http://localhost:<port>, and nothing refuses it."""
+        assert plan.reading_link("localhost", 19432) == "http://localhost:19432"
+        assert plan.reading_listen("localhost") == []
+        assert plan.session_refusal("batch/3", "wldn", "mac-studio", "mac-studio", starts=True, link_host="localhost") is None
+
+    def test_a_tailscale_link_host_opens_on_its_name(self):
+        """card-sessions, "A host on the tailnet": crit listens on that name, which it asks
+        --allow-unauthenticated-network for, and the link names it."""
+        name = "mac-a.tail1234.ts.net"
+        assert plan.reading_link(name, 19433) == "http://mac-a.tail1234.ts.net:19433"
+        assert plan.reading_listen(name) == ["--host", name, "--allow-unauthenticated-network"]
+        assert plan.session_refusal("land/b1", "wldn", "mac-studio", "box", "box", starts=True, link_host=name) is None
+
+    def test_a_host_naming_no_link_host_starts_no_reading_and_says_why(self):
+        """card-sessions, "No link host": refused, saying the host's teams file names no link host for review links;
+        the refusal of where a reading runs comes first, and a read, which starts nothing, is not refused for it."""
+        said = "this host's teams file names no link host for review links (link_host)"
+        assert plan.session_refusal("batch/3", "wldn", "mac-studio", "mac-studio", starts=True, link_host=None) == said
+        assert plan.session_refusal("land/b1", "wldn", "mac-studio", "box", "box", starts=True, link_host=None) == said
+        assert plan.session_refusal("batch/3", "wldn", "mac-studio", "mac-studio") is None
+        assert plan.session_refusal("batch/3", "wldn", "mac-studio", "box", starts=True, link_host=None).startswith(
+            "batch/3's reading session runs on mac-studio")
+
+    def test_a_reading_on_a_host_naming_no_link_host_starts_no_crit(self, monkeypatch):
+        """card-sessions, "No link host": reading_open refuses before anything is written or started."""
+        monkeypatch.setattr(plan.crew, "this_host", lambda: "mac-studio")
+        monkeypatch.setattr(plan, "session_open", lambda *a: pytest.fail("a reading was started"))
+        fleet = {"drives": {"wldn": {"machine": "mac-studio"}}}
+        with pytest.raises(plan.Refusal, match=r"this host's teams file names no link host for review links \(link_host\)"):
+            plan.reading_open(fleet, "wldn", "batch/3", {"n": 3, "units": []})
 
     def test_a_wait_says_the_decision_with_the_users_words_as_they_are(self):
         assert plan.waited("verify/x/1", ("approved", 'Ship it — the "tenant" part reads well.'), True) == (
             'verify/x/1: approved\nShip it — the "tenant" part reads well.')
         assert plan.waited("proposal/1", ("approved", None), True) == "proposal/1: approved"
-        assert plan.waited("v", ("dismissed", None), True) == "v: closed in plannotator with no decision"
+        assert plan.waited("v", ("dismissed", None), True) == "v: ended in crit unfinished, with no decision"
         assert plan.waited("v", None, True) is None
         assert plan.waited("v", None, False) == "v: crew ended its session, as its card closed or crew card end was run"
 
@@ -432,11 +461,11 @@ class TestSessions:
         b = plan.card_built(acts, "wldn", built.batch_card, dict(n=3, previous=2, units=BATCH_UNITS, link=None))
         assert acts.sessions == [("wldn", "batch/3")]
         assert b["card"]["context"]["links"] == [{"label": "Read batch 3", "url": "http://mac-studio.ts.swancloud.net:19432"}]
-        assert b["card"]["context"]["background"].startswith("Read it all in one session: http://mac-studio.ts.swancloud.net:19432")
+        assert b["card"]["context"]["background"].startswith("Read it all in one crit reading: http://mac-studio.ts.swancloud.net:19432")
         landing = plan.card_built(acts, "wldn", built.landing_card, LANDING)
         assert acts.sessions == [("wldn", "batch/3"), ("wldn", "land/b1")] and landing["key"] == "land/b1"
         assert landing["card"]["context"]["links"] == [{"label": "Read bolt b1", "url": "http://mac-studio.ts.swancloud.net:19432"}]
-        assert landing["card"]["context"]["background"].startswith("Read the bolt in one session: http://mac-studio.ts.swancloud.net:19432")
+        assert landing["card"]["context"]["background"].startswith("Read the bolt in one crit reading: http://mac-studio.ts.swancloud.net:19432")
         assert capsys.readouterr().err == ""
 
     def test_a_card_whose_session_could_not_open_is_raised_all_the_same_saying_so(self, capsys):
@@ -445,19 +474,19 @@ class TestSessions:
         acts = ReadingActs(refused=why)
         c = plan.card_built(acts, "wldn", built.batch_card, dict(n=3, previous=2, units=BATCH_UNITS, link=None))["card"]
         assert acts.sessions == [("wldn", "batch/3"), ("wldn", "batch/3")]
-        assert c["summary"].startswith("6 changes to read, nothing to approve, since batch 2.\n\nIts reading could not be opened on the "
-                                       "tailnet: crew tries it again when the rail is read, and the planner starts it with crew card "
+        assert c["summary"].startswith("6 changes to read, nothing to approve, since batch 2.\n\nIts reading could not be opened: "
+                                       "crew tries it again when the rail is read, and the planner starts it with crew card "
                                        "session batch/3; this card then carries its link.\n\n")
         assert len(c["summary"]) <= 400
-        assert c["context"]["background"].startswith(f"The reading could not be opened on the tailnet: {why}\n\n")
+        assert c["context"]["background"].startswith(f"The reading could not be opened: {why}\n\n")
         assert c["context"]["links"] == [] and not [a for a in c["artifacts"] if a["kind"] == "url"]
-        assert capsys.readouterr().err == (f"card batch/3: its reading could not be opened on the tailnet: {why}; crew tries once more\n"
-                                           f"card batch/3: its reading could not be opened on the tailnet: {why}; crew card session "
+        assert capsys.readouterr().err == (f"card batch/3: its reading could not be opened: {why}; crew tries once more\n"
+                                           f"card batch/3: its reading could not be opened: {why}; crew card session "
                                            "batch/3 starts it\n")
 
     # A batch's or a long proposal's raise tries its reading twice (card-sessions).
-    SLOW = "plannotator did not list batch/3's session within 10 seconds, so crew ended it"
-    ENDED = "plannotator ended before batch/3's session was ready: stub: refused to start"
+    SLOW = "crit gave batch/3's session no link within 10 seconds, so crew ended it"
+    ENDED = "crit ended before batch/3's session was ready: stub: refused to start"
 
     def test_the_first_start_fails_and_the_second_opens(self, capsys):
         acts = ReadingActs(refusals=[self.SLOW, None])
@@ -465,7 +494,7 @@ class TestSessions:
         assert acts.sessions == [("wldn", "batch/3"), ("wldn", "batch/3")]
         assert b["card"]["context"]["links"] == [{"label": "Read batch 3", "url": "http://mac-studio.ts.swancloud.net:19432"}]
         assert "unread" not in b and "could not be opened" not in b["card"]["summary"]
-        assert capsys.readouterr().err == f"card batch/3: its reading could not be opened on the tailnet: {self.SLOW}; crew tries once more\n"
+        assert capsys.readouterr().err == f"card batch/3: its reading could not be opened: {self.SLOW}; crew tries once more\n"
 
     def test_the_second_start_is_made_with_nothing_read_kept(self):
         """The second start writes the batch's files afresh: nothing the first read kept is served to it."""
@@ -482,29 +511,29 @@ class TestSessions:
         b = plan.card_built(ReadingActs(refusals=[self.SLOW, self.ENDED]), "wldn", built.batch_card,
                             dict(n=3, previous=2, units=BATCH_UNITS, link=None))
         assert b["unread"] == self.ENDED and b["card"]["context"]["links"] == []
-        assert b["card"]["context"]["background"].startswith(f"The reading could not be opened on the tailnet: {self.ENDED}\n\n")
+        assert b["card"]["context"]["background"].startswith(f"The reading could not be opened: {self.ENDED}\n\n")
         assert capsys.readouterr().err.splitlines()[-1] == (
-            f"card batch/3: its reading could not be opened on the tailnet: {self.ENDED}; crew card session batch/3 starts it")
+            f"card batch/3: its reading could not be opened: {self.ENDED}; crew card session batch/3 starts it")
 
     def test_a_landings_facts_carry_its_raises_two_tries_so_its_card_tries_once(self):
         """A landing's raise tries twice itself (landing_opened): card_built makes one start for facts with neither."""
-        acts = ReadingActs(refused="plannotator is not on this host's path, and a card's session is a plannotator session")
+        acts = ReadingActs(refused="crit is not on this host's path, and a card's reading is a crit review")
         plan.card_built(acts, "wldn", built.landing_card, LANDING)
         assert acts.sessions == [("wldn", "land/b1")]
 
     def test_a_landing_whose_reading_could_not_open_is_raised_all_the_same_an_approval_as_before(self, capsys):
         """card-sessions "A landing whose reading could not open"."""
-        why = "plannotator is not on this host's path, and a card's session is a plannotator session"
+        why = "crit is not on this host's path, and a card's reading is a crit review"
         b = plan.card_built(ReadingActs(refused=why), "wldn", built.landing_card, LANDING)
         c, bare = b["card"], built.landing_card(LANDING)["card"]
-        assert c["summary"] == bare["summary"] + ("\n\nIts reading could not be opened on the tailnet: crew tries it again when the "
+        assert c["summary"] == bare["summary"] + ("\n\nIts reading could not be opened: crew tries it again when the "
                                                   "rail is read, and main-level ops starts it with crew card session "
                                                   "land/b1; this card then carries its link.")
         assert len(c["summary"]) <= 400
-        assert c["context"]["background"] == f"The reading could not be opened on the tailnet: {why}\n\n" + bare["context"]["background"]
+        assert c["context"]["background"] == f"The reading could not be opened: {why}\n\n" + bare["context"]["background"]
         assert (c["kind"], c["approve"], c["context"]["links"]) == ("approve", bare["approve"], [])
         assert b["unread"] == why
-        assert capsys.readouterr().err == (f"card land/b1: its reading could not be opened on the tailnet: {why}; "
+        assert capsys.readouterr().err == (f"card land/b1: its reading could not be opened: {why}; "
                                            "crew card session land/b1 starts it\n")
 
     def test_facts_carrying_the_readings_link_or_why_it_could_not_open_start_no_session(self, capsys):
@@ -513,12 +542,12 @@ class TestSessions:
         acts = ReadingActs()
         opened = plan.card_built(acts, "wldn", built.landing_card, dict(LANDING, link=link))
         assert opened["card"]["context"]["links"] == [{"label": "Read bolt b1", "url": link}] and "unread" not in opened
-        why = "plannotator did not list land/b1's session within 10 seconds, so crew ended it"
+        why = "crit gave land/b1's session no link within 10 seconds, so crew ended it"
         unread = plan.card_built(acts, "wldn", built.landing_card, dict(LANDING, unread=why))
         assert unread["unread"] == why and unread["card"]["context"]["links"] == []
         assert "crew card session land/b1" in unread["card"]["summary"]
         assert acts.sessions == []
-        assert capsys.readouterr().err == (f"card land/b1: its reading could not be opened on the tailnet: {why}; "
+        assert capsys.readouterr().err == (f"card land/b1: its reading could not be opened: {why}; "
                                            "crew card session land/b1 starts it\n")
 
     def test_crews_close_ends_the_keys_session_and_a_refused_close_keeps_it(self, capsys):
@@ -526,7 +555,7 @@ class TestSessions:
         acts = ReadingActs({"get_request": ({"status": "pending", "version": 1}, None)}, held)
         assert plan.row_card_close(None, "wldn", "wldn-planner", "batch/3", outcome="Read; no notes", acts=acts) == "req_b3"
         assert acts.ended == [("wldn", "batch/3")]
-        assert capsys.readouterr().out.splitlines()[-2:] == ["card batch/3: req_b3 withdrawn", "ended batch/3's session, plannotator pid 42"]
+        assert capsys.readouterr().out.splitlines()[-2:] == ["card batch/3: req_b3 withdrawn", "ended batch/3's reading, crit pid 42 on port 19432"]
         acts = ReadingActs({"get_request": ({"status": "pending", "version": 1}, None), "cancel_request": (None, "Too many requests.")}, held)
         assert plan.row_card_close(None, "wldn", "wldn-planner", "batch/3", outcome="Read; no notes", acts=acts) is None
         assert acts.ended == []
@@ -578,7 +607,7 @@ class TestSessions:
             lines=["batch/3: nothing sent yet: the batch waits on the user, on its card or its reading"], close=None,
             record=False, closed=None, aside=False, end=False)
         r = plan.reading_read("batch/3", None, ("dismissed", None, None))
-        assert r["lines"] == ["batch/3: closed in plannotator with no decision; the batch waits on the user's word on its card, "
+        assert r["lines"] == ["batch/3: ended in crit unfinished, with no decision; the batch waits on the user's word on its card, "
                               "and crew card session batch/3 opens its reading again"] and not (r["close"] or r["end"])
         assert plan.batch_waited("batch/3", None, {"status": "cancelled"}) == (
             "closed", "batch/3: its card was closed outside crew; Pending You shows it cancelled", "cancelled")
@@ -597,15 +626,44 @@ class TestSessions:
         r = plan.reading_read("proposal/4", None, ("annotated", "1. Why two?\n2. Name the host.", 2))
         assert (r["lines"], r["aside"]) == (["proposal/4's reading: annotated", "1. Why two?", "2. Name the host."], True)
         r = plan.reading_read("proposal/4", None, ("dismissed", None, None))
-        assert r["lines"] == ["proposal/4's reading: closed in plannotator with no decision, and its card is still the "
+        assert r["lines"] == ["proposal/4's reading: ended in crit unfinished, with no decision, and its card is still the "
                               "user's to answer; crew card session proposal/4 opens its reading again"] and not r["aside"]
         assert plan.reading_read("proposal/4", {"status": "pending"}, None)["lines"] == []
 
-    def test_a_sessions_result_gives_its_count_of_annotations(self, tmp_path):
-        (tmp_path / "result.json").write_text(json.dumps({"decision": "annotated", "feedback": "a", "annotationCount": 2}))
-        assert plan.card_result(tmp_path) == ("annotated", "a", 2)
-        (tmp_path / "result.json").write_text(json.dumps({"decision": "approved", "annotationCount": "two"}))
-        assert plan.card_result(tmp_path) == ("approved", None, None)
+    STARTED = "Started crit daemon at http://localhost:19432 (session 03bf009f5fae, PID 8238)\n"
+
+    @pytest.mark.parametrize("err, runs, decided", [
+        (STARTED + "approved: true\n\nSession: 2 files and 18s reviewed\n", False, ("approved", None, None)),
+        (STARTED + "approved: false\n", False, ("annotated", None, None)),
+        (STARTED + "approved: false\n", True, ("annotated", None, None)),
+        (STARTED + "crit daemon shut down before review was finished.\n", False, ("dismissed", None, None)),
+        (STARTED, False, ("dismissed", None, None)),
+        (STARTED, True, None), ("", True, None)])
+    def test_a_readings_decision_is_read_from_how_crit_ended_it(self, err, runs, decided):
+        """card-sessions, "Finished with comments", "Finished with none" and "Ended unfinished", as crit 0.23.3 ends a
+        review: approved: true, approved: false, or a command ended with neither; none while it runs undecided."""
+        assert plan.crit_decision(err, runs) == decided
+
+    def test_a_readings_comments_are_its_notes_as_the_user_wrote_them(self):
+        """card-sessions, "Finished with comments": crit comments --json's comments as the reading's notes, each with its
+        file and lines, a comment on the whole review its words alone."""
+        got = json.dumps([
+            {"scope": "line", "path": "01-x1-proposal.md", "id": "c_1", "start_line": 3, "end_line": 3, "body": "Say what a zone is."},
+            {"scope": "line", "path": "02-z1-design.md", "id": "c_2", "start_line": 4, "end_line": 9, "body": "Why one zone?\n"},
+            {"scope": "review", "id": "c_3", "body": "Good batch."}])
+        assert plan.crit_comments(got) == ("01-x1-proposal.md:3: Say what a zone is.\n\n02-z1-design.md:4-9: Why one zone?"
+                                           "\n\nGood batch.", 3)
+        assert plan.crit_comments("[]") == (None, 0)
+        assert plan.crit_comments("no json") is None and plan.crit_comments('[{"path": "a"}]') is None
+
+    def test_a_recorded_readings_decision_is_read_from_its_err(self, tmp_path):
+        """card_result reads the recorded command's err in the key's folder; a key with no reading recorded has none."""
+        assert plan.card_result(tmp_path) is None
+        (tmp_path / "session.json").write_text(json.dumps({"pid": 8238, "command": 999999, "port": 19432, "url": "http://localhost:19432",
+                                                           "document": "/x/a.md", "started": "2026-12-04T19:57:12Z"}))
+        (tmp_path / "err").write_text(self.STARTED + "approved: false\n")
+        assert plan.card_result(tmp_path) == ("annotated", None, None)
+        assert plan.card_recorded(tmp_path)["folder"] == str(tmp_path)
 
     def test_the_sweeps_raise_of_a_batch_whose_card_is_lost_posts_it_again_saying_its_older_copy_is_dead(self, monkeypatch, tmp_path):
         (tmp_path / "batch-wldn-3.md").write_text("## x1 (swb-1)\n\nx1 gives each tenant its own zone.\n")
@@ -712,7 +770,7 @@ class ReadingActs:
 
     def end(self, label, key):
         self.ended.append((label, key))
-        return f"ended {key}'s session, plannotator pid 42"
+        return f"ended {key}'s reading, crit pid 42 on port 19432"
 
     def bridge(self, name, later, held=None):
         acts = self
@@ -757,15 +815,19 @@ class TestBatchRead:
     closed."""
     HELD = [{"Act": "card.post", "Key": "batch/3", "By": "wldn-planner", "Card": "req_b3", "On": ["batch/3"]}]
 
-    def read(self, monkeypatch, tmp_path, acts, result=None, session=True, who="wldn-planner"):
+    def read(self, monkeypatch, tmp_path, acts, result=None, session=True, who="wldn-planner", comments=()):
+        """batch/3 read with its reading recorded (session), its command still running until crit wrote how it ended
+        (result, its last line on err), and crit's comments on it (comments, as crit comments --json gives them)."""
         d = tmp_path / "wldn" / "batch/3"
         d.mkdir(parents=True)
         if session:
-            (d / "session.json").write_text(json.dumps({"pid": 42, "document": "/c/00-summary.md", "url": "http://x:19432",
+            (d / "session.json").write_text(json.dumps({"pid": 42, "command": None if result else os.getpid(), "port": 19432,
+                                                        "document": "/c/00-summary.md", "url": "http://x:19432",
                                                         "started": "2026-10-23T10:00:00Z"}))
-        if result:
-            (d / "result.json").write_text(json.dumps(result))
+            (d / "err").write_text("Started crit daemon at http://x:19432 (session 03bf009f5fae, PID 42)\n" + (result or ""))
         monkeypatch.setattr(plan, "CARDS", tmp_path)
+        monkeypatch.setattr(plan, "crit_run", lambda folder, *args, timeout=8: (json.dumps(list(comments)), None)
+                            if args == ("comments", "--json") else pytest.fail(f"crit {args} run"))
         plan.batch_card_read(FLEET, "wldn", "batch/3", who, acts=acts)
         return d
 
@@ -778,13 +840,15 @@ class TestBatchRead:
         assert acts.ended == [("wldn", "batch/3")]
         assert capsys.readouterr().out.splitlines() == [
             "batch/3: sent back on its card, with a note:", "x1: name the host.", "card batch/3: req_b3 closed",
-            "ended batch/3's session, plannotator pid 42"]
+            "ended batch/3's reading, crit pid 42 on port 19432"]
 
     def test_annotations_sent_print_word_for_word_and_close_the_card(self, monkeypatch, tmp_path, capsys):
         """card-sessions "Annotated in a batch's session"."""
         acts = ReadingActs({"get_request": ({"status": "pending", "turn": "you", "version": 1}, None)}, self.HELD)
-        notes = "# Annotations\n\n1. x1: say what a zone is.\n2. z1: why one?"
-        self.read(monkeypatch, tmp_path, acts, {"decision": "annotated", "feedback": notes, "annotationCount": 2})
+        notes = "01-x1-proposal.md:3: say what a zone is.\n\n02-z1-design.md:4: why one?"
+        self.read(monkeypatch, tmp_path, acts, "approved: false\n", comments=[
+            {"path": "01-x1-proposal.md", "start_line": 3, "end_line": 3, "body": "say what a zone is."},
+            {"path": "02-z1-design.md", "start_line": 4, "end_line": 4, "body": "why one?"}])
         assert [(e["Act"], e.get("Outcome")) for e in acts.emitted] == [("card.close", "Read; 2 notes for their units")]
         out = capsys.readouterr().out
         assert out.startswith(f"batch/3: annotated\n{notes}\ncard batch/3: req_b3 withdrawn\n")
@@ -792,15 +856,15 @@ class TestBatchRead:
     def test_a_send_with_no_card_held_is_recorded_read_by_crews_own_close_and_its_reading_ended(self, monkeypatch, tmp_path, capsys):
         """review-batches "Sent with no card on the main level's host"."""
         acts = ReadingActs()
-        self.read(monkeypatch, tmp_path, acts, {"decision": "approved", "annotationCount": 0})
+        self.read(monkeypatch, tmp_path, acts, "approved: true\n")
         assert [(e["Act"], e.get("Outcome"), e.get("by")) for e in acts.emitted] == [("batch.close", "Read; no notes", "wldn-planner")]
         assert acts.ended == [("wldn", "batch/3")] and acts.calls == []
-        assert capsys.readouterr().out.splitlines()[-2:] == ["batch/3: recorded read, Read; no notes", "ended batch/3's session, plannotator pid 42"]
+        assert capsys.readouterr().out.splitlines()[-2:] == ["batch/3: recorded read, Read; no notes", "ended batch/3's reading, crit pid 42 on port 19432"]
 
     def test_a_lost_card_is_recorded_lost_and_the_reading_still_read(self, monkeypatch, tmp_path, capsys):
         """review-batches "Sent while the card is lost"."""
         acts = ReadingActs({"get_request": (None, "Not found: req_b3")}, self.HELD)
-        self.read(monkeypatch, tmp_path, acts, {"decision": "annotated", "feedback": "1. a\n2. b", "annotationCount": 2})
+        self.read(monkeypatch, tmp_path, acts, "approved: false\n", comments=[{"body": "a"}, {"body": "b"}])
         assert [(e["Act"], e.get("State"), e.get("Outcome")) for e in acts.emitted] == [
             ("card.close", "lost", "lost to its owner: Not found: req_b3"), ("batch.close", "read", "Read; 2 notes for their units")]
         assert acts.ended == [("wldn", "batch/3")]
@@ -809,7 +873,7 @@ class TestBatchRead:
         """review-batches "Sent while the card's close is refused"."""
         acts = ReadingActs({"get_request": ({"status": "pending", "turn": "you", "version": 1}, None),
                             "cancel_request": (None, "Too many requests.")}, self.HELD)
-        self.read(monkeypatch, tmp_path, acts, {"decision": "approved", "annotationCount": 0})
+        self.read(monkeypatch, tmp_path, acts, "approved: true\n")
         assert [e["Act"] for e in acts.emitted] == ["card.close", "batch.close"] and acts.emitted[0]["refused"]
         assert acts.ended == []
 
@@ -893,7 +957,7 @@ class TestLandingSession:
 
     def test_a_reading_that_refuses_is_recorded_with_crews_words_and_raised(self, monkeypatch):
         """card-sessions "A try that refuses", for a bolt's reading: the card is not raised."""
-        why = "plannotator did not list land/b1's session within 10 seconds, so crew ended it"
+        why = "crit gave land/b1's session no link within 10 seconds, so crew ended it"
         acts = ReadingActs(refused=why)
         with pytest.raises(plan.Refusal, match=f"^{re.escape(why)}$"):
             self.run(monkeypatch, acts)
@@ -936,30 +1000,33 @@ class TestLandingSession:
         assert acts.sessions == []
 
     def opened(self, monkeypatch, tmp_path, on):
-        """reading_open of land/b1 at head def5678, its recorded session serving the bolt as it stood at on: what it
-        ended, and the folder of the session it opened."""
+        """reading_open of land/b1 at head def5678, its recorded session serving the bolt's range as it stood at on: what
+        it ended, and the folder of the session it opened, on the host's link host."""
         d = tmp_path / "wldn" / "land/b1"
-        (d / on).mkdir(parents=True)
-        docs = ", ".join(str((d / on).resolve() / f) for f in ("00-b1.md", "01-v1-proposal.md", "02-b1-diff.txt"))
-        (d / "session.json").write_text(json.dumps({"pid": 42, "document": docs, "url": self.LINK, "started": "2026-10-19T10:00:00Z"}))
+        (d / on[:7]).mkdir(parents=True)
+        (d / "session.json").write_text(json.dumps({"pid": 42, "command": 43, "port": 19432, "document": f"abc0000..{on}",
+                                                    "url": self.LINK, "started": "2026-10-19T10:00:00Z", "folder": str(d / on[:7])}))
         ended, opened = [], []
         monkeypatch.setattr(plan, "CARDS", tmp_path)
         monkeypatch.setattr(crew, "this_host", lambda: "mac-studio")
-        monkeypatch.setattr(plan, "end_session", lambda label, key, unit=None: ended.append((label, key)) or [f"ended {key}'s session, plannotator pid 42"])
-        monkeypatch.setattr(plan, "landing_write", lambda fleet, facts, folder: folder)
-        monkeypatch.setattr(plan, "session_open", lambda at, name, write: opened.append((at, name, write())) or (self.LINK, None, True))
-        facts = dict(LANDING, host="mac-studio", base="abc0000", head="def5678" + "0" * 33)
+        monkeypatch.setattr(plan, "end_session", lambda label, key, unit=None: ended.append((label, key)) or [f"ended {key}'s reading, crit pid 42 on port 19432"])
+        monkeypatch.setattr(plan, "landing_write", lambda fleet, facts, folder: plan.range_review(folder, facts["base"], facts["head"]))
+        monkeypatch.setattr(plan, "session_open", lambda at, name, write, link_host: opened.append((at, name, write(), link_host))
+                            or (self.LINK, None, True))
+        head = "def5678" + "0" * 33
+        facts = dict(LANDING, host="mac-studio", base="abc0000", head=head)
         assert plan.reading_open(FLEET, "wldn", "land/b1", facts) == (self.LINK, None, True)
-        assert opened == [(d, "land/b1's session", d / "def5678")]
+        assert opened == [(d, "land/b1's session", {"args": ["--range", f"abc0000..{head}"], "folder": str(d / "def5678"),
+                                                     "document": f"abc0000..{head}", "files": []}, FLEET["link_host"])]
         return ended
 
     def test_a_merge_that_moves_the_head_ends_the_old_heads_session_and_opens_one_on_the_new(self, monkeypatch, tmp_path, capsys):
         """card-sessions "A merge moves the head"."""
-        assert self.opened(monkeypatch, tmp_path, "abc1234") == [("wldn", "land/b1")]
-        assert capsys.readouterr().out == "ended land/b1's session, plannotator pid 42\n"
+        assert self.opened(monkeypatch, tmp_path, "abc1234" + "0" * 33) == [("wldn", "land/b1")]
+        assert capsys.readouterr().out == "ended land/b1's reading, crit pid 42 on port 19432\n"
 
     def test_a_session_on_the_head_as_it_stands_is_given_again_and_nothing_is_ended(self, monkeypatch, tmp_path, capsys):
-        assert self.opened(monkeypatch, tmp_path, "def5678") == []
+        assert self.opened(monkeypatch, tmp_path, "def5678" + "0" * 33) == []
         assert capsys.readouterr().out == ""
 
 
@@ -969,7 +1036,7 @@ class TestReadingAgain:
     it while it waits on the user when the session started anew or the card stands without its reading, and the try
     recorded as card.reading when it started or refused."""
     HELD = [{"Act": "card.post", "Key": "batch/3", "By": "wldn-planner", "Card": "req_b3", "On": ["batch/3"]}]
-    UNREAD = [dict(HELD[0], Unread="plannotator ended before batch/3's session was ready: stub: refused to start", At="2026-10-12T10:00:00Z")]
+    UNREAD = [dict(HELD[0], Unread="crit ended before batch/3's session was ready: stub: refused to start", At="2026-10-12T10:00:00Z")]
     LINK = "http://mac-studio.ts.swancloud.net:19432"
     WAITING = {"get_request": ({"status": "pending", "turn": "you", "version": 3}, None),
                "match_area": ({"decision": "use", "suggestions": [{"areaId": "prj_kit"}]}, None)}
@@ -1018,7 +1085,7 @@ class TestReadingAgain:
 
     def test_a_refusal_is_recorded_with_crews_words_and_raised(self, monkeypatch, tmp_path):
         """card-sessions "A try that refuses": the card is not changed."""
-        why = "plannotator did not list batch/3's session within 10 seconds, so crew ended it"
+        why = "crit gave batch/3's session no link within 10 seconds, so crew ended it"
         acts = ReadingActs(entries=self.HELD, refused=why)
         with pytest.raises(plan.Refusal, match=f"^{re.escape(why)}$"):
             self.run(monkeypatch, tmp_path, acts)
@@ -1098,8 +1165,8 @@ class TestLandingReading:
     the team's host, the landing read afresh and its reading opened again with those facts."""
     AT = dict(WHERE["swb-1"], machine="mac-studio")
     LINK = "http://mac-studio.ts.swancloud.net:19432"
-    SLOW = "plannotator did not list land/b1's session within 10 seconds, so crew ended it"
-    ENDED = "plannotator ended before land/b1's session was ready: stub: refused to start"
+    SLOW = "crit gave land/b1's session no link within 10 seconds, so crew ended it"
+    ENDED = "crit ended before land/b1's session was ready: stub: refused to start"
 
     def read(self, monkeypatch, acts, fresh=None, fetched=None):
         """land_row of b1: the first read proven at abc1234, the second as fresh gives it, (facts, why), or refused
@@ -1139,7 +1206,7 @@ class TestLandingReading:
         assert (reads, fetches) == ([False, True], [("/kit/main", plan.ORIGIN_FETCH)])
         assert acts.sessions == [("wldn", "land/b1"), ("wldn", "land/b1")]
         assert (row["facts"]["link"], row["facts"]["head"]) == (self.LINK, "def5678") and "unread" not in row["facts"]
-        assert capsys.readouterr().err == (f"card land/b1: its reading could not be opened on the tailnet: {self.SLOW}; crew "
+        assert capsys.readouterr().err == (f"card land/b1: its reading could not be opened: {self.SLOW}; crew "
                                            "fetches switchboard-kit's main and tries once more\n")
 
     def test_both_starts_fail(self, monkeypatch):
@@ -1152,7 +1219,7 @@ class TestLandingReading:
         b = built.landings_card(dict(kit="switchboard-kit", rows=[row["facts"]]))
         assert ("crew tries it again when the rail is read, and main-level ops starts it with crew card session land/b1; "
                 "this card then carries its link.") in b["card"]["summary"]
-        assert b["card"]["context"]["background"].startswith(f"The reading could not be opened on the tailnet: {self.ENDED}\n\n")
+        assert b["card"]["context"]["background"].startswith(f"The reading could not be opened: {self.ENDED}\n\n")
         assert plan.built_fields(b) == {"Unread": self.ENDED, "Heads": "b1@def5678"}
 
     def test_a_fetch_that_fails_is_said_and_the_reading_is_tried_again(self, monkeypatch, capsys):
@@ -1221,11 +1288,20 @@ class TestSessionWords:
             "no row of wldn's rail has the card key verify/x/1, and whether one would can't be known: box did not answer (ssh)")
 
     def test_an_end_that_ends_nothing_says_why(self):
-        s = {"pid": 42, "document": "/r/v.md"}
-        assert plan.end_said("v", s, None, "plannotator sessions: its registry is locked") == (
-            "crew can't read plannotator's sessions (plannotator sessions: its registry is locked): it ended nothing, and keeps v to end later")
-        assert plan.end_said("v", None, {}, None) == "no session was recorded for v; its folder is removed"
-        assert plan.end_said("v", s, {}, None) == "plannotator lists no session of pid 42 on /r/v.md: crew ended nothing, and v is forgotten"
+        """card-sessions, "A process that is not crew's"."""
+        s = {"pid": 42, "port": 19432, "document": "/r/v.md", "folder": "/r"}
+        assert plan.end_said("v", None) == "no session was recorded for v; its folder is removed"
+        assert plan.end_said("v", s) == "no process crew recorded for v's reading still runs (crit pid 42): crew ended nothing, and v is forgotten"
+
+    def test_a_readings_processes_are_those_crew_recorded_still_leading_their_sessions(self):
+        """card-sessions, "A review never outlives its card" and "A process that is not crew's": crew ends a reading by
+        the pids it recorded, the command and crit's review, each while it still leads the session it was started as;
+        a pid gone, or now another process's, is left alone; a reading serves while both are crew's."""
+        s = {"pid": 42, "command": 43}
+        assert plan.reading_processes(s, {42: 42, 43: 43}.get) == [43, 42] and plan.serving(s, {42: 42, 43: 43}.get)
+        assert plan.reading_processes(s, {42: 42}.get) == [42] and not plan.serving(s, {42: 42}.get)
+        assert plan.reading_processes(s, {42: 7, 43: 7}.get) == [] and not plan.serving(s, {42: 7, 43: 7}.get)
+        assert plan.reading_processes({"pid": 42, "command": None}, {42: 42}.get) == [42]
 
     def test_a_session_gone_undecided_ends_its_wait(self):
         assert plan.waited("v", None, True, gone=True) == "v: the session ended with no decision"
@@ -1238,21 +1314,29 @@ class TestSessionWords:
         assert plan.land_waited("land/y", ("approved", None, 0), True) == (
             "land/y: approved in its reading, which lands nothing: the card's approval is the word to land")
         assert plan.land_waited("land/y", ("approved", "Looks right.", 0), True).endswith("the word to land\nLooks right.")
-        assert plan.land_waited("land/y", ("dismissed", None, None), True) == "land/y: closed in plannotator with no decision"
+        assert plan.land_waited("land/y", ("dismissed", None, None), True) == "land/y: ended in crit unfinished, with no decision"
         assert plan.land_waited("land/y", None, True) is None
         assert plan.land_waited("land/y", None, True, gone=True) == "land/y: the session ended with no decision"
         assert plan.land_waited("land/y", None, False) == (
             "land/y: crew ended its reading, as its row was held or left its kit's landings card, or crew card end was run")
 
-    def test_a_decided_landing_reading_is_set_aside_and_forgotten_and_an_undecided_one_kept(self, tmp_path):
-        s = {"pid": 42, "document": "/c/00-y.md", "url": "http://mac-studio.ts.swancloud.net:19432", "started": "2026-10-19T10:00:00Z"}
+    def test_a_decided_landing_reading_is_set_aside_and_forgotten_and_an_undecided_one_kept(self, tmp_path, monkeypatch):
+        """A reading crew card read printed is set aside: crit's review, which it still serves after comments, ended by the
+        pids crew recorded, what its command said kept beside its start, crit's data for it gone and its record
+        forgotten."""
+        s = {"pid": 42, "command": None, "port": 19432, "document": "/c/00-y.md", "url": "http://mac-studio.ts.swancloud.net:19432",
+             "started": "2026-10-19T10:00:00Z"}
         (tmp_path / "session.json").write_text(json.dumps(s))
-        (tmp_path / "result.json").write_text(json.dumps({"decision": "dismissed"}))
+        (tmp_path / "err").write_text("crit daemon shut down before review was finished.\n")
+        ran = []
+        monkeypatch.setattr(plan, "end_reading", lambda s: ran.append(s["pid"]) or [s["pid"]])
         plan.reading_decided(tmp_path, ("dismissed", None, None))
-        assert sorted(p.name for p in tmp_path.iterdir()) == ["result.json", "session.json"]
-        (tmp_path / "result.json").write_text(json.dumps({"decision": "annotated", "feedback": "x"}))
+        assert sorted(p.name for p in tmp_path.iterdir()) == ["err", "session.json"] and ran == []
+        (tmp_path / "err").write_text("approved: false\n")
+        (tmp_path / "reviews").mkdir()
         plan.reading_decided(tmp_path, ("annotated", "x", 1))
-        assert sorted(p.name for p in tmp_path.iterdir()) == [".lock", "result.20261019T100000Z.json"]
+        assert sorted(p.name for p in tmp_path.iterdir()) == [".lock", "err.20261019T100000Z"]
+        assert ran == [42]
         assert plan.card_recorded(tmp_path) is None and plan.card_result(tmp_path) is None
         plan.reading_decided(tmp_path / "gone", ("approved", None, 0))
 
@@ -1267,8 +1351,22 @@ class TestSessionWords:
 
 def test_a_proposal_opens_by_its_number_and_prints_no_json_beside_it():
     assert plan.open_refusal(None, True, False) == "--open needs a proposal's number: crew plan proposed <n> --open"
-    assert plan.open_refusal(1, True, True) == "--open shows the proposal in plannotator and --json prints it: use one"
+    assert plan.open_refusal(1, True, True) == "--open shows the proposal in crit and --json prints it: use one"
     assert plan.open_refusal(1, True, False) is None
+
+
+def test_a_proposal_opens_in_crit_as_crew_plan_proposed_prints_it(tmp_path, monkeypatch):
+    """plan-proposals, "Opened from the rail's shell" and "No crit on the host": the page written as printed, opened by
+    crit <file>; refused naming crit and the file where crit is not on the host's path, the page written all the same."""
+    import shutil
+    f = tmp_path / "proposals" / "wldn-3.md"
+    monkeypatch.setattr(shutil, "which", lambda name: f"/bin/{name}")
+    assert plan.proposal_opened(f, "# Proposal 3\n") == ["crit", str(f)] and f.read_text() == "# Proposal 3\n"
+    monkeypatch.setattr(shutil, "which", lambda name: None)
+    with pytest.raises(plan.Refusal, match=f"^crit is not on this host's path, so the proposal can't open in it; it is "
+                                           f"written to {re.escape(str(f))}$"):
+        plan.proposal_opened(f, "# Proposal 3, again\n")
+    assert f.read_text() == "# Proposal 3, again\n"
 
 
 # ------------------------------------------------------------------- the six cards crew builds (record 0031 §5)
@@ -1360,7 +1458,7 @@ class TestLanding:
         """rail-cards "A landing card links its reading": the link first in its details and among its links, before
         sluice's pull request, saying the reading lands nothing; the face, the summary and the approval as without."""
         bare, c = landing()["card"], landing(link=self.READ)["card"]
-        assert c["context"]["background"] == (f"Read the bolt in one session: {self.READ}\n\nIt lands nothing: approving this "
+        assert c["context"]["background"] == (f"Read the bolt in one crit reading: {self.READ}\n\nIt lands nothing: approving this "
                                               "card is the word to land.\n\n" + bare["context"]["background"])
         assert c["context"]["links"] == [{"label": "Read bolt a-deploy-holds-at-a-failure", "url": self.READ},
                                          {"label": "Pull request #23 on GitHub, opened by sluice", "url": "https://github.com/agentplot/crew/pull/23"}]
@@ -1389,7 +1487,7 @@ class TestLanding:
         reading's link and its sentence, in the links and on the face after the reading's and before the pull
         request, saying the preview is coming up and lands nothing; the rest of the card as without."""
         bare, c = landing(link=self.READ)["card"], landing(link=self.READ, preview=self.PREVIEW)["card"]
-        reading = (f"Read the bolt in one session: {self.READ}\n\nIt lands nothing: approving this card is the word to land.\n\n")
+        reading = (f"Read the bolt in one crit reading: {self.READ}\n\nIt lands nothing: approving this card is the word to land.\n\n")
         assert c["context"]["background"] == (
             reading + "Try it running: a preview of 4581216 sluice brings up, at these addresses once it is up. It lands "
             "nothing; approving this card is the word to land. Write on this card that you are done with it to put it "
@@ -2527,7 +2625,7 @@ class TestBatch:
         b = built.batch_card(dict(n=2, previous=1, units=BATCH_UNITS, link="http://mac-studio:19432"))
         c, back = b["card"], b["card"]["context"]["background"]
         assert b["key"] == "batch/2" and (c["kind"], c["intent"]) == ("fyi", "tell")
-        assert back.startswith("Read it all in one session: http://mac-studio:19432\n\n")
+        assert back.startswith("Read it all in one crit reading: http://mac-studio:19432\n\n")
         for u in BATCH_UNITS:
             assert f"{u['unit']} ({u['bolt']})\n{u['paragraph']}" in back
         assert "```" not in back and "reaches the planner as your words, who hands it on to the unit's work" in back

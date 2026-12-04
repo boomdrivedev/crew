@@ -237,7 +237,7 @@ def test_sixteen_new_units_are_a_hold_to_approve_that_links_its_reading_session_
     c = b["card"]
     assert (c["kind"], b["session"]) == ("approve", True)
     assert c["approve"]["action"] == "Apply the plan change to the switchboard-kit queue"
-    assert c["summary"].startswith("Read it all in one session: http://mac-studio:19500\n\nSixteen units for the queue.")
+    assert c["summary"].startswith("Read it all in its crit reading: http://mac-studio:19500\n\nSixteen units for the queue.")
     assert c["context"]["links"] == [{"label": "Read proposal 7", "url": "http://mac-studio:19500"}]
 
 
@@ -280,7 +280,7 @@ class Unopened:
 def test_a_long_proposal_whose_reading_could_not_open_is_raised_naming_crew_card_session(capsys):
     """card-sessions "Both starts fail": the card says so after its first paragraph, within Pending You's budget, and
     names crew card session proposal/<n> as the planner's act, after two starts."""
-    why = "plannotator ended before proposal/7's session was ready: stub: refused to start"
+    why = "crit ended before proposal/7's session was ready: stub: refused to start"
     argvs = [plan.do_args("wldn", d) for d in adds("x", 16)]
     facts = dict(n=7, state="open", case="Sixteen units for the queue.", before=fresh().plan, after=apply(fresh(), *adds("x", 16)).plan,
                  argvs=argvs, session=None)
@@ -288,12 +288,12 @@ def test_a_long_proposal_whose_reading_could_not_open_is_raised_naming_crew_card
     b = plan.card_built(acts, "wldn", cards.proposal_card, facts)
     c = b["card"]
     assert acts.starts == 2 and b["unread"] == why and c["context"]["links"] == []
-    assert ("Its reading could not be opened on the tailnet: crew tries it again when the rail is read, and the planner starts it "
+    assert ("Its reading could not be opened: crew tries it again when the rail is read, and the planner starts it "
             "with crew card session proposal/7; this card then carries its link.") in c["summary"]
     assert len(c["summary"]) <= cards.SUMMARY
-    assert c["context"]["background"].startswith(f"The reading could not be opened on the tailnet: {why}\n\n")
+    assert c["context"]["background"].startswith(f"The reading could not be opened: {why}\n\n")
     assert capsys.readouterr().err.splitlines()[-1] == (
-        f"card proposal/7: its reading could not be opened on the tailnet: {why}; crew card session proposal/7 starts it")
+        f"card proposal/7: its reading could not be opened: {why}; crew card session proposal/7 starts it")
 
 
 @pytest.mark.parametrize("dos, form", [

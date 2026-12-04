@@ -350,7 +350,7 @@ class TestData:
 class TestFrame:
     def test_with_no_frame_the_board_tab_says_the_hosts_follower_writes_it(self):
         assert board.frame_text("wldn", None, None, False, NOW) == (
-            "No board for wldn yet: the host's follower writes it each time it refreshes, swancloud's job or the console's rail tab, "
+            "No board for wldn yet: the host's follower writes it each time it refreshes, a job of the host's or the console's rail tab, "
             "which crew console up wldn opens while no job runs.")
 
     def test_a_frame_read_five_minutes_ago_is_headed_with_its_age(self):
@@ -731,7 +731,7 @@ class TestMoves:
         monkeypatch.setattr(board, "FRAMES", tmp_path / "frames")
         monkeypatch.setattr(board.sys, "argv", ["board.py", "_rail", "wldn"])
         monkeypatch.setattr(board.signal, "signal", lambda *a: None)
-        monkeypatch.setattr(board, "lock_follower", lambda kind, label=None, wait=True: None)  # swancloud's job holds it
+        monkeypatch.setattr(board, "lock_follower", lambda kind, label=None, wait=True: None)  # a job of the host's holds it
         self.seconds(monkeypatch, 0)
         with pytest.raises(KeyboardInterrupt):
             board.rail_follow("wldn")
@@ -1110,7 +1110,7 @@ class TestRefresh:
         assert started == [], "a refresh started a process"
 
     def test_a_refresh_after_only_a_hosts_readings_moved_sweeps_its_card_sessions_and_reads_nothing(self, follower):
-        """The crew-board spec, A reading sent back: plannotator wrote the result in the box's readings folder, which
+        """The crew-board spec, A reading sent back: crit wrote how the user ended it in the box's readings folder, which
         the next refresh that asks the box finds, here once ten minutes have passed with nothing else moved."""
         follower.refresh()
         self.readings[BOX] = "r9"
@@ -1294,7 +1294,7 @@ class TestMoved:
         assert m["kits"] == {(BOX, "/kit/main"), (BOX, "/b/main")}
 
     def test_only_one_hosts_readings_moved_names_that_host_and_nothing_to_read(self):
-        """The crew-board spec, A reading sent back: plannotator wrote a result in the box's readings folder."""
+        """The crew-board spec, A reading sent back: crit wrote how the user ended it in the box's readings folder."""
         m = board.moved(self.KEPT, self.now(readings={BOX: "r9"}))
         assert m["readings"] == {BOX} and m["kits"] == m["state"] == m["blueprints"] == set() and not m["crew"]
         assert m["any"] and not m["read"]
@@ -1545,7 +1545,7 @@ class TestRailFrame:
 
     def test_with_no_frame_the_rail_tab_says_the_hosts_follower_writes_it(self):
         assert board.rail_frame_text("wldn", None, NOW) == (
-            "No rail for wldn yet: the host's follower writes it each time it refreshes, swancloud's job or the console's rail tab, "
+            "No rail for wldn yet: the host's follower writes it each time it refreshes, a job of the host's or the console's rail tab, "
             "which crew console up wldn opens while no job runs.")
 
     def test_the_rail_tab_draws_the_frame_once_and_follows_nothing(self, tmp_path, monkeypatch, capsys):

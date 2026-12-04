@@ -15,8 +15,8 @@
 # CREW_REVIVE_WAIT seconds (300 unless given), looking every
 # CREW_REVIVE_POLL seconds (2 unless given); a session not restored by then
 # is named, and crew revives what it finds. herdr's snapshot and session
-# file are read as swancloud's lib/crew-revive.nix reads them on the
-# fleet's herdr (read.2). herdr and crew are found on the PATH, as crew
+# file are read by facts checked against herdr as it writes them (read.2).
+# herdr and crew are found on the PATH, as crew
 # calls them; jq is the store path the module gives. Each line it says
 # starts `crew-revive:`.
 set -u

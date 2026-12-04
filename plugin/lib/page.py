@@ -34,8 +34,8 @@ the board read, at the commit the entries were read at, which a command fetches 
 (plan.14), a deploy's release notes the proposals the lineage joins to each bolt it carried. The fleet page is the
 board of every drive from the one read crew board makes of them all, its landings read from the run record in
 the board's window (read.5), and each session's account from the drives' `accounts` in the teams file (code.5);
-its subscriptions' use is what each host published in this host's ~/.local/state/crew/usage/, which swancloud's
-reader writes and crew only reads, by no ssh and no credential (read.5), beside the work of the sessions on each.
+its subscriptions' use is what each host published in this host's ~/.local/state/crew/usage/, which a reader the
+host's configuration names writes and crew only reads, by no ssh and no credential (read.5), beside the work of the sessions on each.
 Each file holds its data, style and script, and loads nothing. Nothing reads it, it is never committed, and making it
 appends no entry (state.4, record.1)."""
 import argparse, datetime, html, json, math, os, pathlib, sys, tempfile
@@ -303,7 +303,7 @@ def landed_said(landing, since):
 
 def fleet_links(path, labels):
     """Where each drive's page is from the fleet page written to path (a PurePath), in the layout of its own file:
-    index.html, as swancloud's board serves it beside the drives' pages, puts each at <label>.html; page.html,
+    index.html, as a host's board server serves it beside the drives' pages, puts each at <label>.html; page.html,
     crew's own, at <label>/page.html. None for any other name, since crew cannot tell where the pages are (read.1)."""
     layout = {"index.html": "{}.html", "page.html": "{}/page.html"}.get(path.name)
     return {l: layout.format(l) for l in labels} if layout else None
@@ -793,7 +793,7 @@ def header(made):
 def beside(path, label, other):
     """Where other's page is from this one, written to path (a PurePath), in the layout of this page's own file: its
     folder named label (crew's, <label>/page.html) puts other's in ../<other>/, its file named label (<label>.html, as
-    swancloud's board serves them) names other's <other> with the same suffix, and both swap both. None when neither
+    a host's board server serves them) names other's <other> with the same suffix, and both swap both. None when neither
     names label, since crew cannot tell where the other pages are (read.1)."""
     folder, named = path.parent.name == label, path.stem == label
     if not (folder or named):
@@ -803,7 +803,7 @@ def beside(path, label, other):
 
 def fleet_back(path, label):
     """Where the fleet page is from this drive's page, written to path (a PurePath), in the layout of its own file:
-    index.html beside a page whose file alone is named label, as swancloud's board serves them; ../page.html from a
+    index.html beside a page whose file alone is named label, as a host's board server serves them; ../page.html from a
     page.html in a folder named label, crew's own. None for any other layout, since crew cannot tell where the fleet
     page is (read.1)."""
     folder, named = path.parent.name == label, path.stem == label

@@ -13,7 +13,9 @@
 # reads, exactly its `ssh` name and its `kind` (record 0064); `consoles`,
 # the drives whose console this host opens, each with its folder;
 # `repositories`, the host's kept repositories (record 0061), each exactly
-# an absolute `dir` and `checkout`. Which keys agree with which (a
+# an absolute `dir` and `checkout`; `link_host`, the name its review links
+# open on, and `deployers`, the kits whose deployer offers deploys here
+# (record 0071), each left out of the file where unset. Which keys agree with which (a
 # machine with no host, a blueprints repo not kept, two accounts in one
 # session) is crew's to judge at load. `version` is crew's own, read from
 # plugin/lib/crew.py, and no host sets it.
@@ -53,6 +55,9 @@ let
   crewName = types.strMatching "[a-z0-9][a-z0-9-]*";
   repository = types.strMatching "[^/[:space:]]+/[^/[:space:]]+";
   absolute = types.strMatching "/.*";
+  # The name a host's review links open on (crew.py's LINK_HOST):
+  # `localhost` or a host name, never a URL, a port or a path.
+  linkHost = types.strMatching "[A-Za-z0-9.-]+";
 
   # crew.py's KIND_ROLES, MAIN_ROLES and EFFORTS.
   kindRoles = [
@@ -293,6 +298,8 @@ in
           };
           consoles = unset (types.attrsOf absolute) "The drives whose console this host opens, each by its label, with the absolute folder its console's tabs open in; none where unset, and the file then names none.";
           repositories = unset (types.attrsOf kept) "The repositories this host keeps, each by its address, `owner/name`, with its `dir` and its `checkout`, which crew names on this host as the kit's folder and checkout; none where unset, and the file then names none.";
+          link_host = unset linkHost "The name this host's review links open on: `localhost`, where crit's readings listen on loopback and open only on the host, or a host name such as its Tailscale name, where they listen on that name; never a URL. None where unset, and the file then has no `link_host`: crew opens no reading on this host and raises its cards without one, saying why.";
+          deployers = unset (types.listOf repository) "The repositories, each `owner/name`, whose deployer offers their deploys on this host by `crew ops offer`; none where unset, and the file then has no `deployers`: crew takes no deploy offer on this host.";
         };
       };
       description = "crew's teams file, `~/.config/crew/teams.json`, each key named as the file names it, rendered at evaluation.";

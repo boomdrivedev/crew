@@ -298,6 +298,41 @@ def consoles_of(data, labels):
     return dict(consoles)
 
 
+# A host's name as review links open on it (record 0071): `localhost`, or a name of letters, digits, dots and dashes,
+# such as the host's Tailscale name; never a URL, a port or a path.
+LINK_HOST = re.compile(r"[A-Za-z0-9.-]+")
+
+
+def link_host_of(data):
+    """The name this host's review links open on, as its teams file names it (record 0071; code.12): `localhost` or a
+    host name, such as its Tailscale name; None for a file that names none, which opens no reading. Anything else, a
+    URL, a port or a number among it, is refused naming the file, `link_host` and the teams file's writer (read.1)."""
+    if "link_host" not in data:
+        return None
+    v = data["link_host"]
+    isinstance(v, str) and LINK_HOST.fullmatch(v) or fail(
+        f"{TEAMS}: 'link_host' is the name this host's review links open on, localhost or a host name such as its "
+        f"Tailscale name, not {json.dumps(v)}: regenerate {TEAMS} from {WRITER}")
+    return v
+
+
+def deployers_of(data):
+    """The kits whose deployer offers their deploys on this host, as its teams file names them (record 0071; code.12):
+    a list of repositories, each <owner>/<name>; [] for a file that names none, which takes no deploy offer. A value
+    that is no list, or an entry that is no <owner>/<name>, is refused naming the file, `deployers` and the teams
+    file's writer (read.1)."""
+    if "deployers" not in data:
+        return []
+    v = data["deployers"]
+    fix = f"regenerate {TEAMS} from {WRITER}"
+    isinstance(v, list) or fail(f"{TEAMS}: 'deployers' lists the repositories, each <owner>/<name>, whose deployer offers "
+                                f"their deploys on this host, not {json.dumps(v)}: {fix}")
+    for repo in v:
+        isinstance(repo, str) and ADDRESS.fullmatch(repo) or fail(
+            f"{TEAMS}: 'deployers' names {json.dumps(repo)}, which is no <owner>/<name>: {fix}")
+    return list(dict.fromkeys(v))
+
+
 def read_teams(text):
     """The teams file's data from its text, or its bytes as read: refused, naming the file and the JSON parser's words,
     where it is no JSON, or no UTF-8, never a traceback (code.2)."""
@@ -333,7 +368,7 @@ def load():
     """The drives, and everything crew reads of the hosts that serve them, from the teams file alone (record 0064;
     code.5): the file read (readable) and checked whole (fleet_of), once a process, a later call answered with the
     same fleet. The file is written by crew's own module, by `crew drive set` at setup's asking where Nix does not link
-    it, or by the machine's configuration (WRITER); no file of swancloud's or of any fleet's is read. This host is read
+    it, or by the machine's configuration (WRITER); no fleet's file is read. This host is read
     only where the file names kept repositories. A missing file is refused naming its writers."""
     TEAMS.exists() or fail(f"{TEAMS} is missing: it must be written by {WRITER}; crew has done nothing.")
     return fleet_of(readable(TEAMS.read_bytes()), this_host)
@@ -349,7 +384,8 @@ def fleet_of(data, here):
     review_of), `after_changes` and `after_hours`; `hosts`, each host crew reaches or reads, with its ssh name and kind (hosts_of); and,
     for the host it is written on, its kept repositories (repositories_of, record 0061), which the fleet keeps with
     that host as `repositories`, {"host", "named"}, or {} for none, and the consoles it opens (consoles_of), {<label>:
-    <folder>}. Data that is no object, or a file at any other version, one that still lists teams among them, is
+    <folder>}, the name its review links open on (link_host_of), `link_host`, None for none, and the kits whose deployer
+    offers their deploys here (deployers_of), `deployers`, [] for none (record 0071). Data that is no object, or a file at any other version, one that still lists teams among them, is
     refused first, by known, in its words; a `teams` list in a version-6 file, which holds none, is refused here
     (code.5). No key of a former version is read: a file with no `drives` lists none."""
     known(data)
@@ -422,7 +458,8 @@ def fleet_of(data, here):
         drive["runs"] = runs_of(p, what)
         drive["sessions"] = {r: role_session(drive, r) for r in MAIN_STANDING + ("reviewer",)}
         parts[label] = drive
-    return {"hosts": hosts, "drives": parts, "repositories": repositories, "consoles": consoles_of(data, list(parts))}
+    return {"hosts": hosts, "drives": parts, "repositories": repositories, "consoles": consoles_of(data, list(parts)),
+            "link_host": link_host_of(data), "deployers": deployers_of(data)}
 
 
 
@@ -1336,7 +1373,7 @@ def dead_said(scope, role, item, status):
     herdr lists none (teams.2): item is the pane's in herdr's pane list, and status its agent's. herdr 0.9.3 lists a
     pane it could not bring back when its server started, its saved folder gone, with a restore_error, and answers its
     read, run, send-keys and process-info with pane_not_found, so nothing typed there runs, while pane close closes it
-    (read.2: read on mac-studio on 2026-10-19 in a scratch session, and in swancloud's, where crw-3's w10:p6 stood in a
+    (read.2: read on mac-studio on 2026-10-19 in a scratch session, and in a fleet's, where crw-3's w10:p6 stood in a
     removed worktree). A pane an agent holds is never dead (read.4), nor one whose folder went while herdr ran, whose
     shell takes what crew types."""
     err = unrestored(item)
@@ -2059,14 +2096,6 @@ def main_tokens(fleet, p, role, self_name):
         m is not None or fail(f"{h} is no host {TEAMS}'s 'hosts' names, so crew can't tell whether it is a Mac for "
                               f"{label}'s brief")
         return m
-    # The drives whose operator can change the teams, by label for crew send: one whose main level runs on a Mac
-    # keeping swancloud's checkout, where lib/crew-teams.nix is edited.
-    doors = sorted(f"`{o['label']}`" for o in fleet["drives"].values()
-                   if mac(o["machine"]) and kept_on(fleet, o["machine"], "afterthought/swancloud"))
-    # Each folder beside its checkout, as the main level's host keeps it (Decision 7 of
-    # a-kept-repositorys-folder-is-the-runners-container): the teams file's where it names the repository for this
-    # host, else the drive's folder's; swancloud's in words where the host keeps none (teams.10).
-    swancloud = kit_kept(fleet, p["machine"], "afterthought/swancloud")
     # Each checkout here in the runner's clone, which the brief has the agent fetch and pull nothing in (fetches_in;
     # agentplot-design's ruling on batch 12, boomdrivedev/boomdrive core.14): the blueprints' and the kits', each named.
     machine = p["machine"]
@@ -2079,8 +2108,6 @@ def main_tokens(fleet, p, role, self_name):
         "PLANS": f"`{label}/main` of {p['state']}", "STATE_REPO": p["state"], "SIGNAL": signal_how(cmd, label, p["state"]),
         "CARDS": cards_how(cmd, label, kits_named(kept)), "RESULTS": RESULTS,
         "CHECKOUT": p["checkout"], "FOLDER": kept_at(fleet, p["machine"], p, p["blueprints"][0])["dir"],
-        "SWANCLOUD_CHECKOUT": swancloud["main"] if swancloud else f"swancloud's checkout, which {p['machine']} does not keep",
-        "SWANCLOUD_FOLDER": swancloud["dir"] if swancloud else f"its folder, which {p['machine']} does not keep",
         "MAIN_PLACE": f"session {p['session']} on {p['machine']}", "MAIN_SESSIONS": places,
         "DESIGN_AGENT": f"{label}-design", "PLANNER": f"{label}-planner", "MAIN_OPS": f"{label}-ops",
         "REVIEWER": f"{label}-reviewer", "REVIEWS": f"~/.local/state/crew/{label}-main/reports",
@@ -2098,15 +2125,11 @@ def main_tokens(fleet, p, role, self_name):
             "the user the branch." if not fetches_in(fleet, machine, p["checkout"]) else
             "Until then its folder stays on `main`, and meetings' signals reach {{SIGNALS_REPO}}'s main from other "
             "checkouts, so pull (`git pull --rebase`) before you commit there."),
-        "SWANCLOUD_FETCH": (
-            "as the runner last fetched it, with no fetch of your own, since this host's runner alone fetches swancloud's "
-            "clone: " if swancloud and not fetches_in(fleet, machine, swancloud["main"]) else
-            "`git -C {{SWANCLOUD_CHECKOUT}} fetch -q origin`, then "),
-        "TEAMS_DOORS": ", ".join(doors) or "none", "TURN": turn_said(p, role),
+        "TURN": turn_said(p, role),
+        # Whether this host opens a page beside the pane (record 0071): a Mac does; a box says so and gives the URL.
         "SHOWING": (f"{host} is a Mac: open the site the user picks in terminal-browser beside your pane, "
                     "`terminal-browser open <url> --split right`." if mac(host) else
-                    f"{host} is a box, which can't open the dev.swancloud.net names: say so, and give the user the URL "
-                    "`crew sites` marks to open from a Mac."),
+                    f"{host} is a box, which opens no page: say so, and give the user the URL `crew sites` shows."),
     }
     tok["ROSTER"] = (
         f"{label}'s main level runs on {p['machine']}, in the `{label}` workspace of each of its sessions: {places}. "
@@ -2231,6 +2254,20 @@ def brief_role(fleet, name, recorded):
     label = label_of_agent(fleet, name) or fail(f"no agent {name}: crew starts none by that name")
     role = name[len(label) + 1:]  # design, planner, ops, reviewer, operator
     return label, recorded or {"ops": "main-ops"}.get(role, role)
+
+
+def brief_back(fleet, name, recorded):
+    """What a session is given back after a compaction (brief_back_said), as crew-role gives it at the start: its brief
+    (brief_role, brief), then the host's own instructions for its kind (standing_text, host_instructions); where the
+    host's Flume configuration can't be read, its brief and a line saying the instructions could not be given back and
+    why, so a compaction never loses the brief (read.1)."""
+    label, role = brief_role(fleet, name, recorded)
+    text = brief(fleet, label, role, name)
+    kind = name[len(label) + 1:]
+    try:
+        return standing_text(text, host_instructions(flume_values(), label, kind) if kind in KIND_ROLES else None)
+    except Refusal as e:
+        return f"{text}\n\n[crew] This host's own instructions for your role could not be given back: {e}."
 
 
 def brief_back_said(name, text):
@@ -3006,10 +3043,74 @@ def resolve(fleet, scope, role, extra, fetch=False):
     return (dict(l, cwd=found[1]), found[0]) if found else (l, None)
 
 
+# The line crew puts between a standing role's brief and the host's own instructions after it (record 0071).
+HOST_SAID = "[crew] This host's own instructions for your role, from its Flume configuration, follow your brief."
+
+
+def host_instructions(values, label, role):
+    """The host's own instructions for a standing role (host-configuration; record 0071; design Decision 3), from the
+    values `flume status --json` gives (flume_values), each {key, value, layer} with the value a TOML literal: for its
+    kind, crew-<role>, `kinds.crew-<role>.agents.instructions`, else its drive's stream's, `agents.streams.<label>.
+    instructions`, else every agent's, `agents.instructions`, the order Flume gives a run with no repository (Flume
+    clause 32), each read as Flume reads TOML (tomllib, code.1); None where none is given. A value that does not read as
+    a string is refused naming its key (read.2). A decision of the values alone (code.7)."""
+    import tomllib
+    given = {v["key"]: v["value"] for v in values if isinstance(v, dict) and isinstance(v.get("key"), str)
+             and isinstance(v.get("value"), str)}
+    for key in (f"kinds.crew-{role}.agents.instructions", f"agents.streams.{label}.instructions", "agents.instructions"):
+        if key not in given:
+            continue
+        try:
+            text = tomllib.loads("v = " + given[key])["v"]
+        except tomllib.TOMLDecodeError as e:
+            fail(f"crew can't read this host's Flume configuration: {key} is {given[key][:80]}, which reads as no TOML "
+                 f"string ({e})")
+        isinstance(text, str) or fail(f"crew can't read this host's Flume configuration: {key} is {given[key][:80]}, "
+                                      "which is no string")
+        return text
+    return None
+
+
+def flume_values_of(text):
+    """The host's Flume configuration's values from `flume status --json`'s answer (text), as flume 0.41.0 gives them
+    under status.host.configuration.values; refused, naming what is missing, where the answer is no JSON or gives none
+    (read.1, read.2). A decision of the text alone (code.7)."""
+    try:
+        got = json.loads(text)["status"]["host"]["configuration"]["values"]
+    except (ValueError, KeyError, TypeError):
+        got = None
+    isinstance(got, list) or fail("crew can't read this host's Flume configuration: flume status --json gives no "
+                                  "status.host.configuration.values")
+    return got
+
+
+@functools.lru_cache(maxsize=None)
+def flume_values():
+    """The host's Flume configuration's values, read once a process by `flume status --json` (flume_values_of), which
+    takes some seconds on a host with many places; refused, naming Flume's words, where it fails or is not on the path."""
+    try:
+        r = subprocess.run(["flume", "status", "--json"], capture_output=True, text=True, timeout=60)
+    except FileNotFoundError:
+        fail("crew can't read this host's Flume configuration: flume is not on this host's path")
+    except subprocess.TimeoutExpired:
+        fail("crew can't read this host's Flume configuration: flume status --json did not answer in 60 seconds")
+    r.returncode == 0 or fail("crew can't read this host's Flume configuration: flume status --json: "
+                              + ((r.stderr or r.stdout).strip().splitlines() or [f"exit {r.returncode}"])[-1])
+    return tuple(flume_values_of(r.stdout))
+
+
+def standing_text(brief_text, said):
+    """What a standing role's claude is given after Claude Code's system prompt: its brief, then, where the host gives
+    instructions for its kind (said, host_instructions), crew's line and them."""
+    return f"{brief_text}\n\n{HOST_SAID}\n\n{said}" if said else brief_text
+
+
 def launch_shell(fleet, scope, role, extra):
     """crew-role's start, as shell assignments: CWD, NAME, LABEL, ROLE (the definition its brief comes from), LAUNCH
-    (what the start is made of besides crew's plugin, launch_digest) and the claude arguments in `args`. A resume with
-    no conversation to pick up starts the role fresh.
+    (what the start is made of besides crew's plugin, launch_digest, of its brief alone) and the claude arguments in
+    `args`, its brief followed by the host's own instructions for its kind (standing_text, host_instructions), refused
+    where the host's Flume configuration can't be read (flume_values), so no agent starts. A resume with no
+    conversation to pick up starts the role fresh.
     A main level's role, fresh or resumed, is refused on any host but its main level's (main_elsewhere_said), and on
     every host when its drive's `runs` names it on demand (on_demand; kind_said). Its kit folders are the drive's kits as its
     branch stands on GitHub, fetched once for the start (kits_on), which its brief then reads with no fetch of its own."""
@@ -3025,7 +3126,10 @@ def launch_shell(fleet, scope, role, extra):
     if session:
         args += ["--resume", session]
     text = brief(fleet, scope, l["defn"], l["name"])
-    args += ["--append-system-prompt", text]
+    # The host's own instructions for the role's kind follow its brief (record 0071), read from Flume, whose answer
+    # crew can't read refusing the start; its launch digests the brief alone, so they change no restart (teams.19).
+    said = host_instructions(flume_values(), l["label"], role) if role in KIND_ROLES else None
+    args += ["--append-system-prompt", standing_text(text, said)]
     return (f"CWD={shlex.quote(l['cwd'])}\nNAME={shlex.quote(l['name'])}\nLABEL={shlex.quote(l['label'])}\n"
             f"ROLE={shlex.quote(l['defn'])}\nLAUNCH={launch_digest(l, text)}\n"
             f"args=({' '.join(shlex.quote(a) for a in args)})")
@@ -3054,7 +3158,7 @@ def working_said(agent):
 # focuses, so Enter takes it. Read in Claude Code 2.1.307's bundle on 2026-10-22: "Background work is running", "The
 # following will stop when you exit:", then Exit and stop tasks, Move to background and exit when the session can be
 # moved, and Stay (read.2); a give's restart of swc-3's and swc-4's conductors stopped there on their landing-card waits
-# (signal 2026-10-22-swancloud-dispatch-deneb-bddc208d/01).
+# (read that day on deneb).
 EXIT_ASKS = ("Background work is running", "Exit and stop tasks")
 
 

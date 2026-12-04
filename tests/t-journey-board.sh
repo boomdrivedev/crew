@@ -24,8 +24,7 @@ bolt_world
 box=chuck-herdr-alpha
 ak=$(kit mac-studio willdan atlas-kit)
 kit $box willdan atlas-kit >/dev/null  # wldn's main level's checkout of it, where crew acts on it before a runner takes its work
-export CREW_LABEL=wldn PLANNOTATOR_URL_HOST=auto PLANNOTATOR_PORT=19432-19451
-unset PLANNOTATOR_SKIP_BROWSER_OPEN PLANNOTATOR_REMOTE
+export CREW_LABEL=wldn
 tip() { git --git-dir "$ws" rev-parse wldn/main; }
 j() { jq -r "$1" <<<"$json"; }
 # lane <board> <heading>: the lines of one lane, up to the next heading; line_of <text> <words>: the lines holding them
@@ -93,7 +92,10 @@ eq "$(j '[.drives[0].hosts[] | "\(.host) \([.bolts[] | "\(.bolt) \(.repo)"] | jo
   "$box tenant-environments switchboard-kit; mac-studio atlas-maps atlas-kit"
 ok "crew sites lists each started bolt under the host whose runner took its work"
 
-s1=$(printf 'a%.0s' $(seq 40))
+# A commit of atlas-kit's main on the box, wldn's main level's host, whose teams file names atlas-kit's deployer
+# (record 0071).
+s1=$(git -C "$(space $box willdan)/atlas-kit/main" rev-parse HEAD)
+f=$(home_of $box)/.config/crew/teams.json; jq '.deployers = ["WilldanGroup/atlas-kit"]' "$f" > "$f.new" && mv "$f.new" "$f"
 expect_ok crew ops offer mac-studio --label wldn --from none --to "$s1"
 before=$(tip); n=$(records)
 expect_ok crew board --label wldn; b=$out
@@ -123,7 +125,7 @@ ok "crew board draws the lanes from the plan, the signals, the kits, the runners
   for i in $(seq 1 16); do echo "Do: unit add page-$i \"Page $i.\" --bolt console-two"; done; } > "$T/p.rec"
 crew plan propose "$T/p.rec" >/dev/null 2>&1
 expect_ok crew card session proposal/1
-s=$(home_of mac-studio)/.local/state/crew/cards/wldn/proposal/1/session.json; pid=$(jq -r .pid "$s")
+s=$(home_of mac-studio)/.local/state/crew/cards/wldn/proposal/1/session.json; pid=$(jq -r .pid "$s") port=$(jq -r .port "$s")
 jq -c '.started = "2026-01-01T00:00:00Z"' "$s" > "$s.new" && mv "$s.new" "$s"
 crew plan drop 1 "Not now." >/dev/null
 expect_ok crew board --label wldn
@@ -164,7 +166,7 @@ has "$out" "swancloud's rail, board and agents' views written on mac-studio"
 [[ -s $(home_of mac-studio)/.cache/crew/board/swancloud.rail.json && -s $(home_of mac-studio)/.cache/crew/board/swancloud.agents.json ]] ||
   fail "the follower did not write swancloud's frames beside wldn's"
 views=$(jq -r .text "$(home_of mac-studio)/.cache/crew/board/wldn.rail.json")
-has "$views" $'card sessions ended:\n  proposal/1 (wldn) on mac-studio: its row is gone; ended proposal/1\'s session, plannotator pid '"$pid"
+has "$views" $'card sessions ended:\n  proposal/1 (wldn) on mac-studio: its row is gone; ended proposal/1\'s reading, crit pid '"$pid on port $port"
 python3 -c 'import os, sys, time
 pid, give_up = int(sys.argv[1]), time.monotonic() + 600
 while True:
@@ -199,8 +201,8 @@ ok "the host's follower, with no tab open, writes each drive's frames there from
 # repository once and starts nothing else: no other git, no gather, no portless and no python3 on mac-studio, and no
 # ssh, no sluice, no Pending You and no herdr anywhere (Decisions 1 to 3 of
 # a-followers-tick-reads-nothing-while-nothing-moved); a plan write on mac-studio is shown at the next look, with nothing
-# fetched and no kit gathered; a reading's result written on mac-studio, as plannotator writes the one the user sends
-# back, has mac-studio's card sessions swept at the next look, the box's not, and nothing gathered; a write to sluice's
+# fetched and no kit gathered; how a reading ended written on mac-studio, as crit's command writes the user's Finish
+# Review on its err, has mac-studio's card sessions swept at the next look, the box's not, and nothing gathered; a write to sluice's
 # folder in the box's kit moves nothing at the next tick; and the box's runner reporting unit a's place submitted as #41,
 # under test, puts `submitted #41` on a's row at the refresh after the clock's fetch, with no kit gathered and no sluice
 # run (crew-board "The runner reports the merge"; crew record 0056 points 1 and 4).
@@ -253,7 +255,7 @@ until_ok proposed || fail "the follower did not show the proposal: $(cat "$T/fol
 eq "$(reads mac-studio fetch) $(reads mac-studio gather) $(reads $box gather)" "0 0 0"
 sent=$(home_of mac-studio)/.local/state/crew/cards/wldn/batch/9; mkdir -p "$sent"
 was=$(written); : > "$T/reads.log"
-echo '{"decision": "approved", "feedback": ""}' > "$sent/result.json"
+echo 'approved: true' > "$sent/err"
 until_ok rewrote "$was" || fail "the follower did not refresh at the reading sent back: $(cat "$T/follower")"
 (( $(reads mac-studio sweep) > 0 )) || fail "the reading sent back on mac-studio did not sweep its card sessions: $(cat "$T/reads.log")"
 eq "$(reads $box sweep) $(reads mac-studio gather) $(reads $box gather) $(reads mac-studio fetch)" "0 0 0 0"

@@ -124,19 +124,20 @@ def test_crews_code_writes_its_own_address_nowhere():
 class TestReach:
     """crew-command, A host the file gives no ssh name: crew reaches a host by the `ssh` name the teams file's `hosts`
     gives it, and refuses one it does not name before any ssh is run (crew.ssh_of, crew.on_machine, plan.forwarded,
-    plan.opener, hold.fan)."""
+    hold.fan); the rail's open command, crit, reaches no other host (plan.opener)."""
 
     def test_a_host_is_reached_by_its_ssh_name(self, monkeypatch):
         import plan
         assert crew.ssh_of(KEPT, BOX) == "box"
-        assert plan.opener(KEPT, BOX, "deneb", "/r/x.md") == "ssh -t box plannotator-tui " + shlex.quote(shlex.quote("/r/x.md"))
+        assert plan.opener(KEPT, "deneb", "deneb", "/r/x y.md") == "crit " + shlex.quote("/r/x y.md")
+        assert plan.opener(KEPT, BOX, "deneb", "/r/x.md") is None
         ran = []
         monkeypatch.setattr(crew, "this_host", lambda: "deneb")
         monkeypatch.setattr(crew.subprocess, "run", lambda argv, **kw: ran.append(argv))
         crew.on_machine(KEPT, BOX, ["true"])
         assert ran == [["ssh", "-o", "BatchMode=yes", "box", "true"]]
 
-    @pytest.mark.parametrize("act", ["ssh_of", "on_machine", "opener", "fan"])
+    @pytest.mark.parametrize("act", ["ssh_of", "on_machine", "fan"])
     def test_a_host_the_file_does_not_name_is_refused_and_no_ssh_is_run(self, monkeypatch, act):
         import hold
         import plan
@@ -147,7 +148,6 @@ class TestReach:
         monkeypatch.setattr(crew, "crew_argv", lambda fleet, host, *args: ["crew", *args])
         acts = {"ssh_of": lambda: crew.ssh_of(KEPT, "macbook-pro"),
                 "on_machine": lambda: crew.on_machine(KEPT, "macbook-pro", ["true"]),
-                "opener": lambda: plan.opener(KEPT, "macbook-pro", "deneb", "/r/x.md"),
                 "fan": lambda: hold.fan(KEPT, ["macbook-pro"], "status")}
         with pytest.raises(crew.Refusal, match="^macbook-pro is no host .*teams.json's 'hosts' names, so crew can't reach it. "
                                                "hosts: chuck-herdr-alpha deneb$"):

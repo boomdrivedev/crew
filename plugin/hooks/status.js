@@ -1,5 +1,5 @@
 // crew's mod: each crew agent's view of its drive's board, drawn in the band above its prompt. The views are
-// crew's (board.py agent_views): the host's follower, swancloud's job running crew _follow or else the console's rail
+// crew's (board.py agent_views): the host's follower, a job of the host's running crew _follow or else the console's rail
 // tab, writes them beside the board's frame each time it refreshes (board.py Follower), and this module finds its own
 // agent's and draws it, deciding nothing itself (code.7). It
 // starts no process and costs no tokens: every few seconds it looks at the file's time, and reads the file only when
