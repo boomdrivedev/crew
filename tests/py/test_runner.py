@@ -1796,6 +1796,41 @@ class TestLandingOf:
         got = self.of({"deneb": reading})
         assert got["outcome"] == "refused" and "None" not in repr(got["words"]) and got["words"] == ""
 
+    def test_a_submission_the_merge_queue_refused_at_submit_is_a_stop_in_flumes_words(self):
+        """bolt-teams "A landing's outcome is read from the runner's report", its scenario "Refused at submit": the land
+        answered done and Flume's submit refused, GitHub's allowance spent, no entry made (bolt-submission-refused)."""
+        got = self.of(ran({1: "flume-0.17.0/bolt-submission-refused"}, done=(2,)))
+        assert got == {"outcome": "stopped", "request": 2, "by": "flume",
+                       "words": "the merge queue refused the submission: sluice submit: GitHub's allowance of calls for app "
+                                "5719968 is spent until 15:56"}
+
+
+class TestLandedHeld:
+    """bolt-teams "A landing is landed only once GitHub's main holds it" (fix a-landing-is-done-only-once-main-holds-it):
+    runner.landed_held takes a landing the runner reports landed as landed only once GitHub's main holds Flume's
+    commit, and reads it unknown otherwise, so nothing records, closes or posts it."""
+    COMMIT = "a7c3e9f1b2d4c6e8a0b1c3d5e7f9a1b3c5d7e9f0"
+    LANDED = {"outcome": "landed", "commit": COMMIT, "entry": "412", "request": 2}
+
+    def test_landed_once_main_holds_flumes_commit(self):
+        assert runner.landed_held(self.LANDED, 0) is self.LANDED
+
+    def test_unknown_where_main_does_not_hold_it(self):
+        assert runner.landed_held(self.LANDED, 1, "afterthought/crew's main does not hold a7c3e9f") == {
+            "outcome": "unknown", "commit": self.COMMIT,
+            "why": "Flume reports it landed at a7c3e9f, which GitHub's main, as crew last fetched it, does not hold"}
+
+    def test_unknown_where_crew_cant_tell_naming_why(self):
+        assert runner.landed_held(self.LANDED, None, "could not fetch main of afterthought/crew over https: timed out") == {
+            "outcome": "unknown", "commit": self.COMMIT,
+            "why": "Flume reports it landed at a7c3e9f, and crew can't tell whether GitHub's main holds it: could not fetch "
+                   "main of afterthought/crew over https: timed out"}
+
+    @pytest.mark.parametrize("l", [{"outcome": "stopped", "request": 2, "by": "flume", "words": "no"},
+                                   {"outcome": "landed", "by": "main", "commit": COMMIT}, {"outcome": "asked", "request": 2}])
+    def test_any_other_outcome_and_one_read_on_main_is_as_it_is(self, l):
+        assert runner.landed_held(l, 1) is l
+
 
 class TestLandingFix:
     """bolt-teams "A bolt's landing fix is read from its base place's status" (crews-bolt-kind-names-its-landing-fix,

@@ -900,7 +900,12 @@ def landing_card(f):
 def fix_said(f):
     """What a fix of main's row of its kit's landings card says (crew-lands-each-bolt-through-flumes-base-place,
     Decision 5): the failure it fixes, in the first line of its brief, that its code delivered at its head and its
-    submission waits held, and that the user's send of it is carried to the runner, which lands it."""
+    submission waits held, and that the user's send of it is carried to the runner, which lands it; after what stopped
+    its last landing at its head, where the runner or Flume stopped it (stopped_said; rail-cards "A fix of main's land
+    that did not land comes back on its kit's card")."""
+    if f.get("stopped"):
+        return (f"It fixes main's red: {(f.get('brief') or 'no words').rstrip('.')}. {stopped_said(f)} Your send is carried to "
+                "the runner, which lands it through the merge queue.")
     return (f"It fixes main's red: {(f.get('brief') or 'no words').rstrip('.')}. Its code delivered at {f['head'][:7]} and its "
             "submission waits held: your send of it is carried to the runner, which lands it through the merge queue.")
 
@@ -1053,6 +1058,9 @@ def stopped_said(r):
     if not r.get("stopped"):
         return ""
     head, words = r["stopped"]
+    if r.get("fix"):  # a fix of main's land, posted on a send alone (state.3)
+        return (f"Its last landing at {head[:7]} was stopped, nothing of the fix's: {words.rstrip('.')}. "
+                "Your send of it is spent: ticked again, it lands on this send.")
     if r.get("stopped_on") == "proof":  # crew's land on proof, which no send of the user's made (a-proven-bolt-lands-on-proof)
         return (f"Its land on proof at {head[:7]} was stopped, nothing of the bolt's: {words.rstrip('.')}. "
                 "Ticked, it lands on this send.")

@@ -224,8 +224,8 @@ git --git-dir "$ws" show wldn/main:moves.rec > "$T/moves.rec"
 eq "$(recsel -t Move -e "Signal = '$sig'" -P Move,Target "$T/moves.rec")" $'route\nunit/plans-are-checked'
 # The approval's one commit carries the entries of the acts it holds, each named in its trailers, and no entry's own
 # commit follows it for them (an-act-carries-its-entry-in-its-own-commit, Decision 3).
-act=$(act_tip); day=runs/mac-studio/$(date -u +%F).rec
-added=$(git --git-dir "$ws" diff "$act^" "$act" -- "$day")
+act=$(act_tip)
+added=$(git --git-dir "$ws" diff "$act^" "$act" -- runs/mac-studio/)
 eq "$(sed -n 's/^+Act: //p' <<<"$added" | sort | paste -sd ' ' -)" "plan.approve signal.move unit.add"
 named=$(git --git-dir "$ws" log -1 --format='%(trailers:key=Crew-Entry,valueonly)' "$act" | grep .)
 eq "$(sed -n 's/^+Id: //p' <<<"$added" | sort)" "$(sort <<<"$named")"
@@ -307,14 +307,15 @@ expect_ok crew main fix breadboard-kit red-tests --drop
 expect_ok crew bolt drop boards "breadboard-kit is renamed first"
 edit teams "for p in d['drives']:
     p['repos'] = [r for r in p['repos'] if r not in ('WilldanGroup/atlas-kit', 'WilldanGroup/breadboard-kit')]"
-day=$(date -u +%F)
 before=$(tip)
 expect_ok crew kit rename atlas-kit atlas
 eq "$(tail -1 <<<"$out")" "atlas-kit is atlas in wldn's records: 3 records renamed"
 eq "$(acts_since "$before")" "1"
 eq "$(git --git-dir "$ws" log -1 --format=%s "$(act_tip)")" "plan(kit): rename atlas-kit atlas ($me@mac-studio)"
 eq "$(requests -e "Act = 'launch' && Work = 'fix/main/atlas/red-build'" -P Repo) $(requests -e "Work = 'fix/main/atlas-kit/red-build'" -c)" "atlas 0"
-eq "$(git --git-dir "$ws" show "wldn/main:runs/mac-studio/$day.rec" | recsel -t Entry -e "Act = 'bolt.land' && On = 'bolt/atlas-pages'" -P Repo)" "atlas"
+# Every day's file is read, each on its own: the land and the rename can fall either side of midnight UTC.
+eq "$(for f in $(git --git-dir "$ws" ls-tree --name-only wldn/main runs/mac-studio/); do
+  git --git-dir "$ws" show "wldn/main:$f" | recsel -t Entry -e "Act = 'bolt.land' && On = 'bolt/atlas-pages'" -P Repo; done)" "atlas"
 eq "$(field mac-studio bolt.land Repo bolt/atlas-pages)" "atlas-kit"
 eq "$(field mac-studio kit.rename From kit/atlas) $(field mac-studio kit.rename Repo kit/atlas) $(field mac-studio kit.rename Count kit/atlas)" \
   "kit/atlas-kit atlas 3"
