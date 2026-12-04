@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: A reading's link names the host's link host
-crew SHALL start a card's reading as a crit review that opens no browser, listening where the teams file's `link_host` names: on loopback for `localhost`, its link `http://localhost:<port>`, and on the named host otherwise, its link `http://<link_host>:<port>`. A reading on `localhost` SHALL never be refused for its link.
+crew SHALL start a card's reading as a crit review that opens no browser, listening where the teams file's `link_host` names: on loopback for `localhost`, its link `http://localhost:<port>`, and on the named host otherwise, its link `http://<link_host>:<port>`. A reading on `localhost` SHALL never be refused for its link, and no variable of the environment crew runs in SHALL move where a reading listens, the link it gives or its port.
 
 #### Scenario: A Mac that keeps its links local
 - **WHEN** the teams file gives `link_host` `localhost` and crew raises batch 3's card
@@ -12,6 +12,10 @@ crew SHALL start a card's reading as a crit review that opens no browser, listen
 #### Scenario: A host on the tailnet
 - **WHEN** the teams file gives `link_host` `mac-a.tail1234.ts.net` and crew raises batch 3's card
 - **THEN** the crit review listens on that name and the card carries `http://mac-a.tail1234.ts.net:<port>`
+
+#### Scenario: An environment naming crit's listen host, link or port
+- **WHEN** the teams file gives `link_host` `localhost` and crew raises batch 3's card from a shell that sets `CRIT_HOST=0.0.0.0`, `CRIT_PUBLIC_URL=http://elsewhere.example:9`, `CRIT_ALLOW_UNAUTHENTICATED_NETWORK=1` and `CRIT_PORT=19440`
+- **THEN** crit is started with none of the four, its review listens on loopback, and the card carries `http://localhost:<port>` on a port of crew's range
 
 ### Requirement: A reading's decision is the user's Finish Review in crit
 crew SHALL read a reading's decision from its crit review's end: `approved: true` is approved, `approved: false` is annotated, its unresolved comments read as the reading's notes, and a review that ended with neither is dismissed. A review still running SHALL have no decision.

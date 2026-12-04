@@ -1128,7 +1128,8 @@ PLAN_AFTER = PLAN + "\nUnit: g-one\nRepo: switchboard-kit\nIntent: One unit.\n"
 # ------------------------------------------------------------------------------------ the port a reading takes
 # plan.card_port: the first port of crew's own range, 19432-19451, that no reading crew recorded on the host holds and
 # that is free, wherever crew runs (card-sessions "A reading takes a free port of crew's range wherever it is started");
-# plan.session_env, the environment crit runs in, which moves no port.
+# plan.session_env, the environment crit runs in, which carries none of the caller's crit settings of where a reading
+# listens, the link it gives or its port.
 
 def test_crews_range_is_its_own():
     assert (plan.CARD_PORTS[0], plan.CARD_PORTS[-1], len(plan.CARD_PORTS)) == (19432, 19451, 20)
@@ -1152,11 +1153,17 @@ def test_a_port_another_process_holds_is_passed_over_and_a_range_all_held_gives_
     assert plan.card_port(set(), lambda p: False) is None
 
 
-def test_an_environment_naming_a_port_moves_nothing():
-    """card-sessions, "An environment naming a port": CRIT_PORT passes through to crit, whose -p crew gives, so the
-    reading starts on the first free port of crew's range."""
-    env = plan.session_env({"CRIT_PORT": "19440", "PATH": "/bin"})
-    assert env == {"CRIT_PORT": "19440", "PATH": "/bin", "CRIT_NO_UPDATE_CHECK": "1", "CRIT_NO_INTEGRATION_CHECK": "1"}
+def test_an_environment_naming_crits_place_reaches_crit_with_none_of_it():
+    """card-sessions, "An environment naming crit's listen host, link or port": a caller's CRIT_HOST, CRIT_PUBLIC_URL,
+    CRIT_ALLOW_UNAUTHENTICATED_NETWORK and CRIT_PORT reach crit with none of them, so a localhost reading is not
+    refused for its exposure and a named host's link is crew's (verify at 32b1d905), and the reading starts on the
+    first free port of crew's range."""
+    caller = {"PATH": "/bin", "CRIT_HOST": "0.0.0.0", "CRIT_PUBLIC_URL": "http://elsewhere.example:9",
+              "CRIT_ALLOW_UNAUTHENTICATED_NETWORK": "1", "CRIT_PORT": "19440", "CRIT_AUTH_TOKEN": "t"}
+    env = plan.session_env(caller)
+    assert env == {"PATH": "/bin", "CRIT_AUTH_TOKEN": "t", "CRIT_NO_UPDATE_CHECK": "1", "CRIT_NO_INTEGRATION_CHECK": "1"}
+    assert not {"CRIT_HOST", "CRIT_PUBLIC_URL", "CRIT_ALLOW_UNAUTHENTICATED_NETWORK", "CRIT_PORT"} & env.keys()
+    assert caller["CRIT_HOST"] == "0.0.0.0" and caller["CRIT_PORT"] == "19440"
     assert plan.card_port(set(), lambda p: True) == 19432
 
 

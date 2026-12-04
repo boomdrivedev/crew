@@ -20,6 +20,7 @@ Each check is a moon task run through `tests/suite`: `logic` and `contract` are 
 - [x] 2.8 `tests/stubs/crit` and `tests/stubs/flume` replace the Plannotator stubs, behaving as crit 0.23.3 and flume 0.41.0 do, `tests/run` refuses unless they shadow the real ones, and a test's crit readings end with it (design Decisions 2 and 3; Task notes 2.8). Verify `tests/suite t-suite t-slot` ends with "0 failed".
 - [x] 2.9 `tests/t-cards.sh` raises its cards' readings on crit's stub on a Tailscale link host and on `localhost`, and with no link host raises the card without its reading (Task notes 2.9). Verify `tests/suite t-cards` ends with "0 failed".
 - [x] 2.10 `tests/t-journey-review.sh` and `tests/t-journey-board.sh` run their readings on crit's stub (Task notes 2.10). Verify `tests/suite t-journey-review t-journey-board` ends with "0 failed".
+- [x] 2.11 A card's reading runs crit with none of the caller's `CRIT_HOST`, `CRIT_PUBLIC_URL`, `CRIT_ALLOW_UNAUTHENTICATED_NETWORK` and `CRIT_PORT`, so a `localhost` reading is never refused for them and a named host's link is crew's (design Decision 2; Task notes 2.11). Passes `tests/py/test_card_commands.py` and `tests/py/test_cards.py` (`tests/suite logic`).
 
 ## 3. Briefs and the host's instructions
 

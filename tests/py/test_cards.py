@@ -357,7 +357,7 @@ class TestSessions:
                      "CREW_SESSION": "deneb:0b1c",
                      "SLUICE_AGENT": "swc-3-conductor", "SLUICE_BRANCH": "bolt/builds-reach-the-phone", "CRIT_PORT": "19440"}
         assert plan.session_env(conductor) == {"PATH": "/bin", "HOME": "/home/c", "CLAUDE_CONFIG_DIR": "/home/c/.claude-sub-madswan",
-                                               "CREW_TEST_HOST": "box", "HERDR_BIN_PATH": "/bin/herdr", "CRIT_PORT": "19440",
+                                               "CREW_TEST_HOST": "box", "HERDR_BIN_PATH": "/bin/herdr",
                                                "CRIT_NO_UPDATE_CHECK": "1", "CRIT_NO_INTEGRATION_CHECK": "1"}
 
     def test_a_card_command_runs_on_a_rails_key_for_its_drive(self):

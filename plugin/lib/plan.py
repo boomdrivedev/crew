@@ -13565,12 +13565,21 @@ NOT_CARRIED = ("HERDR_ENV", "HERDR_PANE_ID", "HERDR_TAB_ID", "HERDR_WORKSPACE_ID
                "SLUICE_BRANCH")
 
 
+# What a card's reading does not carry of crit's own settings in the caller's environment: where it listens, the link it
+# gives and its port (crit 0.23.3, crit --help, Environment), which are the host's link host's and crew's range's
+# (reading_listen, reading_link, card_port). A caller's CRIT_HOST or CRIT_PUBLIC_URL had crit refuse every reading on
+# a localhost host, "refusing unauthenticated network exposure", and its CRIT_PUBLIC_URL moved a named host's link
+# (verify of crew-names-no-host at 32b1d905, probed on deneb).
+CRIT_PLACED = ("CRIT_HOST", "CRIT_PUBLIC_URL", "CRIT_ALLOW_UNAUTHENTICATED_NETWORK", "CRIT_PORT")
+
+
 def session_env(environ):
     """The environment a card's reading runs crit in, from the caller's environ, which is not changed: everything but
-    what it does not carry of the agent (NOT_CARRIED), with crit's check for a newer crit and for its integrations
-    left out, since a reading answers nobody's terminal. Its port and listen host are its flags (session_open), so no
-    variable of the caller's moves them."""
-    return {**{k: v for k, v in environ.items() if k not in NOT_CARRIED}, "CRIT_NO_UPDATE_CHECK": "1",
+    what it does not carry of the agent (NOT_CARRIED) and crit's settings of where it listens and what link it gives
+    (CRIT_PLACED), with crit's check for a newer crit and for its integrations left out, since a reading answers
+    nobody's terminal. Its port and listen host are its flags (session_open), so no variable of the caller's moves
+    them."""
+    return {**{k: v for k, v in environ.items() if k not in NOT_CARRIED + CRIT_PLACED}, "CRIT_NO_UPDATE_CHECK": "1",
             "CRIT_NO_INTEGRATION_CHECK": "1"}
 
 
