@@ -231,7 +231,7 @@ def need_recutils():
     for c in ("recsel", "recfix"):
         if not any(os.access(os.path.join(d, c), os.X_OK) for d in os.environ.get("PATH", "").split(os.pathsep) if d):
             sys.exit(f"crew's plan needs recutils, and {c} is not on PATH: install the recutils package "
-                     "(crew's devenv.nix declares it; on a host, swancloud's packages)")
+                     "(crew's devenv.nix declares it; on a host, the host's configuration)")
 
 
 # ---------------------------------------------------------------------------------------------------- records

@@ -35,7 +35,7 @@
 Read from the plan, the proposals, the moves, the signals, the kits and the run record, in one read that also makes the
 rail (plan.rail_read); no state is written, only the frames the host's follower hands the rail and board tabs and the
 agents' mods, in crew's cache, each one redraw and not state (state.4). A host has one follower, holding its lock while
-it follows: swancloud's job running crew _follow, or, where none runs, a rail tab's own loop. Its refresh, as it prints
+it follows: a job of the host's running crew _follow, or, where none runs, a rail tab's own loop. Its refresh, as it prints
 the rail, ends the card sessions whose card is closed or whose row is gone, as crew rail does; crew board ends nothing.
 The board answers nothing and prints no command: the rail and its shell are where things are answered."""
 import argparse, contextlib, datetime, fcntl, io, json, os, pathlib, re, shlex, shutil, signal, subprocess, sys, tempfile, time
@@ -1030,8 +1030,8 @@ def write_frame(label, data, path=None):
 
 
 def no_frame(label):
-    return (f"No board for {label} yet: the host's follower writes it each time it refreshes, swancloud's job or the console's "
-            f"rail tab, which crew console up {label} opens while no job runs.")
+    return (f"No board for {label} yet: the host's follower writes it each time it refreshes, a job of the host's or the "
+            f"console's rail tab, which crew console up {label} opens while no job runs.")
 
 
 def frame_text(label, data, width, color, now):
@@ -1168,7 +1168,7 @@ def rail_frame_text(label, data, now):
     said when that round did; headed with its age once it is older than STALE; and, when there is none, that the host's
     follower writes it."""
     if data is None:
-        return (f"No rail for {label} yet: the host's follower writes it each time it refreshes, swancloud's job or the "
+        return (f"No rail for {label} yet: the host's follower writes it each time it refreshes, a job of the host's or the "
                 f"console's rail tab, which crew console up {label} opens while no job runs.")
     read_at = plan.utc(data["read_at"])
     head = (f"{label}'s rail as read at {read_at.astimezone():%Y-%m-%d %H:%M:%S}, {plan.age(read_at, now)} ago: the host's follower"
@@ -1872,7 +1872,7 @@ class Follower:
 
 
 def run_follow(once=False):
-    """crew _follow: the host's follower with no tab, the command a job of the host's runs (swancloud's): it waits for
+    """crew _follow: the host's follower with no tab, the command a job of the host's runs: it waits for
     the lock while another follows, reading nothing, then follows every drive with an operator session here."""
     lock = lock_follower("job", wait=True)
     f = Follower(lock, int(os.environ.get("CREW_TEST_PERIOD") or PERIOD))

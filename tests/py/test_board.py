@@ -350,7 +350,7 @@ class TestData:
 class TestFrame:
     def test_with_no_frame_the_board_tab_says_the_hosts_follower_writes_it(self):
         assert board.frame_text("wldn", None, None, False, NOW) == (
-            "No board for wldn yet: the host's follower writes it each time it refreshes, swancloud's job or the console's rail tab, "
+            "No board for wldn yet: the host's follower writes it each time it refreshes, a job of the host's or the console's rail tab, "
             "which crew console up wldn opens while no job runs.")
 
     def test_a_frame_read_five_minutes_ago_is_headed_with_its_age(self):
@@ -731,7 +731,7 @@ class TestMoves:
         monkeypatch.setattr(board, "FRAMES", tmp_path / "frames")
         monkeypatch.setattr(board.sys, "argv", ["board.py", "_rail", "wldn"])
         monkeypatch.setattr(board.signal, "signal", lambda *a: None)
-        monkeypatch.setattr(board, "lock_follower", lambda kind, label=None, wait=True: None)  # swancloud's job holds it
+        monkeypatch.setattr(board, "lock_follower", lambda kind, label=None, wait=True: None)  # a job of the host's holds it
         self.seconds(monkeypatch, 0)
         with pytest.raises(KeyboardInterrupt):
             board.rail_follow("wldn")
@@ -1545,7 +1545,7 @@ class TestRailFrame:
 
     def test_with_no_frame_the_rail_tab_says_the_hosts_follower_writes_it(self):
         assert board.rail_frame_text("wldn", None, NOW) == (
-            "No rail for wldn yet: the host's follower writes it each time it refreshes, swancloud's job or the console's rail tab, "
+            "No rail for wldn yet: the host's follower writes it each time it refreshes, a job of the host's or the console's rail tab, "
             "which crew console up wldn opens while no job runs.")
 
     def test_the_rail_tab_draws_the_frame_once_and_follows_nothing(self, tmp_path, monkeypatch, capsys):

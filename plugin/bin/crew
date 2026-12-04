@@ -380,7 +380,7 @@
 #                                      already open is kept, named or not, its command run again where a restart left
 #                                      its pane a shell, and one the user closed stays closed unless named; down closes
 #                                      them
-#   crew _follow  [--once]             the host's follower with no tab, the command swancloud's job runs on each host:
+#   crew _follow  [--once]             the host's follower with no tab, the command a job of the host's runs:
 #                                      one read for every drive with an operator session here, fetching each
 #                                      repository once a minute and showing this host's writes within seconds, reading
 #                                      only what moved, asking another host, Pending You or herdr only when something
