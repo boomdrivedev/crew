@@ -468,6 +468,7 @@ class TestOfferedAgain:
             def entries(self, label):
                 return held
         monkeypatch.setattr(ops, "entries", lambda label, days=ops.DAYS: [self.OPEN["deneb"]])
+        monkeypatch.setattr(ops, "kit_holding", lambda fleet, label, to: ({"repo": "afterthought/swancloud"}, None))
         monkeypatch.setattr(ops, "kept", lambda label, env, to: tmp_path)
         monkeypatch.setattr(plan, "CardActs", Acts)
         monkeypatch.setattr(ops, "raise_deploy", lambda fleet, row, acts=None, note=None: raised.append((row, note)))
@@ -475,12 +476,46 @@ class TestOfferedAgain:
         (tmp_path / "notes.md").write_text(NOTES)
         (tmp_path / "steps.txt").write_text(STEPS)
         a = argparse.Namespace(label="swancloud", env="deneb", to=S1, texts=(NOTES, STEPS), **{"from": S2})
-        ops.offer(FLEET, a)
+        fleet = dict(FLEET, deployers=["afterthought/swancloud"])
+        ops.offer(fleet, a)
         assert raised == [({"label": "swancloud", "key": "deploy/deneb"}, None)] and emitted == []
         assert ((tmp_path / "notes.md").read_text(), (tmp_path / "steps.txt").read_text()) == (NOTES, STEPS)
         held.append(dict(self.REFUSED, Refused=None, Card="req_d2"))
-        ops.offer(FLEET, a)
+        ops.offer(fleet, a)
         assert len(raised) == 1 and emitted == []
+
+
+class TestDeployers:
+    """main-level, "A deploy offer comes only from a deployer the host names" (record 0071; code.12): ops.offer_refusal,
+    and ops.offer refusing before anything is recorded or raised."""
+    SITE = {"name": "site", "repo": "pat/site", "dir": "/pat/site", "main": "/pat/site/main"}
+
+    def test_a_kit_whose_deployer_is_named_is_offered(self):
+        assert ops.offer_refusal(["pat/site"], self.SITE) is None
+
+    def test_a_kit_with_no_deployer_named_is_refused_naming_it_and_deployers(self):
+        assert ops.offer_refusal([], self.SITE) == (
+            "crew offers no deploy of pat/site: this host's teams file names no deployer for it in `deployers`, which names "
+            "none; nothing is offered")
+        assert "which names pat/blog" in ops.offer_refusal(["pat/blog"], self.SITE)
+
+    def test_a_commit_no_kept_checkout_holds_is_refused_saying_so(self):
+        why = "abc1234 is a commit of no kit pat's main level keeps on pats-mac"
+        assert ops.offer_refusal(["pat/site"], None, why) == f"crew offers no deploy: {why}; nothing is offered"
+
+    @pytest.mark.parametrize("deployers, held", [([], (SITE, None)), (["pat/site"], (None, "abc1234 is a commit of no kit pat's "
+                                                                                     "main level keeps on pats-mac"))])
+    def test_a_refused_offer_records_and_raises_nothing(self, monkeypatch, deployers, held):
+        import argparse
+        import crew
+        done = []
+        monkeypatch.setattr(ops, "kit_holding", lambda fleet, label, to: held)
+        for name in ("emit", "raise_deploy", "entries", "kept"):
+            monkeypatch.setattr(ops, name, lambda *a, **k: done.append(a) or pytest.fail("the refused offer went on"))
+        a = argparse.Namespace(label="pat", env="prod", to="abc1234" + "0" * 33, texts=(None, None), **{"from": "none"})
+        with pytest.raises(crew.Refusal, match="nothing is offered$"):
+            ops.offer(dict(FLEET, deployers=deployers), a)
+        assert done == []
 
 
 class TestForwarded:

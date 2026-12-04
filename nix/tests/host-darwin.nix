@@ -1,0 +1,258 @@
+# The crew-flake spec's host module on nix-darwin: darwinModules.boomdrive-crew
+# evaluated in the made-up developer's system of aarch64-darwin, alice at
+# /Users/alice as host-a, with the drive elm (nix/tests/settings.nix
+# `developer`): its teams file pinned byte for byte as
+# nix/tests/files/developer.json, one crew, the runner's account, the
+# companions, the profile, the two agents, the module off and imported
+# twice, a host's own values, the one-account check and each setting left
+# out.
+t:
+let
+  inherit (t) lib;
+  render = import ../modules/json.nix { inherit lib; };
+  settings = import ./settings.nix;
+
+  base = t.developerDarwin { };
+  inherit (base) config pkgs;
+
+  # Compared as text: a regular expression may not hold a store path.
+  plain = builtins.unsafeDiscardStringContext;
+  fileOf = evaluated: render evaluated.config.services.crew.settings;
+  teamsOf = evaluated: builtins.fromJSON (fileOf evaluated);
+  evaluates = evaluated: (builtins.tryEval evaluated.system.drvPath).success;
+
+  # The pinned file, and the link crew's module makes of the same bytes.
+  pinned = builtins.readFile ./files/developer.json;
+  file = (pkgs.writeText "crew-teams.json" pinned).outPath;
+  activation = plain config.system.activationScripts.script.text;
+  link = plain "/bin/sh ${../modules/activate.sh} link ${file} host-a || true";
+
+  # The system profile's packages by name.
+  profile = config.environment.systemPackages;
+  named = name: lib.filter (p: lib.getName p == name) profile;
+
+  # A launchd user agent's line, its settings and its environment.
+  agent = name: config.launchd.user.agents.${name}.serviceConfig;
+  lineOf = name: plain (lib.last (agent name).ProgramArguments);
+  crew = plain "${config.services.crew.package}/bin/crew";
+  revive = plain "/bin/sh ${../modules/revive.sh} ${pkgs.jq}/bin/jq";
+
+  # Every role on alice-work but the planner and the reviewer, on
+  # alice-review.
+  split = t.developer // {
+    accounts = t.developer.accounts // {
+      planner = "alice-review";
+      reviewer = "alice-review";
+    };
+  };
+  oneSession = t.hostDarwin split { };
+  twoSessions = t.hostDarwin split {
+    services.crew.settings.drives.elm.roles = {
+      planner.session = "elm-review";
+      reviewer.session = "elm-review";
+    };
+  };
+  failures = toString (t.failures oneSession);
+
+  # The module imported, and no setting given.
+  off = t.hostDarwin { } { };
+  # The module imported again inside another module's imports.
+  twice = t.developerDarwin {
+    imports = [ { imports = [ t.outputs.darwinModules.boomdrive-crew ]; } ];
+  };
+
+  ownReview = t.developerDarwin {
+    services.crew.settings.drives.elm.review = {
+      after_changes = 3;
+      after_hours = 2;
+    };
+  };
+  ownRoot = t.developerDarwin { services.boomdrive.settings.repository_root = "/Users/alice/views"; };
+  rooted = teamsOf ownRoot;
+
+  # The developer's settings but `setting`, and given `value` in its place.
+  without = setting: t.hostDarwin (removeAttrs t.developer [ setting ]) { };
+  given = setting: value: t.hostDarwin (t.developer // { ${setting} = value; }) { };
+  undefined = evaluated: setting: !evaluated.options.services.boomdrive-crew.${setting}.isDefined;
+in
+{
+  "A developer's Mac" =
+    t.expect (t.failures base == [ ]) "the system fails: ${toString (t.failures base)}"
+    ++ t.expect (evaluates base) "the system's derivation does not evaluate";
+
+  "A made-up developer's Mac" =
+    t.expect (
+      fileOf base == pinned
+    ) "the teams file is not nix/tests/files/developer.json: ${fileOf base}"
+    ++ t.expect (lib.hasInfix link activation) "the activation runs no `${link}`";
+
+  "One crew on nix-darwin" =
+    t.expect (
+      config.services.crew.package.drvPath == t.outputs.packages.aarch64-darwin.crew.drvPath
+    ) "services.crew.package is not packages.aarch64-darwin.crew"
+    ++ t.expect (
+      t.inputs.boomdrive.packages.aarch64-darwin.crew.drvPath
+      == t.outputs.packages.aarch64-darwin.crew.drvPath
+    ) "Boomdrive's set gives another crew than packages.aarch64-darwin.crew"
+    ++
+      t.expect
+        (
+          map (p: p.drvPath) (named "crew") == [
+            config.services.crew.package.drvPath
+          ]
+        )
+        "the system profile holds ${toString (builtins.length (named "crew"))} packages named crew, not services.crew.package alone";
+
+  "The runner's account" =
+    let
+      inherit (config.services.boomdrive) accounts;
+    in
+    t.expect config.services.boomdrive.enable "services.boomdrive.enable is false"
+    ++ t.expect (
+      builtins.attrNames accounts == [ "elm" ]
+    ) "services.boomdrive.accounts names ${toString (builtins.attrNames accounts)}, not elm alone"
+    ++ lib.optionals (accounts ? elm) (
+      t.expect (
+        accounts.elm.control_plane == "crew"
+      ) "the account's control plane is ${toString accounts.elm.control_plane}, not crew"
+      ++
+        t.expect (accounts.elm.state_repository == "alice/crew-state")
+          "the account's state repository is ${toString accounts.elm.state_repository}, not alice/crew-state"
+      ++ t.expect (
+        builtins.attrNames accounts.elm.drives == [ "elm" ]
+      ) "the account's drives are ${toString (builtins.attrNames accounts.elm.drives)}, not elm alone"
+      ++ t.expect (
+        (accounts.elm.drives.elm.repositories or null) == {
+          alice = [
+            "notes"
+            "app"
+          ];
+        }
+      ) "the drive elm does not keep alice's notes and app, in that order"
+    );
+
+  "Crew's companions on nix-darwin" =
+    t.expect config.services.boomdrive.pendingyou.enable "services.boomdrive.pendingyou.enable is false"
+    ++ t.expect config.services.boomdrive.portless.enable "services.boomdrive.portless.enable is false"
+    ++ t.expect config.services.flume.enable "services.flume.enable is false"
+    ++ t.expect config.services.sluice.enable "services.sluice.enable is false";
+
+  "The profile on nix-darwin" =
+    t.expect (named "recutils" != [ ]) "the system profile holds no recutils, whose recsel agents run"
+    ++
+      t.expect (map lib.getVersion (named "crit") == [ t.critTested ])
+        "the system profile holds crit [${toString (map lib.getVersion (named "crit"))}], not crit ${t.critTested} alone, the one tests/stubs/crit behaves as";
+
+  "crew's follower on nix-darwin" =
+    let
+      follow = agent "crew-follow";
+    in
+    t.expect (lib.hasSuffix "exec ${crew} _follow" (lineOf "crew-follow")) "crew-follow runs `${lineOf "crew-follow"}`, not the crew package's bin/crew _follow"
+    ++ t.expect (follow.RunAtLoad or false) "crew-follow does not run at load"
+    ++ t.expect (follow.KeepAlive or false) "crew-follow is not kept alive"
+    ++ t.expect (
+      (follow.EnvironmentVariables.HOME or null) == "/Users/alice"
+    ) "crew-follow's HOME is not /Users/alice"
+    ++ t.expect (lib.hasInfix "/run/current-system/sw/bin" (
+      follow.EnvironmentVariables.PATH or ""
+    )) "crew-follow's PATH holds no system profile"
+    ++ t.expect (lib.hasInfix "/etc/profiles/per-user/alice/bin" (
+      follow.EnvironmentVariables.PATH or ""
+    )) "crew-follow's PATH holds no profile of alice's";
+
+  "crew's revive on nix-darwin" =
+    let
+      revival = agent "crew-revive";
+    in
+    t.expect (lib.hasSuffix "exec ${revive} elm" (lineOf "crew-revive")) "crew-revive runs `${lineOf "crew-revive"}`, not the revive script with the session elm"
+    ++ t.expect (revival.RunAtLoad or false) "crew-revive does not run at load"
+    ++ t.expect (!(revival.KeepAlive or false)) "crew-revive is kept alive"
+    ++ t.expect (
+      (revival.EnvironmentVariables.HOME or null) == "/Users/alice"
+    ) "crew-revive's HOME is not /Users/alice";
+
+  "Imported and off" =
+    t.expect (evaluates off) "a system that imports the host module and leaves it off does not evaluate"
+    ++ t.expect (!off.config.services.boomdrive.enable) "services.boomdrive.enable is true"
+    ++ t.expect (!off.config.services.crew.enable) "services.crew.enable is true"
+    ++ t.expect (
+      !(off.config.launchd.user.agents ? crew-follow) && !(off.config.launchd.user.agents ? crew-revive)
+    ) "the system declares crew-follow or crew-revive";
+
+  "The host module imported twice" =
+    let
+      declared = builtins.length twice.options.services.boomdrive-crew.enable.declarations;
+    in
+    t.expect (evaluates twice) "a system importing the host module twice does not evaluate"
+    ++ t.expect (declared == 1) "services.boomdrive-crew.enable is declared ${toString declared} times";
+
+  "The host's batch setting" =
+    t.expect (evaluates ownReview) "the system with the host's own review does not evaluate"
+    ++ t.expect (
+      (lib.head (teamsOf ownReview).drives).review == {
+        after_changes = 3;
+        after_hours = 2;
+      }
+    ) "the drive elm's batch setting is not the host's 3 and 2";
+
+  "The host's repository root" =
+    t.expect (evaluates ownRoot) "the system with the host's own repository root does not evaluate"
+    ++ t.expect (
+      (lib.head rooted.drives).folder == "/Users/alice/views"
+    ) "the drive elm's folder is ${(lib.head rooted.drives).folder}, not /Users/alice/views"
+    ++ t.expect (
+      rooted.consoles == { elm = "/Users/alice/views"; }
+    ) "the console of elm is not /Users/alice/views"
+    ++ t.expect (lib.all (kept: lib.hasPrefix "/Users/alice/views/" kept.checkout) (
+      builtins.attrValues rooted.repositories
+    )) "a kept repository's checkout is not under /Users/alice/views";
+
+  "Two accounts in one session" =
+    t.expect (
+      t.failures oneSession != [ ]
+    ) "the planner and the reviewer on alice-review in the session elm pass"
+    ++
+      lib.concatMap
+        (words: t.expect (lib.hasInfix words failures) "the failure names no ${words}: ${failures}")
+        [
+          "planner (alice-review)"
+          "reviewer (alice-review)"
+          "services.crew.settings.drives.elm.roles.<role>.session"
+        ];
+
+  "Two accounts in two sessions" =
+    t.expect (
+      t.failures twoSessions == [ ]
+    ) "the planner and the reviewer in elm-review fail: ${toString (t.failures twoSessions)}"
+    ++ t.expect (evaluates twoSessions) "the system with two sessions does not evaluate"
+    ++
+      t.expect
+        (
+          twoSessions.config.services.boomdrive-crew.sessions == [
+            "elm"
+            "elm-review"
+          ]
+        )
+        "revive is given ${toString twoSessions.config.services.boomdrive-crew.sessions}, not elm and elm-review";
+
+  "Each setting left out" = lib.concatMap (
+    setting:
+    let
+      evaluated = without setting;
+    in
+    t.expect (!evaluates evaluated) "the system evaluates with no services.boomdrive-crew.${setting}"
+    ++ t.expect (undefined evaluated setting) "services.boomdrive-crew.${setting} is defined where it was left out"
+  ) (builtins.attrNames settings.developer);
+
+  "A setting of another form" =
+    t.expect (!evaluates (given "repositories" [ ])) "the system evaluates with no repository"
+    ++ t.expect (
+      !evaluates (given "repositories" [ "notes" ])
+    ) "the system evaluates with a repository of no owner"
+    ++ t.expect (
+      !evaluates (given "accounts" (removeAttrs t.developer.accounts [ "reviewer" ]))
+    ) "the system evaluates with no account for the reviewer"
+    ++ t.expect (
+      !evaluates (given "drive" "Elm")
+    ) "the system evaluates with a drive crew does not accept";
+}

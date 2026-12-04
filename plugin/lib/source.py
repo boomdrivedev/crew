@@ -8,7 +8,7 @@ import json, os
 from pathlib import Path
 
 # The file the fleet's `~/.config/flume/sources/crew.toml` names as crew's roles, and the folder it names as crew's
-# kinds (swancloud record 0042 as amended 2026-11-07).
+# kinds (record 0057).
 ROLES_FILE = Path.home() / ".local/state/crew/flume/roles.toml"
 KINDS_DIR = Path.home() / ".local/share/flume/kinds/crew"
 

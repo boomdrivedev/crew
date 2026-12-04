@@ -6,8 +6,8 @@ own error; and what `crew card read` prints. Then the act that sends crew's own 
 row_card_change and row_card_close, on a stand-in for the bridge, the run record, a tell and an upload (record 0031):
 what each sends and records, the line that adopts a card and whom it is told to, a card the user answered left as it
 is unless what it asked changed since, a landing's head among it, and then followed by its new version under the key's
-revision rather than changed, and each failure said and recorded. Then the port range a card's session starts
-plannotator on, plan.session_env.
+revision rather than changed, and each failure said and recorded. Then the port a card's crit reading starts on,
+plan.card_port, and the environment it starts crit in, plan.session_env.
 The bridge itself, and every command's wiring, are t-cards'."""
 import json
 import re
@@ -1184,71 +1184,109 @@ PLAN = "%rec: Bolt\n%key: Bolt\n\n%rec: Unit\n%key: Unit\n"
 PLAN_AFTER = PLAN + "\nUnit: g-one\nRepo: switchboard-kit\nIntent: One unit.\n"
 
 
-# ------------------------------------------------------------------------------------ the port a session takes
-# plan.session_env: the environment a card's session starts plannotator in, so it takes the first free port of a
-# range wherever crew runs (card-sessions), read against plannotator 0.28.26's reading of PLANNOTATOR_PORT.
+# ------------------------------------------------------------------------------------ the port a reading takes
+# plan.card_port: the first port of crew's own range, 19432-19451, that no reading crew recorded on the host holds and
+# that is free, wherever crew runs (card-sessions "A reading takes a free port of crew's range wherever it is started");
+# plan.session_env, the environment crit runs in, which carries none of the caller's crit settings of where a reading
+# listens, the link it gives or its port.
 
-def test_a_session_with_no_port_named_takes_crews_range():
-    assert plan.session_env({})["PLANNOTATOR_PORT"] == "19432-19451" == plan.CARD_PORTS
-
-
-def test_a_range_the_environment_names_is_kept():
-    assert plan.session_env({"PLANNOTATOR_PORT": "19440-19460"})["PLANNOTATOR_PORT"] == "19440-19460"
+def test_crews_range_is_its_own():
+    assert (plan.CARD_PORTS[0], plan.CARD_PORTS[-1], len(plan.CARD_PORTS)) == (19432, 19451, 20)
 
 
-@pytest.mark.parametrize("named", ["19432", "abc", "19451-19432", "0-10", "19432-70000", ""])
-def test_one_port_or_one_plannotator_cant_read_gives_crews_range(named):
-    assert plan.session_env({"PLANNOTATOR_PORT": named})["PLANNOTATOR_PORT"] == "19432-19451"
+def test_a_reading_takes_the_first_port_of_the_range_none_holds():
+    """card-sessions, "Started from a shell outside any agent": a landing's reading holds 19432, so batch 13's takes
+    19433."""
+    assert plan.card_port(set(), lambda p: True) == 19432
+    assert plan.card_port({19432}, lambda p: True) == 19433
 
 
-@pytest.mark.parametrize("environ", [{}, {"PLANNOTATOR_PORT": "19440-19460"},
-                                     {"PLANNOTATOR_REMOTE": "0", "PLANNOTATOR_SKIP_BROWSER_OPEN": "0"}])
-def test_every_session_is_remote_and_opens_no_browser(environ):
-    env = plan.session_env(environ)
-    assert env["PLANNOTATOR_REMOTE"] == "1" and env["PLANNOTATOR_SKIP_BROWSER_OPEN"] == "1"
+def test_two_readings_held_give_the_third_port():
+    """card-sessions, "Started from an agent's pane": two other readings hold 19432 and 19433, so y's starts on 19434."""
+    assert plan.card_port({19432, 19433}, lambda p: True) == 19434
+
+
+def test_a_port_another_process_holds_is_passed_over_and_a_range_all_held_gives_none():
+    assert plan.card_port({19432}, lambda p: p != 19433) == 19434
+    assert plan.card_port(set(plan.CARD_PORTS), lambda p: True) is None
+    assert plan.card_port(set(), lambda p: False) is None
+
+
+def test_an_environment_naming_crits_place_reaches_crit_with_none_of_it():
+    """card-sessions, "An environment naming crit's listen host, link or port": a caller's CRIT_HOST, CRIT_PUBLIC_URL,
+    CRIT_ALLOW_UNAUTHENTICATED_NETWORK and CRIT_PORT reach crit with none of them, so a localhost reading is not
+    refused for its exposure and a named host's link is crew's (verify at 32b1d905), and the reading starts on the
+    first free port of crew's range."""
+    caller = {"PATH": "/bin", "CRIT_HOST": "0.0.0.0", "CRIT_PUBLIC_URL": "http://elsewhere.example:9",
+              "CRIT_ALLOW_UNAUTHENTICATED_NETWORK": "1", "CRIT_PORT": "19440", "CRIT_AUTH_TOKEN": "t"}
+    env = plan.session_env(caller)
+    assert env == {"PATH": "/bin", "CRIT_AUTH_TOKEN": "t", "CRIT_NO_UPDATE_CHECK": "1", "CRIT_NO_INTEGRATION_CHECK": "1"}
+    assert not {"CRIT_HOST", "CRIT_PUBLIC_URL", "CRIT_ALLOW_UNAUTHENTICATED_NETWORK", "CRIT_PORT"} & env.keys()
+    assert caller["CRIT_HOST"] == "0.0.0.0" and caller["CRIT_PORT"] == "19440"
+    assert plan.card_port(set(), lambda p: True) == 19432
 
 
 def test_the_rest_of_the_environment_passes_through_and_the_one_given_is_not_changed():
-    environ = {"PLANNOTATOR_URL_HOST": "auto", "PATH": "/bin", "PLANNOTATOR_PORT": "19432"}
+    environ = {"PATH": "/bin", "HERDR_PANE_ID": "w1:p1"}
     env = plan.session_env(environ)
-    assert env["PLANNOTATOR_URL_HOST"] == "auto" and env["PATH"] == "/bin"
-    assert environ == {"PLANNOTATOR_URL_HOST": "auto", "PATH": "/bin", "PLANNOTATOR_PORT": "19432"}
+    assert env["PATH"] == "/bin" and "HERDR_PANE_ID" not in env
+    assert environ == {"PATH": "/bin", "HERDR_PANE_ID": "w1:p1"}
 
 
 # --------------------------------------------------------------------------------- a session's end, swept
-# plan.end_session, and crew card read on a batch whose card's close ends its session: the key's folder swept whether
-# or not the drive's cards folder for it exists, a folder another end swept first, as the card hook's crew card end
-# or the rail's sweep may while this one reads plannotator's list, swept as empty and never raised.
+# plan.end_session, and crew card read on a batch whose card's close ends its session: the reading's processes ended
+# by the pids crew recorded, never by a listing of crit's; the key's folder swept whether or not the drive's cards
+# folder for it exists, a folder another end swept first, as the card hook's crew card end or the rail's sweep may
+# while this one ends its processes, swept as empty and never raised.
 
 class TestSessionEnd:
-    S = {"pid": 42, "document": "/c/00-summary.md", "url": "http://chuck-herdr-alpha.ts.swancloud.net:19432",
+    S = {"pid": 42, "command": 43, "port": 19432, "document": "/c/00-summary.md", "url": "http://chuck-herdr-alpha.ts.swancloud.net:19432",
          "started": "2026-10-23T10:00:00Z"}
 
     def recorded(self, monkeypatch, tmp_path, key):
-        """The key's session recorded under the drive's cards folder, and another end sweeping its folder while
-        this one reads plannotator's list, which still lists the session, whose pid has gone by its signal."""
+        """The key's reading recorded under the drive's cards folder, and another end sweeping its folder and ending its
+        processes while this one goes to end them, so it finds none still running."""
         d = tmp_path / "wldn" / key
         d.mkdir(parents=True)
-        (d / "session.json").write_text(json.dumps(self.S))
+        (d / "session.json").write_text(json.dumps(dict(self.S, folder=str(d))))
         (tmp_path / "wldn" / "proposal").mkdir()  # another key's folder, so the drive's stays
 
-        def listed():
+        def other_end(s):
             for f in d.iterdir():
                 f.unlink()
             d.rmdir()
-            return {42: {"target": self.S["document"]}}, None
-
-        def kill(pid, sig):
-            raise ProcessLookupError(pid)
+            return []
         monkeypatch.setattr(plan, "CARDS", tmp_path)
-        monkeypatch.setattr(plan, "plannotator_sessions", listed)
-        monkeypatch.setattr(plan.os, "kill", kill)
+        monkeypatch.setattr(plan, "end_reading", other_end)
+        monkeypatch.setattr(plan, "pid_runs", lambda pid: False)
         return d
 
     def test_a_folder_swept_by_another_end_meanwhile_is_swept_as_empty_and_its_end_said(self, monkeypatch, tmp_path):
         d = self.recorded(monkeypatch, tmp_path, "batch/3")
-        assert plan.end_session("wldn", "batch/3") == ("batch/3's session had already ended, and batch/3 is forgotten", False)
+        assert plan.end_session("wldn", "batch/3") == (
+            "no process crew recorded for batch/3's reading still runs (crit pid 42): crew ended nothing, and batch/3 is forgotten", False)
         assert not d.parent.exists() and (tmp_path / "wldn" / "proposal").is_dir()
+
+    def test_a_review_left_serving_after_its_card_is_ended_by_the_pid_crew_recorded(self, monkeypatch, tmp_path):
+        """card-sessions "A review never outlives its card" (boomdrive-design, 2026-12-04, on deneb: Plannotator's
+        review server stayed up after each landing, orphaned to launchd, and crew's end found no session to end): the
+        user finished batch 3 with comments, so crit's command ended and its review, 42, serves on; the card's close
+        ends that review by the pid crew recorded, its process group sent SIGTERM and, still there after the grace,
+        SIGKILL, whatever crit lists or cannot list, the command, gone, signalled not at all; and nothing is left."""
+        d = tmp_path / "wldn" / "batch/3"
+        d.mkdir(parents=True)
+        (d / "session.json").write_text(json.dumps(dict(self.S, folder=str(d))))
+        (d / "err").write_text("Started crit daemon at http://x:19432 (session 03bf009f5fae, PID 42)\napproved: false\n")
+        signalled, clock = [], iter(range(0, 1000, 1))
+        monkeypatch.setattr(plan, "CARDS", tmp_path)
+        monkeypatch.setattr(plan, "crit_run", lambda *a, **k: pytest.fail("crew read crit to end its review"))
+        monkeypatch.setattr(plan, "sid_of", lambda pid: {42: 42}.get(pid))  # the review leads its session; the command is gone
+        monkeypatch.setattr(plan, "pid_runs", lambda pid: pid == 42)  # the review ignores SIGTERM
+        monkeypatch.setattr(plan.os, "killpg", lambda pgid, sig: signalled.append((pgid, sig)))
+        monkeypatch.setattr(plan.time, "monotonic", lambda: next(clock))
+        monkeypatch.setattr(plan.time, "sleep", lambda s: None)
+        assert plan.end_session("wldn", "batch/3") == ("ended batch/3's reading, crit pid 42 on port 19432", True)
+        assert signalled == [(42, plan.SIGTERM), (42, 9)] and not d.exists()
 
     def test_a_key_with_no_folder_ends_nothing_and_makes_none(self, monkeypatch, tmp_path):
         monkeypatch.setattr(plan, "CARDS", tmp_path)
@@ -1265,7 +1303,7 @@ class TestSessionEnd:
         assert [e["Act"] for e in acts.emitted] == ["card.close"]
         assert capsys.readouterr().out.splitlines() == [
             "batch/3: sent back on its card, with a note:", "Read.", "card batch/3: req_b3 closed",
-            "batch/3's session had already ended, and batch/3 is forgotten"]
+            "no process crew recorded for batch/3's reading still runs (crit pid 42): crew ended nothing, and batch/3 is forgotten"]
         assert not d.parent.exists()
 
 
@@ -1304,43 +1342,47 @@ def test_a_sent_reading_is_told_once_a_wordless_batch_recorded_and_nothing_else_
     assert plan.readings_due([("land/y", NOTES, True), ("proposal/4", ("dismissed", None, None), False), ("batch/3", None, False)]) == []
 
 
-def test_only_a_live_keys_reading_with_a_result_is_read_and_a_mark_is_seen(tmp_path):
-    for key, result, told in (("land/y", {"decision": "annotated", "feedback": "x"}, False),
-                              ("batch/3", {"decision": "approved"}, True), ("land/gone", {"decision": "approved"}, False),
-                              ("batch/4-1/u1", {"decision": "approved"}, False), ("proposal/4", None, False)):
-        d = tmp_path / key
-        d.mkdir(parents=True)
-        if result:
-            (d / "result.json").write_text(json.dumps(result))
-        if told:
-            (d / "told.json").write_text("{}")
+def reading(d, ended=None, told=False):
+    """A reading recorded in its key's folder d, its command ended with ended as its last line on err ("approved:
+    true", "approved: false", or "" for one ended unfinished), or still running when ended is None; told, carrying
+    crew's told mark."""
+    d.mkdir(parents=True, exist_ok=True)
+    import os
+    (d / "session.json").write_text(json.dumps({"pid": 42, "command": os.getpid() if ended is None else None, "port": 19432,
+                                                "document": "/c/00-y.md", "url": "http://x:19432", "started": "2026-10-23T10:00:00Z"}))
+    (d / "err").write_text("Started crit daemon at http://x:19432 (session 03bf009f5fae, PID 42)\n" + (f"{ended}\n" if ended else ""))
+    if told:
+        (d / "told.json").write_text("{}")
+    return d
+
+
+def test_only_a_live_keys_reading_crit_has_ended_is_read_and_a_mark_is_seen(tmp_path):
+    for key, ended, told in (("land/y", "approved: false", False), ("batch/3", "approved: true", True),
+                             ("land/gone", "approved: true", False), ("batch/4-1/u1", "approved: true", False),
+                             ("proposal/4", None, False)):
+        reading(tmp_path / key, ended, told)
     live = {"land/y", "batch/3", "batch/4-1", "proposal/4"}
-    assert plan.readings_sent(tmp_path, live, []) == [("batch/3", ("approved", None, None), True), ("land/y", ("annotated", "x", None), False)]
-    assert plan.readings_sent(tmp_path, live, ["batch/"]) == [("land/y", ("annotated", "x", None), False)]
+    assert plan.readings_sent(tmp_path, live, []) == [("batch/3", ("approved", None, None), True), ("land/y", ("annotated", None, None), False)]
+    assert plan.readings_sent(tmp_path, live, ["batch/"]) == [("land/y", ("annotated", None, None), False)]
 
 
-def test_a_reading_read_before_any_refresh_leaves_it_nothing_to_tell(tmp_path):
+def test_a_reading_read_before_any_refresh_leaves_it_nothing_to_tell(tmp_path, monkeypatch):
     """card-sessions "Read before the refresh": crew card read sets the decision aside, or ends the batch's reading."""
-    d = tmp_path / "land/y"
-    d.mkdir(parents=True)
-    (d / "session.json").write_text(json.dumps({"pid": 42, "document": "/c/00-y.md", "url": "http://x:19432", "started": "2026-10-23T10:00:00Z"}))
-    (d / "result.json").write_text(json.dumps({"decision": "annotated", "feedback": "x"}))
+    monkeypatch.setattr(plan, "crit_run", lambda folder, *args, timeout=8: (json.dumps({"sessions": []}), None))
+    d = reading(tmp_path / "land/y", "approved: false")
     plan.reading_decided(d, ("annotated", "x", None))
     assert plan.readings_sent(tmp_path, {"land/y"}, []) == []
 
 
-def test_a_told_mark_goes_with_the_reading_it_marked_so_the_next_one_is_told_of_again(tmp_path):
+def test_a_told_mark_goes_with_the_reading_it_marked_so_the_next_one_is_told_of_again(tmp_path, monkeypatch):
     """card-sessions "A landing's reading sent": crew card read sets the reading aside and its told mark with it, and a
     new session the user then sends is told of once more."""
-    d = tmp_path / "land/y"
-    d.mkdir(parents=True)
-    (d / "session.json").write_text(json.dumps({"pid": 42, "document": "/c/00-y.md", "url": "http://x:19432", "started": "2026-10-23T10:00:00Z"}))
-    (d / "result.json").write_text(json.dumps({"decision": "annotated", "feedback": "x"}))
-    (d / "told.json").write_text("{}")
-    assert plan.readings_sent(tmp_path, {"land/y"}, []) == [("land/y", ("annotated", "x", None), True)]
+    monkeypatch.setattr(plan, "crit_run", lambda folder, *args, timeout=8: (json.dumps({"sessions": []}), None))
+    d = reading(tmp_path / "land/y", "approved: false", told=True)
+    assert plan.readings_sent(tmp_path, {"land/y"}, []) == [("land/y", ("annotated", None, None), True)]
     plan.reading_decided(d, ("annotated", "x", None))
     assert not (d / "told.json").exists()
-    (d / "result.json").write_text(json.dumps({"decision": "approved"}))
+    reading(d, "approved: true")
     assert plan.readings_due(plan.readings_sent(tmp_path, {"land/y"}, [])) == [("land/y", "tell")]
     (d / "told.json").write_text("{}")
     plan.untold(d)
@@ -1353,13 +1395,12 @@ class TestSweptReading:
     # Where the bolt's work runs, as the runner that took it reported (plan.land_held).
     AT = {"label": "wldn", "machine": "chuck-herdr-alpha", "stream": "wldn"}
 
-    def sweep(self, monkeypatch, tmp_path, acts, key, result, live=None):
+    def sweep(self, monkeypatch, tmp_path, acts, key, ended, live=None):
         import argparse
         import io
-        d = tmp_path / "wldn" / key
-        d.mkdir(parents=True)
-        (d / "result.json").write_text(json.dumps(result))
+        d = reading(tmp_path / "wldn" / key, ended)
         monkeypatch.setattr(plan, "CARDS", tmp_path)
+        monkeypatch.setattr(plan, "young", lambda started, now: True)  # each reading just started, so the sweep ends none
         monkeypatch.setattr(plan, "land_held", lambda fleet, label, bolt: (None, plan.Rec("Bolt", [("Bolt", bolt)]), self.AT))
         monkeypatch.setattr(plan.sys, "stdin", io.StringIO(json.dumps({"live": live or [key], "blind": []})))
         plan.card_sweep(self.FLEET, argparse.Namespace(key=None, unit=None, label="wldn"), acts)
@@ -1368,7 +1409,7 @@ class TestSweptReading:
     def test_a_landings_reading_sent_is_told_to_main_level_ops_once_with_none_of_the_users_words(self, monkeypatch, tmp_path, capsys):
         """card-sessions "A landing's reading sent"."""
         acts = Acts()
-        d = self.sweep(monkeypatch, tmp_path, acts, "land/y", {"decision": "annotated", "feedback": "this drops the retry"})
+        d = self.sweep(monkeypatch, tmp_path, acts, "land/y", "approved: false")
         assert acts.told == [("wldn-ops", "The user sent land/y's reading. Run crew card read land/y for what they sent.")]
         assert json.loads(capsys.readouterr().out) == [dict(key="land/y", unit=None, ended=False, sent=True,
                                                             said="the user sent its reading, and wldn-ops was told to run crew card read land/y")]
@@ -1387,7 +1428,7 @@ class TestSweptReading:
             print(f"could not tell {name} on chuck-herdr-alpha: it is not up", file=plan.sys.stderr)
             return False
         acts.tell = down
-        d = self.sweep(monkeypatch, tmp_path, acts, "batch/3", {"decision": "annotated", "feedback": "1. x", "annotationCount": 1})
+        d = self.sweep(monkeypatch, tmp_path, acts, "batch/3", "approved: false")
         assert json.loads(capsys.readouterr().out)[0]["said"] == (
             "the user sent its reading, and crew could not tell wldn-planner: could not tell wldn-planner on chuck-herdr-alpha: "
             "it is not up; the next refresh tells it")
@@ -1396,31 +1437,31 @@ class TestSweptReading:
     def test_a_reading_closed_with_no_decision_tells_nobody(self, monkeypatch, tmp_path, capsys):
         """card-sessions "Closed with no decision"."""
         acts = Acts()
-        self.sweep(monkeypatch, tmp_path, acts, "proposal/4", {"decision": "dismissed"})
+        self.sweep(monkeypatch, tmp_path, acts, "proposal/4", "crit daemon shut down before review was finished.")
         assert acts.told == [] and json.loads(capsys.readouterr().out) == []
 
     def test_a_reading_of_a_key_no_live_row_holds_tells_nobody(self, monkeypatch, tmp_path, capsys):
         acts = Acts()
-        self.sweep(monkeypatch, tmp_path, acts, "land/y", {"decision": "approved"}, live=["land/z"])
+        self.sweep(monkeypatch, tmp_path, acts, "land/y", "approved: true", live=["land/z"])
         assert acts.told == []
 
     def test_a_batch_approved_with_no_words_is_recorded_read_and_its_card_closed_read_no_notes(self, monkeypatch, tmp_path, capsys):
         """review-batches "The session approved", and "Sent with no card on the main level's host"."""
         acts = Acts({"get_request": ({"status": "pending", "turn": "you", "version": 1}, None)},
                     [post("batch/3", "wldn-planner", "req_b3", On=["batch/3"])])
-        self.sweep(monkeypatch, tmp_path, acts, "batch/3", {"decision": "approved", "annotationCount": 0})
+        self.sweep(monkeypatch, tmp_path, acts, "batch/3", "approved: true")
         assert [(e["Act"], e.get("Outcome")) for e in acts.emitted] == [("card.close", "Read; no notes")]
         assert acts.told == []
         assert json.loads(capsys.readouterr().out)[0]["said"] == (
             "the user approved its reading with no notes, so crew recorded it read, Read; no notes: card batch/3: req_b3 withdrawn")
         acts = Acts()
-        self.sweep(monkeypatch, tmp_path / "none", acts, "batch/3", {"decision": "approved", "annotationCount": 0})
+        self.sweep(monkeypatch, tmp_path / "none", acts, "batch/3", "approved: true")
         assert [(e["Act"], e.get("Outcome"), e.get("by")) for e in acts.emitted] == [("batch.close", "Read; no notes", "wldn-planner")]
 
     def test_a_batch_approved_with_no_words_whose_card_holds_a_note_is_told_to_the_planner(self, monkeypatch, tmp_path, capsys):
         tapped = {"status": "answered", "turn": "agent", "version": 2, "answer": {"note": {"text": "x1: name the host."}}}
         acts = Acts({"get_request": (tapped, None)}, [post("batch/3", "wldn-planner", "req_b3", On=["batch/3"])])
-        self.sweep(monkeypatch, tmp_path, acts, "batch/3", {"decision": "approved", "annotationCount": 0})
+        self.sweep(monkeypatch, tmp_path, acts, "batch/3", "approved: true")
         assert acts.emitted == [] and [n for n, _ in acts.told] == ["wldn-planner"]
 
 

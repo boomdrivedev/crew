@@ -1,6 +1,7 @@
 # crew's SessionStart hook records a crew agent's session; when herdr resumes that session without crew's
 # environment, the agent gets CREW_AGENT, CREW_LABEL and SLUICE_AGENT back through CLAUDE_ENV_FILE and its pane its name;
-# a resume, and a compaction of a session crew-role started, give no brief back (t-roles has the one a compaction gives).
+# a resume, and a compaction of a session crew-role started, give no brief back (t-roles has the one a compaction gives);
+# a compaction of the resumed session gives its brief back with the host's own instructions after it, or why not.
 # A start that loads crew's plugin records the commit and version of crew it loaded, and crew-role's launch digest; a
 # compaction keeps them, and herdr's resume records what it loaded anew beside the launch it began with (teams.19); a
 # start from a build, a plugin folder with no git, records the commit and version its release file names, or neither
@@ -98,6 +99,25 @@ eq "$(herdr agent get "$p" | jq -r .result.agent.name)" "wldn-planner"
 eq "$(env -i HOME="$HOME" PATH="$PATH" bash -c ". '$T/env'; echo \$CREW_AGENT \$CREW_LABEL \$SLUICE_AGENT")" "wldn-planner wldn wldn-planner"
 calls | grep -q " hint \| report-metadata " && fail "the resume told the pane a branch for sluice"
 ok "a session herdr resumed gets its crew identity back and its pane renamed, and no brief, which its transcript keeps"
+
+# A compaction of that session, which herdr resumed without crew's environment: its brief comes back with the host's
+# own instructions for its kind after it, as crew-role gave them (record 0071); where Flume does not answer, the brief
+# and a line saying the instructions could not be given back, and why.
+mkdir -p "$HOME/.stub-flume"
+jq -n '{status: {places: [], host: {configuration: {local: {state: "no-file"}, values: [
+  {key: "kinds.crew-planner.agents.instructions", value: "\"Plan in the host flake.\"", layer: "managed"}]}}}}' > "$HOME/.stub-flume/status.json"
+compact() { echo '{"session_id":"sid-1","source":"compact"}' | hook | jq -r '.hookSpecificOutput.additionalContext'; }
+ctx=$(compact)
+has "${ctx%%$'\n\n'*}" "[crew] This is your brief as wldn-planner"
+[[ $ctx == *$'\n\n'"[crew] This host's own instructions for your role, from its Flume configuration, follow your brief."$'\n\nPlan in the host flake.' ]] ||
+  fail "the brief given back is not followed by the host's instructions:"$'\n'"${ctx: -300}"
+echo "flume: no answer" > "$HOME/.stub-flume/status-fails"
+ctx=$(compact)
+has "${ctx%%$'\n\n'*}" "[crew] This is your brief as wldn-planner"
+[[ $ctx == *$'\n\n'"[crew] This host's own instructions for your role could not be given back: crew can't read this host's Flume configuration: flume status --json: flume: no answer." ]] ||
+  fail "the brief given back does not say why the host's instructions could not be:"$'\n'"${ctx: -300}"
+rm -r "$HOME/.stub-flume"
+ok "a compaction of a session herdr resumed gives its brief back with the host's own instructions for its kind after it, and where Flume does not answer, the brief and why"
 
 old=$'CREW_AGENT=swb-1-conductor\nCREW_LABEL=wldn\nCREW_ROLE=conductor\nCREW_PANE=w9:p1\n'
 printf '%s' "$old" > "$HOME/.local/state/crew/sessions/sid-6"

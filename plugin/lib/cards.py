@@ -205,8 +205,8 @@ HOLDER = re.compile(r"This is (\S+?)'s card\b")  # Pending You's refusal of a ca
 def held_elsewhere(words, owner):
     """Whether Pending You's refusal of a read, change or close made in the name of the card's recorded owner says
     another assistant holds it: "This is <name>'s card", <name> not the owner (design Decision 6 of
-    a-wait-on-the-user-is-one-open-card-the-rail-agrees-with), as madswan's batch cards 16 to 31, posted under
-    swancloud-planner's name, were refused to madswan-planner on every close from 2026-10-25."""
+    a-wait-on-the-user-is-one-open-card-the-rail-agrees-with), as one drive's batch cards 16 to 31, posted under another
+    drive's planner's name, were refused to its own planner on every close from 2026-10-25."""
     m = HOLDER.match(words) if isinstance(words, str) and owner else None
     return bool(m) and m.group(1) != owner
 
@@ -859,7 +859,7 @@ def landing_card(f):
                       f"{plural(len(chores), 'chore') if chores else 'no chores'}", f"land-{f['bolt']}.txt",
                       units + [f"{c} (chore)" for c in chores])
     counted = [f"batch {b}: {plural(sum(1 for u in units if batches.get(u) == b), 'unit')}" for b in read]
-    reading = (f"Read the bolt in one session: {f['link']}\n\n"
+    reading = (f"Read the bolt in one crit reading: {f['link']}\n\n"
                "It lands nothing: approving this card is the word to land.\n\n") if f.get("link") else ""
     tried, addresses = preview_said(f.get("preview"))
     held = list(f.get("held") or [])
@@ -870,14 +870,14 @@ def landing_card(f):
     if f.get("told"):  # bolts of its kit landed on proof, told first on its face and in its opening (Decision 4)
         said.insert(0, told_opening(f["told"]))
     if "key" in f and f.get("unread") and not f.get("link"):
-        said.insert(1, f"Its reading could not be opened on the tailnet: crew tries it again when the rail is read, and "
+        said.insert(1, f"Its reading could not be opened: crew tries it again when the rail is read, and "
                        f"main-level ops starts it with crew card session land/{f['bolt']}; this card "
                        "then carries its link.")
     defect = ("A note naming a defect holds the landing: crew withdraws this card, and raises it again, following this "
               "one, once the bolt is green again." if "key" not in f else
               f"A note naming a defect in {f['bolt']} goes to main-level ops, and holds it on "
               "this card with no box until its fix merges.")
-    unread = (f"The reading could not be opened on the tailnet: {f['unread']}\n\n"
+    unread = (f"The reading could not be opened: {f['unread']}\n\n"
               if "key" in f and f.get("unread") and not f.get("link") else "")
     background = (unread + reading + tried + ("Read in its batches:\n" + "\n".join(counted) + "\n\n" if counted else "")
                   + defect)
@@ -1204,7 +1204,7 @@ def deploy_card(f):
     deploy, which carries all of main, and naming the environments before and after it; on its face the kit's release
     notes as the deployer hands them, as inline Markdown, crew writing none, or the landings' subjects when it hands
     none, saying so, and the after-deploy steps with their doers; the landings' subjects in its details. A deploy that
-    waited on steps of the user's (swancloud record 0038) says so first, each done, and lists them first on its face,
+    waited on steps of the user's (record 0059) says so first, each done, and lists them first on its face,
     before the notes. f: env, head, base (what the environment runs) or None, landings ([{pr, subject}], oldest
     first), landings_why (why they can't be read) or None, notes (Markdown) or None, release (the notes' name) or None,
     steps ([{n, text, doer, held}]), waited ([{n, text, why, state}], ops.waited_on), before ([env]), after ([{env,
@@ -1488,7 +1488,7 @@ def batch_card(f):
              "hands it on to the unit's work, and the units go on building whatever you do with this card.")
     made = {u["unit"]: made_said(u["unit"], u.get("made") or [], u.get("up")) for u in units}
     tried = f"\n\n{TRY}" if made_running(units) else ""
-    background = ((f"Read it all in one session: {f['link']}\n\n" if f.get("link") else "") + notes + "\n\n"
+    background = ((f"Read it all in one crit reading: {f['link']}\n\n" if f.get("link") else "") + notes + "\n\n"
                   + "\n\n".join(f"{u['unit']} ({u['bolt']})\n{prose(u['paragraph'], 10 ** 6)}"
                                 + "".join(f"\n{m}" for m in made[u["unit"]]) for u in units) + tried)
     summary = "\n\n".join(f"**{u['bolt']} · {u['unit']}**\n\n{u['paragraph'].strip()}"
@@ -1634,7 +1634,7 @@ def proposal_card(f):
         how.append(f"{joined(staying)} " + ("stays unlanded until you say to land it." if len(staying) == 1 else
                                              "stay unlanded until you say to land them."))
     case = prose(f["case"], 10 ** 6)
-    said = ((f"Read it all in one session: {f['session']}\n\n" if f.get("session") else "")
+    said = ((f"Read it all in its crit reading: {f['session']}\n\n" if f.get("session") else "")
             + " ".join([SENTENCE.split(case)[0] if case else ""] + how))
     paragraphs = []
     for u, a in units.items():
@@ -2010,7 +2010,7 @@ def post_key(entries, key, by, label):
     whose ack was refused so, and once req_e75bad1d closed at its deploy's end, counting closed cards alone asked its
     revision again, and Pending You gave it back for every offer after (2026-12-04, bafb266).
     The label is in the key because every drive's main level posts under the host's one sign-in (record 0031 §6)
-    and a row's key is its drive's alone: madswan's batch 16 was given swancloud's batch 16 card, closed four days
+    and a row's key is its drive's alone: one drive's batch 16 was given another drive's batch 16 card, closed four days
     before, when both were sent as batch/16 (briefs.16, 2026-10-26). The run record keeps the row's key, and the key's
     first part is still crew's (plan.crews_key). A card still open under the key keeps its own key, so posting it again
     gives it back. A key shorter than Pending You takes is filled out to KEY_LEAST at its end with FILL, the same on

@@ -1,25 +1,48 @@
 # crew's flake (boomdrivedev/boomdrive record 0023; record 0058, flake.1): crew's
 # package, built from this tree's plugin/, and its services.crew module for
 # nix-darwin and NixOS, which writes crew's teams file and no other tool's.
-# The Boomdrive flake takes it as a locked input and re-exports the module.
+# It takes Boomdrive's flake at its release tag, whose crew is this flake,
+# and gives boomdrive-crew, a crew host's module: Boomdrive's set with crew
+# and everything crew needs, chosen by a few settings (Boom:
+# a-host-that-runs-crew-takes-the-boomdrive-crew-flake).
 # The development shell is devenv's (devenv.nix); everything else of the
 # flake's is under nix/, the moon project `nix` (flake.3).
 {
   description = "crew: its package and the services.crew module that writes its teams file";
 
   inputs = {
-    # Boomdrive's nixpkgs, so a host's `follows` lines the two up.
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    # The tests' nix-darwin. A host's configuration follows its own, which
-    # changes none of the packages.
-    nix-darwin = {
-      url = "github:nix-darwin/nix-darwin";
-      inputs.nixpkgs.follows = "nixpkgs";
+    # Boomdrive's set at its release tag, whose module the host module
+    # imports. Its own crew follows this flake, so the set's crew is this
+    # crew: one crew in the lock and one module under crew's key. Its other
+    # inputs stay as Boomdrive locks them.
+    boomdrive = {
+      url = "github:boomdrivedev/boomdrive/v0.42.3";
+      inputs.crew.follows = "";
+    };
+    # Boomdrive's nixpkgs, so crew's package is built from the same nixpkgs
+    # as the set's, whose paths the family's cache holds (Boomdrive core.47).
+    nixpkgs.follows = "boomdrive/nixpkgs";
+    # Boomdrive's nix-darwin, the one its module and the tests' systems are
+    # made with. A host's configuration follows its own, which changes none
+    # of the packages.
+    nix-darwin.follows = "boomdrive/nix-darwin";
+    # crit, which crew's readings run and Boomdrive's set does not install,
+    # from its own flake at the release tag crew's reviews are built and
+    # tested against, the version tests/stubs/crit behaves as, built with
+    # Boomdrive's nixpkgs as crew is.
+    crit = {
+      url = "github:tomasz-tomczyk/crit/v0.23.3";
+      inputs.nixpkgs.follows = "boomdrive/nixpkgs";
     };
   };
 
   outputs =
-    { self, nixpkgs, ... }:
+    inputs@{
+      self,
+      nixpkgs,
+      boomdrive,
+      ...
+    }:
     let
       inherit (nixpkgs) lib;
       # Boomdrive's systems: nixpkgs refuses x86_64-darwin.
@@ -62,19 +85,52 @@
         key = "github:boomdrivedev/crew#${platform}Modules.crew";
         imports = [ (import file { inherit packages; }) ];
       };
+
+      # crit for a system, from crit's own flake at its release tag.
+      crit =
+        system:
+        inputs.crit.packages.${system}.crit
+          or (throw "boomdrive-crew installs crit from crit's own flake, which gives no crit for ${system}");
+
+      # A crew host's module of a platform, boomdrive-crew: Boomdrive's set
+      # module of the platform, crew's own module, `crew`, and the host
+      # module's file, keyed as crew's own are, so a system that imports it
+      # twice declares services.boomdrive-crew once (Boom:
+      # a-host-that-runs-crew-takes-the-boomdrive-crew-flake).
+      hostModuleOf = platform: crew: file: {
+        _file = file;
+        key = "github:boomdrivedev/crew#${platform}Modules.boomdrive-crew";
+        imports = [
+          boomdrive."${platform}Modules".default
+          crew
+          (import file { inherit crit; })
+        ];
+      };
     in
     {
       inherit packages;
 
       # services.crew, which writes crew's teams file (flake.1, flake.2),
-      # its package the flake's own above.
+      # its package the flake's own above; and boomdrive-crew, a crew
+      # host's module, services.boomdrive-crew.
       darwinModules = rec {
         crew = moduleOf "darwin" ./nix/modules/darwin.nix;
         default = crew;
+        boomdrive-crew = hostModuleOf "darwin" crew ./nix/modules/host-darwin.nix;
       };
       nixosModules = rec {
         crew = moduleOf "nixos" ./nix/modules/nixos.nix;
         default = crew;
+        boomdrive-crew = hostModuleOf "nixos" crew ./nix/modules/host-nixos.nix;
+      };
+
+      # An Apple silicon Mac's own flake, for `nix flake init -t`: one
+      # nix-darwin system with boomdrive-crew and the host's choices in one
+      # place, its crew input the release that made it (crew's setup skill,
+      # setting-up-crew, starts from it).
+      templates.darwin = {
+        path = ./nix/templates/darwin;
+        description = "An Apple silicon Mac's nix-darwin flake running a drive of crew's with crew's host module, boomdrive-crew";
       };
     };
 }

@@ -22,5 +22,8 @@ in
     // import ./package.nix t
     // import ./darwin.nix t
     // import ./nixos.nix t
+    // import ./host-darwin.nix t
+    // import ./host-nixos.nix t
+    // import ./template.nix t
   );
 }

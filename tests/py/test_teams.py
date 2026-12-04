@@ -13,6 +13,7 @@ import json
 import os
 import pathlib
 import re
+import shlex
 
 import pytest
 
@@ -74,8 +75,9 @@ class TestLoad:
         """main-level, No hosts file: the file gives every key, and crew loads it with none present."""
         assert not hasattr(crew, "HOSTS") and not hasattr(crew, "read_hosts")
         fleet = loaded(tmp_path, monkeypatch, self.data())
-        assert set(fleet) == {"hosts", "drives", "repositories", "consoles"} and list(fleet["drives"]) == ["wldn", "madswan"]
+        assert set(fleet) == {"hosts", "drives", "repositories", "consoles", "link_host", "deployers"} and list(fleet["drives"]) == ["wldn", "madswan"]
         assert fleet["hosts"] == HOSTS and fleet["consoles"] == {} and fleet["repositories"] == {}
+        assert fleet["link_host"] is None and fleet["deployers"] == []
         p = crew.drive_of(fleet, "wldn")
         assert (p["machine"], p["session"], p["ssh"], p["folder"]) == (BOX, "wldn-3", BOX, "/box/willdan")
         assert "teams" not in p and "dir" not in p
@@ -633,8 +635,7 @@ class TestRoleSessions:
         tok = crew.main_tokens(fleet, crew.drive_of(fleet, "swancloud"), "planner", "")
         assert tok["KIT_CHECKOUTS"] == "`/deneb/madswan/crew/main` (its folder `/deneb/madswan/crew`)"
         assert tok["CHECKOUT"] == "/deneb/madswan/blueprints/main" and tok["FOLDER"] == "/deneb/madswan/blueprints"
-        assert (tok["SWANCLOUD_CHECKOUT"], tok["SWANCLOUD_FOLDER"]) == ("swancloud's checkout, which deneb does not keep",
-                                                                       "its folder, which deneb does not keep")
+        assert not [k for k in tok if k.startswith("SWANCLOUD_")] and "TEAMS_DOORS" not in tok
         # the drive's kits, the repositories its plan and its landings name (Decision 3 of the-team-machinery-leaves),
         # and on its cards those its main level's host keeps, by forge address
         assert tok["KITS"] == "crew, weir" and tok["CARDS"].endswith("The kits: crew: afterthought/crew.")
@@ -645,9 +646,11 @@ class TestRoleSessions:
         assert tok["MAIN_SESSIONS"] in tok["ROSTER"] and "OPERATORS" not in tok
 
     def test_a_brief_names_each_kept_repositorys_checkout_and_folder_as_the_hosts_teams_file_gives_them(self, tmp_path, monkeypatch):
-        """main-level, The design brief on a runner host and The operator's swancloud on a runner host (Decision 7 of
-        a-kept-repositorys-folder-is-the-runners-container): deneb's file names the blueprints, crew and swancloud at
-        the runner's containers and views, and the tokens name them; the kits it names none of are in their drive's folder."""
+        """main-level, The design brief on a runner host (Decision 7 of a-kept-repositorys-folder-is-the-runners-container):
+        deneb's file names the blueprints, crew and swancloud at the runner's containers and views, and the tokens name
+        the drive's; the kits it names none of are in their drive's folder. host-configuration, No brief carries a
+        fleet's checkout: no token names one, its folder or its fetch, nor the drives that keep one, on a runner host or
+        a box."""
         monkeypatch.setattr(crew, "this_host", lambda: "deneb")
         r, v = "/Users/chuck/.local/share/flywheel/repositories", "/Users/chuck/Code/boomdrive"
         named = {a: {"dir": f"{r}/{a}", "checkout": f"{v}/{a}"} for a in ("afterthought/blueprints", "afterthought/crew", "afterthought/swancloud")}
@@ -665,22 +668,22 @@ class TestRoleSessions:
         assert tok["KIT_CHECKOUTS"] == (f"`{v}/afterthought/crew` (its folder `{r}/afterthought/crew`; the runner's clone, which "
                                         "only the runner fetches), "
                                         "`/deneb/madswan/weir/main` (its folder `/deneb/madswan/weir`)")
-        assert (tok["SWANCLOUD_CHECKOUT"], tok["SWANCLOUD_FOLDER"]) == (f"{v}/afterthought/swancloud", f"{r}/afterthought/swancloud")
-        assert tok["TEAMS_DOORS"] == "`swancloud`"
+        assert not [k for k in tok if k.startswith("SWANCLOUD_")] and "TEAMS_DOORS" not in tok
+        assert "afterthought/swancloud" not in json.dumps(tok)
         # drive-state "crew fetches nothing in the runner's clone": the runner's repositories named, no fetch or pull there
         assert tok["FETCHING"].startswith("On deneb the runner keeps afterthought/blueprints and afterthought/crew: each is "
                                           "the runner's clone, which the runner alone fetches")
         assert tok["BLUEPRINTS_COMMIT"].startswith("Until then, its checkout on this host is the runner's view")
-        assert tok["SWANCLOUD_FETCH"].startswith("as the runner last fetched it, with no fetch of your own")
-        # main-level, A box's operator: the box keeps no swancloud, and its tokens say so in words (teams.10)
+        # host-configuration, The operator's brief on a box: every token filled, none naming a fleet's checkout, and
+        # SHOWING naming no fleet's domain
+        monkeypatch.setattr(crew, "this_host", lambda: BOX)
         tok = crew.main_tokens(fleet, crew.drive_of(fleet, "wldn"), "operator", "")
-        assert (tok["SWANCLOUD_CHECKOUT"], tok["SWANCLOUD_FOLDER"]) == (f"swancloud's checkout, which {BOX} does not keep",
-                                                                       f"its folder, which {BOX} does not keep")
+        assert not [k for k in tok if k.startswith("SWANCLOUD_")] and "TEAMS_DOORS" not in tok
+        assert tok["SHOWING"] == f"{BOX} is a box, which opens no page: say so, and give the user the URL `crew sites` shows."
         assert tok["KIT_CHECKOUTS"] == "none on this host"
         assert (tok["CHECKOUT"], tok["FOLDER"]) == ("/box/willdan/willdan-blueprints/main", "/box/willdan/willdan-blueprints")
         assert tok["FETCHING"] == f"No checkout on {BOX} is a runner's clone, so you fetch from GitHub where this brief says."
         assert "git pull --rebase" in tok["BLUEPRINTS_COMMIT"]
-        assert tok["SWANCLOUD_FETCH"] == "`git -C {{SWANCLOUD_CHECKOUT}} fetch -q origin`, then "
 
     @pytest.mark.parametrize("role", ["dispatcher", "conductor", "coder"])
     def test_a_role_with_no_definition_is_refused_a_dispatcher_among_them(self, tmp_path, monkeypatch, role):
@@ -955,6 +958,66 @@ class TestBriefBack:
         first, rest = said.split("\n\n", 1)
         assert first.startswith("[crew] This is your brief as wldn-planner") and "read that file whole now" in first
         assert rest == "You are wldn's planner.\n\nPlan the drive's bolts."
+
+
+class TestHostInstructionsAtStart:
+    """host-configuration, A standing role's agent gets the host's Flume instructions for its kind, and A standing
+    role is not started where Flume's configuration cannot be read (record 0071, design Decision 3): crew.launch_shell's
+    claude arguments, its brief then the host's instructions; crew.brief_back at a compaction, the same."""
+    L = {"model": "opus", "effort": "high", "dirs": [], "name": "wldn-planner", "label": "wldn", "defn": "planner",
+         "cwd": "/blueprints"}
+
+    def started(self, monkeypatch, values, role="planner"):
+        fleet = {"drives": {"wldn": {"label": "wldn", "machine": BOX, "runs": STANDING}}, "hosts": HOSTS}
+        monkeypatch.setattr(crew, "this_host", lambda: BOX)
+        monkeypatch.setattr(crew, "resolve", lambda fleet, scope, role, extra, fetch=False: (
+            dict(self.L, name=f"wldn-{role}", defn="main-ops" if role == "ops" else role), None))
+        monkeypatch.setattr(crew, "brief", lambda fleet, scope, defn, name: f"The {defn} brief.")
+        monkeypatch.setattr(crew, "crew_command", lambda: "/crew/bin/crew")
+        monkeypatch.setattr(crew, "flume_values", values if callable(values) else lambda: values)
+        out = crew.launch_shell(fleet, "wldn", role, "fresh")
+        args = shlex.split(out.split("args=(", 1)[1].rstrip(")"))
+        return args[args.index("--append-system-prompt") + 1], out
+
+    def test_the_kinds_instructions_follow_its_brief(self, monkeypatch):
+        """The kind's instructions: the planner's claude is given its brief and, after it, crew-planner's alone."""
+        values = [{"key": "kinds.crew-planner.agents.instructions", "value": '"Edit the flake."', "layer": "managed"},
+                  {"key": "agents.instructions", "value": '"Be brief."', "layer": "managed"}]
+        text, _ = self.started(monkeypatch, values)
+        assert text == f"The planner brief.\n\n{crew.HOST_SAID}\n\nEdit the flake."
+        text, _ = self.started(monkeypatch, values, "operator")
+        assert text == f"The operator brief.\n\n{crew.HOST_SAID}\n\nBe brief."
+
+    def test_none_given_leaves_the_brief_alone(self, monkeypatch):
+        text, _ = self.started(monkeypatch, [], "design")
+        assert text == "The design brief."
+
+    def test_its_launch_digests_the_brief_alone(self, monkeypatch):
+        """Instructions changed: the launch crew records is the brief's, so a change of the host's instructions does not
+        make the agent due a restart (teams.19); it gets them at its next start."""
+        _, one = self.started(monkeypatch, [{"key": "agents.instructions", "value": '"One."', "layer": "managed"}])
+        _, two = self.started(monkeypatch, [{"key": "agents.instructions", "value": '"Two."', "layer": "managed"}])
+        launch = re.compile(r"^LAUNCH=(\w+)$", re.M)
+        assert launch.search(one)[1] == launch.search(two)[1] == crew.launch_digest(dict(self.L), "The planner brief.")
+
+    def test_a_start_where_flume_cannot_be_read_is_refused(self, monkeypatch):
+        """Flume does not answer: the start is refused, naming Flume's words, and nothing is handed to claude."""
+        def fails():
+            crew.fail("crew can't read this host's Flume configuration: flume status --json: flume: no config")
+        with pytest.raises(crew.Refusal, match="flume status --json: flume: no config$"):
+            self.started(monkeypatch, fails)
+
+    def test_a_compaction_gives_the_brief_and_the_instructions_back(self, monkeypatch):
+        monkeypatch.setattr(crew, "brief", lambda fleet, scope, defn, name: f"The {defn} brief.")
+        monkeypatch.setattr(crew, "flume_values", lambda: [{"key": "kinds.crew-ops.agents.instructions", "value": '"Deploy by hand."'}])
+        assert crew.brief_back(FLEET, "wldn-ops", "main-ops") == f"The main-ops brief.\n\n{crew.HOST_SAID}\n\nDeploy by hand."
+
+        def fails():
+            crew.fail("crew can't read this host's Flume configuration: flume is not on this host's path")
+        monkeypatch.setattr(crew, "flume_values", fails)
+        assert crew.brief_back(FLEET, "wldn-ops", "main-ops") == (
+            "The main-ops brief.\n\n[crew] This host's own instructions for your role could not be given back: crew can't "
+            "read this host's Flume configuration: flume is not on this host's path.")
 
 
 class TestIdentityOnItsHost:

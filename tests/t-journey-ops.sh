@@ -1,10 +1,11 @@
 # The operations on a drive's environments, a deploy being one kind (plan.14), through crew ops as swancloud's
-# deployer calls it, on the stubs (tests.11, record 0022): an offer is a rail row, and crew raises its card in
+# deployer calls it, on the stubs (tests.11, record 0022): an offer of a kit the host names a deployer for is a rail row, and crew raises its card in
 # main-level ops's name on the stub pendingyou, with the release notes and steps it was handed on its face, keeping
 # those files beside it and none of their text in the run record, telling ops the line that adopts it; handed no notes,
 # the landings its range carries on the kit's main, read with git, or what git could not read; the same offer
 # again writes nothing, and handed other notes or steps changes its card in place, a file it can't read is refused
-# with nothing offered, and a newer offer changes the card in place; crew ops approve records the user's word, refusing an approval of another commit, and crew ops word answers
+# with nothing offered, an offer of a commit no kit holds or of a kit the host names no deployer for is refused with
+# nothing recorded or raised, and a newer offer changes the card in place; crew ops approve records the user's word, refusing an approval of another commit, and crew ops word answers
 # it until that deploy's end is recorded, which closes the card with its outcome; a deploy's start, step and end are
 # entries as it runs; an operation's states are recorded and crew ops steps gives each one's latest, one the user is to
 # take, or an agent's held for the user's word, a rail row whose card crew raises one at a time, each following the
@@ -23,7 +24,15 @@ world
 blueprints afterthought/blueprints >/dev/null; blueprints WilldanGroup/willdan-blueprints >/dev/null
 crew state init swancloud >/dev/null; crew state init wldn >/dev/null
 box=chuck-herdr-alpha
-s1=$(printf 'a%.0s' $(seq 40)); s2=$(printf 'b%.0s' $(seq 40)); s3=$(printf 'c%.0s' $(seq 40))
+# The kit swancloud's deployer offers deploys of, kept on its main level's host, mac-studio, its main holding s1 to s3,
+# and the kit wldn's deployer offers on the box: each host's teams file names its kit among its `deployers`, the kits
+# whose deployer offers deploys there (record 0071).
+k=$(kit mac-studio madswan swancloud)
+for n in 1 2 3; do echo "$n" > "$k/release"; commit_all "$k" "feat: release $n"; eval "s$n=$(git -C "$k" rev-parse HEAD)"; done
+push "$k"
+kw=$(kit $box willdan switchboard-kit); w1=$(git -C "$kw" rev-parse HEAD)
+deployers() { local f; f=$(home_of "$1")/.config/crew/teams.json; jq --argjson d "$2" '.deployers = $d' "$f" > "$f.new" && mv "$f.new" "$f"; }
+deployers mac-studio '["afterthought/swancloud"]'; deployers $box '["WilldanGroup/switchboard-kit"]'
 runs() { cat "$(home_of "${1:-mac-studio}")/.local/state/crew/${2:-swancloud}/runs/${1:-mac-studio}"/*.rec 2>/dev/null || true; }
 acts() { runs "$@" | grep -c "^Act: $3\$" || true; }
 dep() { crew ops "$@" --label swancloud; }
@@ -42,7 +51,7 @@ has "$out" "card deploy/mac-studio: req_stub-1 https://www.pendingyou.com/app/r/
 has "$out" "call get_request (requestId req_stub-1, name swancloud-ops)"
 eq "$(py_calls | cut -d' ' -f1 | tr '\n' ' ')" "whoami match_area create_area post_request "
 eq "$(jq -c '[.idempotencyKey, .session.label, .kind, .approve.risk, .approve.reversible, .title]' <<<"$(py_arg post_request)")" \
-  '["deploy/mac-studio@swancloud","swancloud-ops","approve","high",false,"Deploy main aaaaaaa to mac-studio"]'
+  '["deploy/mac-studio@swancloud","swancloud-ops","approve","high",false,"Deploy main '"${s1:0:7}"' to mac-studio"]'
 eq "$(jq -c '[.artifacts[0].lang, .artifacts[0].title, .artifacts[0].lines[2]]' <<<"$(py_arg post_request)")" \
   '["markdown","What'"'"'s in it: swancloud-srv-v0.3.0","- deployer: crew reaches the boxes with the peer key (e5b8322)"]'
 eq "$(jq -c '.artifacts[1].lines' <<<"$(py_arg post_request)")" \
@@ -80,8 +89,8 @@ expect_ok dep offer mac-studio --from none --to "$s2"
 has "$out" "card deploy/mac-studio: req_stub-1 changed, now version 3"
 eq "$(py_calls | cut -d' ' -f1 | tr '\n' ' ')" "whoami get_request update_request "
 eq "$(jq -c '[.changeNote, .title, .artifacts[0].title]' <<<"$(py_arg update_request)")" \
-  '["Now offering bbbbbbb, which includes aaaaaaa","Deploy main bbbbbbb to mac-studio","What'"'"'s in it"]'
-has "$(py_arg update_request)" "The first deploy to mac-studio, carrying all of main up to bbbbbbb."
+  '["Now offering '"${s2:0:7}"', which includes '"${s1:0:7}"'","Deploy main '"${s2:0:7}"' to mac-studio","What'"'"'s in it"]'
+has "$(py_arg update_request)" "The first deploy to mac-studio, carrying all of main up to ${s2:0:7}."
 has "$(py_arg update_request)" "The kit handed no release notes."
 ok "a newer offer changes the one card in place, with a note naming the head it now offers and the one it replaces"
 
@@ -115,7 +124,7 @@ has "$out" "card deploy/mac-studio: req_stub-1 closed"
 eq "$(py_calls | cut -d' ' -f1 | head -3 | tr '\n' ' ')" "whoami get_request ack_answer "
 eq "$(jq -r .outcome <<<"$(py_arg ack_answer)")" "Deployed ${s2:0:7} to mac-studio: suite ok."
 eq "$(py_calls | grep -c '^post_request ')" "1"
-eq "$(jq -c '[.idempotencyKey, .title]' <<<"$(py_arg post_request)")" '["deploy/mac-studio@swancloud:2","Deploy main ccccccc to mac-studio"]'
+eq "$(jq -c '[.idempotencyKey, .title]' <<<"$(py_arg post_request)")" '["deploy/mac-studio@swancloud:2","Deploy main '"${s3:0:7}"' to mac-studio"]'
 rc=0; dep word mac-studio >/dev/null 2>&1 || rc=$?; eq "$rc" "1"
 has "$(runs)" 'Rows: [{"name":"deployer","state":"ok","detail":"","before":"warn","verdict":"better"}]'
 eq "$(runs | grep -c '^Phase: ')" "3"; eq "$(runs | grep '^Phase: ' | tr '\n' ' ')" "Phase: start Phase: step Phase: end "
@@ -200,7 +209,7 @@ has "$(runs | grep -B8 '^Key: deploy/swancloud-srv$')" "Refused: this host can't
 ok "an offer on a host not signed in to Pending You stands, its card not posted, said and recorded"
 
 # swancloud's main as sluice moves it, with no crew bolt land: a landing of a branch, then a commit made on main itself.
-k=$(kit mac-studio madswan swancloud); base=$(git -C "$k" rev-parse HEAD)
+base=$(git -C "$k" rev-parse HEAD)
 git -C "$k" checkout -q -b recovery; echo t > "$k/timers"; commit_all "$k" "fix(timers): every timer job runs under a time limit"
 git -C "$k" checkout -q main
 git -C "$k" merge -q --no-ff recovery -m "chore(land): #69 pull/66" -m $'Sluice-Submission: 69\nSluice-From: recovery (pull/66)'
@@ -211,9 +220,24 @@ eq "$(jq -r .summary <<<"$(py_arg post_request)")" "2 landings since deneb's las
 eq "$(jq -r .context.background <<<"$(py_arg post_request)")" \
   $'Landings since deneb\'s last deploy:\n#66 fix(timers): every timer job runs under a time limit\ndocs: a commit on main itself'
 : > "$CREW_TEST_LOG"
-expect_ok dep offer deneb --from "$base" --to "$s3"
-has "$(py_arg update_request)" "Which landings it carries since deneb's last deploy (${base:0:7}) can't be read: ccccccc is a commit of no kit swancloud's main level keeps on mac-studio."
+echo e > "$k/extra"; commit_all "$k" "docs: one more"; head2=$(git -C "$k" rev-parse HEAD)
+nowhere=$(printf 'e%.0s' $(seq 40))
+expect_ok dep offer deneb --from "$nowhere" --to "$head2"
+has "$(py_arg update_request)" "Which landings it carries since deneb's last deploy (${nowhere:0:7}) can't be read: git can't read ${nowhere:0:7}..${head2:0:7} in $k"
 ok "with no notes, the card lists the range's first-parent commits on the kit's main, read from git, a landing of sluice's by the branch it merged, though the record holds no landing of them; a range git can't read is said"
+
+# A deploy offer comes only from a deployer the host names (record 0071): a commit no kit on the main level's host
+# holds, and a kit the host's teams file names no deployer for, are refused with nothing recorded or raised.
+offered=$(acts mac-studio swancloud ops.offer); : > "$CREW_TEST_LOG"
+nokit=$(printf 'd%.0s' $(seq 40))
+expect_fail "crew offers no deploy: ${nokit:0:7} is a commit of no kit swancloud's main level keeps on mac-studio; nothing is offered" \
+  dep offer deneb --from none --to "$nokit"
+deployers mac-studio '[]'
+expect_fail "crew offers no deploy of afterthought/swancloud: this host's teams file names no deployer for it in \`deployers\`, which names none; nothing is offered" \
+  dep offer deneb --from none --to "$head2"
+deployers mac-studio '["afterthought/swancloud"]'
+eq "$(acts mac-studio swancloud ops.offer)" "$offered"; eq "$(py_calls)" ""
+ok "an offer of a commit no kit holds, or of a kit the host names no deployer for, is refused, recording and raising nothing"
 
 refusal() { as mac-studio python3 -c 'import sys; sys.path.insert(0, sys.argv[1]); import crew, plan
 print(plan.card_refusal(crew.load(), sys.argv[2], "swancloud", "post_request", sys.argv[3]))' "$CREW/plugin/lib" "$@"; }
@@ -240,11 +264,11 @@ eq "$rc" "1"; has "$out" "change--map-one is working"
 ok "quiet answers whether a place of the drive has a stage working on the host, as its runner there carries Flume's status, or a test running there"
 
 : > "$CREW_TEST_LOG"
-expect_ok crew ops offer "$box" --label wldn --from none --to "$s1" --notes "$T/notes.md" --steps "$T/steps.txt"
+expect_ok crew ops offer "$box" --label wldn --from none --to "$w1" --notes "$T/notes.md" --steps "$T/steps.txt"
 eq "$(acts "$box" wldn ops.offer)" "1"
 has "$(grep "ssh $box .*ops offer" "$CREW_TEST_LOG")" "--handed -"; lacks "$(grep "ssh $box" "$CREW_TEST_LOG")" "$T/notes.md"
-eq "$(cat "$(home_of "$box")/.local/state/crew/wldn/ops/$box/$s1/notes.md")" "$(cat "$T/notes.md")"
-eq "$(cat "$(home_of "$box")/.local/state/crew/wldn/ops/$box/$s1/steps.txt")" "$(cat "$T/steps.txt")"
+eq "$(cat "$(home_of "$box")/.local/state/crew/wldn/ops/$box/$w1/notes.md")" "$(cat "$T/notes.md")"
+eq "$(cat "$(home_of "$box")/.local/state/crew/wldn/ops/$box/$w1/steps.txt")" "$(cat "$T/steps.txt")"
 eq "$(acts mac-studio wldn ops.offer)" "0"
 expect_fail "no word is given for a deploy of $box" crew ops word "$box" --label wldn
 expect_ok crew ops step "$box" --label wldn --key restart-teams/1 --state handed --doer main-ops --text "$T/held.txt"
@@ -275,14 +299,14 @@ eq "$(jq -c '[.changeNote, .title]' <<<"$(py_arg update_request)")" \
   '["mac-studio waits on it too","Move the Archives disk from mac-studio to deneb, so macbook-pro and mac-studio can deploy"]'
 eq "$(runs | grep -c "^Heads: macbook-pro@$s1 mac-studio@$s3\$")" "1"
 expect_ok crew rail --label swancloud
-has "$out" 'deploy macbook-pro (swancloud) to aaaaaaa, from nothing deployed: it waits on your step "Move the Archives disk from mac-studio to deneb.", asked on op/macbook-pro/1'
+has "$out" "deploy macbook-pro (swancloud) to ${s1:0:7}, from nothing deployed: it waits on your step \"Move the Archives disk from mac-studio to deneb.\", asked on op/macbook-pro/1"
 has "$out" "done:   crew ops settle op/macbook-pro/1 --state done --label swancloud"
 lacks "$out" "op/mac-studio/5"
 ok "an offer waiting on a step of the user's posts no card; two hosts' records of the step are one card naming both, its heads recorded, and the deploy's row names it"
 
-expect_fail 'the deploy of macbook-pro to aaaaaaa waits on your step "Move the Archives disk from mac-studio to deneb.", asked on op/macbook-pro/1' \
+expect_fail "the deploy of macbook-pro to ${s1:0:7} waits on your step \"Move the Archives disk from mac-studio to deneb.\", asked on op/macbook-pro/1" \
   dep approve macbook-pro --to "$s1"
-has "$(runs)" "Refused: the deploy of macbook-pro to aaaaaaa waits on your step"
+has "$(runs)" "Refused: the deploy of macbook-pro to ${s1:0:7} waits on your step"
 expect_fail "unrecognized arguments: --ticked 1" dep approve macbook-pro --to "$s1" --ticked 1
 rc=0; dep word macbook-pro >/dev/null 2>&1 || rc=$?; eq "$rc" "1"
 echo '{"answer": {"done": true}}' > "$stub/answered/$disk.json"

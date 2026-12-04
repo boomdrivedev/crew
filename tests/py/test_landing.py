@@ -109,9 +109,9 @@ class TestTheCardsClose:
     main holds the landing and that every host's folder follows by the timer, under whichever landing key the conductor
     holds one."""
 
-    def test_the_card_closes_naming_githubs_main_sluices_submission_and_the_timer(self):
+    def test_the_card_closes_naming_githubs_main_sluices_submission_and_that_each_host_follows(self):
         assert plan.landed_words("c" * 40, "46") == (
-            "landed on GitHub's main at ccccccc (#46); every host's folder follows by swancloud's timer within minutes")
+            "landed on GitHub's main at ccccccc (#46); each host's folder follows as that host updates it")
 
     def test_the_close_names_the_commit_landed_and_says_nothing_of_a_preview(self):
         """rail-cards "A landed row" (record 0043): a card about a landed revision carries its commit, and no preview."""
@@ -121,7 +121,7 @@ class TestTheCardsClose:
     def test_a_head_sluice_did_not_make_is_named_without_a_number(self):
         for n in ("", None, "46 47", "x"):
             assert plan.landed_words("c" * 40, n) == (
-                "landed on GitHub's main at ccccccc; every host's folder follows by swancloud's timer within minutes")
+                "landed on GitHub's main at ccccccc; each host's folder follows as that host updates it")
 
     def test_the_conductors_open_cards_under_the_bolts_landing_keys_old_and_new(self):
         post = lambda key, card, by="swb-1-conductor": {"Act": "card.post", "Key": key, "Card": card, "By": by}
@@ -181,136 +181,50 @@ class TestTheLandingsPoint:
     def test_sluices_pull_request_is_the_one_its_submission_at_the_head_went_through(self):
         assert plan.pull_of("swb-1-unit-2 (unit/a)", "o/k") is None and plan.pull_of("", "o/k") is None
 
-    def test_a_landing_reading_is_its_cover_each_units_change_in_the_plans_order_then_the_diff(self):
-        """card-sessions "A landing's session opens its page, its units' changes and its diff, each file whole": two units and a chore,
-        each unit's Markdown named for it in a change's reading order, the diff numbered after the last unit."""
-        a = [("tasks.md", "a's tasks"), ("specs/x/spec.md", "a's spec"), ("proposal.md", "a's proposal"), ("design.md", "a's design")]
-        b = [("proposal.md", "b's proposal")]
-        files = plan.landing_reading("y", "switchboard-kit", "def5678" + "0" * 33, ["a", "b"], ["c"], [("a", a), ("b", b)],
-                                     "diff --git a/x b/x\n", WHOLE)
-        assert [n for n, _ in files] == ["00-y.md", "01-a-proposal.md", "01-a-design.md", "01-a-specs-x-spec.md", "01-a-tasks.md",
-                                         "02-b-proposal.md", "03-y-diff.txt"]
-        assert files[1][1] == "a's proposal" and files[-1][1] == "diff --git a/x b/x\n"
-
-    def test_a_bolt_of_chores_alone_reads_as_its_cover_and_its_diff(self):
-        files = plan.landing_reading("y", "k", "def5678", [], ["c", "d"], [], "diff --git a/x b/x\n", WHOLE)
-        assert [n for n, _ in files] == ["00-y.md", "01-y-diff.txt"]
-        assert plan.landing_reading("y", "k", "def5678", [], ["c"], [], "", WHOLE)[-1][1] == (
-            "The bolt changes nothing against main outside its change folders.\n")
-
-    def test_the_cover_names_every_unit_and_chore_and_says_the_reading_lands_nothing(self):
-        cover = plan.landing_reading("y", "switchboard-kit", "def5678" + "0" * 33, ["a", "b"], ["c"],
-                                     [("a", [("proposal.md", "")]), ("b", [("proposal.md", "")])], "", WHOLE)[0][1]
-        assert cover.startswith("# Bolt y, landing on switchboard-kit's main\n\nWhat lands, at its head def5678:\n\n- a\n- b\n- c (chore)\n")
-        assert "This reading lands nothing: approving the landing card is the word to land" in cover
-        assert "reaches main-level ops as notes on the landing card, and a note naming a defect holds the landing for a fix" in cover
-
-    def test_a_landings_reading_is_written_into_its_heads_folder_from_the_kit_at_the_head(self, monkeypatch, tmp_path):
-        """card-sessions "A bolt of two units and a chore": each unit's change read at the head, and the diff from where
-        the bolt last met main to its head, less the change folders."""
-        held = {"a": [("proposal.md", "a's proposal")], "b": [("tasks.md", "b's tasks"), ("proposal.md", "b's proposal")]}
-        asked = []
-        monkeypatch.setattr(plan, "change_held", lambda main, ref, u: asked.append((main, ref, u)) or held.get(u))
-        monkeypatch.setattr(plan, "kit_git", lambda fleet, t, where, *args: asked.append((where, *args)) or (0, "diff --git a/x b/x"))
-        fleet = {"drives": {}, "hosts": {}}
-        f = dict(bolt="y", kit="switchboard-kit", units=["a", "b"], chores=["c"], head="def5678" + "0" * 33, base="abc1234",
+    HEAD = "def5678" + "0" * 33
+    FACTS = dict(bolt="y", kit="switchboard-kit", units=["a", "b"], chores=["c"], head=HEAD, base="abc1234" + "0" * 33,
                  host="box", main="/kit/main")
+
+    def written(self, monkeypatch, folder, commits=("abc1234", "def5678")):
+        """landing_write of FACTS into folder, the kit's git answering from commits, the commits it holds by their
+        prefix: what it asked of git, in order, and the review it gave."""
+        asked = []
+
+        def git(fleet, t, where, *args, ok=(0,)):
+            asked.append((where, *args))
+            if args[:2] == ("cat-file", "-e"):
+                return (0 if args[2][:7] in commits else 128), ""
+            return 0, "/kit/.git" if args[0] == "rev-parse" else ""
+        monkeypatch.setattr(plan, "kit_git", git)
+        return asked, plan.landing_write({"drives": {}, "hosts": {}}, self.FACTS, folder)
+
+    def test_a_landings_reading_is_the_bolts_range_from_where_it_last_met_main(self, monkeypatch, tmp_path):
+        """card-sessions "A bolt of two units and a chore" and "Main moved since the bolt was cut": one review of y's
+        range, from the commit where y last met main (land_facts' merge-base, base) to its head, so the landings main
+        has had since are not in it, and every unit's and chore's change is, as crit shows the range."""
+        asked, review = self.written(monkeypatch, tmp_path / "def5678")
+        assert review == {"args": ["--range", f"{self.FACTS['base']}..{self.HEAD}"], "folder": str(tmp_path / "def5678"),
+                          "document": f"{self.FACTS['base']}..{self.HEAD}", "files": []}
+        assert asked[:3] == [("/kit/main", "cat-file", "-e", f"{self.FACTS['base']}^{{commit}}"),
+                             ("/kit/main", "cat-file", "-e", f"{self.HEAD}^{{commit}}"),
+                             ("/kit/main", "rev-parse", "--path-format=absolute", "--git-common-dir")]
+
+    def test_its_repository_reads_the_kits_objects_and_writes_no_file_of_the_diff(self, monkeypatch, tmp_path):
+        """card-sessions "A large change": crit reviews the range in a repository of the reading's own, made once with
+        no checkout, reading the kit's objects where they are, and crew writes no file of the diff, part or page."""
         folder = tmp_path / "def5678"
-        folder.mkdir()
-        (folder / "01-old-proposal.md").write_text("an older head's")
-        paths = plan.landing_write(fleet, f, folder)
-        assert [pathlib.Path(p).name for p in paths] == ["00-y.md", "01-a-proposal.md", "02-b-proposal.md", "02-b-tasks.md", "03-y-diff.txt"]
-        assert sorted(p.name for p in folder.iterdir()) == sorted(pathlib.Path(p).name for p in paths)
-        assert (folder / "03-y-diff.txt").read_text() == "diff --git a/x b/x\n"
-        assert asked[:2] == [("/kit/main", f["head"], "a"), ("/kit/main", f["head"], "b")]
-        assert asked[2] == ("/kit/main", "diff", "--no-color", "--no-ext-diff", "abc1234", f["head"], "--", ".", ":(exclude)openspec/changes")
+        asked, _ = self.written(monkeypatch, folder)
+        assert asked[3] == (str(folder), "init", "-q")
+        assert (folder / ".git/objects/info/alternates").read_text() == "/kit/.git/objects\n"
+        assert [p.name for p in folder.iterdir()] == [".git"]
+        asked, _ = self.written(monkeypatch, folder)
+        assert not [a for a in asked if "init" in a]
+        assert not hasattr(plan, "landing_reading") and not hasattr(plan, "diff_parts")
 
-    def test_a_unit_whose_change_the_head_does_not_hold_refuses_and_nothing_is_written(self, monkeypatch, tmp_path):
-        monkeypatch.setattr(plan, "change_held", lambda main, ref, u: None)
-        monkeypatch.setattr(plan, "kit_git", lambda *a: pytest.fail("the diff was read after a change crew could not read"))
-        fleet = {"drives": {}, "hosts": {}}
-        f = dict(bolt="y", kit="k", units=["a"], chores=[], head="def5678" + "0" * 33, base="abc1234", host="box", main="/kit/main")
-        with pytest.raises(plan.Refusal, match="unit a's change is not on bolt y at def5678, open or archived, in /kit/main on box"):
-            plan.landing_write(fleet, f, tmp_path / "def5678")
+    def test_a_commit_the_kit_does_not_hold_refuses_and_nothing_is_made(self, monkeypatch, tmp_path):
+        with pytest.raises(plan.Refusal, match="^bolt y's head, def5678, is no commit of /kit/main on box, so its reading can't be read$"):
+            self.written(monkeypatch, tmp_path / "def5678", commits=("abc1234",))
         assert not (tmp_path / "def5678").exists()
-
-    @staticmethod
-    def section(path, size):
-        """git's diff of one new file, path, about size bytes long."""
-        head = f"diff --git a/{path} b/{path}\nnew file mode 100644\n--- /dev/null\n+++ b/{path}\n@@ -0,0 +1 @@\n"
-        return head + ("+" + "x" * 98 + "\n") * ((size - len(head)) // 100)
-
-    def test_a_diff_past_plannotators_limit_is_read_in_parts_each_of_whole_files_in_gits_order(self):
-        """card-sessions "A diff past plannotator's limit for one file" (wldn's switchboard-kit bolt
-        a-deploy-row-follows-its-stack-to-the-end, whose reading plannotator refused on 2026-11-06: "File too large to
-        annotate (max 2MB)"): five files' changes of 0.9 MB each, 4.5 MB in all, come in three parts, none over the
-        most plannotator opens, each holding whole files' changes, and nothing is left out."""
-        mb = 1024 * 1024
-        diff = "".join(self.section(f"src/f{i}.ts", int(0.9 * mb)) for i in range(5))
-        files = plan.landing_reading("y", "switchboard-kit", "def5678" + "0" * 33, [], ["c"], [], diff, WHOLE)
-        assert [n for n, _ in files] == ["00-y.md", "01-y-diff-1-of-3.txt", "01-y-diff-2-of-3.txt", "01-y-diff-3-of-3.txt"]
-        parts = [text for _, text in files[1:]]
-        assert all(len(text.encode()) <= plan.PLANNOTATOR_MOST for text in parts)
-        assert "".join(parts) == diff
-        assert [len(re.findall(r"(?m)^diff --git ", text)) for text in parts] == [2, 2, 1]
-        assert "That diff comes in 3 files, each holding whole files' changes in git's order, since plannotator opens no file over 2 MB." in files[0][1]
-        assert "Left out" not in files[0][1]
-
-    def test_a_file_whose_own_change_passes_the_limit_is_named_in_its_place_and_on_the_page_with_where_to_read_it(self):
-        """card-sessions "One file's change past plannotator's limit", as sluice core.43 names a request's commits past
-        the forge's limit: the file's change is cut nowhere, a line stands in its place, and the page names it, its
-        size, how many and where to read it whole; every other file's change is in the reading whole."""
-        mb = 1024 * 1024
-        small, big = self.section("README.md", 4000), self.section("vendor/bundle.js", int(2.5 * mb))
-        files = plan.landing_reading("y", "switchboard-kit", "def5678" + "0" * 33, [], ["c"], [], small + big + small, WHOLE)
-        assert [n for n, _ in files] == ["00-y.md", "01-y-diff.txt"]
-        said = files[1][1]
-        assert said.startswith(small) and said.endswith(small)
-        assert said[len(small):-len(small)] == ("vendor/bundle.js: its change, 2.5 MB, passes the 2 MB plannotator opens in one "
-                                                "file, so it is not in this reading; its first page says where to read it whole.\n")
-        cover = files[0][1]
-        assert "That diff comes in" not in cover
-        assert ("Left out of this reading, 1 file whose change alone passes the 2 MB plannotator opens in one file, each "
-                "named in its place in the diff:\n\n- `vendor/bundle.js`, 2.5 MB\n") in cover
-        assert (f"Read it whole in GitHub's compare view of the bolt against main, "
-                f"https://github.com/o/switchboard-kit/compare/{WHOLE['base']}...def5678{'0' * 33}, or on box with "
-                f"`git -C /kit/main diff {WHOLE['base']} def5678{'0' * 33} -- <path>`.") in cover
-
-    def test_a_diff_of_exactly_the_limit_is_one_file_and_one_byte_more_two(self):
-        """plannotator 0.28.48 opens a file of exactly its most and refuses one a byte longer."""
-        one = self.section("a.txt", 1024 * 1024)
-        head = "diff --git a/b.txt b/b.txt\n+"
-        fits = head + "x" * (plan.PLANNOTATOR_MOST - len(one) - len(head) - 1) + "\n"
-        assert len((one + fits).encode()) == plan.PLANNOTATOR_MOST
-        assert plan.diff_parts(one + fits) == ([one + fits], [])
-        passes = head + "x" * (plan.PLANNOTATOR_MOST - len(one) - len(head)) + "\n"
-        assert plan.diff_parts(one + passes) == ([one, passes], [])
-
-    def test_a_file_is_named_by_its_path_or_by_both_sides_as_git_wrote_them(self):
-        assert plan.diff_path("diff --git a/src/x y.ts b/src/x y.ts\nindex 1..2\n") == "src/x y.ts"
-        assert plan.diff_path("diff --git a/old.ts b/new.ts\nrename from old.ts\n") == "a/old.ts b/new.ts"
-        assert plan.diff_path('diff --git "a/caf\\303\\251" "b/caf\\303\\251"\n') == '"a/caf\\303\\251" "b/caf\\303\\251"'
-
-    def test_a_size_is_said_in_plannotators_mb_rounded_up_so_one_past_its_most_never_reads_as_it(self):
-        assert [plan.megabytes(n) for n in (plan.PLANNOTATOR_MOST, plan.PLANNOTATOR_MOST + 1, 2_621_440, 1)] == [
-            "2 MB", "2.1 MB", "2.5 MB", "0.1 MB"]
-
-    def test_a_landings_reading_past_the_limit_is_written_every_file_within_it(self, monkeypatch, tmp_path):
-        """The case the box met: a bolt whose diff passes plannotator's limit is written as files plannotator opens,
-        each within its most bytes on disk, so its reading opens."""
-        mb = 1024 * 1024
-        diff = self.section("src/a.ts", int(1.5 * mb)) + self.section("src/b.ts", int(1.5 * mb)) + self.section("gen/c.json", 3 * mb)
-        monkeypatch.setattr(plan, "change_held", lambda main, ref, u: [("proposal.md", "a's proposal")])
-        monkeypatch.setattr(plan, "kit_git", lambda fleet, t, where, *args: (0, diff.strip()))
-        fleet = {"drives": {}, "hosts": {}}
-        f = dict(bolt="y", kit="switchboard-kit", units=["a"], chores=[], head="def5678" + "0" * 33, base="abc1234",
-                 host="box", main="/kit/main", repo="o/switchboard-kit")
-        paths = [pathlib.Path(p) for p in plan.landing_write(fleet, f, tmp_path / "def5678")]
-        assert [p.name for p in paths] == ["00-y.md", "01-a-proposal.md", "02-y-diff-1-of-2.txt", "02-y-diff-2-of-2.txt"]
-        assert all(p.stat().st_size <= plan.PLANNOTATOR_MOST for p in paths)
-        assert "- `gen/c.json`, 3 MB" in paths[0].read_text()
-        assert paths[3].read_text().startswith("diff --git a/src/b.ts b/src/b.ts\n")
-        assert "gen/c.json: its change, 3 MB, passes the 2 MB plannotator opens in one file" in paths[3].read_text()
 
     def test_a_proven_bolts_card_waits_on_its_batches_and_says_which(self):
         """briefs.12, as crew card session land/<bolt> says why the bolt has no card yet."""
@@ -324,17 +238,17 @@ class TestTheLandingsPoint:
 
     def test_a_first_refused_reading_is_tried_again_with_the_landing_read_afresh(self):
         """card-sessions "The first start fails and the second opens": the fresh facts are the card's from then."""
-        assert plan.landing_retry("plannotator did not list land/y's session within 10 seconds", (self.FRESH, None), None) == (
+        assert plan.landing_retry("crit gave land/y's session no link within 10 seconds", (self.FRESH, None), None) == (
             "again", self.FRESH)
 
     def test_a_bolt_that_no_longer_reads_proven_raises_nothing(self):
         """card-sessions "The bolt no longer reads proven at the second try"."""
-        assert plan.landing_retry("plannotator ended before land/y's session was ready", (None, "fix/y/gap is in flight on it"),
+        assert plan.landing_retry("crit ended before land/y's session was ready", (None, "fix/y/gap is in flight on it"),
                                   None) == ("none", None)
 
     def test_a_fresh_read_that_is_refused_leaves_the_first_reason_standing(self):
         """read.1: what the second read could not read is not guessed past."""
-        why = "plannotator did not list land/y's session within 10 seconds"
+        why = "crit gave land/y's session no link within 10 seconds"
         assert plan.landing_retry(why, None, "bolt y's kit could not be read: ssh: timed out") == ("stand", why)
 
     def test_which_act_follows_each_event(self):

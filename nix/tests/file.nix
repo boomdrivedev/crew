@@ -218,6 +218,15 @@ let
       tool = runner.repositories."birch/tool";
     };
   };
+  # runner's link host as a URL, and its deployers naming a kit with no
+  # owner (record 0071).
+  linkUrl = runner // {
+    link_host = "https://host-a.tail1234.ts.net";
+  };
+  deployerOwnerless = runner // {
+    deployers = [ "site" ];
+  };
+  runnerRendered = builtins.fromJSON (text runner);
 in
 {
   "A made-up fleet's drives" =
@@ -291,6 +300,28 @@ in
     ++ t.expect (
       renders fleet && !(rendered ? repositories) && !(lib.hasInfix "repositories" pinned)
     ) "the fleet's file, which gives no repositories, has a repositories key";
+
+  "A runner host's link host and deployers" =
+    t.expect (
+      renders runner
+      && runnerRendered.link_host or null == "host-a.tail1234.ts.net"
+      && runnerRendered.deployers or null == [ "alder/site" ]
+    ) "runner's settings render no link_host host-a.tail1234.ts.net or no deployers [ alder/site ]"
+    ++ t.expect (
+      renders fleet
+      && !(rendered ? link_host)
+      && !(rendered ? deployers)
+      && !(lib.hasInfix "link_host" pinned)
+      && !(lib.hasInfix "deployers" pinned)
+    ) "the fleet's file, which gives no link_host and no deployers, has a link_host or a deployers key";
+
+  "A link host given as a URL" = t.expect (
+    !renders linkUrl
+  ) "services.crew.settings.link_host is https://host-a.tail1234.ts.net, and evaluation holds";
+
+  "A deployer named with no owner" = t.expect (
+    !renders deployerOwnerless
+  ) "services.crew.settings.deployers names site, and evaluation holds";
 
   "An entry with no checkout" = t.expect (
     !renders noCheckout

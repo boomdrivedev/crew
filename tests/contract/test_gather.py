@@ -424,6 +424,22 @@ def test_each_kit_of_a_request_is_fetched_as_its_own_entry_asks(repo, tmp_path):
     assert repo.git("rev-parse", "origin/bolt/te") == last
     assert gather.read({"kits": [dict(req, fetch=True)]})[str(repo.path)]["bolts"]["te"]["head"] == head
 
+def test_sites_give_the_hosts_routes_and_no_worktree_a_name_of_its_own(repo, tmp_path, monkeypatch):
+    """crew-sites "A started bolt's work shows no server" (record 0071): a read with sites gives the host's portless
+    routes as they were read, and no worktree a name of its own; a devurl on the path is never run."""
+    k = Kit(repo, tmp_path)
+    k.place("a")
+    tools = tmp_path / "tools"
+    tools.mkdir()
+    (tools / "devurl").write_text(f"#!/bin/sh\ntouch {tmp_path / 'devurl-ran'}\n")
+    (tools / "devurl").chmod(0o755)
+    monkeypatch.setenv("PATH", f"{tools}:{os.environ['PATH']}")
+    routes = [{"name": "unit-a--kit", "url": "https://unit-a--kit.localhost"}]
+    got = gather.kit({"main": str(repo.path), "dir": str(k.dir), "bolts": ["te"]}, sites=True, running=routes)
+    assert got["routes"] == routes and "sites" not in got and not hasattr(gather, "devurl")
+    assert not (tmp_path / "devurl-ran").exists()
+
+
 class TestStamp:
     """What crew assumes of git and the file system when the host's follower checks that nothing moved (plan.12, read.1):
     a kit's stamp (gather.stamp), read with no process, moves on everything kit() reads of it moving, and on nothing
@@ -533,8 +549,8 @@ class TestStamp:
 class TestReadingsStamp:
     """What crew assumes of the file system when the host's follower checks whether a reading was sent back (the
     card-sessions spec, A reading sent on one host): a host's card readings folders' stamp (gather.readings_stamp),
-    read with no process, moves when plannotator writes a reading's result or crew tells its owner, and on nothing
-    else."""
+    read with no process, moves when crit writes how a reading ended on its command's err, which is how the user's
+    Finish Review reaches the host, or crew tells its owner, and on nothing else."""
 
     @pytest.fixture
     def cards(self, tmp_path, monkeypatch):
@@ -542,12 +558,15 @@ class TestReadingsStamp:
         folder = tmp_path / ".local/state/crew/cards/wldn/batch/3"
         folder.mkdir(parents=True)
         (folder / "session.json").write_text('{"pid": 1}')
+        (folder / "err").write_text("Started crit daemon at http://localhost:19432 (session 03bf009f5fae, PID 8238)\n")
         return folder
 
-    def test_a_result_written_moves_it_and_nothing_written_leaves_it(self, cards):
+    def test_a_reading_ended_moves_it_and_nothing_written_leaves_it(self, cards):
+        """crit's `approved: true` appended to the reading's err, as its command writes it at the user's Finish Review."""
         s = gather.readings_stamp(["wldn"])
         assert s and gather.readings_stamp(["wldn"]) == s
-        (cards / "result.json").write_text('{"decision": "approved"}')
+        with open(cards / "err", "a") as err:
+            err.write("approved: true\n")
         assert gather.readings_stamp(["wldn"]) not in (s, None)
 
     def test_its_owner_told_moves_it(self, cards):
@@ -559,7 +578,7 @@ class TestReadingsStamp:
         s = gather.readings_stamp(["wldn"])
         other = cards.parents[2] / "swancloud" / "proposal" / "4"
         other.mkdir(parents=True)
-        (other / "result.json").write_text("{}")
+        (other / "err").write_text("approved: false\n")
         assert gather.readings_stamp(["wldn"]) == s and gather.readings_stamp(["wldn", "swancloud"]) != s
 
     def test_a_missing_folder_stamps_alike_twice(self, tmp_path, monkeypatch):

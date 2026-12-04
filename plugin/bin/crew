@@ -2,7 +2,12 @@
 # crew: each drive's plan of bolts, its main level of agents in herdr, and its bolts' work in Flume.
 # Drives are data in ~/.config/crew/teams.json, version 6, which lists no team, its drives under `drives`, each named
 # by its label: crew refuses a file at any other version, version 2, 3, 4 or 5 among them, or one that lists teams,
-# naming crew's own module, services.crew, crew drive set, or the machine's configuration that writes it.
+# naming crew's own module, services.crew, crew drive set, or the machine's configuration that writes it. For the
+# host it is written on it may name link_host, the name the host's review links open on, localhost or a host name such
+# as its Tailscale name, and deployers, the repositories whose deployer offers their deploys there; with neither,
+# crew opens no card's reading and takes no deploy offer on the host. The tools it runs are herdr, jq, python3, git and
+# recutils, crit for a card's reading and the open commands, flume for the host's instructions a standing role gets
+# after its brief, and portless for crew sites.
 # crew runs no team's conductor, ops or slot: a started bolt's work runs in Flume places on the host whose runner's
 # configuration names its kit's repository, which crew bolts shows, the kit's folder there the one that runner's
 # repositories.rec names, or, where it reports none, the one its newest place of the kit names, a runner that reports
@@ -186,9 +191,9 @@
 #   crew plan  propose|proposed|approve|answer|drop ...
 #                                      the planner's proposals: a change to the plan, waiting on the user alone and applied
 #                                      once the user approves it,
-#                                      crew raising its Pending You card at propose; approve --clear leaves out the new
-#                                      units the user cleared; answer records the card's answers and applies the
-#                                      approval once it holds them all
+#                                      crew raising its Pending You card at propose; proposed <n> --open opens its page
+#                                      in crit; approve --clear leaves out the new units the user cleared; answer
+#                                      records the card's answers and applies the approval once it holds them all
 #   crew rail  [--label L]             what waits on the user: proposals, review batches and bolts to land,
 #                                      each with when it began to wait, the command that answers it and its Pending
 #                                      You card, the one in the row owner's name, any other copy named apart, an
@@ -231,7 +236,7 @@
 #                                      environment's deploys and the operations waiting); each rail row a marker on its
 #                                      object, what needs attention at the foot; it answers nothing
 #   crew card  session|end <key> [<unit>] [--label L]
-#                                      the plannotator session on what a rail row's card asks the user to read, which
+#                                      the crit reading on what a rail row's card asks the user to read, which
 #                                      crew starts with a batch's card, a landing card and a long proposal's: session
 #                                      prints its link (the running one's, else one started on this host with no
 #                                      browser), a batch card's one on the whole batch, on the main level's host, a
@@ -380,7 +385,7 @@
 #                                      already open is kept, named or not, its command run again where a restart left
 #                                      its pane a shell, and one the user closed stays closed unless named; down closes
 #                                      them
-#   crew _follow  [--once]             the host's follower with no tab, the command swancloud's job runs on each host:
+#   crew _follow  [--once]             the host's follower with no tab, the command a job of the host's runs:
 #                                      one read for every drive with an operator session here, fetching each
 #                                      repository once a minute and showing this host's writes within seconds, reading
 #                                      only what moved, asking another host, Pending You or herdr only when something
@@ -431,7 +436,8 @@
 #                                      picked up from its last conversation and greeted, or started fresh and greeted
 #                                      when it has none; a main level taken down with crew main down stays down, and a
 #                                      role that runs as its kind is passed over
-#   crew sites    [<label>] [--json]   every host's bolts, units and fixes, with the URL of each running dev server
+#   crew sites    [<label>] [--json]   every host's bolts, units and fixes, a started bolt's work in Flume's places
+#                                      with no server crew shows until the runner reports a place's addresses
 #
 # A host's hold, and crew's updates reaching its agents (teams.19, lib/hold.py says each in full):
 #   crew hold     <host>|--all "<why>" [--now]
@@ -454,7 +460,8 @@
 # runs (lib/ops.py says each in full):
 #   crew ops offer <env> --label L --to <sha> --from <sha|none> [--notes <file>] [--steps <file>]
 #                                      a manual environment's deploy offered as a rail row, its card raised in
-#                                      main-level ops's name with the kit's changelog and after-deploy steps
+#                                      main-level ops's name with the kit's changelog and after-deploy steps;
+#                                      refused, recording nothing, for a kit the host's deployers does not list
 #   crew ops approve <env> --label L --to <sha>
 #                                      the user's word for it, refused while a step of the user's it waits on is open
 #   crew ops settle <op/env/n> --label L --state done|declined

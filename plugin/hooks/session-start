@@ -21,7 +21,8 @@ pane it resumed in, so that a tell finds the agent's session by its pane when he
 variables back, and SLUICE_AGENT, the same name for sluice, as crew-role sets them, through CLAUDE_ENV_FILE, which Claude Code applies to
 each of its Bash commands, and its pane gets its name back. Such a session keeps its brief from the transcript only
 until its first compaction, so at each compaction it is given its brief back as context, built by crew.py as
-crew-role builds it, from the definition the record names (crew.brief_due, crew.brief_role). Every agent crew starts
+crew-role builds it, from the definition the record names, with the host's own instructions for its kind after it, or
+a line saying why they could not be given (crew.brief_due, crew.brief_role, crew.brief_back). Every agent crew starts
 is a main level's (crew.main_named), and it gets all this back only on the host the teams file names for its main level:
 a pane herdr replays on another host, a standby that once ran it, gets no identity, pane name or brief, its record is
 left as it was, and it is told at each start that it is no agent of crew's there and where the main level runs, or why
@@ -124,13 +125,13 @@ def main():
         herdr = os.environ.get("HERDR_BIN_PATH") or "herdr"
         subprocess.Popen(["bash", "-c", RENAME, herdr, pane, agent], stdin=subprocess.DEVNULL,
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
-    # A resume needs no brief: the transcript holds it. A compaction drops it, so it is given back.
+    # A resume needs no brief: the transcript holds it. A compaction drops it, so it is given back, with the host's own
+    # instructions after it as crew-role gave them (crew.brief_back).
     name = crew.brief_due(hook.get("source"), False, saved)
     if name:
         fleet = crew.load()
-        scope, role = crew.brief_role(fleet, name, saved.get("CREW_ROLE"))
         print(json.dumps({"hookSpecificOutput": {"hookEventName": "SessionStart",
-                                                 "additionalContext": crew.brief_back_said(name, crew.brief(fleet, scope, role, name))}}))
+                                                 "additionalContext": crew.brief_back_said(name, crew.brief_back(fleet, name, saved.get("CREW_ROLE")))}}))
 
 
 if __name__ == "__main__":

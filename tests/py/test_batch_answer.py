@@ -138,7 +138,7 @@ class Acts:
         if key in self.ended or not self.session:
             return None
         self.ended.append(key)
-        return f"ended {key}'s session, plannotator pid 42"
+        return f"ended {key}'s reading, crit pid 42 on port 19432"
 
     def runner(self, label):  # no preview asked from the batch's card, so its close puts none away
         return [], {}
@@ -171,7 +171,7 @@ class TestAnswer:
                                                 "outcome": f"Answered in swancloud-planner's pane: {WORDS}"})
         assert acts.told == [] and acts.ended == ["batch/13"]
         assert capsys.readouterr().out.splitlines() == [
-            "batch 13 answered in swancloud-planner's pane:", WORDS, "card batch/13: req_13 closed", "ended batch/13's session, plannotator pid 42"]
+            "batch 13 answered in swancloud-planner's pane:", WORDS, "card batch/13: req_13 closed", "ended batch/13's reading, crit pid 42 on port 19432"]
 
     def test_a_card_still_waiting_on_the_user_is_withdrawn_with_the_words(self):
         acts = Acts()

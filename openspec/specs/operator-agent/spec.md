@@ -27,15 +27,15 @@ It SHALL NOT write the plan, a kit or a design itself.
 - **THEN** the operator agent passes it to the planner in the user's words, and tells the user which pane to carry on in
 
 ### Requirement: The operator agent opens what is running
-On request, the operator agent SHALL list the running dev servers with `crew sites` and open the one the user picks in terminal-browser beside its pane. When the server cannot be opened from the host the agent runs on, it SHALL say so and give the URL to open from a Mac.
+On request, the operator agent SHALL list the running dev servers with `crew sites` and open the one the user picks in terminal-browser beside its pane. On a host that is no Mac, it SHALL say it cannot open the page there and give the user the URL `crew sites` shows.
 
 #### Scenario: On a Mac
-- **WHEN** the user asks the operator agent on mac-studio to show a unit running on the box
-- **THEN** terminal-browser opens the unit's `dev.swancloud.net` name beside the agent's pane
+- **WHEN** the user asks the operator agent on a Mac to show a place running there
+- **THEN** its brief tells it to open the URL `crew sites` shows in terminal-browser beside the agent's pane
 
 #### Scenario: On the box
-- **WHEN** the user asks the operator agent on the box to show the same unit
-- **THEN** it says the box cannot open dev names and gives the URL to open from a Mac
+- **WHEN** the user asks the operator agent on a box to show the same place
+- **THEN** its brief tells it to say the box opens no page and give the user the URL `crew sites` shows, naming no fleet's domain
 
 ### Requirement: The operator agent answers what happened from the run record
 When the user asks what happened to a bolt, a unit or a signal, the operator agent SHALL answer from `crew trace`, and SHALL NOT read transcripts or git logs to piece it together.
@@ -201,11 +201,11 @@ A host's operator sessions SHALL be the drives its teams file's `consoles` names
 - **THEN** crew opens agentplot's and wldn's consoles on deneb again, and no other drive's
 
 ### Requirement: The operator's brief says who changes the drives on its host
-The operator's brief SHALL say that where its host's `~/.config/crew/teams.json` is a file and not a link into the Nix store, as Boomdrive's setup leaves a person's Mac, a drive is added or changed through Boomdrive's setup on the user's word, which gives crew the drive's entry with `crew drive set`, and that the operator edits no teams file by hand; it SHALL name no drive's removal there. Its steps through swancloud's `lib/crew-teams.nix` SHALL be said for a teams file that is such a link.
+The operator's brief SHALL say that where its host's `~/.config/crew/teams.json` is a file and not a link into the Nix store, as Boomdrive's setup leaves a person's Mac, a drive is added or changed through Boomdrive's setup on the user's word, which gives crew the drive's entry with `crew drive set`, and that the operator edits no teams file by hand; it SHALL name no drive's removal there. For a teams file that is such a link, the steps SHALL be the host's own instructions.
 
 #### Scenario: The operator's brief
-- **WHEN** a drive's operator brief is built
-- **THEN** its *Changing the drives* says a drive on a host whose teams file is no link into the Nix store is added or changed through Boomdrive's setup, which writes crew's entry with `crew drive set`, never by a hand edit, and says the swancloud steps for a teams file that is such a link
+- **WHEN** a drive's operator brief is built on a host whose Flume configuration gives `kinds.crew-operator.agents.instructions` saying how the host's flake is changed
+- **THEN** its *Changing the drives* says a drive on a host whose teams file is no link into the Nix store is added or changed through Boomdrive's setup, which writes crew's entry with `crew drive set`, never by a hand edit, and the operator's agent is given those instructions after its brief, with no token naming a fleet's checkout
 
 #### Scenario: No removal through setup
 - **WHEN** a drive's operator brief is built
@@ -286,13 +286,6 @@ The operator SHALL carry what reaches it by `crew send` on to the agent whose jo
 #### Scenario: A finding
 - **WHEN** what is sent reports a defect, with no request
 - **THEN** the operator records it as a signal, its excerpt the words as sent
-
-### Requirement: An operator on a box sends a teams change to a drive on a Mac
-A request to change the teams file, from an operator whose main level runs on a box, SHALL be sent with `crew send` to a drive whose main level runs on a Mac that keeps swancloud's checkout.
-
-#### Scenario: A teams change from a box
-- **WHEN** the operator's brief prints for wldn, whose main level runs on the box
-- **THEN** its *Changing the drives* says a request to change the teams file is sent with `crew send <label> "<the request>"` to one of `madswan` and `swancloud`, which reaches that drive's operator
 
 ### Requirement: A send to another host's drive runs on the sender's host
 `crew send <drive>` SHALL run on the host it is invoked on, never forwarded, for every drive that host's teams file names, whichever machine runs it. Where the drive's operator runs on another machine, crew SHALL type the send there through `ssh -o BatchMode=yes` and herdr, and SHALL run no crew command there while herdr lists the operator by its name.

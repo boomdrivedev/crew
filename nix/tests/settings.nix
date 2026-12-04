@@ -8,12 +8,17 @@
 # the four, which nix/tests/files/fleet.json holds byte for byte. Then
 # `runner`, the same drives with two kept repositories at the runner's
 # container and view record 0060 lays out, which nix/tests/files/runner.json
-# holds byte for byte; and the fleet's drives split in two: `given`, each
+# holds byte for byte, its link host host-a's Tailscale name and alder/site
+# the one kit whose deployer offers deploys there (record 0071); and the
+# fleet's drives split in two: `given`, each
 # drive's `machine` and `state` alone, as another module gives them, and
 # `own`, each drive's other keys, crew's own, which the host's settings
 # keep. Each drive carries `runs` and `review` as record 0064's amendment
 # of 2026-11-09 names them: every role `standing`, and a batch due after 5
-# changes or 4 hours.
+# changes or 4 hours. Then `developer`, a made-up developer's settings of
+# the host module, services.boomdrive-crew: the drive elm, keeping
+# alice/notes and alice/app, its state repository alice/crew-state, every
+# role on the account alice-work, and review links on localhost.
 let
   # Every role stands.
   standing = {
@@ -60,11 +65,24 @@ rec {
     ]
   ) fleet.drives;
 
+  developer = {
+    drive = "elm";
+    repositories = [
+      "alice/notes"
+      "alice/app"
+    ];
+    state = "alice/crew-state";
+    accounts = every "alice-work";
+    link_host = "localhost";
+  };
+
   runner = fleet // {
     repositories = {
       "birch/tool" = kept "birch/tool";
       "alder/site" = kept "alder/site";
     };
+    link_host = "host-a.tail1234.ts.net";
+    deployers = [ "alder/site" ];
   };
 
   fleet = {

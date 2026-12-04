@@ -3,10 +3,10 @@
 # a test leaves running holds no slot's file, the slot is free once the test has ended, and the process is ended with
 # it, sent SIGKILL when it ignores SIGTERM, and the test's exit is the slot's; a signal sent to the slot ends its test
 # and what that left; a slot whose holder was killed is free again, and its test and what that left end with it; a
-# card's plannotator session, which crew starts in a session of its own, ends once its test's shell has; the slot
+# card's crit reading, which crew starts in a session of its own, ends once its test's shell has; the slot
 # count is CREW_TEST_SLOTS, and a count that is not one is refused; with none given, it is as many tests as the host's
 # cores less two hold at what one test costs the host beside others, a core and a half, at least one.
-# Reads: tests/slot tests/stubs/plannotator
+# Reads: tests/slot tests/stubs/crit
 . "${TESTS:?run crew tests through tests/run, which puts stub herdr, ssh and claude first}/lib.sh" || exit 2
 # The stubs' sleep returns at once; the holders here wait with the real one.
 zzz=$(type -a -P sleep | grep -vxF "$TESTS/stubs/sleep" | head -1)
@@ -104,18 +104,22 @@ python3 "$TESTS/slot" bash -c 'touch "$1/after-kill"' _ "$T" || fail "no test ra
 ends "$T/killed"; ends "$T/killed-left"
 ok "a slot whose holder was killed is free again, and its test and what that left end with it"
 
-# A card's session as crew starts it, plannotator in a session of its own, by a test that then ends: the stub ends
-# once the test's shell has, with no decision written.
+# A card's reading as crew starts it, crit in a session of its own in the key's folder, by a test that then ends: the
+# stub's command and its review end once the test's shell has, with no decision written.
 echo "# A document" > "$T/doc.md"
+mkdir -p "$T/key"
 python3 "$TESTS/slot" bash -c 'export CREW_TEST_PID=$$
+cd "$1/key"
 python3 -c "import subprocess, sys
-print(subprocess.Popen(sys.argv[1:], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).pid)" \
-  plannotator annotate "$1/doc.md" --gate --json --result-file "$1/result.json" > "$1/session"
-until [ -n "$(plannotator sessions --json | jq ".[] | select(.pid == $(cat "$1/session"))")" ]; do "$2" 0.05; done' _ "$T" "$zzz" ||
-  fail "the test that started a card's session failed"
-ends "$T/session"
-[[ ! -e $T/result.json ]] || fail "the card's session wrote a result when its test ended: $(cat "$T/result.json")"
-ok "a card's plannotator session, started in a session of its own, ends once its test's shell has"
+print(subprocess.Popen(sys.argv[1:], start_new_session=True, stdout=subprocess.DEVNULL, stderr=open(\"err\", \"w\")).pid)" \
+  crit "$1/doc.md" --no-open -p 19499 -o "$1/key" > "$1/session"
+until [ -n "$(crit status --json | jq ".sessions[] | select(.port == 19499)")" ]; do "$2" 0.05; done
+crit status --json | jq ".sessions[0].pid" > "$1/review"' _ "$T" "$zzz" ||
+  fail "the test that started a card's reading failed"
+ends "$T/session"; ends "$T/review"
+grep -q "^Started crit daemon at http://localhost:19499 " "$T/key/err" || fail "the reading never said it started: $(cat "$T/key/err")"
+! grep -q "^approved:" "$T/key/err" || fail "the card's reading was decided when its test ended: $(cat "$T/key/err")"
+ok "a card's crit reading, started in a session of its own, ends once its test's shell has"
 
 expect_fail "CREW_TEST_SLOTS is 'none', not a number of slots" env CREW_TEST_SLOTS=none python3 "$TESTS/slot" true
 ok "a slot count that is not a number is refused"
