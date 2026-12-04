@@ -1,5 +1,5 @@
 # nix:typecheck: everything the flake gives evaluates (record 0058,
-# flake.1, flake.3).
+# flake.1, flake.3), the host module, boomdrive-crew, among it.
 t:
 let
   inherit (t) lib outputs systems;
@@ -63,4 +63,14 @@ in
   "The NixOS module" =
     t.expect (builtins.tryEval (t.nixosSystem { }).config.system.build.toplevel.drvPath).success
       "a NixOS system with services.crew enabled does not evaluate";
+
+  # The host module, boomdrive-crew, in the made-up developer's system of
+  # each platform, Boomdrive's set with it.
+  "The nix-darwin host module" =
+    t.expect (builtins.tryEval (t.developerDarwin { }).system.drvPath).success
+      "the made-up developer's nix-darwin system with services.boomdrive-crew enabled does not evaluate";
+
+  "The NixOS host module" =
+    t.expect (builtins.tryEval (t.developerNixos { }).config.system.build.toplevel.drvPath).success
+      "the made-up developer's NixOS system with services.boomdrive-crew enabled does not evaluate";
 }

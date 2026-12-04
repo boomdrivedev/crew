@@ -1,0 +1,125 @@
+# The crew-flake spec's host module on NixOS: nixosModules.boomdrive-crew
+# evaluated in the made-up developer's system of x86_64-linux, alice a
+# normal user and the set's user, as host-b, with the drive elm
+# (nix/tests/settings.nix `developer`): it evaluates, its teams file names
+# this host and alice's folder, one crew, the companions, the profile, and
+# the two user services.
+t:
+let
+  inherit (t) lib;
+  render = import ../modules/json.nix { inherit lib; };
+
+  base = t.developerNixos { };
+  inherit (base) config pkgs;
+  inherit (base._module.args) utils;
+
+  # Compared as text: a regular expression may not hold a store path.
+  plain = builtins.unsafeDiscardStringContext;
+  teams = builtins.fromJSON (render config.services.crew.settings);
+  drive = lib.head teams.drives;
+
+  profile = config.environment.systemPackages;
+  named = name: lib.filter (p: lib.getName p == name) profile;
+
+  service = name: config.systemd.user.services.${name};
+  lineOf = name: plain (service name).serviceConfig.ExecStart;
+  # A line as the module gives systemd one.
+  line = words: plain (utils.escapeSystemdExecArgs words);
+  crew = "${config.services.crew.package}/bin/crew";
+
+  # What a user service of alice's alone, wanted by her default target,
+  # fails.
+  alices =
+    name:
+    t.expect (
+      (service name).wantedBy == [ "default.target" ]
+    ) "${name} is not wanted by the user's default target"
+    ++ t.expect (
+      ((service name).unitConfig.ConditionUser or null) == "alice"
+    ) "${name} is not conditioned on the user alice"
+    ++ t.expect (lib.hasInfix "/run/current-system/sw/bin" (
+      (service name).environment.PATH or ""
+    )) "${name}'s PATH holds no system profile";
+in
+{
+  "A developer's NixOS machine" =
+    t.expect (t.failures base == [ ]) "the system fails: ${toString (t.failures base)}"
+    ++ t.expect (builtins.tryEval config.system.build.toplevel.drvPath).success "the system's toplevel does not evaluate";
+
+  "The teams file on NixOS" =
+    t.expect (
+      teams.hosts == {
+        host-b = {
+          ssh = "host-b";
+          kind = "nixos";
+        };
+      }
+    ) "the file's hosts are not host-b of kind nixos alone"
+    ++ t.expect (
+      drive.folder == "/home/alice/Code/elm"
+    ) "the drive elm's folder is ${drive.folder}, not /home/alice/Code/elm"
+    ++ t.expect (
+      teams.consoles == { elm = "/home/alice/Code/elm"; }
+    ) "the console of elm is not /home/alice/Code/elm"
+    ++ t.expect (drive.machine == "host-b") "the drive elm runs on ${drive.machine}, not host-b"
+    ++ t.expect (lib.all (kept: lib.hasPrefix "/home/alice/Code/elm/" kept.checkout) (
+      builtins.attrValues teams.repositories
+    )) "a kept repository's checkout is not under /home/alice/Code/elm";
+
+  "One crew on NixOS" =
+    t.expect (
+      config.services.crew.package.drvPath == t.outputs.packages.x86_64-linux.crew.drvPath
+    ) "services.crew.package is not packages.x86_64-linux.crew"
+    ++ t.expect (
+      t.inputs.boomdrive.packages.x86_64-linux.crew.drvPath
+      == t.outputs.packages.x86_64-linux.crew.drvPath
+    ) "Boomdrive's set gives another crew than packages.x86_64-linux.crew"
+    ++
+      t.expect
+        (
+          map (p: p.drvPath) (named "crew") == [
+            config.services.crew.package.drvPath
+          ]
+        )
+        "the system profile holds ${toString (builtins.length (named "crew"))} packages named crew, not services.crew.package alone";
+
+  "Crew's companions on NixOS" =
+    t.expect config.services.boomdrive.enable "services.boomdrive.enable is false"
+    ++ t.expect config.services.boomdrive.pendingyou.enable "services.boomdrive.pendingyou.enable is false"
+    ++ t.expect config.services.boomdrive.portless.enable "services.boomdrive.portless.enable is false"
+    ++ t.expect config.services.flume.enable "services.flume.enable is false"
+    ++ t.expect config.services.sluice.enable "services.sluice.enable is false";
+
+  "The profile on NixOS" =
+    t.expect (named "recutils" != [ ]) "the system profile holds no recutils, whose recsel agents run"
+    ++ t.expect (named "crit" != [ ]) "the system profile holds no crit";
+
+  "crew's follower on NixOS" =
+    t.expect (
+      lineOf "crew-follow" == line [
+        crew
+        "_follow"
+      ]
+    ) "crew-follow runs `${lineOf "crew-follow"}`, not the crew package's bin/crew _follow"
+    ++ t.expect (
+      ((service "crew-follow").serviceConfig.Restart or null) == "always"
+    ) "crew-follow is not restarted whenever it ends"
+    ++ alices "crew-follow";
+
+  "crew's revive on NixOS" =
+    t.expect (
+      lineOf "crew-revive" == line [
+        pkgs.runtimeShell
+        "${../modules/revive.sh}"
+        "${pkgs.jq}/bin/jq"
+        "elm"
+      ]
+    ) "crew-revive runs `${lineOf "crew-revive"}`, not the revive script with the session elm"
+    ++ t.expect (
+      ((service "crew-revive").serviceConfig.Type or null) == "oneshot"
+    ) "crew-revive is no oneshot"
+    ++ t.expect (
+      !((service "crew-revive") ? startAt) || (service "crew-revive").startAt == [ ]
+    ) "crew-revive runs on a timer"
+    ++ alices "crew-revive";
+}

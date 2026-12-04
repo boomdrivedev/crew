@@ -1,7 +1,8 @@
-"""crew reads the teams file its flake's module writes (the crew-flake spec; record 0058, flake.3): the module's file
+"""crew reads the teams file its flake's modules write (the crew-flake spec; record 0058, flake.3): the module's file
 for a made-up fleet's drives, pinned byte for byte as nix/tests/files/fleet.json, and with its kept repositories as
-nix/tests/files/runner.json (record 0061), which the project nix's test holds the module to, each loaded by crew.load
-as its teams file with no hosts file, since the file gives every fact crew reads of the hosts (record 0064)."""
+nix/tests/files/runner.json (record 0061), and the host module's file for a made-up developer's Mac, pinned as
+nix/tests/files/developer.json, which the project nix's test holds the modules to, each loaded by crew.load as its
+teams file with no hosts file, since the file gives every fact crew reads of the hosts (record 0064)."""
 import pathlib
 import shutil
 
@@ -64,3 +65,26 @@ def test_crew_reads_the_kept_repositories_the_module_writes(tmp_path, monkeypatc
         "name": "site", "repo": "alder/site", "dir": f"{r}/alder/site", "main": f"{v}/alder/site"}
     assert crew.kit_kept(fleet, BOX, "tool")["main"] == "/home/alice/work/tool/main"
     assert fleet["drives"]["cedar"]["checkout"] == f"{ALDER}/blueprints/main"
+
+
+def test_crew_reads_the_file_the_host_module_writes(tmp_path, monkeypatch):
+    """crew-flake, crew reads the file the host module writes: on host-a, the one drive elm, its blueprints repository
+    alice/notes, every role standing in session elm on account alice-work, its console on host-a, and the folder and
+    checkout of alice/notes and alice/app that the file names."""
+    monkeypatch.setattr(crew, "this_host", lambda: MAC)
+    fleet = loaded(tmp_path, monkeypatch, FILES / "developer.json")
+    assert list(fleet["drives"]) == ["elm"]
+    elm = fleet["drives"]["elm"]
+    assert elm["blueprints"][0] == "alice/notes"
+    assert all(elm["runs"][role] == "standing" for role in crew.KIND_ROLES), f"elm's roles do not all stand: {elm['runs']}"
+    assert set(elm["sessions"].values()) == {"elm"}, f"elm's roles run in {elm['sessions']}"
+    assert elm["accounts"] == {role: "alice-work" for role in crew.KIND_ROLES}
+    assert fleet["hosts"] == {MAC: {"ssh": MAC, "kind": "darwin"}}
+    folder = "/Users/alice/Code/elm"
+    assert fleet["consoles"] == {"elm": folder}
+    assert crew.operator_session(fleet, "elm", MAC) == folder
+    r = "/Users/alice/.local/share/boomdrive/repositories"
+    for name in ("notes", "app"):
+        assert crew.kit_kept(fleet, MAC, name) == {"name": name, "repo": f"alice/{name}", "dir": f"{r}/alice/{name}",
+                                                   "main": f"{folder}/alice/{name}"}
+    assert elm["checkout"] == f"{folder}/alice/notes"
