@@ -4,7 +4,7 @@
 
 Every state write goes through `plan.land`. It makes the commit or chain (`make(tip)`), checks every file of each commit with `plan.checked`, commits in crew's bare cache and pushes. A refused push waits, fetches and makes everything again, up to six times (`state.1`). `record.reach` lands its entries the same way, one commit each, for every act that writes no branch: a tell, a send, a launch. Nothing orders two commands of one host, so on a busy branch each write's push is refused by its neighbours' and each replay checks again.
 
-`plan.checked` ran `recfix --check` over each file whole. Read on deneb on 2026-12-03 (recutils 1.9):
+`plan.checked` ran `recfix --check` over each file whole, and `plan.read` and `plan.runners` did the same at every read. Read on deneb on 2026-12-03 (recutils 1.9):
 
 | File | Size | Records | Whole | In parts of 200 |
 |---|---|---|---|---|
@@ -13,6 +13,8 @@ Every state write goes through `plan.land`. It makes the commit or chain (`make(
 | boomdrive runner `places.rec` | 19 MB | | 6.5 s | |
 
 recfix is linear on a day's file. It is not linear on `requests.rec`: 200 requests take 0.12 s, 1,000 take 5.6 s and 2,897 take 55 s. A record's check needs only its record set's descriptor, except `%key`, whose value must be unique across the set.
+
+wldn-design's reading of chuck-herdr-alpha the same day: a `crew tell` whose message had arrived ran one recfix child after another for 4 to 92 minutes. `record.reach` hands `land` a chain of every entry the host kept, one commit each, and `land` checked each commit's whole day file and made the chain again on each refused push.
 
 The brief: concurrent writes to one drive's state are taken one at a time, each write checks only the records it changes, a read never waits behind a write, and no call runs unbounded.
 
@@ -28,7 +30,17 @@ Reads take no turn: `tip_of`, `read` and every view never touch the lock.
 
 Not taken: a lock across hosts. Hosts meet only at GitHub, where a push without force already orders them (`state.1`), and the busy case is one host's agents. Not taken either: a lock held only around the push. Every waiter would still make and check its commit on a tip that is about to move.
 
-### 2. A write checks the records it adds or changes
+### 2. An act's own entry waits for no turn, and a chain is one check
+
+A delivered tell's work is done: what follows is its entry's push. `record.reach`, given the act's entry (`eid`) or a write's leftovers (`said`), calls `land` with `wait=False`. `one_writer` then takes the turn only where no command of the host holds it, and otherwise yields no turn at once. `land` returns `None`, and the tell ends with its entry in the host's file, having started no process: such a write fetches the branch only once it has the turn, where a waiting write fetches before it. The command holding the turn carries it: a push of the host's entries looks again once its turn ends, while the host holds entries its branch lacks, `REACH_ROUNDS` (3) pushes at most. A plan write's own `reach(said=True)` after its push is that look. An entry is lost to no race: a command that found the turn taken appended its entry before it looked, and the holder looks after its turn ends. What three pushes leave, or what a holder that failed leaves, goes with the host's next push (`record.2`). `crew events --push` still waits its turn, since the user asked for it.
+
+One push carries `REACH_MOST` (50) entries at most, the oldest first (`reach_chain`), so a host that kept hundreds never makes one act carry them all. The mark of what the branch holds from here is then the newest entry pushed, so the next push starts from its day.
+
+`land` checks a chain once: `chained` gives each file that more than one commit of the chain holds, where no commit's text is shorter than the one before, and `checked` gives it its last text against its text before the chain. Every chain crew makes, `record.reach`'s, only adds entries to its day's file, under the descriptor `record.with_entries` always writes. So the last text holds every record any commit added, and each commit's file holds records checked now or before. Fifty entries are one recfix. A file one commit holds, or one that shrinks along the chain, is still checked at each commit.
+
+Not taken: pushing a tell's entry from a process of its own after the tell ends. That is a daemon in all but name (`roles.6`), and every such process would race the rest for the turn.
+
+### 3. A write checks the records it adds or changes
 
 `land` gives `checked` each file's text at the commit's parent through `AtParent`. `AtParent` reads a path at the parent only when asked, with `show`, and carries each commit's files on to the next in a chain. `file_check(path, text, was)` decides what recfix is given, on plain text (`code.7`):
 
@@ -43,15 +55,19 @@ For every record the write touched, the verdict is the one the whole file gives.
 
 `check_ops`, a proposal's check against the tip, uses the same check.
 
-### 3. A runner's file is checked by what changed since it last passed here
+### 4. A read checks each blob once per host, whoever reads it first
 
-`runners` checks each host's runner files at every read. `read_checked(repo, ref, path, text)` keeps the git blob id of the last text that passed, by repository, branch and path, under `~/.cache/crew/passed/`. It computes the id in Python, with no process. A read of that text runs nothing. A later text is checked against the old blob's text, which `cat_file` reads from crew's cache, through `file_check`. Where none passed, or that blob is gone from the cache, the file is checked whole in parts. This is a derived cache: it is remade whenever it is missing, and it gives the verdict a whole check gives (`state.4`).
+afterthought-design's reading of chuck-herdr-alpha the same day: about 37 recfix at once, load near 100, wldn's branch moving 43 times in two hours. `plan.read` checked `plan.rec` whole at every read, every write's make among them, wherever the host's follower had not kept that blob as passing. `plan.runners` checked each runner's files whole at every read. Every write moved the tip, so the follower missed, and its refresh did not finish under load, so every call checked the files itself.
 
-### 4. Every recfix is bounded
+`read_checked(repo, ref, path, text)` computes the text's git blob id in Python, with no process, and looks for its mark under `~/.cache/crew/passed/<repo>/`. A blob some command of the host found passing is never checked again, by any read, at any tip. The first command to read a new blob takes that blob's lock (`first_reader`). It checks the blob through `file_check` against the text of the newest blob of the same branch's path that passed here (`<ref>--<path>.last`), which crew's cache holds, so only the records changed since are given to recfix. Then it writes the mark and the newest pointer. Any other command reading the same blob meanwhile waits for the lock, `FIRST_WAIT` (30 s) at most, then finds the mark. One that waited the whole time checks the blob itself rather than wait on a check that does not end. Where no blob of that path passed, or its text is gone from the cache, the blob is checked whole in parts. `passed_swept` removes marks older than `PASSED_DAYS` (2) once a day. A tip that old is read again by the records changed since the newest that passed.
+
+`read` and `runners` both read through it. The follower's in-process set of blobs it kept as passing stays as the first look. This is a derived cache: it is remade whenever it is missing, and the verdict it gives is the one a whole check gives (`state.4`, `plan.12`). Reads still check: a plan or a runner's file that recfix refuses is refused, naming the commit (bolt-plan "Two holds on one kit", drive-state's runner that can't be read), as `read.1` asks.
+
+### 5. Every recfix is bounded
 
 `plan.recfix` runs with `timeout=RECFIX_FOR`, 30 s. `subprocess.run` ends the child at the timeout. The file is refused as one crew could not check, naming it (`read.1`). `plan.recfix` stays the one place crew starts recfix, and the logic tier's cases still stand in for it there.
 
-### 5. crew's cache is made whole
+### 6. crew's cache is made whole
 
 `plan.cache` ran `git init --bare` in place. Two first calls on a fresh host failed inside each other's init ("could not lock config file", "cannot copy … File exists"), as this change's contract case read. It now inits a temporary folder beside the cache and renames it into place. A command that finds the cache made by another takes that one.
 

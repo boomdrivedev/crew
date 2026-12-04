@@ -196,14 +196,16 @@ class TestEmit:
         monkeypatch.setattr("random.random", lambda: 0.5)
         eid = record.emit("wldn", "card.close", ["proposal/170"])
         waits = [w * 0.75 for w in plan.REPLAY_WAITS]
-        assert events == ["read", "read", *[e for w in waits for e in ("push", w, "fetch")], "push", "fetch"]
+        # the entry's push reads the branch once it has its turn (plan.land without wait), then pushes
+        assert events == ["read", *[e for w in waits for e in ("push", w, "fetch")], "push", "fetch"]
         assert capsys.readouterr().err.splitlines() == [
             f"crew: entry {eid} did not reach wldn/main of WilldanGroup/crew-state: wldn/main of WilldanGroup/crew-state kept moving: "
             f"the write was applied 7 times, waiting {sum(waits):.1f} s in all between them, and each push was refused; mac-studio keeps "
             "it and pushes it with its next entry"]
         assert [e["Id"] for e in record.parse(next(here.glob("*.rec")).read_text())] == [eid]
         branch["busy"], events[:], made[:] = False, [], []
-        assert record.reach("wldn") == 1 and events == ["read", "read", "push"]
+        # after its push, the push looks once more, at the tip it pushed, for entries appended meanwhile (record.reach)
+        assert record.reach("wldn") == 1 and events == ["read", "read", "push", "read"]
         (files,) = made
         assert [e["Id"] for e in record.parse(next(iter(files.values())))] == [eid]
 

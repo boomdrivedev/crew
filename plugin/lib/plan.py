@@ -651,29 +651,87 @@ def blob_of(text):
     return hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
 
 
+# How long a read of a blob another command of the host is checking waits for that check's verdict, in seconds, before
+# it checks the blob itself: the most one recfix runs.
+FIRST_WAIT = RECFIX_FOR
+# How long a blob's mark of passing is kept, in days, its mark swept once a day after: a tip of that age is read again
+# from its branch's newest that passed, by the records changed since.
+PASSED_DAYS = 2
+
+
+@contextlib.contextmanager
+def first_reader(path):
+    """The check of one blob made by the first command of the host that reads it (read_checked): an exclusive lock on
+    path, looked for at once and then at a doubling interval (turn_look), FIRST_WAIT at most, after which the command
+    checks the blob itself rather than wait on a check that does not end."""
+    f, start, n = open(path, "a"), time.monotonic(), 0
+    try:
+        while True:
+            try:
+                fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                waited = time.monotonic() - start
+                if waited >= FIRST_WAIT:
+                    break
+                time.sleep(min(turn_look(n), FIRST_WAIT - waited))
+                n += 1
+        yield
+    finally:
+        f.close()
+
+
+def passed_swept(root, now=None, days=PASSED_DAYS):
+    """Each blob's mark of passing in root older than days, and each lock of a first read left with it, removed, once a
+    day: root's .swept notes when it was last swept. What a sweep removes is only read again, by the records changed
+    since its branch's newest that passed."""
+    now = now or time.time()
+    stamp = root / ".swept"
+    try:
+        if now - stamp.stat().st_mtime < 86400:
+            return
+    except OSError:
+        pass
+    with contextlib.suppress(OSError):
+        stamp.touch()
+        for f in root.iterdir():
+            if f.name != ".swept" and not f.name.endswith(".last") and now - f.stat().st_mtime >= days * 86400:
+                f.unlink()
+
+
 def read_checked(repo, ref, path, text):
-    """A file crew reads at a branch's tip checked as a write checks it (check_file): against the text of the last blob
-    of it that passed on this host, whose id crew keeps beside its cache of the repo, by branch and path, and reads from
-    that cache, so a read checks only the records changed since, and nothing when its text is the one that passed; whole
-    where none passed, or that blob is gone. The blob that passes is kept for the next read. A derived cache, remade
-    whenever it is missing and read by no decision (state.4)."""
+    """A file crew reads at a branch's tip, checked once on this host by its blob, whoever reads it first, and never
+    again by any read (plan.12, state.4): a blob some command of the host found passing has its mark in crew's cache,
+    beside its cache of the repo, and is not checked again; the first command to read a new blob checks it as a write
+    checks it (check_file), by the records changed since the newest blob of that branch's path that passed here, whose
+    text the cache holds, or whole where none did; and any other command reading the same blob meanwhile waits for that
+    check (first_reader) and then reads its mark. A derived cache, remade whenever it is missing; the verdict is the one
+    a whole check gives."""
     blob = blob_of(text)
-    mark = CACHE.parent / "passed" / escaped(repo) / escaped(ref) / escaped(path)
-    try:
-        last = mark.read_text().strip()
-    except OSError:
-        last = ""
-    if last == blob:
+    root = CACHE.parent / "passed" / escaped(repo)
+    mark = root / blob
+    if mark.exists():
         return
-    was = cat_file(repo, [last])[0] if crew.SHA.fullmatch(last) else None
-    check_file(path, text, was)
-    try:
-        mark.parent.mkdir(parents=True, exist_ok=True)
-        new = mark.with_name(f".{mark.name}.{os.getpid()}")
-        new.write_text(blob + "\n")
-        os.replace(new, mark)
-    except OSError:
-        pass  # the next read checks again what this one passed, and nothing else changes
+    root.mkdir(parents=True, exist_ok=True)
+    newest = root / f"{escaped(ref)}--{escaped(path)}.last"
+    lock = root / f".{blob}.lock"
+    with first_reader(lock):
+        if mark.exists():
+            return
+        try:
+            base = newest.read_text().strip()
+        except OSError:
+            base = ""
+        held = crew.SHA.fullmatch(base) and (CACHE / f"{repo}.git" / "HEAD").exists()  # its text, where the cache has it
+        was = cat_file(repo, [base])[0] if held else None
+        check_file(path, text, was)
+        with contextlib.suppress(OSError):
+            mark.touch()
+            new = newest.with_name(f".{newest.name}.{os.getpid()}")
+            new.write_text(blob + "\n")
+            os.replace(new, newest)
+            lock.unlink()
+    passed_swept(root)
 
 
 def declares(p):
@@ -1250,16 +1308,21 @@ def turn_look(n):
 
 
 @contextlib.contextmanager
-def one_writer(repo, ref):
+def one_writer(repo, ref, wait=True):
     """A write to a branch of a repo, taken one at a time among every crew command on this host (state.1): the branch's
     write lock (write_lock) held from its first make to its push's answer, so a host's writes never refuse each other's
-    pushes; a write waits its turn WRITE_WAIT at most, then is refused naming the holder (turn_refused), nothing written.
-    A thread of the same process waits as another process does, and a write inside a write of the same thread to the
-    same branch holds the turn it already has. Reads take no turn and never wait on a write."""
+    pushes. Yields whether the write has its turn. With wait, a write waits its turn WRITE_WAIT at most, then is refused
+    naming the holder (turn_refused), nothing written; without, as an act's own run-record entry is pushed
+    (record.reach), it takes the turn only where none holds it and otherwise has none at once, the holder carrying its
+    entry. A thread of the same process waits as another process does, and a write inside a write of the same thread to
+    the same branch holds the turn it already has. Reads take no turn and never wait on a write."""
     with WRITING_GUARD:
         held = WRITING.setdefault((repo, ref), [threading.RLock(), 0, None])
     start = time.monotonic()
-    held[0].acquire(timeout=WRITE_WAIT) or fail(turn_refused(ref, repo, time.monotonic() - start, ""))
+    if not (held[0].acquire(timeout=WRITE_WAIT) if wait else held[0].acquire(blocking=False)):
+        not wait or fail(turn_refused(ref, repo, time.monotonic() - start, ""))
+        yield False
+        return
     try:
         if not held[1]:
             path = write_lock(repo, ref)
@@ -1272,13 +1335,17 @@ def one_writer(repo, ref):
                     break
                 except BlockingIOError:
                     waited = time.monotonic() - start
-                    if waited >= WRITE_WAIT:
+                    if not wait or waited >= WRITE_WAIT:
                         f.seek(0)
                         said = f.read()
                         f.close()
-                        fail(turn_refused(ref, repo, waited, said.splitlines()[0] if said.strip() else ""))
+                        not wait or fail(turn_refused(ref, repo, waited, said.splitlines()[0] if said.strip() else ""))
+                        break
                     time.sleep(min(turn_look(n), WRITE_WAIT - waited))
                     n += 1
+            if f.closed:  # the turn is another command's, and this write does not wait for it
+                yield False
+                return
             f.seek(0)
             f.truncate()
             f.write(holder_line(os.getpid(), datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), sys.argv[1:]))
@@ -1286,7 +1353,7 @@ def one_writer(repo, ref):
             held[2] = f
         held[1] += 1
         try:
-            yield
+            yield True
         finally:
             held[1] -= 1
             if not held[1]:
@@ -1313,6 +1380,19 @@ def newest_here(repo, ref, tip):
     return tip
 
 
+def chained(steps):
+    """The files of a chain of commits (steps, [({path: text}, message)]) checked once, by their last text, rather than at
+    each commit: {path: last text} for each path more than one commit holds, each holding a text no shorter than the one
+    before, as a chain crew makes adds to its files and changes nothing they held (record.reach's entries, each added to
+    its day's file). The last text then holds every record any commit of the chain added, under the same descriptors.
+    A decision on plain text (code.7)."""
+    texts = {}
+    for files, _ in steps:
+        for p, t in files.items():
+            texts.setdefault(p, []).append(t)
+    return {p: ts[-1] for p, ts in texts.items() if len(ts) > 1 and all(len(a) <= len(b) for a, b in zip(ts, ts[1:]))}
+
+
 class AtParent:
     """Each file's text at a commit (sha, None for no commit), read when first asked (show) and kept: what a commit's
     check reads of its parent (checked), carried along a chain as each commit becomes the next one's parent."""
@@ -1334,7 +1414,7 @@ def replay_wait(n, draw):
     return REPLAY_WAITS[n] * (1 + draw) / 2
 
 
-def land(repo, ref, path, make):
+def land(repo, ref, path, make, wait=True):
     """make(tip) gives a file's new text (or, with path None, {path: text}) and the commit message, or refuses; or a
     chain of them, a list, each committed on the one before, as the run record's entries are, one commit each. Every
     file a commit holds is checked first. The first attempt starts from the tip the command holds; the last commit is
@@ -1350,20 +1430,29 @@ def land(repo, ref, path, make):
 
     A host's writes to one branch are taken one at a time (one_writer), each made on the tip the one before it on this
     host pushed (newest_here), so they never refuse each other's pushes, and a write whose make gives nothing left to
-    write, a run record's chain another write on this host already pushed, pushes nothing. Each commit's files are
-    checked against their text at its parent, so a write checks only the records it adds or changes (checked)."""
-    tip, waited = tip_of(repo, ref), 0.0  # fetched before the turn, so no write waits on another's fetch
-    with one_writer(repo, ref):
-        tip = newest_here(repo, ref, tip)
+    write, a run record's chain another write on this host already pushed, pushes nothing. Without wait, as an act's
+    own run-record entry is pushed (record.reach), a write whose turn another command holds writes nothing and returns
+    None at once, the holder carrying what it would have pushed. Each commit's files are checked against their text at
+    its parent, so a write checks only the records it adds or changes (checked); a chain's file that each of its commits
+    only adds to is checked once, its last text against its text before the chain (chained), so a chain of entries is
+    one check however long it is."""
+    # A write that waits fetches before its turn, so none waits on another's fetch; one that does not wait fetches once
+    # it has its turn, so a command whose turn another holds ends having started nothing.
+    tip, waited = tip_of(repo, ref) if wait else None, 0.0
+    with one_writer(repo, ref, wait) as turn:
+        if not turn:
+            return None
+        tip = newest_here(repo, ref, tip if wait else tip_of(repo, ref))
         for n in range(1 + REPLAYS):
             made = make(tip)
-            steps = made if isinstance(made, list) else [made]
+            steps = [(text if path is None else {path: text}, message) for text, message in (made if isinstance(made, list) else [made])]
             if not steps:
                 return tip  # nothing left to write: a write before it on this host carried it
             sha, parent = tip, AtParent(repo, tip)
-            for text, message in steps:
-                files = text if path is None else {path: text}
-                checked(files, parent)
+            once = chained(steps)
+            checked(once, parent)
+            for files, message in steps:
+                checked({p: t for p, t in files.items() if p not in once}, parent)
                 sha = commit(repo, sha, files, message)
                 parent.sha = sha
                 parent.texts.update(files)
@@ -1410,14 +1499,15 @@ def state_of(fleet, label):
 
 def read(repo, ref, tip):
     """plan.rec at a commit of a branch, refused when it fails its schema or holds two holds on one kit or on the drive
-    (holds_once), naming the commit; a blob the follower kept as passing is not checked again."""
+    (holds_once), naming the commit; its schema checked once on this host by its blob, whoever reads it first
+    (read_checked), and a blob the follower kept as passing not looked at again."""
     text = show(repo, tip, "plan.rec")
     text is not None or fail(f"{ref} of {repo} at {tip[:7]} has no plan.rec")
     blob = (kept_listing(repo, tip) or {}).get("plan.rec")
     p = Plan(text)
     if blob is None or blob not in READ.follower.checked:
         try:
-            recfix(text, "plan.rec")
+            read_checked(repo, ref, "plan.rec", text)  # once on this host by its blob, whoever reads it first
             holds_once(p)
         except Refusal as e:
             fail(f"{ref} of {repo} at {tip[:7]}: {e}")

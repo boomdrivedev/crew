@@ -1,11 +1,19 @@
 ## ADDED Requirements
 
 ### Requirement: Crew calls never pile up
-A crew call's cost SHALL grow neither with the size of the drive's records nor with the other calls in flight. A host's writes to one drive's branch SHALL be taken one at a time, each made on the tip the one before it pushed, a write waiting its turn 60 seconds at most and then refused, naming the command whose turn it is, with nothing written. A read SHALL take no turn. No `recfix --check` SHALL run past 30 seconds.
+A crew call's cost SHALL grow neither with the size of the drive's records nor with the other calls in flight. A host's writes to one drive's branch SHALL be taken one at a time, each on the tip the one before pushed, a write waiting 60 seconds at most for its turn, then refused naming the command whose turn it is, nothing written. An act's own entry SHALL wait for no turn. A read SHALL take no turn and check each blob once per host. No `recfix --check` SHALL run past 30 seconds.
 
 #### Scenario: Many calls at once on one host
 - **WHEN** twelve crew commands on one host, its cache of the state repository not yet made, each push a run-record entry to a branch whose day file for that host holds three thousand entries
 - **THEN** each ends within two minutes, every entry lands as a commit of its own, no push of theirs is refused, and recfix is given no more than the entries each write added, never the day
+
+#### Scenario: A delivered tell with entries the host kept
+- **WHEN** `crew tell` delivers its message on a host holding forty entries its branch lacks, kept from pushes refused before, beside a day of three thousand
+- **THEN** the tell ends in moments, its entry and the forty pushed as a chain of commits checked in one recfix, never one a commit or a replay
+
+#### Scenario: A delivered tell whose turn another command holds
+- **WHEN** `crew tell` delivers its message while another command of the host holds the branch's turn
+- **THEN** the tell ends without waiting, running no recfix and no git, its entry in the host's file, and that command pushes the entry once its turn ends
 
 #### Scenario: A write that waited its turn
 - **WHEN** a command holding the branch's tip from before another write of the host pushed takes its turn
@@ -18,6 +26,10 @@ A crew call's cost SHALL grow neither with the size of the drive's records nor w
 #### Scenario: A read while a write holds its turn
 - **WHEN** a command fetches the drive's branch and reads its plan while another command on the host holds the branch's turn
 - **THEN** the read answers without waiting
+
+#### Scenario: A blob read on the host is checked once
+- **WHEN** eight commands of the host read the drive's plan at once, at a tip none of them has read
+- **THEN** recfix checks that plan once, for the first reader, the others reading its verdict; a read of a later tip checks only the records it changed; and a read of the earlier tip checks nothing
 
 #### Scenario: A runner's file read again
 - **WHEN** crew reads a runner's `places.rec` whose text passed on the host before, and again with one record added
