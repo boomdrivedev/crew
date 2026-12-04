@@ -2142,8 +2142,8 @@ def stamped(fleet, host, kits, labels=(), routes=False):
 def survey(fleet, held, sites=False, board=False, fetch=False):
     """Read the kits of every host holding active bolts, one call per host. held is [(where, bolt)], where a bolt's work
     runs as the runner that took it reported (bolt_at, its host and the kit's folder there), bolt None for the kit
-    alone. The answer is per host: its kits by folder, or why it did not answer. With sites, each worktree's devurl
-    names and the host's running portless routes too; board implies sites and adds the explorations on each kit's main,
+    alone. The answer is per host: its kits by folder, or why it did not answer. With sites, the host's running portless
+    routes too; board implies sites and adds the explorations on each kit's main,
     for the board. With fetch, each kit's GitHub is fetched on its host before it is read, for a read a decision of the moment
     rests on (plan.18, plan.19), and a fetch that fails reads that kit unread with git's words; a kit in the runner's
     clone, which crew fetches nothing in, is read as the runner last fetched it (crew.fetches_in). A kit the command has

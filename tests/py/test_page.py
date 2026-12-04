@@ -1,7 +1,8 @@
 """A drive's lineage page and its dev sites (the crew-page and crew-sites specs): page.data on the run record's
 entries, page.labelled and page.from_entries for each node's label and status, page.page's account of what it was made
-from, the branch's entries alone, page.render, page.header, page.nav and page.beside for the file; sites.url_of for
-where a worktree's dev server opens from here. That crew page writes the file
+from, the branch's entries alone, page.render, page.header, page.nav and page.beside for the file; sites for
+a started bolt's work, whose servers crew does not show, giving no worktree a URL of its own (record 0071). That crew
+page writes the file
 whole from the branch and the board's read, and crew sites reads every host, are the board journey's (t-journey-board)."""
 import json
 import re
@@ -217,31 +218,6 @@ class TestMade:
         assert d["made"]["unreachable"] == {"chuck-herdr-alpha": "its kits: ssh: timed out"}
 
 
-class TestSites:
-    FLEET = {"hosts": {"mac-studio": {"ssh": "mac-studio", "kind": "darwin"}, "chuck-herdr-alpha": {"ssh": "chuck-herdr-alpha", "kind": "nixos"}}}
-    SITE = {"here": "https://unit-a--kit.local", "tailnet": "https://unit-a--kit--studio.dev.swancloud.net"}
-    ROUTES = [{"name": "unit-a--kit", "url": "https://unit-a--kit.local"}]
-
-    def test_a_server_running_here_opens_by_its_local_name(self):
-        assert sites.url_of(self.FLEET, "mac-studio", "mac-studio", self.SITE, self.ROUTES) == ("https://unit-a--kit.local", None)
-
-    def test_another_hosts_opens_by_its_tailnet_name_from_a_mac_only(self):
-        assert sites.url_of(self.FLEET, "mac-studio", "chuck-herdr-alpha", self.SITE, self.ROUTES) == (self.SITE["tailnet"], None)
-        assert sites.url_of(self.FLEET, "chuck-herdr-alpha", "mac-studio", self.SITE, self.ROUTES) == (self.SITE["tailnet"], "open from a Mac")
-
-    def test_where_the_teams_file_names_no_such_host_crew_says_it_cant_tell(self):
-        """read.1: the kind of the host crew runs on is read from the teams file's `hosts`, and a host it does not name is
-        neither a Mac nor not one."""
-        assert sites.url_of(self.FLEET, "macbook-pro", "mac-studio", self.SITE, self.ROUTES) == (
-            self.SITE["tailnet"], "open from a Mac: the teams file's hosts name no macbook-pro, so crew can't tell whether it is one")
-
-    def test_none_where_none_runs_or_is_published(self):
-        assert sites.url_of(self.FLEET, "mac-studio", "mac-studio", self.SITE, []) == (None, None)
-        assert sites.url_of(self.FLEET, "chuck-herdr-alpha", "mac-studio", {"here": self.SITE["here"]}, self.ROUTES) == (
-            None, "running, but mac-studio does not publish its dev servers")
-        assert sites.url_of(self.FLEET, "mac-studio", "mac-studio", self.SITE, None) == (None, "portless did not answer")
-
-
 class TestSitesOfAStartedBolt:
     """crew-sites "A started bolt's work shows no server": x, started, is listed with where its work runs and no
     server, though one runs in a unit's place of crew's naming, since its places are Flume's until the runner
@@ -254,8 +230,7 @@ class TestSitesOfAStartedBolt:
         p = plan.Plan(flume_plan([("x", True, "flume")], [("a", "x", [], "unit", [])]))
         sv = crew_read(bolts={"x": {}})
         k = sv["deneb"]["kits"]["/crew/main"]
-        k.update(places={"a": {"path": "/crew/places/unit-a"}}, sites={"/crew/places/unit-a": {"here": "https://unit-a--crew.local"}},
-                 routes=[{"name": "unit-a--crew", "url": "https://unit-a--crew.local"}])
+        k.update(places={"a": {"path": "/crew/places/unit-a"}}, routes=[{"name": "unit-a--crew", "url": "https://unit-a--crew.localhost"}])
         monkeypatch.setattr(plan, "plans", lambda fleet, labels, errors: [("madswan", "afterthought/crew-state", "tip0", p)])
         monkeypatch.setattr(plan, "survey", lambda fleet, held, sites=False: sv)
         monkeypatch.setattr(crew, "this_host", lambda: "deneb")

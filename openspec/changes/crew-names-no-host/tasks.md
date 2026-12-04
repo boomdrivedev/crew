@@ -29,7 +29,7 @@ Each check is a moon task run through `tests/suite`: `logic` and `contract` are 
 
 ## 4. A worktree's names are portless's
 
-- [ ] 4.1 crew runs no `devurl`, gives no worktree a fleet's URL, and keeps reading the host's portless routes (design Decision 5; Task notes 4.1). Passes `tests/py/test_page.py` (`tests/suite logic`) and `tests/contract/test_gather.py` (`tests/suite contract`), and verify `tests/suite t-journey-board` ends with "0 failed".
+- [x] 4.1 crew runs no `devurl`, gives no worktree a fleet's URL, and keeps reading the host's portless routes (design Decision 5; Task notes 4.1). Passes `tests/py/test_page.py` (`tests/suite logic`) and `tests/contract/test_gather.py` (`tests/suite contract`), and verify `tests/suite t-journey-board` ends with "0 failed".
 
 ## 5. A deploy offer needs its kit's deployer named
 

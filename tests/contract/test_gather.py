@@ -424,6 +424,22 @@ def test_each_kit_of_a_request_is_fetched_as_its_own_entry_asks(repo, tmp_path):
     assert repo.git("rev-parse", "origin/bolt/te") == last
     assert gather.read({"kits": [dict(req, fetch=True)]})[str(repo.path)]["bolts"]["te"]["head"] == head
 
+def test_sites_give_the_hosts_routes_and_no_worktree_a_name_of_its_own(repo, tmp_path, monkeypatch):
+    """crew-sites "A started bolt's work shows no server" (record 0071): a read with sites gives the host's portless
+    routes as they were read, and no worktree a name of its own; a devurl on the path is never run."""
+    k = Kit(repo, tmp_path)
+    k.place("a")
+    tools = tmp_path / "tools"
+    tools.mkdir()
+    (tools / "devurl").write_text(f"#!/bin/sh\ntouch {tmp_path / 'devurl-ran'}\n")
+    (tools / "devurl").chmod(0o755)
+    monkeypatch.setenv("PATH", f"{tools}:{os.environ['PATH']}")
+    routes = [{"name": "unit-a--kit", "url": "https://unit-a--kit.localhost"}]
+    got = gather.kit({"main": str(repo.path), "dir": str(k.dir), "bolts": ["te"]}, sites=True, running=routes)
+    assert got["routes"] == routes and "sites" not in got and not hasattr(gather, "devurl")
+    assert not (tmp_path / "devurl-ran").exists()
+
+
 class TestStamp:
     """What crew assumes of git and the file system when the host's follower checks that nothing moved (plan.12, read.1):
     a kit's stamp (gather.stamp), read with no process, moves on everything kit() reads of it moving, and on nothing

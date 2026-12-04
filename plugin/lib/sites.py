@@ -4,11 +4,8 @@
 For each of a drive's hosts, its main level's and each its runners answer on (plan.drive_hosts), each started
 bolt whose work runs there, as the runner that took it reported (plan.bolt_at), with no dev server, saying so, since its
 work runs in Flume's places, until the runner reports a place's addresses (crew-sites). Each host is read
-once, for whether it answers (read.3).
-A server is found among the host's portless routes and matched to its worktree by the name devurl gives that
-worktree: swancloud's naming, never crew's own. The URL is the one to open from where crew runs: the server's local
-name on its own host; on another, its dev.swancloud.net name when its host publishes, shown on a box marked to open
-from a Mac, since a box cannot resolve those names."""
+once, for whether it answers (read.3). crew gives no worktree a URL of its own and names no fleet's domain (record
+0071): a place's address, once the runner reports it, is its portless name on its host."""
 import argparse, json, os, pathlib, sys
 
 LIB = pathlib.Path(__file__).resolve().parent
@@ -20,27 +17,6 @@ from crew import Refusal, fail  # noqa: E402
 # What crew sites says of a started bolt: its places are Flume's, where crew finds no server, until the runner reports
 # a place's addresses from Flume's run record (record 0043).
 FLUME_PLACES = "its work runs in Flume's places, whose servers crew does not show yet"
-
-
-def url_of(fleet, here, host, site, routes):
-    """(url, note) for a worktree's server, or (None, why) when there is none to open from here. Whether here is a
-    Mac, which can open another host's dev.swancloud.net name, is read from the teams file's `hosts` (crew.is_mac);
-    where the file names no such host, crew says it can't tell (read.1)."""
-    if routes is None:
-        return None, "portless did not answer"
-    name = (site.get("here") or "").split("://", 1)[-1].rsplit(".", 1)[0] if site.get("here") else None
-    if not name:
-        return None, site.get("error") or "devurl gave no name"
-    running = next((r for r in routes if r["name"] == name), None)
-    if not running:
-        return None, None
-    if host == here:
-        return running["url"], None
-    if site.get("tailnet"):
-        mac = crew.is_mac(fleet, here)
-        return site["tailnet"], (None if mac else "open from a Mac" if mac is False else
-                                 f"open from a Mac: the teams file's hosts name no {here}, so crew can't tell whether it is one")
-    return None, f"running, but {host} does not publish its dev servers"
 
 
 def sites(fleet, labels):

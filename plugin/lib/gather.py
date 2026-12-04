@@ -6,7 +6,7 @@
 The request is JSON: {"kits": [{"main": <kit's main checkout>, "dir": <the kit's folder>, "bolts": [<bolt>, ...],
 "fetch": <true to fetch the kit's GitHub, its origin, before reading it, never given for the runner's clone, which crew
 fetches nothing in>}],
-"sites": <true to also read each worktree's dev server names with devurl, and the host's running portless routes>,
+"sites": <true to also read the host's running portless routes>,
 "board": <true to also read the explorations on the kit's main>,
 "stamped": <true to also give each kit's stamp, taken before it is read>,
 "stamp": <true to give each kit's stamp alone and read nothing else: the host's follower's check that nothing moved,
@@ -26,10 +26,9 @@ complete, read from the change archived there once its merge has archived it; ea
 head, head's time and how many commits of its own it holds beyond the bolt; the kit's
 policy, its main's .config/sluice.toml as text. It runs no sluice and reads nothing of sluice's queue or records, and
 of its landing commits only the trailers of a bolt's head, record 0062's stopgap as amended 2026-11-10: each piece's
-submission and end are read from the runner's report (crew record 0056 points 1 and 4). With sites, each worktree's devurl names and the host's
-portless routes; with board, each
+submission and end are read from the runner's report (crew record 0056 points 1 and 4). With sites, the host's portless routes; with board, each
 folder under openspec/explorations/ on main with the first line of its first .md file. It reads with git, the file
-system, devurl and portless and, for a change whose workflow it does not read itself, openspec, and changes
+system and portless and, for a change whose workflow it does not read itself, openspec, and changes
 nothing.
 It needs nothing but python3's standard library, since it is sent to hosts whose crew may be older."""
 import contextlib, fnmatch, hashlib, json, os, re, signal, subprocess, sys, tempfile, time, tomllib
@@ -401,20 +400,6 @@ def place(path, unit):
     return info
 
 
-def devurl(path):
-    """The worktree's names as swancloud's devurl gives them: here (this host's local name) and tailnet (its
-    dev.swancloud.net name, None when the host does not publish)."""
-    out = run(["devurl"], path)
-    if out is None:
-        return {"here": None, "tailnet": None, "error": "devurl did not answer"}
-    names = {}
-    for line in out.splitlines():
-        key, _, rest = line.strip().partition(" ")
-        rest = rest.strip()
-        names[key] = rest if rest.startswith("https://") else None
-    return {"here": names.get("here"), "tailnet": names.get("tailnet")}
-
-
 def routes():
     """The host's running dev servers, from portless's active routes: each URL and the name it serves."""
     out, found = run(["portless", "list"], None), []
@@ -775,9 +760,7 @@ def kit(req, sites=False, running=None, board=False, fetch=False, stamped=False)
         elif branch.startswith("chore/") and os.path.basename(path) == f"chore-{branch[6:]}":
             bolt = bolt_of(ups.get(branch))
             out["chore_places"][branch[6:]] = dict(chore_place(path, bolt, reads.get(bolt)), branch=branch, bolt=bolt)
-    if sites:
-        out["sites"] = {path: devurl(path) for path, branch in at.items()
-                        if os.path.dirname(path) in (places, os.path.join(kdir, "bolts")) and branch}
+    if sites:  # the host's running dev servers; crew gives no worktree a name of its own (record 0071)
         out["routes"] = running
     if board:
         out["explorations"] = explorations(main, now)
