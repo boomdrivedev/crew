@@ -1,0 +1,112 @@
+# This Mac's own flake: one nix-darwin system that runs a drive of crew's
+# through crew's host module, boomdrive-crew. It started from crew's
+# template, `nix flake init -t github:boomdrivedev/crew/<tag>#darwin`, and
+# it is the one place this host's choices live: change the `let` below,
+# commit, and switch with
+# `sudo darwin-rebuild switch --flake ~/.config/nix-darwin#<host>`.
+# Keep it in its own git repository; it names your repositories and
+# accounts, so push it nowhere you have not chosen to.
+{
+  description = "This Mac's nix-darwin flake, running a drive of crew's with crew's host module, boomdrive-crew";
+
+  inputs = {
+    # crew's flake, at the release this host runs. A release of crew writes
+    # its own tag here; to take a new release, set the tag and run
+    # `nix flake update crew`.
+    crew.url = "github:boomdrivedev/crew";
+    # crew's nix-darwin and nixpkgs, so this host is built from the nixpkgs
+    # whose paths the family's cache holds.
+    nix-darwin.follows = "crew/nix-darwin";
+    nixpkgs.follows = "crew/nixpkgs";
+  };
+
+  outputs =
+    { crew, nix-darwin, ... }:
+    let
+      # This Mac's name, as `hostname -s` gives it: crew reads its host
+      # from that name, and it keys the system below.
+      host = "host-a";
+
+      # The Mac's user who runs the drive, as `id -un` gives it; their home
+      # is /Users/<user>.
+      user = "alice";
+
+      # The drive's label: lower-case letters, digits and hyphens, starting
+      # with a letter or digit. It names the drive's herdr session and its
+      # folder, ~/Code/<drive>.
+      drive = "elm";
+
+      # The drive's GitHub repositories, each `owner/name`; the first is
+      # its blueprints repository, where its main level works.
+      repositories = [
+        "alice/notes"
+        "alice/app"
+      ];
+
+      # The drive's state repository, `owner/name`, private, which holds
+      # its plan and run record.
+      state = "alice/crew-state";
+
+      # The Claude account each of the drive's five roles runs under, by
+      # the name it is signed in as; roles in one herdr session share one.
+      accounts = {
+        design = "alice-work";
+        planner = "alice-work";
+        reviewer = "alice-work";
+        ops = "alice-work";
+        operator = "alice-work";
+      };
+
+      # The host review links open on: localhost, or this Mac's Tailscale
+      # name where Tailscale runs.
+      link_host = "localhost";
+    in
+    {
+      darwinConfigurations.${host} = nix-darwin.lib.darwinSystem {
+        modules = [
+          crew.darwinModules.boomdrive-crew
+          (
+            { pkgs, ... }:
+            {
+              nixpkgs.hostPlatform = "aarch64-darwin";
+              system.primaryUser = user;
+              users.users.${user}.home = "/Users/${user}";
+              system.stateVersion = 6;
+
+              # Flakes on, and the family's cache trusted, as Boomdrive's
+              # install wrote them: nix-darwin writes the host's nix.conf.
+              nix.settings = {
+                experimental-features = [
+                  "nix-command"
+                  "flakes"
+                ];
+                extra-substituters = [ "https://boomdrive.cachix.org" ];
+                extra-trusted-public-keys = [
+                  "boomdrive.cachix.org-1:vHLgmasPg2jKqkvPXWOOrYzspoGL2xxsW4fAuHBtiag="
+                ];
+              };
+
+              # git and GitHub's command line, which the drive's state and
+              # this flake's upkeep need.
+              environment.systemPackages = [
+                pkgs.git
+                pkgs.gh
+              ];
+
+              services.crew.host = host;
+              services.boomdrive-crew = {
+                enable = true;
+                inherit
+                  drive
+                  repositories
+                  state
+                  accounts
+                  link_host
+                  ;
+              };
+            }
+          )
+        ];
+      };
+    };
+}

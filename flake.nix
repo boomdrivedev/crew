@@ -123,5 +123,14 @@
         default = crew;
         boomdrive-crew = hostModuleOf "nixos" crew ./nix/modules/host-nixos.nix;
       };
+
+      # An Apple silicon Mac's own flake, for `nix flake init -t`: one
+      # nix-darwin system with boomdrive-crew and the host's choices in one
+      # place, its crew input the release that made it (crew's setup skill,
+      # setting-up-crew, starts from it).
+      templates.darwin = {
+        path = ./nix/templates/darwin;
+        description = "An Apple silicon Mac's nix-darwin flake running a drive of crew's with crew's host module, boomdrive-crew";
+      };
     };
 }

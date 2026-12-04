@@ -5,6 +5,8 @@
 # a tree with uncommitted changes has none, no release and no file
 # written, so the package holds the tree's release file as it is. On
 # main's tree, whose file gives 0.0.0, the version is 0-unstable-<date>.
+# And the host-setup spec's skill: each system's package's source holds
+# crew's setup skill by its path, found with no file read.
 t:
 let
   inherit (t) lib systems;
@@ -52,9 +54,24 @@ let
       inherit (t.outputs.packages.${system}.crew) version;
     in
     t.expect (lib.hasPrefix "0-unstable-" version) "packages.${system}.crew.version is ${version}, not 0-unstable-<date>";
+
+  # A system's failures where its package's source, the tree's plugin/,
+  # does not hold crew's setup skill: the file stands in the tree the
+  # source is cut from, and the source's filter keeps it.
+  skill = "plugin/skills/setting-up-crew/SKILL.md";
+  holdsSkill =
+    system:
+    let
+      inherit (t.outputs.packages.${system}.crew) src;
+      path = src.origSrc + "/${skill}";
+    in
+    t.expect (
+      builtins.pathExists path && src.filter (toString path) "regular"
+    ) "packages.${system}.crew's source holds no ${skill}";
 in
 {
   "The flake's own package on main's tree" = lib.concatMap unstable systems;
+  "The package holds the skill" = lib.concatMap holdsSkill systems;
   "A build from a commit" = lib.concatMap (carries committed rev) systems;
   "A build from a tree with no commit" = lib.concatMap (carries t.outputs null) systems;
 }

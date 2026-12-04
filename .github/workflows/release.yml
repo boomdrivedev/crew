@@ -57,7 +57,8 @@ jobs:
           nix shell "$nixpkgs#git-cliff" -c sh release.sh version "$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
 
   # Makes the release commit, cut from the pushed commit: set-version.sh writes the release's version into the release
-  # file and crew's manifest, committed by path as chore(release): <tag> (code.6), which git-cliff's notes leave out.
+  # file and crew's manifest and its tag into the host template's crew input, the three committed by path as
+  # chore(release): <tag> (code.6), which git-cliff's notes leave out.
   # The tag names that commit and is pushed alone, with no branch and no force (state.5), and the release is published
   # at it with git-cliff's notes for the commits since the newest release (release.sh notes). Nothing is committed back
   # to main, and no tag is moved. GitHub takes a release body of at most 125,000 characters: notes longer than that
@@ -88,7 +89,7 @@ jobs:
           fi
           sh set-version.sh "${TAG#v}"
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-            commit -q -m "chore(release): $TAG" -- plugin/release.json plugin/.claude-plugin/plugin.json
+            commit -q -m "chore(release): $TAG" -- plugin/release.json plugin/.claude-plugin/plugin.json nix/templates/darwin/flake.nix
           git tag "$TAG"
           git push origin "refs/tags/$TAG"
           gh release create "$TAG" --verify-tag --title "$TAG" --notes-file body.md "${attach[@]}"
