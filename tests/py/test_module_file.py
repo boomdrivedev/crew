@@ -1,6 +1,7 @@
 """crew reads the teams file its flake's module writes (the crew-flake spec; record 0058, flake.3): the module's file
 for a made-up fleet's drives, pinned byte for byte as nix/tests/files/fleet.json, and with its kept repositories as
-nix/tests/files/runner.json (record 0061), which the project nix's test holds the module to, each loaded by crew.load
+nix/tests/files/runner.json (record 0061), its link host and deployers among it (record 0071), which the project nix's
+test holds the module to, each loaded by crew.load
 as its teams file with no hosts file, since the file gives every fact crew reads of the hosts (record 0064)."""
 import pathlib
 import shutil
@@ -64,3 +65,14 @@ def test_crew_reads_the_kept_repositories_the_module_writes(tmp_path, monkeypatc
         "name": "site", "repo": "alder/site", "dir": f"{r}/alder/site", "main": f"{v}/alder/site"}
     assert crew.kit_kept(fleet, BOX, "tool")["main"] == "/home/alice/work/tool/main"
     assert fleet["drives"]["cedar"]["checkout"] == f"{ALDER}/blueprints/main"
+
+
+def test_crew_reads_the_link_host_and_deployers_the_module_writes(tmp_path, monkeypatch):
+    """crew-flake, The module names the host's link host and The module names the kits whose deployer offers deploys
+    on the host: runner.json gives host-a's Tailscale name and alder/site, which crew loads; fleet.json, which gives
+    neither, loads with no link host and no deployers (record 0071)."""
+    monkeypatch.setattr(crew, "this_host", lambda: MAC)
+    fleet = loaded(tmp_path, monkeypatch, FILES / "runner.json")
+    assert (fleet["link_host"], fleet["deployers"]) == ("host-a.tail1234.ts.net", ["alder/site"])
+    fleet = loaded(tmp_path, monkeypatch, PINNED)
+    assert (fleet["link_host"], fleet["deployers"]) == (None, [])

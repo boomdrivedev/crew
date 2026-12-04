@@ -8,7 +8,9 @@
 # the four, which nix/tests/files/fleet.json holds byte for byte. Then
 # `runner`, the same drives with two kept repositories at the runner's
 # container and view record 0060 lays out, which nix/tests/files/runner.json
-# holds byte for byte; and the fleet's drives split in two: `given`, each
+# holds byte for byte, its link host host-a's Tailscale name and alder/site
+# the one kit whose deployer offers deploys there (record 0071); and the
+# fleet's drives split in two: `given`, each
 # drive's `machine` and `state` alone, as another module gives them, and
 # `own`, each drive's other keys, crew's own, which the host's settings
 # keep. Each drive carries `runs` and `review` as record 0064's amendment
@@ -65,6 +67,8 @@ rec {
       "birch/tool" = kept "birch/tool";
       "alder/site" = kept "alder/site";
     };
+    link_host = "host-a.tail1234.ts.net";
+    deployers = [ "alder/site" ];
   };
 
   fleet = {
