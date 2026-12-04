@@ -95,8 +95,9 @@ fixtures() {  # each host's teams file (version 6, or an older one named: teams_
 # them (record 0064): its drives under `drives`, each named by its label with no `partition`, with its machine and
 # session, its herdr session's `folder` there, the `repos` that folder keeps, each main-level role's account, as the
 # hosts file's sessions gave them (wldn-3 on credits, madswan-1 and swancloud-1 on madswan), and its `flume`, every role
-# standing; `hosts`, both hosts with their ssh names and kinds; and the `consoles` this host opens, each drive's console
-# in the folder of the session named for its label, as the hosts file gave it
+# standing; `hosts`, both hosts with their ssh names and kinds; the `consoles` this host opens, each drive's console
+# in the folder of the session named for its label, as the hosts file gave it; and its `link_host`, the name its review
+# links open on, its Tailscale name <host>.tail1234.ts.net (record 0071)
 teams_json() {
   local box=chuck-herdr-alpha consoles
   case ${1:?teams_json names the host its file is for} in
@@ -108,6 +109,7 @@ teams_json() {
 { "version": 6,
   "hosts": {"$box": {"ssh": "$box", "kind": "nixos"}, "mac-studio": {"ssh": "mac-studio", "kind": "darwin"}},
   "consoles": {$consoles},
+  "link_host": "$1.tail1234.ts.net",
   "drives": [
     { "label": "wldn", "blueprints": ["WilldanGroup/willdan-blueprints"],
       "state": "WilldanGroup/crew-state", "review": {"after_changes": 5, "after_hours": 4},

@@ -353,9 +353,9 @@ eq "$(entries card.post | jq -r 'select(.Card == "req_stub-10") | [(.On | join("
 eq "$(card read land/b1 | head -1)" "card land/b1: req_stub-10, pending, waiting on the user"
 ok "a card waiting on the user is changed in place; once they answer it and its head moves, it is acked with the change note and its new version, saying so, posted following it, recorded under the row's key, and crew card read finds that one"
 
-# A batch's card and its one reading session, raised by crew in the planner's name once the reviewer's summary is
-# there, on the main level's host, the box: v1's change read at its commit in switchboard-kit.
-export PLANNOTATOR_URL_HOST=auto PLANNOTATOR_PORT=19432-19451
+# A batch's card and its one reading, a crit review, raised by crew in the planner's name once the reviewer's summary
+# is there, on the main level's host, the box, whose teams file names its Tailscale name its link host: v1's change
+# read at its commit in switchboard-kit.
 change "$k" v1 0 2; commit_all "$k" "docs(v1): the change"; push "$k"; sha=$(git -C "$k" rev-parse HEAD)
 reports=$(home_of $box)/.local/state/crew/wldn-main/reports; mkdir -p "$reports"
 cards_dir=$(home_of $box)/.local/state/crew/cards/wldn
@@ -368,14 +368,20 @@ batch() {  # batch <n>: batch n of v1 recorded on the box, and its summary writt
 raise() { CREW_AGENT=wldn-planner as $box python3 -c 'import sys; sys.path.insert(0, sys.argv[1]); import crew, plan
 plan.raise_batch(crew.load(), {"label": "wldn", "key": f"batch/{sys.argv[2]}", "group": "batches"})' "$CREW/plugin/lib" "$1"; }
 planner() { (export CREW_AGENT=wldn-planner; HOST=$box crew card "$@"); }
-listed() { as $box plannotator sessions --json | jq -r '[.[].pid] | sort | map(tostring) | join(" ")'; }
+# listed: the pids of the crit reviews the box serves, as the stub registers them
+listed() { local f; for f in "$(home_of $box)"/.stub-crit/[0-9]*.json; do [[ -e $f ]] && basename "$f" .json; done | sort -n | tr '\n' ' ' | sed 's/ $//'; }
 gone() { until_ok python3 -c 'import os, sys
 try:
     os.kill(int(sys.argv[1]), 0)
 except ProcessLookupError:
     sys.exit(0)
 sys.exit(1)' "$1"; }
-decide() { printf '%s\n' "$2" > "$(home_of $box)/.stub-plannotator/$1.decision"; gone "$1"; }
+# decide <pid> <decision> <key>: the user's Finish Review in the review crit serves as pid, `approved` or crit's JSON
+# list of comments, once its command has said how it ended on the key's err
+decide() { printf '%s\n' "$2" > "$(home_of $box)/.stub-crit/$1.decision"; until_ok grep -q '^approved: ' "$cards_dir/$3/err"; }
+# link_host <name|none>: the box's teams file naming that link host, or none
+link_host() { local f; f=$(home_of $box)/.config/crew/teams.json
+  if [[ $1 == none ]]; then jq 'del(.link_host)' "$f"; else jq --arg h "$1" '.link_host = $h' "$f"; fi > "$f.new" && mv "$f.new" "$f"; }
 batch 1
 expect_ok raise 9
 eq "$out" ""
@@ -386,17 +392,20 @@ call get_request (requestId req_stub-11, name wldn-planner)"
 eq "$(py_calls | cut -d' ' -f1 | tr '\n' ' ')" "whoami match_area post_request "
 posted=$(py_calls | sed -n 3p | cut -d' ' -f2-)
 s1=$cards_dir/batch/1/session.json; u1=$(jq -r .url "$s1"); p1=$(jq -r .pid "$s1")
-[[ $u1 =~ ^http://chuck-herdr-alpha\.ts\.swancloud\.net:194[3-5][0-9]$ ]] || fail "not a link on the box's tailnet name: $u1"
+[[ $u1 =~ ^http://chuck-herdr-alpha\.tail1234\.ts\.net:194[3-5][0-9]$ ]] || fail "not a link on the box's link host: $u1"
 eq "$(jq -c '[.idempotencyKey, .session.label, .kind, .title, .context.links[0].url]' <<<"$posted")" \
   "[\"batch/1@wldn\",\"wldn-planner\",\"fyi\",\"Goal of b1 (batch 1)\",\"$u1\"]"
 has "$(jq -r .summary <<<"$posted")" "1 change to read, nothing to approve."
 has "$(jq -r '.artifacts[0].lines | join("\n")' <<<"$posted")" "**swb-1 · v1**"$'\n\n'"v1 gives each tenant its own zone."
 folder=$(cd "$reports" && pwd -P)/batch-wldn-1
-eq "$(jq -r '.argv | map(select(endswith(".md"))) | join(" ")' "$(home_of $box)/.stub-plannotator/$p1.json")" \
+eq "$(jq -r '.argv | map(select(endswith(".md"))) | join(" ")' "$(home_of $box)/.stub-crit/$p1.json")" \
   "$folder/00-summary.md $folder/01-v1-proposal.md $folder/01-v1-design.md $folder/01-v1-specs-x-spec.md $folder/01-v1-tasks.md"
+eq "$(jq -c '[(.argv | index("--no-open") != null), (.argv | index("--allow-unauthenticated-network") != null), .cwd]' "$(home_of $box)/.stub-crit/$p1.json")" \
+  "[true,true,\"$(cd "$cards_dir/batch/1" && pwd -P)\"]"
+lacks "$(calls)" "opened a browser"
 eq "$(entries card.post | jq -r 'select(.Key == "batch/1") | [(.On | join(" ")), .Card, .By] | join(" ")')" "batch/1 req_stub-11 wldn-planner"
 : > "$CREW_TEST_LOG"
-ok "a batch's card is raised once its summary is there, in the planner's name, its one reading session on the main level's host started first and linked from it"
+ok "a batch's card is raised once its summary is there, in the planner's name, its one crit reading on the main level's host started first, listening on the host's link host with no browser opened, and linked from it"
 
 # The host signs in to Pending You again: batch 1's card reads "not found" to the planner, and the sweep's raise posts
 # it again under its key, on the session that still runs.
@@ -426,15 +435,15 @@ crew plan propose "$T/p.rec" >/dev/null
 expect_fail "proposal/1's card has nothing to read: it holds the proposal whole" crew card session proposal/1
 ok "crew card session gives a running session's link again, and refuses a unit with a batch's key, a bolt's key while it is no row of its kit's landings card, saying why, the kit's card, which has no reading of its own, and a short proposal's; crew card wait is refused, naming crew card read"
 
-# A batch's session started from a shell naming no PLANNOTATOR_PORT, as on a Mac outside any agent, while batch 1's
-# holds 19432, plannotator's one fixed port in remote mode: crew gives it its own range, so it takes the next port.
-[[ $u1 == *:19432 ]] || fail "batch 1's session is not the one holding 19432: $u1"
+# A batch's reading started from a shell, as on a Mac outside any agent, while batch 1's holds 19432, whatever port
+# the environment names: crew gives crit the next free port of its own range.
+[[ $u1 == *:19432 ]] || fail "batch 1's reading is not the one holding 19432: $u1"
 batch 2
-out=$(unset PLANNOTATOR_PORT; planner session batch/2 2>&1) || fail "batch 2's session with no port named failed: $out"
-[[ $out =~ ^http://chuck-herdr-alpha\.ts\.swancloud\.net:([0-9]+)$ ]] && (( BASH_REMATCH[1] > 19432 && BASH_REMATCH[1] <= 19451 )) \
+out=$(CRIT_PORT=19440 planner session batch/2 2>&1) || fail "batch 2's reading failed: $out"
+[[ $out =~ ^http://chuck-herdr-alpha\.tail1234\.ts\.net:([0-9]+)$ ]] && (( BASH_REMATCH[1] > 19432 && BASH_REMATCH[1] <= 19451 && BASH_REMATCH[1] != 19440 )) \
   || fail "not a link on the next free port of 19432-19451: $out"
 eq "$(jq -r .url "$cards_dir/batch/2/session.json")" "$out"
-ok "a card's session started from a shell naming no port, while another holds 19432, takes the next free port of crew's range"
+ok "a card's reading started from a shell, while another holds 19432, takes the next free port of crew's range, whatever CRIT_PORT says"
 
 echo '{"answer": {"note": {"text": "v1: say what the zone is."}}}' > "$stub/answered/req_stub-12.json"
 : > "$CREW_TEST_LOG"
@@ -442,61 +451,70 @@ expect_ok planner read batch/1
 eq "$out" "batch/1: sent back on its card, with a note:
 v1: say what the zone is.
 card batch/1: req_stub-12 closed
-ended batch/1's session, plannotator pid $p1"
+ended batch/1's reading, crit pid $p1 on port 19432"
 eq "$(py_calls | cut -d' ' -f1 | tr '\n' ' ')" "whoami get_request whoami get_request ack_answer "
 eq "$(py_calls | sed -n 5p | cut -d' ' -f2- | jq -r .outcome)" "Read; 1 note for its unit"
 gone "$p1"
 [[ ! -e $cards_dir/batch/1 ]] || fail "batch/1's session folder outlived its card"
 eq "$(entries card.close | jq -r 'select(.Key == "batch/1" and .State == "closed") | [.Card, .Outcome] | join(" ")')" "req_stub-12 Read; 1 note for its unit"
-ok "the card sent back is read by the planner's crew card read with its note, and crew closes it and ends its session"
+ok "the card sent back is read by the planner's crew card read with its note, and crew closes it and ends its reading by crit stop"
 
-raise 2 >/dev/null; p2=$(jq -r .pid "$cards_dir/batch/2/session.json")
-notes=$'# Annotations\n\n1. 01-v1-design.md: say why one zone.\n2. 01-v1-tasks.md: a task for the console.'
-decide "$p2" "$(jq -nc --arg f "$notes" '{decision: "annotated", feedback: $f, annotationCount: 2}')"
+raise 2 >/dev/null; p2=$(jq -r .pid "$cards_dir/batch/2/session.json"); port2=$(jq -r .port "$cards_dir/batch/2/session.json")
+decide "$p2" '[{"scope": "line", "path": "01-v1-design.md", "start_line": 3, "end_line": 3, "body": "say why one zone."},
+               {"scope": "line", "path": "01-v1-tasks.md", "start_line": 5, "end_line": 7, "body": "a task for the console."}]' batch/2
+eq "$(listed)" "$p2"
 : > "$CREW_TEST_LOG"
 expect_ok planner read batch/2
 eq "$out" "batch/2: annotated
-$notes
-card batch/2: req_stub-13 withdrawn
-batch/2's session had ended as the user sent it, and batch/2 is forgotten"
-eq "$(py_calls | tail -1 | cut -d' ' -f2- | jq -r .reason)" "Read; 2 notes for their units"
-ok "the session sent with its annotations is read with every one as the user wrote it, and crew closes the card and forgets the session"
+01-v1-design.md:3: say why one zone.
 
+01-v1-tasks.md:5-7: a task for the console.
+card batch/2: req_stub-13 withdrawn
+ended batch/2's reading, crit pid $p2 on port $port2"
+eq "$(py_calls | tail -1 | cut -d' ' -f2- | jq -r .reason)" "Read; 2 notes for their units"
+gone "$p2"; eq "$(listed)" ""
+ok "the reading finished with comments is read with every one as the user wrote it, crit serving it until crew closes the card and stops it"
+
+# A host whose teams file names localhost its link host, as a Mac that keeps its links local: the reading listens on
+# loopback, its link http://localhost:<port>, kept and carried on the card, never refused.
 batch 3
+link_host localhost
 : > "$CREW_TEST_LOG"
-out=$(CREW_AGENT=wldn-planner as $box env -u PLANNOTATOR_URL_HOST python3 -c 'import sys; sys.path.insert(0, sys.argv[1]); import crew, plan
-plan.raise_batch(crew.load(), {"label": "wldn", "key": "batch/3", "group": "batches"})' "$CREW/plugin/lib" 2>&1) || fail "batch 3's raise failed: $out"
-has "$out" "card batch/3: its reading could not be opened on the tailnet: plannotator gave batch/3's session the link http://localhost:"
+expect_ok raise 3
+lacks "$out" "could not be opened"
 has "$out" "card batch/3: req_stub-14 https://www.pendingyou.com/app/r/req_stub-14"
-posted=$(py_calls | sed -n 3p | cut -d' ' -f2-)
-has "$(jq -r .summary <<<"$posted")" "Its reading could not be opened on the tailnet: crew tries it again when the rail is read, and the planner starts it with crew card session batch/3; this card then carries its link."
-eq "$(jq -c '.context.links' <<<"$posted")" "[]"
-eq "$(listed)" ""
+u3=$(jq -r .url "$cards_dir/batch/3/session.json"); p3=$(jq -r .pid "$cards_dir/batch/3/session.json"); port3=$(jq -r .port "$cards_dir/batch/3/session.json")
+[[ $u3 =~ ^http://localhost:194[3-5][0-9]$ ]] || fail "not a link on localhost: $u3"
+eq "$(jq -r '.context.links[0].url' <<<"$(py_calls | sed -n 3p | cut -d' ' -f2-)")" "$u3"
+eq "$(jq -c '[.argv | index("--host"), index("--allow-unauthenticated-network")]' "$(home_of $box)/.stub-crit/$p3.json")" "[null,null]"
+eq "$(listed)" "$p3"
 echo '{"answer": {}}' > "$stub/answered/req_stub-14.json"
-out=$(unset PLANNOTATOR_URL_HOST; planner read batch/3 2>&1) || fail "the planner's read of batch 3 failed: $out"
+expect_ok planner read batch/3
 eq "$out" "batch/3: sent back on its card, with no note
-card batch/3: req_stub-14 closed"
+card batch/3: req_stub-14 closed
+ended batch/3's reading, crit pid $p3 on port $port3"
 eq "$(listed)" ""
 expect_fail "no card and no reading of batch/5 is open on $box" planner read batch/5
-ok "a session whose link only the host could open is ended and the card raised all the same, saying so; the planner's read of its card starts no reading and closes it on the tap; a read with neither card nor reading is refused"
+ok "a host naming localhost its link host opens its reading on http://localhost:<port>, never refused, and the planner's read of its card closes it on the tap and ends the reading; a read with neither card nor reading is refused"
+
 
 # A batch's session sent with no card of it held on the main level's host, as when its card was posted from a host the
 # main level has left: the planner's read records crew's close of the batch, read, in the planner's name, and ends the
 # session.
 batch 4
 expect_ok planner session batch/4; p4=$(jq -r .pid "$cards_dir/batch/4/session.json")
-decide "$p4" '{"decision": "approved"}'
+decide "$p4" approved batch/4
 : > "$CREW_TEST_LOG"
 expect_ok planner read batch/4
 eq "$out" "batch/4: approved
 batch/4: recorded read, Read; no notes
-batch/4's session had ended as the user sent it, and batch/4 is forgotten"
+batch/4's reading had ended as the user sent it, and batch/4 is forgotten"
 eq "$(py_calls)" ""
 eq "$(entries batch.close | jq -r 'select(.Key == "batch/4") | [.Key, .State, .Outcome, .By] | join(" ")')" "batch/4 read Read; no notes wldn-planner"
 # Sent while Pending You refuses its card's close: the card stays open, and crew records the batch read all the same.
 batch 6
 raise 6 >/dev/null; c6=$(entries card.post | jq -r 'select(.Key == "batch/6") | .Card'); p6=$(jq -r .pid "$cards_dir/batch/6/session.json")
-decide "$p6" '{"decision": "approved"}'
+decide "$p6" approved batch/6
 echo "cancel_request Too many requests." > "$stub/refuse"
 expect_ok planner read batch/6
 : > "$stub/refuse"
@@ -506,6 +524,24 @@ eq "$(entries card.close | jq -r "select(.Card == \"$c6\") | .Refused")" "Pendin
 eq "$(entries batch.close | jq -r 'select(.Key == "batch/6") | [.Key, .State, .Outcome, .By] | join(" ")')" "batch/6 read Read; no notes wldn-planner"
 planner end batch/6 >/dev/null
 ok "a batch's session sent with no card held, or with its card's close refused, records crew's close of the batch, read, in the planner's name"
+
+# A host whose teams file names no link host: no crit starts, and the batch's card is raised all the same, saying its
+# reading could not be opened since the host names no link host, and the command says so.
+batch 7
+link_host none
+: > "$CREW_TEST_LOG"
+expect_ok raise 7
+has "$out" "card batch/7: its reading could not be opened: this host's teams file names no link host for review links (link_host); crew card session batch/7 starts it"
+posted=$(py_calls | grep '^post_request' | tail -1 | cut -d' ' -f2-)
+has "$(jq -r .summary <<<"$posted")" "Its reading could not be opened: crew tries it again when the rail is read, and the planner starts it with crew card session batch/7; this card then carries its link."
+has "$(jq -r .context.background <<<"$posted")" "The reading could not be opened: this host's teams file names no link host for review links (link_host)"
+lacks "$(jq -r .summary <<<"$posted")$(jq -r .context.background <<<"$posted")" "tailnet"
+eq "$(jq -c '.context.links' <<<"$posted")" "[]"
+eq "$(listed)" ""; [[ ! -e $cards_dir/batch/7/session.json ]] || fail "a reading was recorded for batch/7"
+expect_fail "this host's teams file names no link host for review links (link_host)" planner session batch/7
+eq "$(listed)" ""
+link_host chuck-herdr-alpha.tail1234.ts.net
+ok "a host naming no link host starts no reading and raises the batch's card without it, saying why on its face and in the command"
 
 # A proposal's card, crew's own (plan-proposals, record 0031 §1, change crew-raises-a-proposals-card): raised by crew plan
 # propose in the planner's name on its own host, withdrawn by a rewrite that moves it from one list to lists of
