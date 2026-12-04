@@ -26,9 +26,11 @@ the Flume stream the team's work then ran in, is read by crew trace team/<team> 
 (Decision 8 of the-team-machinery-leaves).
 
 Each entry reaches the drive's branch of its state repository as it is written: the command that appended it
-pushes it there, to the same path under runs/<host>/, as a commit of its own from this host, before it goes on; or,
-where it appends one before the branch can take it, as crew drive set appends its drive.set before the drive's state
-is made, by a later act of the same command, which pushes every entry the branch lacks. The branch's file becomes the union by Id of what it had and what the host has, so a host only ever adds to its own files
+pushes it there, to the same path under runs/<host>/, as a commit of its own from this host, before it goes on, where
+no other command of the host holds the branch's turn, and that command pushes it once its turn ends where one does, so
+an act whose work is done, a tell delivered, never waits on its entry; or, where it appends one before the branch can
+take it, as crew drive set appends its drive.set before the drive's state is made, by a later act of the same command,
+which pushes every entry the branch lacks. One push carries fifty entries at most, its chain checked once. The branch's file becomes the union by Id of what it had and what the host has, so a host only ever adds to its own files
 and a host that is asleep or rebuilt loses nothing it pushed. A push that is refused is said once and changes nothing
 the command does; the entry waits in the host's file and goes first with the host's next. Every read, crew events,
 crew trace, the batches, the rail, the board and the page, reads the branch alone and asks no host (read.5).
@@ -360,27 +362,59 @@ def entry_message(text, agent):
     return ("runs" + (f"({f['Host']})" if f.get("Host") else "") + f": {words}\n\nCrew-Entry: {f.get('Id')}\n")
 
 
+# The most entries one push of a host's run record carries, oldest first: a host that kept many, its pushes refused or
+# the branch out of reach a while, pushes them over its next acts, each act's push ending in moments (code.9).
+REACH_MOST = 50
+# How many pushes a push of the host's entries makes at most, one after another, while the host holds entries its
+# branch lacks: those another command appended while this one held the branch's turn, which found the turn taken and
+# left their entries to it (plan.one_writer), and what REACH_MOST left.
+REACH_ROUNDS = 3
+
+
+def reach_chain(chain, newest, most=REACH_MOST):
+    """What one push of the host's entries carries (unpushed's chain, oldest first), and the newest entry the branch
+    then holds from here: at most most entries, the newest of them where some are left for the next push, else the newest
+    the host holds (newest). A decision on plain facts (code.7)."""
+    return (chain[:most], chain[most - 1][0]) if len(chain) > most else (chain, newest)
+
+
 def reach(label, eid=None, said=False):
     """Push each entry of this host's record of the label that its branch lacks, oldest first, normally the one just
     written, each a commit of its own and all in one push, by the write every state write takes (read.5, state.1), on
     this host before the command goes on; then note the newest the branch holds from here. Returns how many were
-    pushed. With eid, the entry just written, a push that is refused is said once on standard error, naming it, and
-    changes nothing else the command does (record.2): the entry stays in the host's file, and its next push takes it
-    first. With said and no eid, as crew drive set's last act runs it, a refused push is said once the same way,
-    naming the branch, and returns None. With neither, as crew events --push runs it, the refusal is the command's."""
+    pushed. One push carries REACH_MOST at most, and one whose chain left some, or which held the branch's turn while
+    another command appended its own, pushes again, REACH_ROUNDS pushes in all at most; what is left goes with the host's
+    next push. With eid, the entry just written, or said, the push takes the branch's turn only where no other command of
+    the host holds it, and otherwise ends at once, pushing nothing, since that command looks again once its turn ends
+    and carries the entry; so an act whose work is done, a tell delivered, ends in moments (plan.one_writer, plan.land).
+    With eid, a push that is refused is said once on standard error, naming it, and changes nothing else the command
+    does (record.2): the entry stays in the host's file, and its next push takes it first. With said and no eid, as crew
+    drive set's last act runs it, a refused push is said once the same way, naming the branch, and returns None. With
+    neither, as crew events --push runs it, the push waits its turn and a refusal is the command's."""
     import plan  # plan.py imports this module; its git layer is only needed here
-    where, seen = f"{label}/main", {"n": 0}
+    where, pushed, wait, done = f"{label}/main", 0, eid is None and not said, set()
     try:
         repo, ref = plan.state_of(crew.load(), label)
         where = f"{ref} of {repo}"
-        tip = plan.tip_of(repo, ref) or fail(f"{repo} has no {ref} yet: crew state init {label}")
+        for _ in range(REACH_ROUNDS):
+            seen = {"ids": []}
 
-        def make(tip):
-            chain, seen["newest"] = unpushed(label, lambda path: plan.show(repo, tip, path))
-            seen["n"] = len(chain)
-            return [({path: text}, entry_message(lines, who())) for _, lines, path, text in chain]
-        if make(tip):
-            plan.land(repo, ref, None, make)
+            def make(tip):
+                tip or fail(f"{repo} has no {ref} yet: crew state init {label}")
+                chain, newest = unpushed(label, lambda path: plan.show(repo, tip, path))
+                chain, seen["newest"] = reach_chain([c for c in chain if c[0] not in done], newest)
+                seen["ids"] = [i for i, *_ in chain]
+                return [({path: text}, entry_message(lines, who())) for _, lines, path, text in chain]
+            # crew events --push looks before it waits its turn; an act's own entry takes the turn only where it is free,
+            # and reads the branch once it has it (plan.land without wait)
+            if (wait and not make(plan.tip_of(repo, ref))) or plan.land(repo, ref, None, make, wait=wait) is None:
+                mark_carried(label, seen.get("newest"))
+                break  # nothing left, or the turn is another command's, which carries the entry once its turn ends
+            mark_carried(label, seen.get("newest"))
+            if not seen["ids"]:
+                break
+            done.update(seen["ids"])
+            pushed += len(seen["ids"])
     except (Refusal, OSError) as e:
         why = " ".join(str(e).split())  # one line, though git's and recfix's own words may span several
         if eid is None and not said:
@@ -392,8 +426,7 @@ def reach(label, eid=None, said=False):
             print(f"crew: entry {eid} did not reach {where}: {why}; {crew.this_host()} keeps it and pushes it with its next entry",
                   file=sys.stderr)
         return None
-    mark_carried(label, seen.get("newest"))
-    return seen["n"]
+    return pushed
 
 
 def mark_carried(label, newest):

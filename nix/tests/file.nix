@@ -1,7 +1,7 @@
 # The crew-flake spec's file (record 0058, flake.2), over options.nix
-# evaluated alone beside a system's `assertions`: deneb's drives, keyed by
-# label, with their hosts and consoles (record 0064), render
-# nix/tests/files/deneb.json byte for byte, their list in label order,
+# evaluated alone beside a system's `assertions`: the made-up fleet's
+# drives, keyed by label, with their hosts and consoles (record 0064),
+# render nix/tests/files/fleet.json byte for byte, their list in label order,
 # with its kept repositories nix/tests/files/runner.json (record 0061),
 # the version is crew's, and what crew refuses fails
 # evaluation, by tryEval where the module system refuses it and by the
@@ -11,7 +11,7 @@ let
   inherit (t) lib;
   render = import ../modules/json.nix { inherit lib; };
   settings = import ./settings.nix;
-  inherit (settings) deneb runner;
+  inherit (settings) fleet runner;
   pkgs = t.inputs.nixpkgs.legacyPackages.x86_64-linux;
 
   # options.nix enabled with `given` as its settings, beside the further
@@ -52,8 +52,8 @@ let
   failures = failuresBeside [ ];
   says = given: words: lib.hasInfix words (toString (failures given));
 
-  pinned = builtins.readFile ./files/deneb.json;
-  rendered = builtins.fromJSON (text deneb);
+  pinned = builtins.readFile ./files/fleet.json;
+  rendered = builtins.fromJSON (text fleet);
 
   # crew.py's VERSION line, read here on its own.
   crewVersion = lib.toInt (
@@ -63,33 +63,33 @@ let
   # A module giving `drives`' keys, as another module gives a drive's
   # machine and state.
   giving = drives: { services.crew.settings.drives = drives; };
-  # deneb's drives from two modules: the machine and state given, crew's
+  # The fleet's drives from two modules: the machine and state given, crew's
   # own keys the host's.
   split = [ (giving settings.given) ];
   own = {
     drives = settings.own;
-    inherit (deneb) hosts consoles;
+    inherit (fleet) hosts consoles;
   };
-  # agentplot's machine or state given, beside the host's every key.
-  machineTwice = [ (giving { agentplot.machine = "deneb"; }) ];
-  stateTwice = [ (giving { agentplot.state = "afterthought/crew-state"; }) ];
+  # birch's machine or state given, beside the host's every key.
+  machineTwice = [ (giving { birch.machine = "host-a"; }) ];
+  stateTwice = [ (giving { birch.state = "alder/crew-state"; }) ];
   # A drive given its machine and state, which the host names nowhere.
   extra = [
     (giving {
       extra = {
-        machine = "deneb";
-        state = "afterthought/crew-state";
+        machine = "host-a";
+        state = "alder/crew-state";
       };
     })
   ];
 
-  # deneb's drives with afterthought's changed by `change`.
+  # The fleet's drives with alder's changed by `change`.
   first =
     change:
-    deneb
+    fleet
     // {
-      drives = deneb.drives // {
-        afterthought = change deneb.drives.afterthought;
+      drives = fleet.drives // {
+        alder = change fleet.drives.alder;
       };
     };
   noState = first (p: removeAttrs p [ "state" ]);
@@ -97,41 +97,41 @@ let
   noFolder = first (p: removeAttrs p [ "folder" ]);
   noRepos = first (p: removeAttrs p [ "repos" ]);
   noAccounts = first (p: removeAttrs p [ "accounts" ]);
-  relativeFolder = first (p: p // { folder = "work/madswan"; });
+  relativeFolder = first (p: p // { folder = "work/cedar"; });
   ownerlessRepo = first (p: p // { repos = [ "blueprints" ]; });
   noReviewer = first (p: p // { accounts = removeAttrs p.accounts [ "reviewer" ]; });
-  dispatcherAccount = first (p: lib.recursiveUpdate p { accounts.dispatcher = "madswan"; });
-  capitalAccount = first (p: lib.recursiveUpdate p { accounts.planner = "Madswan"; });
+  dispatcherAccount = first (p: lib.recursiveUpdate p { accounts.dispatcher = "alice"; });
+  capitalAccount = first (p: lib.recursiveUpdate p { accounts.planner = "Alice"; });
 
-  # deneb's hosts, and deneb's entry among them changed by `change`.
-  denebHost =
+  # The fleet's hosts, and host-a's entry among them changed by `change`.
+  hostA =
     change:
-    deneb
+    fleet
     // {
-      hosts = deneb.hosts // {
-        deneb = change deneb.hosts.deneb;
+      hosts = fleet.hosts // {
+        host-a = change fleet.hosts.host-a;
       };
     };
-  noHosts = removeAttrs deneb [ "hosts" ];
-  macos = denebHost (h: h // { kind = "macos"; });
-  home = denebHost (h: h // { home = "/Users/chuck"; });
-  noSsh = denebHost (h: removeAttrs h [ "ssh" ]);
-  noKind = denebHost (h: removeAttrs h [ "kind" ]);
-  capitalHost = deneb // {
-    hosts = deneb.hosts // {
-      Deneb = deneb.hosts.deneb;
+  noHosts = removeAttrs fleet [ "hosts" ];
+  macos = hostA (h: h // { kind = "macos"; });
+  home = hostA (h: h // { home = "/Users/alice"; });
+  noSsh = hostA (h: removeAttrs h [ "ssh" ]);
+  noKind = hostA (h: removeAttrs h [ "kind" ]);
+  capitalHost = fleet // {
+    hosts = fleet.hosts // {
+      Host-A = fleet.hosts.host-a;
     };
   };
-  # deneb's consoles, wldn's at a relative folder; and none.
-  relativeConsole = deneb // {
-    consoles = deneb.consoles // {
-      wldn = "Code/clients/github_willdan";
+  # The fleet's consoles, dogwood's at a relative folder; and none.
+  relativeConsole = fleet // {
+    consoles = fleet.consoles // {
+      dogwood = "Code/clients/dogwood";
     };
   };
-  noConsoles = removeAttrs deneb [ "consoles" ];
+  noConsoles = removeAttrs fleet [ "consoles" ];
   dispatcher = first (p: lib.recursiveUpdate p { runs.dispatcher = "standing"; });
   planner = runsPlanner: first (p: lib.recursiveUpdate p { runs.planner = runsPlanner; });
-  # afterthought's batch setting by its former names, and out of range.
+  # alder's batch setting by its former names, and out of range.
   formerReview = first (
     p:
     p
@@ -146,9 +146,9 @@ let
   noHours = first (p: lib.recursiveUpdate p { review.after_hours = 0; });
 
   # A drive's options, and those of its `runs` and its `review`, as the
-  # module declares them for deneb's settings.
+  # module declares them for the fleet's settings.
   driveOptions =
-    ((evaluation [ ] deneb).options.services.crew.settings.type.getSubOptions [ ])
+    ((evaluation [ ] fleet).options.services.crew.settings.type.getSubOptions [ ])
     .drives.type.nestedTypes.elemType.getSubOptions
       [ ];
   runsOptions = driveOptions.runs.type.getSubOptions [ ];
@@ -171,68 +171,68 @@ let
         descriptions.${option}
       ) "the description of ${option} has no ${word}: ${descriptions.${option}}"
     ) words;
-  # madswan's drive with the label the host sets.
-  labelled = deneb // {
-    drives = deneb.drives // {
-      madswan = deneb.drives.madswan // {
-        label = "madswan";
+  # cedar's drive with the label the host sets.
+  labelled = fleet // {
+    drives = fleet.drives // {
+      cedar = fleet.drives.cedar // {
+        label = "cedar";
       };
     };
   };
-  # madswan's drive under a name crew does not accept.
-  capital = deneb // {
-    drives = removeAttrs deneb.drives [ "madswan" ] // {
-      Madswan = deneb.drives.madswan;
+  # cedar's drive under a name crew does not accept.
+  capital = fleet // {
+    drives = removeAttrs fleet.drives [ "cedar" ] // {
+      Cedar = fleet.drives.cedar;
     };
   };
-  # deneb's drives as the file's list, each with its label.
-  listed = deneb // {
-    drives = lib.mapAttrsToList (label: d: d // { inherit label; }) deneb.drives;
+  # The fleet's drives as the file's list, each with its label.
+  listed = fleet // {
+    drives = lib.mapAttrsToList (label: d: d // { inherit label; }) fleet.drives;
   };
-  none = deneb // {
+  none = fleet // {
     drives = { };
   };
-  teams = deneb // {
+  teams = fleet // {
     teams = [ ];
   };
-  # deneb's drives under the version-5 file's key, with no `drives`.
-  partitions = removeAttrs deneb [ "drives" ] // {
-    partitions = deneb.drives;
+  # The fleet's drives under the version-5 file's key, with no `drives`.
+  partitions = removeAttrs fleet [ "drives" ] // {
+    partitions = fleet.drives;
   };
 
-  # runner's settings with crew's kept repository changed by `change`, and
-  # with a kept repository named `crew`, with no owner.
-  crew =
+  # runner's settings with birch/tool's kept repository changed by `change`,
+  # and with a kept repository named `tool`, with no owner.
+  tool =
     change:
     runner
     // {
       repositories = runner.repositories // {
-        "agentplot/crew" = change runner.repositories."agentplot/crew";
+        "birch/tool" = change runner.repositories."birch/tool";
       };
     };
-  noCheckout = crew (e: removeAttrs e [ "checkout" ]);
-  relative = crew (e: e // { dir = "repositories/agentplot/crew"; });
-  view = crew (e: e // { view = "/Users/chuck/Code/boomdrive/agentplot/crew"; });
+  noCheckout = tool (e: removeAttrs e [ "checkout" ]);
+  relative = tool (e: e // { dir = "repositories/birch/tool"; });
+  view = tool (e: e // { view = "/Users/alice/Code/views/birch/tool"; });
   ownerless = runner // {
     repositories = {
-      crew = runner.repositories."agentplot/crew";
+      tool = runner.repositories."birch/tool";
     };
   };
 in
 {
-  "deneb's drives" =
-    t.expect (renders deneb) "deneb's settings do not evaluate"
-    ++ lib.optionals (renders deneb) (
+  "A made-up fleet's drives" =
+    t.expect (renders fleet) "the fleet's settings do not evaluate"
+    ++ lib.optionals (renders fleet) (
       t.expect (
-        text deneb == pinned
-      ) "deneb's settings render ${text deneb}, not nix/tests/files/deneb.json"
-      ++ t.expect (failures deneb == [ ]) "deneb's settings fail: ${toString (failures deneb)}"
+        text fleet == pinned
+      ) "the fleet's settings render ${text fleet}, not nix/tests/files/fleet.json"
+      ++ t.expect (failures fleet == [ ]) "the fleet's settings fail: ${toString (failures fleet)}"
       ++ t.expect (
         !(lib.head rendered.drives) ? roles
-      ) "afterthought's drive, which gives no roles, renders a roles key"
+      ) "alder's drive, which gives no roles, renders a roles key"
       ++ t.expect (
         rendered ? hosts && rendered ? consoles && !(rendered ? repositories)
-      ) "deneb's file renders without its hosts or consoles, or with repositories"
+      ) "the fleet's file renders without its hosts or consoles, or with repositories"
       ++
         t.expect
           (lib.all (
@@ -247,38 +247,37 @@ in
             && !(d.review ? every)
             && !(d.review ? hours)
           ) rendered.drives)
-          "a drive of deneb's file renders without its folder, repos, accounts, runs or review, or with a partition, a flume, an every or an hours"
+          "a drive of the fleet's file renders without its folder, repos, accounts, runs or review, or with a partition, a flume, an every or an hours"
       ++ t.expect (
         map (d: d.label) rendered.drives == [
-          "afterthought"
-          "agentplot"
-          "madswan"
-          "wldn"
+          "alder"
+          "birch"
+          "cedar"
+          "dogwood"
         ]
       ) "the drives render as ${toString (map (d: d.label or null) rendered.drives)}, not in label order"
     );
 
-  "deneb's drives from two modules" =
-    t.expect (rendersBeside split own) "deneb's drives from two modules do not evaluate"
+  "A made-up fleet's drives from two modules" =
+    t.expect (rendersBeside split own) "the fleet's drives from two modules do not evaluate"
     ++ lib.optionals (rendersBeside split own) (
-      t.expect (
-        textBeside split own == pinned
-      ) "deneb's drives from two modules render ${textBeside split own}, not nix/tests/files/deneb.json"
+      t.expect (textBeside split own == pinned)
+        "the fleet's drives from two modules render ${textBeside split own}, not nix/tests/files/fleet.json"
       ++ t.expect (
         failuresBeside split own == [ ]
-      ) "deneb's drives from two modules fail: ${toString (failuresBeside split own)}"
+      ) "the fleet's drives from two modules fail: ${toString (failuresBeside split own)}"
     );
 
-  "A machine written twice" =
-    t.expect (!rendersBeside machineTwice deneb)
-      "another module and the host's settings both give agentplot the machine deneb, and evaluation holds";
+  "A machine written twice" = t.expect (
+    !rendersBeside machineTwice fleet
+  ) "another module and the host's settings both give birch the machine host-a, and evaluation holds";
 
   "A state repository written twice" =
-    t.expect (!rendersBeside stateTwice deneb)
-      "another module and the host's settings both give agentplot the state afterthought/crew-state, and evaluation holds";
+    t.expect (!rendersBeside stateTwice fleet)
+      "another module and the host's settings both give birch the state alder/crew-state, and evaluation holds";
 
   "A drive given and not configured" = t.expect (
-    !rendersBeside extra deneb
+    !rendersBeside extra fleet
   ) "another module gives extra its machine and state, the host names no extra, and evaluation holds";
 
   "A runner host's kept repositories" =
@@ -290,8 +289,8 @@ in
       ++ t.expect (failures runner == [ ]) "runner's settings fail: ${toString (failures runner)}"
     )
     ++ t.expect (
-      renders deneb && !(rendered ? repositories) && !(lib.hasInfix "repositories" pinned)
-    ) "deneb's file, which gives no repositories, has a repositories key";
+      renders fleet && !(rendered ? repositories) && !(lib.hasInfix "repositories" pinned)
+    ) "the fleet's file, which gives no repositories, has a repositories key";
 
   "An entry with no checkout" = t.expect (
     !renders noCheckout
@@ -300,7 +299,7 @@ in
   "A repository named with no owner" =
     t.expect (
       failures ownerless != [ ]
-    ) "services.crew.settings.repositories names crew, and no assertion fails"
+    ) "services.crew.settings.repositories names tool, and no assertion fails"
     ++
       lib.concatMap
         (
@@ -309,18 +308,18 @@ in
         )
         [
           "services.crew.settings.repositories"
-          "crew, which is no owner/name"
+          "tool, which is no owner/name"
         ];
 
   "A key crew has no place for" = t.expect (!renders view) "a kept repository giving view evaluates";
 
   "The version is crew's" =
-    t.expect (renders deneb && rendered.version == crewVersion)
+    t.expect (renders fleet && rendered.version == crewVersion)
       "the module writes version ${
         toString (rendered.version or null)
       }, not crew.py's ${toString crewVersion}"
     ++ t.expect (
-      !renders (deneb // { version = 4; })
+      !renders (fleet // { version = 4; })
     ) "a host's settings set version 4, and evaluation holds";
 
   "A drive with no state repository" = t.expect (!renders noState) "a drive with no state evaluates";
@@ -333,7 +332,7 @@ in
     ++ t.expect (!renders noAccounts) "a drive with no accounts evaluates";
 
   "A relative folder" =
-    t.expect (!renders relativeFolder) "a drive whose folder is work/madswan evaluates"
+    t.expect (!renders relativeFolder) "a drive whose folder is work/cedar evaluates"
     ++ t.expect (!renders relative) "a kept repository whose dir is relative evaluates";
 
   "A repos entry with no owner" = t.expect (
@@ -343,12 +342,12 @@ in
   "An account left out" =
     t.expect (!renders noReviewer) "a drive whose accounts gives no reviewer evaluates"
     ++ t.expect (!renders dispatcherAccount) "a drive whose accounts names dispatcher evaluates"
-    ++ t.expect (!renders capitalAccount) "a drive whose planner's account is Madswan evaluates";
+    ++ t.expect (!renders capitalAccount) "a drive whose planner's account is Alice evaluates";
 
   "No hosts" =
     t.expect (
       !renders noHosts || failures noHosts != [ ]
-    ) "settings giving deneb's drives and no hosts evaluate, and no assertion fails"
+    ) "settings giving the fleet's drives and no hosts evaluate, and no assertion fails"
     ++ lib.optionals (renders noHosts) (
       lib.concatMap
         (
@@ -370,7 +369,7 @@ in
   "A host's name crew does not accept" =
     t.expect (
       failures capitalHost != [ ]
-    ) "services.crew.settings.hosts names Deneb, and no assertion fails"
+    ) "services.crew.settings.hosts names Host-A, and no assertion fails"
     ++
       lib.concatMap
         (
@@ -379,12 +378,12 @@ in
         )
         [
           "services.crew.settings.hosts"
-          "Deneb, which is no name crew accepts"
+          "Host-A, which is no name crew accepts"
         ];
 
   "A relative console folder" = t.expect (
     !renders relativeConsole
-  ) "services.crew.settings.consoles.wldn is Code/clients/github_willdan, and evaluation holds";
+  ) "services.crew.settings.consoles.dogwood is Code/clients/dogwood, and evaluation holds";
 
   "No consoles" =
     t.expect (renders noConsoles) "settings giving no consoles do not evaluate"
@@ -394,15 +393,15 @@ in
 
   "A label the host sets" = t.expect (
     !renders labelled
-  ) "the host's settings give madswan the label madswan, and evaluation holds";
+  ) "the host's settings give cedar the label cedar, and evaluation holds";
 
   "A name crew does not accept" = t.expect (
     !renders capital
-  ) "services.crew.settings.drives names Madswan, and evaluation holds";
+  ) "services.crew.settings.drives names Cedar, and evaluation holds";
 
   "Drives as a list" = t.expect (
     !renders listed
-  ) "services.crew.settings.drives is a list of deneb's drives, and evaluation holds";
+  ) "services.crew.settings.drives is a list of the fleet's drives, and evaluation holds";
 
   "No drive" =
     t.expect (

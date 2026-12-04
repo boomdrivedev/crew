@@ -1,5 +1,7 @@
-# git-cliff: the next version and the release notes, from the conventional commits since the last v* tag (code.10).
-# CI releases with it on each push to main; `devenv shell -- release-preview` shows what would be released. The
+# git-cliff: the next version and the release notes, from the conventional commits since the newest release of the
+# branch's line, the v* tag of that line highest by version, which release.sh names to it (code.10): crew's newest on
+# main, a maint/crew-<x.y> line's own on that line. CI releases with it on each push to main through release.sh;
+# `devenv shell -- release-preview` shows what would be released. The
 # version lives in the tag's release commit, which set-version.sh writes and these notes leave out as a chore; main
 # gives 0.0.0 (crew-release).
 
