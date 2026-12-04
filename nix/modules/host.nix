@@ -181,8 +181,8 @@ in
     };
 
     # recutils, whose recsel agents run in their own shells, the one crew's
-    # wrapper puts on crew's path; and crit, from the numtide/llm-agents.nix
-    # Boomdrive's lock holds.
+    # wrapper puts on crew's path; and crit, from crit's own flake at the
+    # release crew's reviews are built and tested against.
     environment.systemPackages = [
       pkgs.recutils
       (crit pkgs.stdenv.hostPlatform.system)
