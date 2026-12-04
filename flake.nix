@@ -29,7 +29,12 @@
   };
 
   outputs =
-    { self, nixpkgs, ... }:
+    {
+      self,
+      nixpkgs,
+      boomdrive,
+      ...
+    }:
     let
       inherit (nixpkgs) lib;
       # Boomdrive's systems: nixpkgs refuses x86_64-darwin.
@@ -72,19 +77,44 @@
         key = "github:boomdrivedev/crew#${platform}Modules.crew";
         imports = [ (import file { inherit packages; }) ];
       };
+
+      # crit for a system, from the numtide/llm-agents.nix Boomdrive's lock
+      # holds, so the host holds one llm-agents.
+      crit =
+        system:
+        boomdrive.inputs.llm-agents.packages.${system}.crit
+          or (throw "boomdrive-crew installs crit from numtide/llm-agents.nix, which Boomdrive's lock holds, and it gives no crit for ${system}");
+
+      # A crew host's module of a platform, boomdrive-crew: Boomdrive's set
+      # module of the platform, crew's own module, `crew`, and the host
+      # module's file, keyed as crew's own are, so a system that imports it
+      # twice declares services.boomdrive-crew once (Boom:
+      # a-host-that-runs-crew-takes-the-boomdrive-crew-flake).
+      hostModuleOf = platform: crew: file: {
+        _file = file;
+        key = "github:boomdrivedev/crew#${platform}Modules.boomdrive-crew";
+        imports = [
+          boomdrive."${platform}Modules".default
+          crew
+          (import file { inherit crit; })
+        ];
+      };
     in
     {
       inherit packages;
 
       # services.crew, which writes crew's teams file (flake.1, flake.2),
-      # its package the flake's own above.
+      # its package the flake's own above; and boomdrive-crew, a crew
+      # host's module, services.boomdrive-crew.
       darwinModules = rec {
         crew = moduleOf "darwin" ./nix/modules/darwin.nix;
         default = crew;
+        boomdrive-crew = hostModuleOf "darwin" crew ./nix/modules/host-darwin.nix;
       };
       nixosModules = rec {
         crew = moduleOf "nixos" ./nix/modules/nixos.nix;
         default = crew;
+        boomdrive-crew = hostModuleOf "nixos" crew ./nix/modules/host-nixos.nix;
       };
     };
 }
