@@ -220,7 +220,7 @@ let
   };
 in
 {
-  "The fleet's drives" =
+  "A made-up fleet's drives" =
     t.expect (renders fleet) "the fleet's settings do not evaluate"
     ++ lib.optionals (renders fleet) (
       t.expect (
@@ -258,7 +258,7 @@ in
       ) "the drives render as ${toString (map (d: d.label or null) rendered.drives)}, not in label order"
     );
 
-  "The fleet's drives from two modules" =
+  "A made-up fleet's drives from two modules" =
     t.expect (rendersBeside split own) "the fleet's drives from two modules do not evaluate"
     ++ lib.optionals (rendersBeside split own) (
       t.expect (textBeside split own == pinned)

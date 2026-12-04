@@ -218,7 +218,7 @@ class TestSettable:
 
 class TestTeamsSet:
     """drive-setup, "The drive's facts are replaced and the rest of the file is kept", "A kept repository stays while a
-    drive of the host keeps it" and "The file is written as crew's module writes it" (design, Decisions 3, 4 and 10;
+    drive of the host keeps it" and "crew drive set writes the file as crew's module writes it" (design, Decisions 3, 4 and 10;
     a-drive-set-mends-what-it-replaces, Decisions 3 and 4)."""
 
     def set(self, data, here=MAC, **kw):

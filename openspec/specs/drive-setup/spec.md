@@ -49,13 +49,6 @@
 - **WHEN** `crew drive set pat` runs on `pats-mac` with `--machine box-1` and `--repositories`
 - **THEN** it is refused, saying `--repositories` names the kept repositories of the host it runs on, and nothing is written
 
-### Requirement: The file is written as crew's module writes it
-`crew drive set` SHALL write the teams file as JSON with every object's keys sorted, no space between tokens, no newline after it and no null in it, its drives a list in the order of their labels, so that for the same drives, hosts, consoles and kept repositories it holds the bytes crew's module writes. It SHALL write a new file and rename it over the old one.
-
-#### Scenario: deneb's file
-- **WHEN** the data of `nix/tests/files/deneb.json` or `nix/tests/files/runner.json` is written as `crew drive set` writes the teams file
-- **THEN** the text is the pinned file's, byte for byte
-
 ### Requirement: The drive's facts are replaced and the rest of the file is kept
 `crew drive set <label>` SHALL replace the drive's entry whole with the one its flags give, set each host `--hosts` names, and set the drive's console to `--console` or remove it where `--console` is not given. It SHALL keep every other drive, host, console and key of the file as the file holds it, and leave out a `consoles` it leaves empty.
 
@@ -207,3 +200,10 @@ The refusal of a set that cannot mend a teams file at crew's own version SHALL s
 #### Scenario: One wrong field beside another drive
 - **WHEN** the teams file is at version 6 and names the drives `lab` and `pat`, `lab`'s `folder` is not absolute, and `crew drive set pat` runs
 - **THEN** it is refused naming `lab`'s folder and saying the file and every drive it names are left as they are, nothing is written and no `teams.json.before-drive-set` is made
+
+### Requirement: crew drive set writes the file as crew's module writes it
+`crew drive set` SHALL write the teams file as JSON with every object's keys sorted, no space between tokens, no newline after it and no null in it, its drives a list in the order of their labels, so that for the same drives, hosts, consoles and kept repositories it holds the bytes crew's module writes. It SHALL write a new file and rename it over the old one.
+
+#### Scenario: The module's file
+- **WHEN** the data of `nix/tests/files/fleet.json` or `nix/tests/files/runner.json` is written as `crew drive set` writes the teams file
+- **THEN** the text is the pinned file's, byte for byte
