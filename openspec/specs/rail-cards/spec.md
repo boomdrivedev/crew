@@ -124,11 +124,11 @@ A record's card SHALL be raised by crew through `crew record <kit> <number> --pr
 - **THEN** the card is raised on the teams file alone
 
 ### Requirement: A record card's acts are recorded on the record
-A record card's acts SHALL be recorded in the run record on `record/<kit>/<number>` with the card's key in `Key`, and closing one SHALL end no plannotator session.
+A record card's acts SHALL be recorded in the run record on `record/<kit>/<number>` with the card's key in `Key`, and closing one SHALL end no reading.
 
 #### Scenario: A record's card closed
 - **WHEN** wldn-design runs `crew record atlas-kit 21 --accepted` once the user said yes
-- **THEN** the run record has a `card.close` entry on `record/atlas-kit/0021` with that key, and no plannotator session is ended
+- **THEN** the run record has a `card.close` entry on `record/atlas-kit/0021` with that key, and no reading is ended
 
 ### Requirement: The rail lists open record cards apart
 After its groups, `crew rail` SHALL list each open record card under a heading of its own, with its key, the design agent and when it was raised, and SHALL NOT list it among the cards whose row is gone.
@@ -224,7 +224,7 @@ crew SHALL close each of its cards at the event that ends what it asks, with a o
 
 #### Scenario: A bolt landed
 - **WHEN** `y` is the one bolt the user ticked on `land/crew`, the runner's report carries `y`'s base place landed at its commit, and crew's next raise of `land/crew` reads it
-- **THEN** `y` is closed in main-level ops's name, and `land/crew`'s card is closed naming `y` landed on GitHub's main at that commit and that every host's folder follows by swancloud's timer within minutes
+- **THEN** `y` is closed in main-level ops's name, and `land/crew`'s card is closed naming `y` landed on GitHub's main at that commit and that each host's folder follows as that host updates it, naming no fleet's timer
 
 #### Scenario: A deploy fails
 - **WHEN** the deployer records the end of srv's deploy of `abc1234` with its `guests` step failed

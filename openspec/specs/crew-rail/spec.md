@@ -28,15 +28,15 @@ Each row SHALL name what waits, when it began to wait, how long ago that was, an
 - **THEN** `a`'s row comes before `b`'s, and each shows its time and its age
 
 ### Requirement: A unit in review is a row with the command that opens its whole change
-Each unit whose stage is review SHALL be a row under review, naming its team and host. The row SHALL carry a command that opens the unit's whole change folder in plannotator, and the command that approves it (`crew unit approve <unit> --label <label>`). It SHALL have begun to wait at the time of the last commit on the unit's branch.
+Each unit whose stage is review SHALL be a row under review, naming its team and host. Where the unit's change is on the host the rail runs on, the row SHALL carry a command that opens the unit's whole change folder in crit; elsewhere it SHALL carry none. It SHALL carry the command that approves it (`crew unit approve <unit> --label <label>`), and SHALL have begun to wait at the time of the last commit on the unit's branch.
 
 #### Scenario: Opened on the team's host
 - **WHEN** `crew rail` runs on the host of the unit's team
-- **THEN** the row carries `plannotator-tui herdr open <kit>/places/<unit>/openspec/changes/<unit>/`
+- **THEN** the row carries `crit <kit>/places/<unit>/openspec/changes/<unit>/`
 
 #### Scenario: Opened from another host
 - **WHEN** `crew rail` runs on a host other than the unit's team's host
-- **THEN** the row carries `ssh -t <the team host's ssh name> plannotator-tui <the same folder>`
+- **THEN** the row carries no open command, and carries the command that approves it
 
 #### Scenario: Construct runs again
 - **WHEN** the unit is sent back to construct
@@ -79,7 +79,7 @@ Each bolt's line on its kit's landings row SHALL end with the bolt's age since i
 - **THEN** `b`'s age, shares and holder are the same on the land line and on the board's head line
 
 ### Requirement: An open proposal is a row until the user approves or drops it
-Each open proposal on the drive's branch SHALL be a row under proposals. The row SHALL name the command that prints it (`crew plan proposed <n> --label <label>`), the command that opens it in plannotator for the user to read and annotate (`crew plan proposed <n> --label <label> --open`), and the command that approves it (`crew plan approve <n> --label <label>`). It SHALL have begun to wait at its `plan.propose` entry in the run record, or at its `Opened` date when no entry is found.
+Each open proposal on the drive's branch SHALL be a row under proposals. The row SHALL name the command that prints it (`crew plan proposed <n> --label <label>`), the command that opens it in crit for the user to read and comment on (`crew plan proposed <n> --label <label> --open`), and the command that approves it (`crew plan approve <n> --label <label>`). It SHALL have begun to wait at its `plan.propose` entry in the run record, or at its `Opened` date when no entry is found.
 
 #### Scenario: An open proposal
 - **WHEN** proposal 3 is open and touches a bolt in flight
