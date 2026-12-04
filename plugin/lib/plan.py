@@ -14995,6 +14995,7 @@ RENEWED = "changed in kind: a new card follows it"
 REASKED = "changed with its questions: a new card follows it"
 # A card Pending You had ended already, by another hand than crew's close, as its close is recorded (cards.ended).
 ENDED_ELSEWHERE = "ended in Pending You already"
+GIVEN_BACK = 3  # how many posts one act makes under a key's next revisions while Pending You gives back no new card (card_posted)
 # A card Pending You resolved as crew's post of a card following it went in, as its close is recorded (card_posted).
 FOLLOWED = "picked up in Pending You by the card that follows it"
 
@@ -15071,6 +15072,11 @@ def card_posted(acts, label, owner, b, where, entries=None, since=None, followed
     with the card this host's record holds open under the key already, another command's post of it recorded while
     this one was asked, as two rail reads at once ask (record 0031 §1: two readers of one event make one card), is
     that card, printed with the line that adopts it and recorded once, by the command that recorded it first. A post
+    Pending You answers with no new card, one it reports ended or one the key was given before that the owner no longer
+    holds open under it (cards.given_back), is never the row's open card: it is recorded as a post refused in crew's
+    words naming that card, its State given back (cards.given_said), and posted again under the key's next revision,
+    which counts it (cards.post_key), up to GIVEN_BACK posts in all, the last refusal standing on the row when Pending
+    You gives no new card for any, and the next act's post going on from the revision after it. A post
     that follows a card of the owner's those entries still hold open reads that card once it is made, and records it
     closed when Pending You has ended it, as it picks up an answered card a new card follows (followed_closed); one
     given back as recorded already reads nothing, the command that recorded it having read it. With followed, the card
@@ -15105,10 +15111,22 @@ def card_posted(acts, label, owner, b, where, entries=None, since=None, followed
     try:
         with acts.bridge(owner, CARD_LATER) as py:
             area = card_area(py, label, cwd, remote, owner)
-            got = py.call("post_request", cards.post_args(b["card"], asked, owner, acts.host(), cwd, area))
-            card = cards.request_id(got, "post_request")
+            known = list(known)  # as it stood before this post, each card given back added below
+            for _ in range(GIVEN_BACK):
+                got = py.call("post_request", cards.post_args(b["card"], asked, owner, acts.host(), cwd, area))
+                card = cards.request_id(got, "post_request")
+                again = cards.card_under(acts.entries(label), key, owner) == card
+                if again or not cards.given_back(known, key, owner, card, got):
+                    break
+                # no new card: one Pending You ended or the key was given before, never the row's open card
+                words = cards.given_said(card, asked, got)
+                acts.emit(label, "card.post", [obj], by=owner, refused=words, Card=card, Key=key, State=cards.GIVEN)
+                print(f"card {key}: {words}", file=sys.stderr)
+                known = known + [dict(Act="card.post", Key=key, By=owner, Card=card, Refused=words, State=cards.GIVEN)]
+                asked = cards.post_key(known, key, owner, label)
+            else:
+                return None
             card_uploaded(acts, key, b, got)
-            again = cards.card_under(acts.entries(label), key, owner) == card
             read = followed_read(py, follows, owner) if held and not again else None
     except Refusal as e:
         acts.emit(label, "card.post", [obj], by=owner, refused=str(e), Key=key, **built_fields(b))
