@@ -2096,14 +2096,6 @@ def main_tokens(fleet, p, role, self_name):
         m is not None or fail(f"{h} is no host {TEAMS}'s 'hosts' names, so crew can't tell whether it is a Mac for "
                               f"{label}'s brief")
         return m
-    # The drives whose operator can change the teams, by label for crew send: one whose main level runs on a Mac
-    # keeping swancloud's checkout, where lib/crew-teams.nix is edited.
-    doors = sorted(f"`{o['label']}`" for o in fleet["drives"].values()
-                   if mac(o["machine"]) and kept_on(fleet, o["machine"], "afterthought/swancloud"))
-    # Each folder beside its checkout, as the main level's host keeps it (Decision 7 of
-    # a-kept-repositorys-folder-is-the-runners-container): the teams file's where it names the repository for this
-    # host, else the drive's folder's; swancloud's in words where the host keeps none (teams.10).
-    swancloud = kit_kept(fleet, p["machine"], "afterthought/swancloud")
     # Each checkout here in the runner's clone, which the brief has the agent fetch and pull nothing in (fetches_in;
     # agentplot-design's ruling on batch 12, boomdrivedev/boomdrive core.14): the blueprints' and the kits', each named.
     machine = p["machine"]
@@ -2116,8 +2108,6 @@ def main_tokens(fleet, p, role, self_name):
         "PLANS": f"`{label}/main` of {p['state']}", "STATE_REPO": p["state"], "SIGNAL": signal_how(cmd, label, p["state"]),
         "CARDS": cards_how(cmd, label, kits_named(kept)), "RESULTS": RESULTS,
         "CHECKOUT": p["checkout"], "FOLDER": kept_at(fleet, p["machine"], p, p["blueprints"][0])["dir"],
-        "SWANCLOUD_CHECKOUT": swancloud["main"] if swancloud else f"swancloud's checkout, which {p['machine']} does not keep",
-        "SWANCLOUD_FOLDER": swancloud["dir"] if swancloud else f"its folder, which {p['machine']} does not keep",
         "MAIN_PLACE": f"session {p['session']} on {p['machine']}", "MAIN_SESSIONS": places,
         "DESIGN_AGENT": f"{label}-design", "PLANNER": f"{label}-planner", "MAIN_OPS": f"{label}-ops",
         "REVIEWER": f"{label}-reviewer", "REVIEWS": f"~/.local/state/crew/{label}-main/reports",
@@ -2135,15 +2125,11 @@ def main_tokens(fleet, p, role, self_name):
             "the user the branch." if not fetches_in(fleet, machine, p["checkout"]) else
             "Until then its folder stays on `main`, and meetings' signals reach {{SIGNALS_REPO}}'s main from other "
             "checkouts, so pull (`git pull --rebase`) before you commit there."),
-        "SWANCLOUD_FETCH": (
-            "as the runner last fetched it, with no fetch of your own, since this host's runner alone fetches swancloud's "
-            "clone: " if swancloud and not fetches_in(fleet, machine, swancloud["main"]) else
-            "`git -C {{SWANCLOUD_CHECKOUT}} fetch -q origin`, then "),
-        "TEAMS_DOORS": ", ".join(doors) or "none", "TURN": turn_said(p, role),
+        "TURN": turn_said(p, role),
+        # Whether this host opens a page beside the pane (record 0071): a Mac does; a box says so and gives the URL.
         "SHOWING": (f"{host} is a Mac: open the site the user picks in terminal-browser beside your pane, "
                     "`terminal-browser open <url> --split right`." if mac(host) else
-                    f"{host} is a box, which can't open the dev.swancloud.net names: say so, and give the user the URL "
-                    "`crew sites` marks to open from a Mac."),
+                    f"{host} is a box, which opens no page: say so, and give the user the URL `crew sites` shows."),
     }
     tok["ROSTER"] = (
         f"{label}'s main level runs on {p['machine']}, in the `{label}` workspace of each of its sessions: {places}. "

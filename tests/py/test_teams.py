@@ -635,8 +635,7 @@ class TestRoleSessions:
         tok = crew.main_tokens(fleet, crew.drive_of(fleet, "swancloud"), "planner", "")
         assert tok["KIT_CHECKOUTS"] == "`/deneb/madswan/crew/main` (its folder `/deneb/madswan/crew`)"
         assert tok["CHECKOUT"] == "/deneb/madswan/blueprints/main" and tok["FOLDER"] == "/deneb/madswan/blueprints"
-        assert (tok["SWANCLOUD_CHECKOUT"], tok["SWANCLOUD_FOLDER"]) == ("swancloud's checkout, which deneb does not keep",
-                                                                       "its folder, which deneb does not keep")
+        assert not [k for k in tok if k.startswith("SWANCLOUD_")] and "TEAMS_DOORS" not in tok
         # the drive's kits, the repositories its plan and its landings name (Decision 3 of the-team-machinery-leaves),
         # and on its cards those its main level's host keeps, by forge address
         assert tok["KITS"] == "crew, weir" and tok["CARDS"].endswith("The kits: crew: afterthought/crew.")
@@ -647,9 +646,11 @@ class TestRoleSessions:
         assert tok["MAIN_SESSIONS"] in tok["ROSTER"] and "OPERATORS" not in tok
 
     def test_a_brief_names_each_kept_repositorys_checkout_and_folder_as_the_hosts_teams_file_gives_them(self, tmp_path, monkeypatch):
-        """main-level, The design brief on a runner host and The operator's swancloud on a runner host (Decision 7 of
-        a-kept-repositorys-folder-is-the-runners-container): deneb's file names the blueprints, crew and swancloud at
-        the runner's containers and views, and the tokens name them; the kits it names none of are in their drive's folder."""
+        """main-level, The design brief on a runner host (Decision 7 of a-kept-repositorys-folder-is-the-runners-container):
+        deneb's file names the blueprints, crew and swancloud at the runner's containers and views, and the tokens name
+        the drive's; the kits it names none of are in their drive's folder. host-configuration, No brief carries a
+        fleet's checkout: no token names one, its folder or its fetch, nor the drives that keep one, on a runner host or
+        a box."""
         monkeypatch.setattr(crew, "this_host", lambda: "deneb")
         r, v = "/Users/chuck/.local/share/flywheel/repositories", "/Users/chuck/Code/boomdrive"
         named = {a: {"dir": f"{r}/{a}", "checkout": f"{v}/{a}"} for a in ("afterthought/blueprints", "afterthought/crew", "afterthought/swancloud")}
@@ -667,22 +668,22 @@ class TestRoleSessions:
         assert tok["KIT_CHECKOUTS"] == (f"`{v}/afterthought/crew` (its folder `{r}/afterthought/crew`; the runner's clone, which "
                                         "only the runner fetches), "
                                         "`/deneb/madswan/weir/main` (its folder `/deneb/madswan/weir`)")
-        assert (tok["SWANCLOUD_CHECKOUT"], tok["SWANCLOUD_FOLDER"]) == (f"{v}/afterthought/swancloud", f"{r}/afterthought/swancloud")
-        assert tok["TEAMS_DOORS"] == "`swancloud`"
+        assert not [k for k in tok if k.startswith("SWANCLOUD_")] and "TEAMS_DOORS" not in tok
+        assert "afterthought/swancloud" not in json.dumps(tok)
         # drive-state "crew fetches nothing in the runner's clone": the runner's repositories named, no fetch or pull there
         assert tok["FETCHING"].startswith("On deneb the runner keeps afterthought/blueprints and afterthought/crew: each is "
                                           "the runner's clone, which the runner alone fetches")
         assert tok["BLUEPRINTS_COMMIT"].startswith("Until then, its checkout on this host is the runner's view")
-        assert tok["SWANCLOUD_FETCH"].startswith("as the runner last fetched it, with no fetch of your own")
-        # main-level, A box's operator: the box keeps no swancloud, and its tokens say so in words (teams.10)
+        # host-configuration, The operator's brief on a box: every token filled, none naming a fleet's checkout, and
+        # SHOWING naming no fleet's domain
+        monkeypatch.setattr(crew, "this_host", lambda: BOX)
         tok = crew.main_tokens(fleet, crew.drive_of(fleet, "wldn"), "operator", "")
-        assert (tok["SWANCLOUD_CHECKOUT"], tok["SWANCLOUD_FOLDER"]) == (f"swancloud's checkout, which {BOX} does not keep",
-                                                                       f"its folder, which {BOX} does not keep")
+        assert not [k for k in tok if k.startswith("SWANCLOUD_")] and "TEAMS_DOORS" not in tok
+        assert tok["SHOWING"] == f"{BOX} is a box, which opens no page: say so, and give the user the URL `crew sites` shows."
         assert tok["KIT_CHECKOUTS"] == "none on this host"
         assert (tok["CHECKOUT"], tok["FOLDER"]) == ("/box/willdan/willdan-blueprints/main", "/box/willdan/willdan-blueprints")
         assert tok["FETCHING"] == f"No checkout on {BOX} is a runner's clone, so you fetch from GitHub where this brief says."
         assert "git pull --rebase" in tok["BLUEPRINTS_COMMIT"]
-        assert tok["SWANCLOUD_FETCH"] == "`git -C {{SWANCLOUD_CHECKOUT}} fetch -q origin`, then "
 
     @pytest.mark.parametrize("role", ["dispatcher", "conductor", "coder"])
     def test_a_role_with_no_definition_is_refused_a_dispatcher_among_them(self, tmp_path, monkeypatch, role):

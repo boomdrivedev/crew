@@ -37,16 +37,20 @@ fixtures
 ok "a brief names each role's session with the account the drive's accounts gives it"
 
 # A brief names the checkouts its main level's host keeps, with their folders (Decision 7 of
-# a-kept-repositorys-folder-is-the-runners-container), and in words one the host keeps none of (teams.10).
+# a-kept-repositorys-folder-is-the-runners-container).
 w=$(space chuck-herdr-alpha willdan)
 expect_ok crewpy brief wldn design
 for at in "$w/willdan-blueprints/main" "$w/willdan-blueprints" "$w/atlas-kit/main" "$w/atlas-kit"; do has "$out" "\`$at\`"; done
-sc=$(space mac-studio madswan)/swancloud
-expect_ok crewpy brief madswan operator
-has "$out" "\`$sc/main\`"; has "$out" "\`$sc\`"
-HOST=chuck-herdr-alpha expect_ok crewpy brief wldn operator
-has "$out" "swancloud's checkout, which chuck-herdr-alpha does not keep"; lacks "$out" "$sc"
-ok "a brief names its main level's host's checkouts and folders, and in words one the host keeps none of"
+ok "a brief names its main level's host's checkouts and folders"
+
+# No brief names a fleet's checkout (record 0071): the operator's, on a Mac that keeps swancloud and on a box, prints
+# every token filled and names no swancloud checkout or folder and no fleet's domain.
+for at in mac-studio:madswan chuck-herdr-alpha:wldn; do
+  HOST=${at%%:*} expect_ok crewpy brief "${at#*:}" operator; unfilled operator "built on ${at%%:*}"
+  lacks "$out" "$(space mac-studio madswan)/swancloud"; lacks "$out" "crew-teams.nix"; lacks "$out" "dev.swancloud.net"
+done
+has "$out" "chuck-herdr-alpha is a box, which opens no page: say so, and give the user the URL \`crew sites\` shows."
+ok "the operator's brief names no fleet's checkout, folder or domain, on a Mac or a box"
 
 # Whether the host the brief is built on is a Mac is read from the teams file's hosts (teams.10): a Mac opens a site in
 # terminal-browser, a box does not.
@@ -76,8 +80,8 @@ ok "main-level ops's brief says a deploy waiting on the user's step has no card 
 
 # A runner host's teams file names its kept repositories (record 0061; Decision 7 of
 # a-kept-repositorys-folder-is-the-runners-container): built there, the design agent's brief names its blueprints
-# checkout and each kit's at the runner's view with the runner's container as its folder, and the operator's names
-# swancloud's, and neither names the drive's own folder for them.
+# checkout and each kit's at the runner's view with the runner's container as its folder, and names not the drive's own
+# folder for them.
 blueprints afterthought/blueprints >/dev/null; blueprints agentplot/blueprints >/dev/null; crew state init madswan >/dev/null
 crew bolt new crew-work "Work in crew." --repo crew --label madswan >/dev/null
 r=/Users/chuck/.local/share/flywheel/repositories; v=/Users/chuck/Code/boomdrive
@@ -88,7 +92,6 @@ expect_ok crewpy brief madswan design; unfilled design "on a runner host"
 for at in "$v/afterthought/blueprints" "$r/afterthought/blueprints" "$v/agentplot/crew" "$r/agentplot/crew"; do has "$out" "\`$at\`"; done
 lacks "$out" "$(space mac-studio madswan)"
 expect_ok crewpy brief madswan operator; unfilled operator "on a runner host"
-for at in "$v/afterthought/swancloud" "$r/afterthought/swancloud"; do has "$out" "\`$at\`"; done
-lacks "$out" "$(space mac-studio madswan)/swancloud"
+lacks "$out" "afterthought/swancloud"
 teams_json mac-studio > "$tf"
-ok "on a runner host the design agent's and the operator's briefs name the teams file's checkouts with the folders it gives"
+ok "on a runner host the design agent's brief names the teams file's checkouts with the folders it gives, and the operator's names no fleet's"
