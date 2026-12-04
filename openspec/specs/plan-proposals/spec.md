@@ -290,6 +290,13 @@ An agent that puts one of the planner's proposals before the user SHALL ask for 
 - **WHEN** the user tells the agent showing proposal N to approve it
 - **THEN** that agent runs `crew plan approve N`, which closes the card with what was applied
 
+### Requirement: A proposal opens in plannotator as crew plan proposed prints it
+`crew plan proposed <n> [--label L] --open` SHALL write the proposal, exactly as `crew plan proposed <n>` prints it, to a file on the host it runs on, and open that file in plannotator for the user to read and annotate: beside the caller with `plannotator-tui herdr open` when it runs in herdr, inline with `plannotator-tui` otherwise. It SHALL read only the drive's branch, so it works from any host. It SHALL write nothing to the branch or the run record.
+
+#### Scenario: Opened from the rail's shell
+- **WHEN** the user runs `crew plan proposed 3 --label wldn --open` in a herdr pane
+- **THEN** plannotator opens beside it with the same text `crew plan proposed 3 --label wldn` prints
+
 ### Requirement: Opening a proposal needs its number and no JSON
 The `--open` of `crew plan proposed` SHALL be refused without `<n>` and with `--json`.
 
@@ -359,7 +366,7 @@ A proposal of more than five new units or chores SHALL be grouped into `question
 - **THEN** the card has two questions of four and three boxes, every one ticked
 
 ### Requirement: A proposal with no new unit, or more than fifteen, has a hold-to-approve card
-When proposal n makes no unit or chore new to a bolt or the queue, whether it drops, amends, moves or orders units or makes or orders bolts, alone or in any mix, or when it makes more than fifteen new, its card SHALL be a hold-to-approve of low risk, reversible, with no boxes and its change drawn on its face, its picture and its text. The card of more than fifteen SHALL say it links the proposal's crit reading.
+When proposal n makes no unit or chore new to a bolt or the queue, whether it drops, amends, moves or orders units or makes or orders bolts, alone or in any mix, or when it makes more than fifteen new, its card SHALL be a hold-to-approve of low risk, reversible, with no boxes and its change drawn on its face, its picture and its text. The card of more than fifteen SHALL say it links the proposal's plannotator session.
 
 #### Scenario: No new unit
 - **WHEN** the proposal only orders a unit first
@@ -367,7 +374,7 @@ When proposal n makes no unit or chore new to a bolt or the queue, whether it dr
 
 #### Scenario: Sixteen new units
 - **WHEN** the proposal adds sixteen units
-- **THEN** the card is a hold-to-approve with no boxes, and says it links the proposal's crit reading
+- **THEN** the card is a hold-to-approve with no boxes, and says it links the proposal's plannotator session
 
 ### Requirement: A plain approval applies whole or not at all
 Approving a proposal's hold-to-approve SHALL apply it whole; declining it SHALL apply nothing. Its summary SHALL say that approved, all of it applies. The card of a proposal that drops or amends SHALL also say that declined, none of it applies and the user's note tells the planner what to keep.
@@ -511,14 +518,3 @@ The words crew writes on a proposal's card, its title, its summary past the plan
 #### Scenario: A bolt planned to stay
 - **WHEN** the planner proposes `bolt new console-pages "Console pages" --repo switchboard-kit --stays`
 - **THEN** the card's summary says `console-pages` stays unlanded until the user says to land it, as its text does, and names no send
-
-### Requirement: A proposal opens in crit as crew plan proposed prints it
-`crew plan proposed <n> [--label L] --open` SHALL write the proposal, exactly as `crew plan proposed <n>` prints it, to a file on the host it runs on, and open that file in crit in the caller's terminal for the user to read and comment on, refusing, with the file's path, where crit is not on the host's path. It SHALL read only the drive's branch, so it works from any host. It SHALL write nothing to the branch or the run record.
-
-#### Scenario: Opened from the rail's shell
-- **WHEN** the user runs `crew plan proposed 3 --label wldn --open` in a herdr pane
-- **THEN** crit opens a review of a file holding the same text `crew plan proposed 3 --label wldn` prints
-
-#### Scenario: No crit on the host
-- **WHEN** crit is not on the host's path and the user runs `crew plan proposed 3 --label wldn --open`
-- **THEN** it is refused, naming crit and the file the proposal was written to

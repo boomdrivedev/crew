@@ -161,7 +161,7 @@ A test's slot SHALL be held by its runner alone, in no process the test starts, 
 - **THEN** no file the process holds open is the slot's, and the slot is free once the test has ended
 
 ### Requirement: What a test leaves running ends with it
-What a test leaves running in its process group SHALL be ended once the test ends, passed or failed: sent SIGTERM, and SIGKILL when it is still there five seconds later. The runner SHALL exit as the test did. A signal that stops the runner SHALL end the test and what it left, and a runner killed outright SHALL take them with it. A card's crit reading, which crew starts in a session of its own, SHALL end once the test's shell has.
+What a test leaves running in its process group SHALL be ended once the test ends, passed or failed: sent SIGTERM, and SIGKILL when it is still there five seconds later. The runner SHALL exit as the test did. A signal that stops the runner SHALL end the test and what it left, and a runner killed outright SHALL take them with it. A card's plannotator session, which crew starts in a session of its own, SHALL end once the test's shell has.
 
 #### Scenario: A process left running
 - **WHEN** a test starts a process in the background and exits 3 without ending it
@@ -180,8 +180,8 @@ What a test leaves running in its process group SHALL be ended once the test end
 - **THEN** the slot is free for the next test, and the test and what it started end
 
 #### Scenario: A card's session
-- **WHEN** a test that started a card's crit reading, in a session of its own, ends while the reading waits on no decision
-- **THEN** the reading ends, writing no decision
+- **WHEN** a test that started a card's plannotator session, in a session of its own, ends while the session waits on no decision
+- **THEN** the session ends, writing no result
 
 ### Requirement: A follower's round is counted from its own first read
 A test that counts what crew's follower read in one round SHALL count from that round's own first read, and SHALL wait for that round's own frames, so that a read an earlier round made late is never counted as the round's.

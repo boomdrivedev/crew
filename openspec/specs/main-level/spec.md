@@ -809,6 +809,24 @@ A tell to a role its drive runs as its kind, `<label>-<role>`, whose standing ag
 - **WHEN** madswan's planner runs as its kind, herdr lists no agent named madswan-planner, and madswan-design runs `crew tell madswan-planner "<text>"`
 - **THEN** an ask of the planner from madswan-design holds the text, nothing is typed, and the command says it asked madswan-planner
 
+### Requirement: The operator's brief names where its host keeps swancloud, or says it keeps none
+The operator's brief SHALL name swancloud's checkout and folder as its main level's host keeps `afterthought/swancloud`, found as the design agent's are, for its worktree under `<folder>/places/`, cut from `origin/main`, and that worktree's removal. Where that host keeps none, the brief SHALL say so in words, never leaving a token blank.
+
+#### Scenario: A box's operator
+- **WHEN** wldn's main level runs on the box, whose spaces and file keep no `afterthought/swancloud`
+- **THEN** the operator's brief builds with every token filled, saying the host keeps no checkout of swancloud, and sends a change to the teams to a drive whose main level keeps one
+
+### Requirement: The operator's brief fetches swancloud first unless its checkout is the runner's clone
+The operator's brief SHALL fetch swancloud's checkout first, but where that checkout is the runner's clone, where it SHALL fetch nothing and cut from `origin/main` as the runner last fetched it.
+
+#### Scenario: The operator's swancloud on a runner host
+- **WHEN** deneb's teams file names `afterthought/swancloud` with its container and its view, and afterthought's operator's brief is built on deneb
+- **THEN** it cuts its `crew-teams-<label>` worktree from swancloud's view under the container's `places/` with no fetch, from `origin/main` as the runner last fetched it, naming no `~/Code/github_afterthought/swancloud` and no `fetch -q origin`
+
+#### Scenario: The operator's swancloud on a Mac with no runner's clone
+- **WHEN** mac-studio's spaces keep `afterthought/swancloud` and its teams file names none
+- **THEN** the operator's brief fetches in swancloud's checkout first and cuts its worktree from `origin/main`, as before
+
 ### Requirement: Main-level ops answers a landing that does not land from the runner's report alone
 What follows a landing that does not land SHALL be main-level ops's, read from the runner's report alone (record 0056 decision 5). A landing fix that asks reaches ops as its recipient, and ops SHALL tell the user it waits and on what.
 
@@ -918,18 +936,3 @@ A line of `crew ops offer`'s steps file with `before` among its when words SHALL
 #### Scenario: A key no step holds
 - **WHEN** main-level ops runs `crew ops settle op/deneb/99 --state done --label afterthought` and no row or card holds `op/deneb/99`
 - **THEN** it is refused, naming the key, and nothing is recorded
-
-### Requirement: A deploy offer comes only from a deployer the host names
-`crew ops offer` SHALL be refused, recording and raising nothing, for a kit whose repository the teams file's `deployers` does not list on the drive's main level's host, naming the repository and `deployers`, and for an offer whose commit no kept checkout there holds, naming why. A kit with no deployer named SHALL get no deploy offer.
-
-#### Scenario: A kit whose deployer is named
-- **WHEN** the main level's host's teams file gives `deployers` `["pat/site"]` and `pat/site`'s deployer runs `crew ops offer prod --label pat --to abc1234 --from none`, `abc1234` on `pat/site`'s main
-- **THEN** `deploy/prod` is a row, its card raised as before
-
-#### Scenario: A kit with no deployer named
-- **WHEN** the teams file gives no `deployers`, and `crew ops offer prod --label pat --to abc1234 --from none` runs for a commit on `pat/site`'s main
-- **THEN** it is refused, naming `pat/site` and `deployers`, no `ops.offer` entry is written, and no card is raised
-
-#### Scenario: A commit no kit holds
-- **WHEN** the teams file gives `deployers` `["pat/site"]` and the offer names a commit no kept checkout on the main level's host holds
-- **THEN** it is refused, saying no kit there holds the commit, and nothing is recorded
