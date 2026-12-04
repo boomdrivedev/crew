@@ -10,7 +10,7 @@
 
 ## 2. The release pins the template's crew
 
-- [ ] 2.1 `set-version.sh <x.y.z>` rewrites the template's crew input to `github:boomdrivedev/crew/v<x.y.z>`, changing no other line, and refuses a template with no crew input, naming it, and `tests/t-release.sh` holds main's untagged input, the rewrite and the refusal, its `# Reads:` line and `tests/moon.yml` naming the template (design, Decision 3; Task notes 2.1): verify `tests/suite t-release` ends with "0 failed".
+- [x] 2.1 `set-version.sh <x.y.z>` rewrites the template's crew input to `github:boomdrivedev/crew/v<x.y.z>`, changing no other line, and refuses a template with no crew input, naming it, and `tests/t-release.sh` holds main's untagged input, the rewrite and the refusal, its `# Reads:` line and `tests/moon.yml` naming the template (design, Decision 3; Task notes 2.1): verify `tests/suite t-release` ends with "0 failed".
 - [ ] 2.2 The release job commits the template by path with the release file and the manifest, and `tests/t-release.sh`'s workflow case expects the three (design, Decision 3; Task notes 2.2): verify `tests/suite t-release` ends with "0 failed".
 
 ## 3. The setup skill

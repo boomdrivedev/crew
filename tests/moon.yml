@@ -114,7 +114,7 @@ tasks:
     options: { runFromWorkspaceRoot: true }
   t-release:
     command: 'tests/run t-release'
-    inputs: ['/plugin/bin/**/*', '/plugin/.claude-plugin/plugin.json', '/plugin/lib/crew.py', '/plugin/lib/plan.py', '/plugin/lib/asks.py', '/plugin/lib/record.py', '/plugin/lib/gather.py', '/plugin/lib/transcript.py', '/plugin/lib/questions.py', '/plugin/lib/ops.py', '/plugin/lib/cards.py', '/plugin/lib/picture.py', '/plugin/lib/font.py', '/plugin/lib/kit.py', '/plugin/lib/runner.py', '/plugin/lib/source.py', '/tests/run', '/tests/slot', '/tests/lib.sh', '/tests/stubs/**/*', '/devenv.nix', '/devenv.yaml', '/devenv.lock', '/.prototools', '/.moon/toolchains.yml', '/tests/pyproject.toml', '/tests/uv.lock', '/tests/t-release.sh', '/set-version.sh', '/plugin/release.json', '/.github/workflows/release.yml']
+    inputs: ['/plugin/bin/**/*', '/plugin/.claude-plugin/plugin.json', '/plugin/lib/crew.py', '/plugin/lib/plan.py', '/plugin/lib/asks.py', '/plugin/lib/record.py', '/plugin/lib/gather.py', '/plugin/lib/transcript.py', '/plugin/lib/questions.py', '/plugin/lib/ops.py', '/plugin/lib/cards.py', '/plugin/lib/picture.py', '/plugin/lib/font.py', '/plugin/lib/kit.py', '/plugin/lib/runner.py', '/plugin/lib/source.py', '/tests/run', '/tests/slot', '/tests/lib.sh', '/tests/stubs/**/*', '/devenv.nix', '/devenv.yaml', '/devenv.lock', '/.prototools', '/.moon/toolchains.yml', '/tests/pyproject.toml', '/tests/uv.lock', '/tests/t-release.sh', '/set-version.sh', '/plugin/release.json', '/.github/workflows/release.yml', '/nix/templates/darwin/flake.nix']
     tags: [check-full]
     options: { runFromWorkspaceRoot: true }
   t-roles:
