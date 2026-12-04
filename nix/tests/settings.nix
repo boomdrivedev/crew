@@ -1,21 +1,21 @@
-# The crew-flake spec's settings: deneb's four drives, keyed by label, with
-# the values of deneb's ~/.config/crew/teams.json read 2026-11-07, in the
-# order deneb's file lists them, which is label order, each named by its
-# label alone as version 6 holds them, with the folder, repositories and
-# accounts deneb's ~/.config/swancloud/herdr-hosts.json gave its sessions
-# read 2026-11-09, beside deneb's hosts and consoles from the same file
-# (record 0064), which nix/tests/files/deneb.json holds byte for byte; and
-# `runner`, the same drives with crew's and
-# swancloud's kept repositories at the runner's container and view record
-# 0060 lays out, which nix/tests/files/runner.json holds byte for byte;
-# and deneb's drives split in two: `given`, each drive's `machine` and
-# `state` alone, as another module gives them, and `own`, each drive's
-# other keys, crew's own, which the host's settings keep. Each drive
-# carries `runs` and `review` as record 0064's amendment of 2026-11-09
-# names them: every role `standing`, and a batch due after 5 changes or
-# 4 hours.
+# The crew-flake spec's settings: a made-up fleet of four drives, keyed by
+# label, on two made-up hosts, with home folders under the made-up user
+# alice. It has the shape a host's teams file has (record 0064): host-a, a
+# Mac, and host-b, a NixOS box; alder, birch and cedar on host-a, alder and
+# birch sharing alder's state repository and cedar sharing alder's folder
+# and naming two blueprints repos; dogwood on host-b in its own session,
+# its planner in another and on another account; and host-a's consoles for
+# the four, which nix/tests/files/fleet.json holds byte for byte. Then
+# `runner`, the same drives with two kept repositories at the runner's
+# container and view record 0060 lays out, which nix/tests/files/runner.json
+# holds byte for byte; and the fleet's drives split in two: `given`, each
+# drive's `machine` and `state` alone, as another module gives them, and
+# `own`, each drive's other keys, crew's own, which the host's settings
+# keep. Each drive carries `runs` and `review` as record 0064's amendment
+# of 2026-11-09 names them: every role `standing`, and a batch due after 5
+# changes or 4 hours.
 let
-  # Every role stands on deneb.
+  # Every role stands.
   standing = {
     design = "standing";
     planner = "standing";
@@ -36,137 +36,114 @@ let
     ops = account;
     operator = account;
   };
-  afterthought = "/Users/chuck/Code/github_afterthought";
-  # The repositories afterthought's and madswan's folder keeps on deneb.
-  afterthoughts = [
-    "afterthought/blueprints"
-    "afterthought/paymaster"
-    "afterthought/swancloud"
+  alder = "/Users/alice/Code/alder";
+  # The repositories alder's and cedar's folder keeps on host-a.
+  alders = [
+    "alder/blueprints"
+    "alder/ledger"
+    "alder/site"
   ];
 
-  # A repository the runner keeps on deneb: its container and its view.
+  # A repository the runner keeps on host-a: its container and its view.
   kept = address: {
-    dir = "/Users/chuck/.local/share/flywheel/repositories/${address}";
-    checkout = "/Users/chuck/Code/boomdrive/${address}";
+    dir = "/Users/alice/.local/share/runner/repositories/${address}";
+    checkout = "/Users/alice/Code/views/${address}";
   };
 in
 rec {
-  given = builtins.mapAttrs (_: drive: { inherit (drive) machine state; }) deneb.drives;
+  given = builtins.mapAttrs (_: drive: { inherit (drive) machine state; }) fleet.drives;
   own = builtins.mapAttrs (
     _: drive:
     builtins.removeAttrs drive [
       "machine"
       "state"
     ]
-  ) deneb.drives;
+  ) fleet.drives;
 
-  runner = deneb // {
+  runner = fleet // {
     repositories = {
-      "agentplot/crew" = kept "agentplot/crew";
-      "afterthought/swancloud" = kept "afterthought/swancloud";
+      "birch/tool" = kept "birch/tool";
+      "alder/site" = kept "alder/site";
     };
   };
 
-  deneb = {
+  fleet = {
     hosts = {
-      deneb = {
-        ssh = "deneb";
+      host-a = {
+        ssh = "host-a";
         kind = "darwin";
       };
-      chuck-herdr-alpha = {
-        ssh = "chuck-herdr-alpha";
+      host-b = {
+        ssh = "host-b";
         kind = "nixos";
       };
     };
     consoles = {
-      inherit afterthought;
-      agentplot = "/Users/chuck/Code/github_agentplot";
-      madswan = afterthought;
-      wldn = "/Users/chuck/Code/clients/github_willdan";
+      inherit alder;
+      birch = "/Users/alice/Code/birch";
+      cedar = alder;
+      dogwood = "/Users/alice/Code/clients/dogwood";
     };
     drives = {
-      afterthought = {
-        blueprints = [ "afterthought/blueprints" ];
-        state = "afterthought/crew-state";
-        machine = "deneb";
-        session = "afterthought";
-        folder = afterthought;
-        repos = afterthoughts;
-        accounts = every "madswan";
+      alder = {
+        blueprints = [ "alder/blueprints" ];
+        state = "alder/crew-state";
+        machine = "host-a";
+        session = "alder";
+        folder = alder;
+        repos = alders;
+        accounts = every "alice";
         inherit review;
         runs = standing;
       };
-      agentplot = {
-        blueprints = [ "agentplot/blueprints" ];
-        state = "afterthought/crew-state";
-        machine = "deneb";
-        session = "agentplot";
-        folder = "/Users/chuck/Code/github_agentplot";
-        repos = map (name: "agentplot/${name}") [
-          "agentplot"
-          "agentplot-kit"
+      birch = {
+        blueprints = [ "birch/blueprints" ];
+        state = "alder/crew-state";
+        machine = "host-a";
+        session = "birch";
+        folder = "/Users/alice/Code/birch";
+        repos = map (name: "birch/${name}") [
           "blueprints"
-          "boomdrive"
-          "boomdrive-cloud"
-          "boomdrive-web"
-          "claude-honcho"
-          "crew"
-          "eddy"
-          "flume"
-          "flywheel"
-          "flywheel-next"
-          "headwater"
-          "millpond"
-          "nix-agent-deck"
-          "nix-claude-plugins"
-          "pinout"
-          "site-theme"
-          "sluice"
-          "sounding"
-          "strategy"
-          "testledger"
-          "timber"
-          "weir"
+          "engine"
+          "pages"
+          "tool"
         ];
-        accounts = every "madswan";
+        accounts = every "alice";
         inherit review;
         runs = standing;
       };
-      madswan = {
+      cedar = {
         blueprints = [
-          "afterthought/blueprints"
-          "agentplot/blueprints"
+          "alder/blueprints"
+          "birch/blueprints"
         ];
-        state = "afterthought/crew-state";
-        machine = "deneb";
-        session = "madswan";
-        folder = afterthought;
-        repos = afterthoughts;
-        accounts = every "madswan";
+        state = "alder/crew-state";
+        machine = "host-a";
+        session = "cedar";
+        folder = alder;
+        repos = alders;
+        accounts = every "alice";
         inherit review;
         runs = standing;
       };
-      wldn = {
-        blueprints = [ "WilldanGroup/willdan-blueprints" ];
-        state = "WilldanGroup/crew-state";
-        machine = "chuck-herdr-alpha";
-        session = "wldn-2";
-        folder = "/workspace";
+      dogwood = {
+        blueprints = [ "dogwood/blueprints" ];
+        state = "dogwood/crew-state";
+        machine = "host-b";
+        session = "dogwood-2";
+        folder = "/home/alice/work";
         repos = [
-          "agentplot/crew"
-          "WilldanGroup/atlas-kit"
-          "WilldanGroup/aws-bootstrap"
-          "WilldanGroup/breadboard-kit"
-          "WilldanGroup/switchboard-kit"
-          "WilldanGroup/willdan-blueprints"
-          "WilldanGroup/willdan-sandbox"
+          "birch/tool"
+          "dogwood/api"
+          "dogwood/blueprints"
+          "dogwood/infra"
         ];
-        accounts = every "willdan-alex" // {
-          planner = "ia";
-          reviewer = "ia";
+        accounts = every "alice-work" // {
+          planner = "alice-review";
+          reviewer = "alice-review";
         };
         inherit review;
-        roles.planner.session = "wldn-1";
+        roles.planner.session = "dogwood-1";
         runs = standing;
       };
     };

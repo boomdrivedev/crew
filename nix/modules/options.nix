@@ -269,7 +269,7 @@ in
 
     host = mkOption {
       type = crewName;
-      example = "deneb";
+      example = "host-a";
       description = "This host, as `hostname -s` names it and the drives' `machine` names a host. It is no key of the file: crew reads its host from `hostname -s`.";
     };
 

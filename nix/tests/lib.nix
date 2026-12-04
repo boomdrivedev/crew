@@ -34,8 +34,8 @@ in
   expect = holds: what: if holds then [ ] else [ what ];
 
   # A nix-darwin system of aarch64-darwin with the flake's module enabled
-  # for the primary user alice, at /Users/alice, as host-a with deneb's
-  # drives, and the module `given`.
+  # for the primary user alice, at /Users/alice, as host-a with the made-up
+  # fleet's drives, and the module `given`.
   darwinSystem =
     given:
     inputs.nix-darwin.lib.darwinSystem {
@@ -49,7 +49,7 @@ in
           services.crew = {
             enable = true;
             host = "host-a";
-            settings = (import ./settings.nix).deneb;
+            settings = (import ./settings.nix).fleet;
           };
         }
         given
@@ -57,8 +57,8 @@ in
     };
 
   # A NixOS system of x86_64-linux with the flake's module enabled for the
-  # normal user alice, beside the normal user bob, as host-a with deneb's
-  # drives, and the module `given`.
+  # normal user alice, beside the normal user bob, as host-b, the made-up
+  # fleet's NixOS host, with its drives, and the module `given`.
   nixosSystem =
     given:
     inputs.nixpkgs.lib.nixosSystem {
@@ -77,8 +77,8 @@ in
           services.crew = {
             enable = true;
             user = "alice";
-            host = "host-a";
-            settings = (import ./settings.nix).deneb;
+            host = "host-b";
+            settings = (import ./settings.nix).fleet;
           };
         }
         given

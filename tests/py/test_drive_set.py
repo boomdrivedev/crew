@@ -327,9 +327,9 @@ class TestTeamsSet:
         data, changed = self.set(dict(first, drives=first["drives"] + [nameless, lab]))
         assert data["drives"] == [lab, given()["drive"], nameless] and changed == []
 
-    @pytest.mark.parametrize("name", ["deneb.json", "runner.json"])
+    @pytest.mark.parametrize("name", ["fleet.json", "runner.json"])
     def test_the_module_files_are_written_again_byte_for_byte(self, name):
-        """drive-setup, deneb's file: the pinned files of crew's module, read as bytes, written again as they are."""
+        """drive-setup, The module's file: the pinned files of crew's module, read as bytes, written again as they are."""
         raw = (FILES / name).read_bytes()
         assert crew.teams_text(json.loads(raw)).encode() == raw
 
