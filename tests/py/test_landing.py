@@ -109,9 +109,9 @@ class TestTheCardsClose:
     main holds the landing and that every host's folder follows by the timer, under whichever landing key the conductor
     holds one."""
 
-    def test_the_card_closes_naming_githubs_main_sluices_submission_and_the_timer(self):
+    def test_the_card_closes_naming_githubs_main_sluices_submission_and_that_each_host_follows(self):
         assert plan.landed_words("c" * 40, "46") == (
-            "landed on GitHub's main at ccccccc (#46); every host's folder follows by swancloud's timer within minutes")
+            "landed on GitHub's main at ccccccc (#46); each host's folder follows as that host updates it")
 
     def test_the_close_names_the_commit_landed_and_says_nothing_of_a_preview(self):
         """rail-cards "A landed row" (record 0043): a card about a landed revision carries its commit, and no preview."""
@@ -121,7 +121,7 @@ class TestTheCardsClose:
     def test_a_head_sluice_did_not_make_is_named_without_a_number(self):
         for n in ("", None, "46 47", "x"):
             assert plan.landed_words("c" * 40, n) == (
-                "landed on GitHub's main at ccccccc; every host's folder follows by swancloud's timer within minutes")
+                "landed on GitHub's main at ccccccc; each host's folder follows as that host updates it")
 
     def test_the_conductors_open_cards_under_the_bolts_landing_keys_old_and_new(self):
         post = lambda key, card, by="swb-1-conductor": {"Act": "card.post", "Key": key, "Card": card, "By": by}

@@ -3438,10 +3438,10 @@ def unheld_refusal(fleet, bolt, units, kit, t, label):
 
 def landed_words(head, submission):
     """What a bolt's landing card closes with at crew bolt land (plan.16, record 0032 §3): where GitHub's main holds the
-    landing, with sluice's submission number when its head carries one, and that every host's folder follows by the
-    fleet's timer, since nothing waits on a host."""
+    landing, with sluice's submission number when its head carries one, and that each host's folder follows as that
+    host updates it, since nothing waits on a host and crew names no fleet's timer (record 0071)."""
     n = f" (#{submission.strip()})" if re.fullmatch(r"\d+", (submission or "").strip()) else ""
-    return f"landed on GitHub's main at {head[:7]}{n}; every host's folder follows by swancloud's timer within minutes"
+    return f"landed on GitHub's main at {head[:7]}{n}; each host's folder follows as that host updates it"
 
 
 def landing_card_keys(entries, bolt, owner):
@@ -4128,7 +4128,7 @@ def landings_step(rows, card, ticked, in_plan, landed=None, note=None, work=None
     on = [b for b, _, _ in heads]
     gone = [b for b in ticked if b not in in_plan]
     said = ([f"Landed on GitHub's main: " + joined([f"{b} at {landed[b][:7]}" if b in (landed or {}) else b for b in gone])
-             + "; every host's folder follows by swancloud's timer within minutes."]
+             + "; each host's folder follows as that host updates it."]
             if gone and all(b in (landed or {}) for b in gone) else
             [f"Landed or left the plan: {joined(gone)}."] if gone else [])
     lands = [b for b in landing if b not in main_first]
