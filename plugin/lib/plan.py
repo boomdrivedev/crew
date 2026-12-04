@@ -4714,6 +4714,48 @@ def holds_post(fleet, label, owner, due, requests):
     return posted
 
 
+def retries_change(w, label, reads):
+    """The plan write that asks again each amendment's retry Flume refused while its place's stage was live, once it no
+    longer is (Decision 3 of a-refused-amendment-retry-is-posted-again; bolt-teams "The rail's read asks a refused
+    amendment's retry again by one plan write in the planner's name"), applied to w at its tip: the retries due there
+    (runner.amendment_retries_due over requests.rec as the tip holds it and the read's runners, reads, so a retry
+    appended since the read is the newest and asks none), each a retry request of its launch with its stage and words
+    as first asked, and an entry for each, unit.retry on unit/<unit> and its bolt, carrying the retry's Request and none
+    of its words (record.3), the first the write's own act and the rest written with it (Write.also). Raises Unposted
+    where none is due at the tip. Returns [{label, work, request, of}]."""
+    due = runner.amendment_retries_due(requests_of(w).recs("Request"), reads)
+    if not due:
+        raise Unposted()
+    tip, out = runner.indexed(requests_of(w).recs("Request"))["by"], []
+    for act, work, given in due:
+        m = request(w, act, work, **given)
+        on = [work] + [b for b in [tip[given["Of"]].get("Base")] if (b or "").startswith("bolt/")]
+        if not out:
+            w.act, w.fields = "unit.retry", dict(w.fields, Request=str(m))
+            w.on += on
+        else:
+            w.also.append((record.new_id(), "unit.retry", on, dict(Request=str(m))))
+        out.append(dict(label=label, work=work, request=m, of=given["Of"]))
+    w.subject = (f"plan({label}): ask again the amendment of {joined([o['work'].split('/', 1)[1] for o in out])}, "
+                 "its place's stage no longer live")
+    return out
+
+
+def retries_post(fleet, label, owner, reads):
+    """The amendments' retries due again (retries_change), asked by one plan write in the planner's name: [{label,
+    work, request, of}] asked, [] where none is left at the tip, nothing written. A write refused raises its Refusal."""
+    posted = []
+
+    def change(w):
+        posted[:] = retries_change(w, label, reads)
+        return []
+    try:
+        write(fleet, label, change, f"plan({label}): ask again an amendment's retry", act="unit.retry", by=owner)
+    except Unposted:
+        return []
+    return posted
+
+
 def fix_row(kit, f):
     """A fix of a kit's main as a row of its landings card (crew-lands-each-bolt-through-flumes-base-place, Decision 5;
     crew-rail "A delivered fix of main is a line of its kit's landings row, sent as a bolt's is"), from runner.main_fixes_waiting's f: its row's name
@@ -9271,11 +9313,12 @@ def local_entries(label, days=30):
 
 def again_words(mark, case=None):
     """What construct run again on an amended intent adds to its prompt, from the unit's mark: the user's amendment, or
-    an approved proposal's, with the planner's case as the user approved it; nothing for any other mark."""
+    an approved proposal's, with the planner's case as the user approved it; nothing for any other mark. Each begins with
+    runner.AMENDED, by which a rail read knows an amendment's retry to ask again (runner.amendment_retries_due)."""
     if mark == "intent":
-        return " This unit's intent was amended by the user; revise the existing change to it."
+        return f"{runner.AMENDED}the user; revise the existing change to it."
     if amended(mark):
-        return (f" This unit's intent was amended by proposal {mark.split('/', 1)[1]}; revise the existing change to it. "
+        return (f"{runner.AMENDED}proposal {mark.split('/', 1)[1]}; revise the existing change to it. "
                 f"The planner's case, as the user approved it: {' '.join((case or '').split())}")
     return ""
 
@@ -12658,7 +12701,8 @@ def rail_read(fleet, labels, board=False, sweep=False):
     proposals the plans read hold (proposals_held), the cards read then being those open once it acted, each kit's
     landings card main moved under, whose answer the sweep recorded, or that does not offer a row of its land row as
     it stands is raised again (sweep_moved), each bolt waiting on the user has its base place held under words naming
-    what it waits on, after those raises (sweep_waits), the done of each preview crew asked for whose card or
+    what it waits on, after those raises (sweep_waits), each amendment's retry Flume refused while its place's stage
+    was live is asked again once it is not (sweep_retries), the done of each preview crew asked for whose card or
     row is gone is written and each card whose preview the runner reports anew is changed in place, on the drive's
     main machine (sweep_previews, previews_changed), and the card sessions whose card is closed or whose row is gone are
     ended on every host of the labels read; what the sweeps did, and which hosts were not checked, are in the read
@@ -12692,6 +12736,7 @@ def rail_read(fleet, labels, board=False, sweep=False):
                                     read["kits"])
         read["moved"] = sweep_moved(fleet, read)
         read["waits"] = sweep_waits(fleet, read)
+        read["retries"] = sweep_retries(fleet, read)
         read["previews"] = sweep_previews(fleet, read)
         read["previewed"] = previews_changed(fleet, read)
         read["ended"], read["unchecked"] = sweep_sessions(fleet, found, sv, read["rows"], read["cards"], unread, batched, runs=runs)
@@ -12838,6 +12883,7 @@ def rail_text(fleet, labels, read, now):
     lines += (["", "holds asked of the runner for bolts waiting on you:"] + [
         f"  {h['bolt']} ({h['label']}): hold {h['request']}, " + HOLD_SAID[h["form"]] for h in waits["held"]] if waits["held"] else []) + (
         ["", "holds not asked:"] + [f"  {u['label']}: {u['why']}" for u in waits["unheld"]] if waits["unheld"] else [])
+    lines += retries_said(read.get("retries"))
     gone = [f"  {x['work']} at {x['revision'][:7]} ({x['label']}): {x['said']}" for x in read.get("previews") or []]
     told = [f"  {x['key']} ({x['label']}): {x['note']}" + (f"; {x['said']}" if x.get("said") else "") for x in read.get("previewed") or []]
     lines += (["", "previews put away, their card or row gone:"] + gone if gone else []) + (
@@ -12853,6 +12899,17 @@ def rail_text(fleet, labels, read, now):
         if not v["ok"]:
             lines.append(f"\n{h} did not answer ({v['error']}): its units and bolts may also wait on you")
     return "\n".join(lines)
+
+
+def retries_said(retries):
+    """The rail's text of what its read's sweep_retries did, a decision of its answer alone (code.7): each retry asked
+    again, by unit and drive, with its request and the launch it names, and each drive whose write was refused, with
+    why; nothing for none."""
+    retries = retries or {"asked": [], "unasked": []}
+    return (["", "amendments asked of their places again, their stage no longer live:"] + [
+        f"  {r['work'].split('/', 1)[1]} ({r['label']}): retry {r['request']} of launch {r['of']}" for r in retries["asked"]]
+        if retries["asked"] else []) + (
+        ["", "amendments not asked again:"] + [f"  {u['label']}: {u['why']}" for u in retries["unasked"]] if retries["unasked"] else [])
 
 
 def land_times(fleet, read, r, now):
@@ -12876,13 +12933,14 @@ def labels_of(read, labels):
     they could not check, each of those labels'; the survey stays whole, since a host serves every drive."""
     labels = set(labels)
     swept = read.get("swept")
-    moved, waits = read.get("moved"), read.get("waits")
+    moved, waits, retries = read.get("moved"), read.get("waits"), read.get("retries")
     return dict(read, found=[f for f in read["found"] if f[0] in labels], rows=[r for r in read["rows"] if r["label"] in labels],
                 cards=[c for c in read["cards"] if c["label"] in labels], unread={l: v for l, v in read["unread"].items() if l in labels},
                 logs={l: v for l, v in (read.get("logs") or {}).items() if l in labels},
                 swept=swept and {"done": [d for d in swept["done"] if d["label"] in labels], "unswept": [u for u in swept["unswept"] if u["label"] in labels]},
                 moved=moved and {k: [x for x in v if x["label"] in labels] for k, v in moved.items()},
                 waits=waits and {k: [x for x in v if x["label"] in labels] for k, v in waits.items()},
+                retries=retries and {k: [x for x in v if x["label"] in labels] for k, v in retries.items()},
                 ended=[e for e in read.get("ended") or [] if e["label"] in labels],
                 previews=[x for x in read.get("previews") or [] if x["label"] in labels],
                 previewed=[x for x in read.get("previewed") or [] if x["label"] in labels],
@@ -15022,6 +15080,11 @@ class CardActs:
         bolt, request, form}]."""
         return holds_post(self.fleet, label, owner, due, requests)
 
+    def post_retries(self, label, owner, reads):
+        """The amendments' retries due again, asked by one plan write in the planner's name (retries_post): [{label,
+        work, request, of}]."""
+        return retries_post(self.fleet, label, owner, reads)
+
     def forecast(self, label, kit, bolts, held=()):
         """The forecasts of a kit's landings card's rows (forecast_rows)."""
         return forecast_rows(self.fleet, label, kit, bolts, held)
@@ -16431,6 +16494,30 @@ def sweep_waits(fleet, read, acts=None):
             out["held"] += acts.post_holds(l, f"{l}-ops", due, requests)
         except Refusal as e:
             out["unheld"].append(dict(label=l, why=str(e)))
+    return out
+
+
+def sweep_retries(fleet, read, acts=None):
+    """The rail read's ask again of each amendment's retry Flume refused while its place's stage was live (Decision 3 of
+    a-refused-amendment-retry-is-posted-again; bolt-teams "The rail's read asks a refused amendment's retry again by one
+    plan write in the planner's name"), on the drive's main machine alone: for each drive whose plan and runners were
+    read, the retries due by the read's requests and runners (runner.amendment_retries_due), asked by one plan write in
+    its planner's name (CardActs.post_retries), which judges them again at its tip, so the amendment the user approved
+    reaches its place with no word of theirs asked again (plan.15). A drive with none due writes nothing; a write refused
+    is said, and the read goes on. Returns {asked: [{label, work, request, of}], unasked: [{label, why}]}."""
+    acts = acts or SweepActs(fleet)
+    here, out = acts.host(), {"asked": [], "unasked": []}
+    for l, _, _, pl in read["found"]:
+        run = (read.get("runs") or {}).get(l)
+        if not pl or not run or crew.drive_of(fleet, l)["machine"] != here:
+            continue
+        requests, reads = run
+        if not runner.amendment_retries_due(requests, reads):
+            continue
+        try:
+            out["asked"] += acts.post_retries(l, f"{l}-planner", reads)
+        except Refusal as e:
+            out["unasked"].append(dict(label=l, why=str(e)))
     return out
 
 
