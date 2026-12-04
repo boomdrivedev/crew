@@ -24,4 +24,4 @@ given = reg / "status.json"
 if given.exists():
     print(given.read_text())
 else:
-    print(json.dumps({"status": {"places": [], "host": {"configuration": {"local": [], "values": []}}}}))
+    print(json.dumps({"status": {"places": [], "host": {"configuration": {"local": {"state": "no-file"}, "values": []}}}}))

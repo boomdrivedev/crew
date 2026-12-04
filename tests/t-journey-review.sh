@@ -24,8 +24,7 @@ bolt_world
 box=chuck-herdr-alpha
 bk=$(kit $box willdan breadboard-kit) ak=$(kit mac-studio willdan atlas-kit)
 kit $box willdan atlas-kit >/dev/null  # wldn's main level's checkout of it, where a start makes m1's branch
-export CREW_LABEL=wldn PLANNOTATOR_URL_HOST=auto PLANNOTATOR_PORT=19432-19451
-unset PLANNOTATOR_SKIP_BROWSER_OPEN PLANNOTATOR_REMOTE
+export CREW_LABEL=wldn
 now=$(date +%s)
 shown() { python3 -c 'import sys, time; print(time.strftime(sys.argv[2], time.localtime(int(sys.argv[1]))))' "$((now - $1 * 60))" "$2"; }
 real() { (cd "$1" && pwd -P); }
@@ -38,8 +37,10 @@ for f in sorted(glob.glob(os.path.expanduser("~/.local/state/crew/wldn/runs/*/*.
 }
 cards=.local/state/crew/cards/wldn
 rec() { jq -r "$3" "$(home_of "$1")/$cards/$2/session.json"; }
-stub() { jq -r "$3" "$(home_of "$1")/.stub-plannotator/$2.json"; }
-listed() { as "$1" plannotator sessions --json | jq -r '[.[].pid] | sort | map(tostring) | join(" ")'; }
+# stub <host> <pid> <jq>: what crit's stub registered of the review it serves as pid on the host
+stub() { jq -r "$3" "$(home_of "$1")/.stub-crit/$2.json"; }
+# listed <host>: the pids of the crit reviews the host serves, as the stub registers them
+listed() { local f; for f in "$(home_of "$1")"/.stub-crit/[0-9]*.json; do [[ -e $f ]] && basename "$f" .json; done | sort -n | tr '\n' ' ' | sed 's/ $//'; }
 gone() { python3 -c 'import os, sys, time
 pid, give_up = int(sys.argv[1]), time.monotonic() + 600
 while True:
@@ -50,7 +51,9 @@ while True:
     if time.monotonic() > give_up:
         sys.exit(f"pid {pid} is still running")
     time.sleep(0.05)' "$1"; }
-decide() { printf '%s\n' "$3" > "$(home_of "$1")/.stub-plannotator/$2.decision"; gone "$2"; }
+# decide <host> <pid> <decision> <key>: the user's Finish Review in the review crit serves as pid, `approved` or crit's
+# JSON list of comments, once its command has said how it ended on the key's err
+decide() { printf '%s\n' "$3" > "$(home_of "$1")/.stub-crit/$2.decision"; until_ok grep -q '^approved: ' "$(home_of "$1")/$cards/$4/err"; }
 # archived <kit main> <commit> <unit>: the folder the commit holds the unit's change archived in
 archived() { git -C "$1" ls-tree -d --name-only "$2" openspec/changes/archive/ | grep -- "-$3\$"; }
 # The plan, by hand: b1, given to swb-1, holds x1 and v1, and d1, given to brd-1, holds y1 and y2, both teams on the box;
@@ -113,10 +116,10 @@ CREW_AGENT=wldn-planner expect_fail "batch 1's review is still running after the
 eq "$(grep -c "agent prompt wldn-reviewer 'Review batch 1 " "$CREW_TEST_LOG")" "1"
 has "$(grep "agent prompt wldn-reviewer 'Review batch 1 " "$CREW_TEST_LOG")" "y1 (d1, breadboard-kit on $box, at $y1at): its change is archived at that commit: find its folder with \`git -C $bk ls-tree -d --name-only $y1at openspec/changes/archive/\`"
 mkdir -p "$(dirname "$summary")"; printf '# Batch 1\n' > "$summary"
-refusals=$(home_of $box)/.stub-plannotator/refuse-starts
+refusals=$(home_of $box)/.stub-crit/refuse-starts
 mkdir -p "${refusals%/*}"; echo 1 > "$refusals"  # the reading's first start fails, and its second opens
 CREW_AGENT=wldn-planner expect_ok crew review wldn --wait
-has "$out" "card batch/1: its reading could not be opened on the tailnet: plannotator ended before batch/1's session was ready: stub: refused to start; crew tries once more"
+has "$out" "card batch/1: its reading could not be opened: crit ended before batch/1's session was ready: stub: refused to start; crew tries once more"
 eq "$(grep -v '^card batch/1: its reading' <<<"$out")" "card batch/1: req_stub-1 https://www.pendingyou.com/app/r/req_stub-1
 call get_request (requestId req_stub-1, name wldn-planner)
 batch summary: $summary"
@@ -151,16 +154,16 @@ ok "crew's card hook refuses a card under crew's own key, or one it can't check,
 # change as the batch read it, archived at its bolt's commit, from its team's host.
 HOST=$box CREW_AGENT=wldn-planner expect_ok crew card session batch/1; u1=$out
 eq "$(jq -r '.["req_stub-1"].posted.context.links[0].url' "$(home_of $box)/.stub-pendingyou/cards.json")" "$u1"
-[[ $u1 =~ ^http://chuck-herdr-alpha\.ts\.swancloud\.net:194[3-5][0-9]$ ]] || fail "not a link on the main level's host's tailnet name: $u1"
-p1=$(rec $box batch/1 .pid)
+[[ $u1 =~ ^http://chuck-herdr-alpha\.tail1234\.ts\.net:194[3-5][0-9]$ ]] || fail "not a link on the main level's host's link host: $u1"
+p1=$(rec $box batch/1 .pid) port1=$(rec $box batch/1 .port)
 folder=$(real "$(dirname "$summary")")/batch-wldn-1
 order="00-summary.md 01-x1-proposal.md 01-x1-design.md 01-x1-specs-x-spec.md 01-x1-tasks.md 02-y1-proposal.md 02-y1-design.md 02-y1-specs-x-spec.md 02-y1-tasks.md"
 eq "$(stub $box "$p1" '.argv | map(select(endswith(".md"))) | join(" ")')" "$(for f in $order; do printf '%s ' "$folder/$f"; done | sed 's/ $//')"
 eq "$(cat "$folder/02-y1-tasks.md")" "$(git -C "$bk" show "$y1at:$(archived "$bk" "$y1at" y1)/tasks.md")"
-eq "$(stub $box "$p1" .skip_browser)" "true"
+eq "$(stub $box "$p1" '.argv | index("--no-open") != null')" "true"
 HOST=$box CREW_AGENT=wldn-planner expect_ok crew card session batch/1; eq "$out" "$u1"; eq "$(listed $box)" "$p1"
-notes=$'# Annotations\n\n1. Say what z means.'
-decide $box "$p1" "$(jq -nc --arg f "$notes" '{decision: "annotated", feedback: $f, annotationCount: 1}')"
+notes="02-y1-design.md:4: Say what z means."
+decide $box "$p1" '[{"scope": "line", "path": "02-y1-design.md", "start_line": 4, "end_line": 4, "body": "Say what z means."}]' batch/1
 told() { grep -c "^$box wldn-3 agent prompt wldn-planner '\[crew\] The user sent batch/1'\"'\"'s reading. Run crew card read batch/1 for what they sent.'\$" "$CREW_TEST_LOG" || true; }
 : > "$CREW_TEST_LOG"
 expect_ok crew rail --label wldn
@@ -174,7 +177,8 @@ HOST=$box CREW_AGENT=wldn-planner expect_ok crew card read batch/1
 eq "$out" "batch/1: annotated
 $notes
 card batch/1: req_stub-1 withdrawn
-batch/1's session had ended as the user sent it, and batch/1 is forgotten"
+ended batch/1's reading, crit pid $p1 on port $port1"
+gone "$p1"
 [[ ! -e $(home_of $box)/$cards/batch/1 ]] || fail "batch/1's session folder outlived its card"
 eq "$(entries $box card.close | jq -r '[.Card, .Key, .State, .Outcome] | join(" ")')" "req_stub-1 batch/1 withdrawn Read; 1 note for its unit"
 ok "a batch card's one session reads the summary and every unit's change, archived at its bolt's commit, from its team's host, the link on its card and the same again while it serves; the rail's refresh tells the planner once that it was sent, with none of the user's words, crew card wait is refused naming the read, and the planner's crew card read returns the words and closes the card, which forgets the session"
@@ -239,12 +243,12 @@ echo 2 > "$refusals"
 CREW_AGENT=wldn-planner expect_ok crew review wldn --wait
 c3=$(grep -o "^card batch/3: req_stub-[0-9]*" <<<"$out" | cut -d' ' -f3)
 [[ -n $c3 ]] || fail "crew review --wait raised no card for batch 3:"$'\n'"$out"
-has "$out" "card batch/3: its reading could not be opened on the tailnet: plannotator ended before batch/3's session was ready: stub: refused to start; crew card session batch/3 starts it"
+has "$out" "card batch/3: its reading could not be opened: crit ended before batch/3's session was ready: stub: refused to start; crew card session batch/3 starts it"
 eq "$(entries $box review.batch | jq -r 'select(.Batch == "3") | .Units')" "z1:m1@$z1at"
 posted=$(jq -r --arg c "$c3" '.[$c].posted' "$(home_of $box)/.stub-pendingyou/cards.json")
-has "$(jq -r .summary <<<"$posted")" "Its reading could not be opened on the tailnet: crew tries it again when the rail is read, and the planner starts it with crew card session batch/3; this card then carries its link."
+has "$(jq -r .summary <<<"$posted")" "Its reading could not be opened: crew tries it again when the rail is read, and the planner starts it with crew card session batch/3; this card then carries its link."
 eq "$(jq -r '.context.links | length' <<<"$posted")" "0"
-eq "$(entries $box card.post | jq -r --arg c "$c3" 'select(.Card == $c) | .Unread')" "plannotator ended before batch/3's session was ready: stub: refused to start"
+eq "$(entries $box card.post | jq -r --arg c "$c3" 'select(.Card == $c) | .Unread')" "crit ended before batch/3's session was ready: stub: refused to start"
 [[ ! -e $(home_of $box)/$cards/batch/3/session.json ]] || fail "a session of batch/3 is recorded though neither start opened"
 ok "a batch's card whose reading will not open at either start is raised without it, saying so and naming crew card session as the planner's, with why in the run record"
 rm "$refusals"
@@ -258,7 +262,7 @@ eq "$(cat "$folder/01-z1-tasks.md")" "$(git -C "$ak" show "$z1at:$(archived "$ak
 changed=$(calls | grep "^$box pendingyou update_request " | tail -1)
 has "$changed" "\"requestId\": \"$c3\""; has "$changed" "\"changeNote\": \"Its reading is open again at a new link\""; has "$changed" "$u3"
 eq "$(entries $box card.reading | jq -r '[.Key, .Card, .Refused // "done"] | join(" ")')" "batch/3 $c3 done"
-decide $box "$p6" '{"decision": "approved", "annotationCount": 0}'
+decide $box "$p6" approved batch/3
 : > "$CREW_TEST_LOG"
 expect_ok crew rail --label wldn
 has "$out" "  batch/3 (wldn) on $box: its reading was sent; the user approved its reading with no notes, so crew recorded it read, Read; no notes: card batch/3: $c3 withdrawn"
@@ -284,17 +288,21 @@ ok "a verify report's card is refused before it is posted, and its key starts no
 crew plan propose "$T/p.rec" >/dev/null
 f=$(home_of mac-studio)/.local/state/crew/proposals/wldn-1.md
 : > "$CREW_TEST_LOG"
-HERDR_ENV=1 expect_ok crew plan proposed 1 --label wldn --open
-grep -qx "mac-studio plannotator-tui herdr open $f" "$CREW_TEST_LOG" || fail "plannotator did not open $f beside the caller:"$'\n'"$(calls)"
-expect_ok crew card session proposal/1; p5=$(rec mac-studio proposal/1 .pid)
-eq "$(cat "$(stub mac-studio "$p5" .target)")" "$(crew plan proposed 1)"
+(crew plan proposed 1 --label wldn --open > "$T/open.out" 2>&1; echo $? > "$T/open.rc") &
+until_ok grep -q "^mac-studio crit opened a browser on http://localhost:[0-9]* for $f\$" "$CREW_TEST_LOG" ||
+  fail "crit did not open $f in the caller's terminal:"$'\n'"$(calls)"
+eq "$(cat "$f")" "$(crew plan proposed 1)"
+as mac-studio crit stop >/dev/null  # the user done reading, in the folder the open ran in
+until_ok test -e "$T/open.rc"; eq "$(cat "$T/open.rc")" "0"
+expect_ok crew card session proposal/1; p5=$(rec mac-studio proposal/1 .pid) port5=$(rec mac-studio proposal/1 .port)
+eq "$(cat "$(stub mac-studio "$p5" '.argv[0]')")" "$(crew plan proposed 1)"
 s=$(home_of mac-studio)/$cards/proposal/1/session.json
 jq -c '.started = "2026-01-01T00:00:00Z"' "$s" > "$s.new" && mv "$s.new" "$s"
 crew plan approve 1 >/dev/null
 expect_ok crew rail --label wldn
-has "$out" "card sessions ended:"$'\n'"  proposal/1 (wldn) on mac-studio: its row is gone; ended proposal/1's session, plannotator pid $p5"
+has "$out" "card sessions ended:"$'\n'"  proposal/1 (wldn) on mac-studio: its row is gone; ended proposal/1's reading, crit pid $p5 on port $port5"
 gone "$p5"
-ok "a proposal opens in plannotator beside the caller; its card's session is on its page, and once its row is gone a rail read ends it on its host"
+ok "a proposal opens in crit in the caller's terminal as crew plan proposed prints it; its card's reading is on its page, and once its row is gone a rail read ends it on its host"
 
 # Writes and tells reach the agents they should: a write tells no one, and a tell reaches the planner the main level
 # started.
