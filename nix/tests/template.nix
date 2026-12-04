@@ -4,7 +4,8 @@
 # outputs called with this tree as its crew, as written: the made-up
 # developer's Mac, host-a, whose teams file is
 # nix/tests/files/developer.json byte for byte, with flakes on and the
-# family's cache trusted as the Boomdrive flake's nixConfig names it.
+# family's cache trusted as the Boomdrive flake's nixConfig names it, and
+# git and gh installed.
 t:
 let
   inherit (t) lib;
@@ -116,4 +117,14 @@ in
         "extra-trusted-public-keys"
       ]
     );
+
+  "The host's own tools" = lib.optionals (host != null) (
+    lib.concatMap (
+      name:
+      t.expect (lib.any (p: lib.getName p == name) config.environment.systemPackages) "the template's system profile holds no ${name}"
+    ) [
+      "git"
+      "gh"
+    ]
+  );
 }
