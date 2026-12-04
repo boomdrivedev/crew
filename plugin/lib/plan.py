@@ -296,17 +296,25 @@ def kind_of(u):
 
 
 class Plan:
-    """plan.rec as paragraphs: the comments and record descriptors kept as written, and the records in file order."""
+    """plan.rec as paragraphs: the comments and record descriptors kept as written, and the records in file order.
+    held, for a file crew only reads (a runner's, runner_file), {(record set, the record's text): Rec}: each record
+    held there is served as it was parsed, and each parsed now is put there, so a file read again parses only the
+    records it adds or changes."""
 
-    def __init__(self, text):
+    def __init__(self, text, held=None):
         self.paras, kind, cur = [], None, []
+        self.held = [] if held is not None else None  # each key of held its records are, in order
         for line in text.split("\n") + [""]:
             if line.strip():
                 cur.append(line)
                 continue
             if not cur:
                 continue
-            if any(FIELD.match(l) for l in cur):
+            key = (kind, "\n".join(cur)) if held is not None else None
+            if key is not None and key in held:
+                self.paras.append(held[key])
+                self.held.append(key)
+            elif any(FIELD.match(l) for l in cur):
                 fields = []
                 for l in cur:
                     m = FIELD.match(l)
@@ -319,6 +327,9 @@ class Plan:
                         v = m.group(2)
                         fields.append((m.group(1), v[1:] if v.startswith(" ") else v))
                 self.paras.append(Rec(kind, fields))
+                if key is not None:
+                    held[key] = self.paras[-1]
+                    self.held.append(key)
             else:
                 for l in cur:
                     if l.startswith("%rec:"):
@@ -699,14 +710,15 @@ def passed_swept(root, now=None, days=PASSED_DAYS):
                 f.unlink()
 
 
-def read_checked(repo, ref, path, text):
+def read_checked(repo, ref, path, text, was=None):
     """A file crew reads at a branch's tip, checked once on this host by its blob, whoever reads it first, and never
     again by any read (plan.12, state.4): a blob some command of the host found passing has its mark in crew's cache,
     beside its cache of the repo, and is not checked again; the first command to read a new blob checks it as a write
     checks it (check_file), by the records changed since the newest blob of that branch's path that passed here, whose
     text the cache holds, or whole where none did; and any other command reading the same blob meanwhile waits for that
     check (first_reader) and then reads its mark. A derived cache, remade whenever it is missing; the verdict is the one
-    a whole check gives."""
+    a whole check gives. was, the text of the path that last passed for a reader that holds it, the host's follower
+    (runner_file), is checked against in place of the newest the cache names, which is then not read."""
     blob = blob_of(text)
     root = CACHE.parent / "passed" / escaped(repo)
     mark = root / blob
@@ -718,12 +730,13 @@ def read_checked(repo, ref, path, text):
     with first_reader(lock):
         if mark.exists():
             return
-        try:
-            base = newest.read_text().strip()
-        except OSError:
-            base = ""
-        held = crew.SHA.fullmatch(base) and (CACHE / f"{repo}.git" / "HEAD").exists()  # its text, where the cache has it
-        was = cat_file(repo, [base])[0] if held else None
+        if was is None:
+            try:
+                base = newest.read_text().strip()
+            except OSError:
+                base = ""
+            held = crew.SHA.fullmatch(base) and (CACHE / f"{repo}.git" / "HEAD").exists()  # its text, where the cache has it
+            was = cat_file(repo, [base])[0] if held else None
         check_file(path, text, was)
         with contextlib.suppress(OSError):
             mark.touch()
@@ -984,6 +997,36 @@ class Reading:
 READ = Reading()
 
 
+once_over = record.once_over  # a decision over a branch's kept entries, worked out once for each list
+
+
+def gathered_at(repo, tip, since, make):
+    """The run record's entries a branch holds at a commit from a day on (record.on_branch), as make gives them:
+    one list for the command at each commit, and for the host's follower one across its refreshes while it reads that
+    commit (Kept.gathered), never once it has moved (read.1)."""
+    name, k = f"entries-{repo}-{tip}-{since}", READ.follower
+    held = READ.held(name)
+    if held is None and k is not None:
+        held = k.gathered.get((repo, tip, since))
+        if held is not None:
+            k.tips.add((repo, tip))  # read at this refresh too, so settle keeps it and what was worked out from it
+    if held is None:
+        held = make()
+    READ.keep(name, held)
+    if k is not None:
+        k.gathered[(repo, tip, since)] = held
+    return held
+
+
+def kept_entries(repo, tip, path):
+    """A run record day's entries at a commit as the host's follower parsed its blob (Kept.entries), when it is reading
+    and tip names a commit, else None, and the caller parses it."""
+    files = kept_listing(repo, tip)
+    if files is None:
+        return None
+    return READ.follower.entries(repo, files[path]) if path in files else []
+
+
 def kit_served(kept, stamp, req):
     """The answer the follower kept for a kit that it may serve in place of a gather (plan.12's reading of 2026-10-28):
     kept is (the request it answered, its answer with the stamp it was read at) or None, stamp the kit's stamp now;
@@ -1012,6 +1055,15 @@ class Kept:
     def __init__(self):
         self.kits, self.used, self.stamps = {}, {}, {}
         self.listings, self.blobs, self.checked, self.tips = {}, {}, set(), set()
+        # the run record's days parsed, each blob's entries and its paragraphs (record.records_of), and each paragraph's
+        # entry, so a day's file that moved has only its new records parsed (entries); and each branch's entries at a
+        # commit from a day on, one list while the commit stands (gathered_at)
+        self.parsed, self.paras, self.records, self.gathered = {}, {}, {}, {}
+        # each runner's file read, by (repo, its branch, its path): the blob that last passed here, its records as Rec
+        # by their text, each place's status by its text, and the reading of each host's runner at its tip (runners)
+        self.runner_files, self.runner_reads = {}, {}
+        # requests.rec's records by its blob, which a read only reads (requests_at)
+        self.requests = {}
         # cards: the clock's last ask of Pending You after the cards (cards_fetched), (found, why), with the cards read
         # in their owners' names third when any was (owners_read), which every card sweep judges with until the next
         # tick; None while no tick has asked, when the read's sweep asks on its tick
@@ -1045,14 +1097,35 @@ class Kept:
             self.blobs[blob] = cat_file(repo, [blob])[0]
         return self.blobs[blob]
 
+    def entries(self, repo, blob):
+        """A run record day's entries by its blob (record.at): as parsed before, else parsed now from its text, each
+        paragraph a blob held before has parsed served, so a day's file that gained records parses those alone."""
+        if blob not in self.parsed:
+            paras = record.records_of(self.text(repo, blob) or "")
+            held = self.records
+            self.parsed[blob] = [e for p in paras for e in [held[p] if p in held else held.setdefault(p, record.entry_of(p))]
+                                 if e is not None]
+            self.paras[blob] = paras
+        return self.parsed[blob]
+
     def settle(self):
-        """A refresh's end: the kits it read are what it keeps, and the tips it did not read go with their blobs."""
+        """A refresh's end: the kits it read are what it keeps, and the tips it did not read go with their blobs, their
+        parsed records, the entries gathered at them and whatever was worked out from those (once_over); each runner's
+        file keeps the blob that last passed, which the next blob of it is checked and parsed against."""
         self.kits, self.used = self.used, {}
         self.listings = {k: v for k, v in self.listings.items() if k in self.tips}
         self.tips = set()
         live = {b for files in self.listings.values() for b in files.values()}
-        self.blobs = {b: t for b, t in self.blobs.items() if b in live}
+        self.blobs = {b: t for b, t in self.blobs.items() if b in live or any(f["blob"] == b for f in self.runner_files.values())}
         self.checked &= live
+        self.parsed = {b: es for b, es in self.parsed.items() if b in live}
+        self.requests = {b: rq for b, rq in self.requests.items() if b in live}
+        self.paras = {b: ps for b, ps in self.paras.items() if b in live}
+        self.records = {p: self.records[p] for ps in self.paras.values() for p in ps if p in self.records}
+        self.gathered = {k: es for k, es in self.gathered.items() if k[:2] in self.listings}
+        lists = {id(es) for es in self.gathered.values()}
+        for key in [k for k, v in record.ONCE.items() if id(v[0]) not in lists]:
+            del record.ONCE[key]
 
 
 def blobs_at(repo, tip, prefix=None):
@@ -1211,11 +1284,21 @@ def runners(repo, label):
     name = f"runners-{repo}-{label}-" + ",".join(f"{h}@{t}" for h, t in sorted(tips.items()))
     if READ.held(name) is not None:
         return READ.held(name)
-    paths = [(h, f) for h in sorted(tips) for f in runner.FILES]
-    shown = [show(repo, tips[h], f) for h, f in paths] if all(kept_listing(repo, tips[h]) is not None for h in tips) else \
-        cat_file(repo, [f"{tips[h]}:{f}" for h, f in paths])
-    texts, out = dict(zip(paths, shown)), {}
-    for h in sorted(tips):
+    k = READ.follower
+    out = {h: k.runner_reads[(repo, label, h)][1] for h in tips
+           if k is not None and k.runner_reads.get((repo, label, h), (None,))[0] == tips[h]}
+    moved = sorted(h for h in tips if h not in out)
+    if k is not None and all(crew.SHA.fullmatch(tips[h] or "") for h in moved):
+        for h in moved:
+            out[h] = runner_read(repo, label, h, tips[h])
+            k.runner_reads[(repo, label, h)] = (tips[h], out[h])
+        for key in [key for key in k.runner_reads if key[:2] == (repo, label) and key[2] not in tips]:
+            del k.runner_reads[key]
+        READ.keep(name, out)
+        return {h: out[h] for h in sorted(out)}
+    paths = [(h, f) for h in moved for f in runner.FILES]
+    texts = dict(zip(paths, cat_file(repo, [f"{tips[h]}:{f}" for h, f in paths])))
+    for h in moved:
         files, refused = {}, {}
         for f in runner.FILES:
             text = texts[(h, f)]
@@ -1229,6 +1312,52 @@ def runners(repo, label):
         out[h] = runner.host_read(label, h, tips[h], files, refused)
     READ.keep(name, out)
     return out
+
+
+def runner_read(repo, label, host, tip):
+    """One host's runner read by the host's follower at its branch's tip (runners): each file whose blob it read before
+    taken as it was read, checked and parsed; each other checked by the records changed since the text of it that last
+    passed here, which the follower holds, and parsed by those records alone (runner_file); and each place's status
+    decoded only where its text is new (runner.host_read's decoded). Nothing it read before is read again (plan.12)."""
+    k, ref = READ.follower, f"{label}/runner/{host}"
+    files_at, files, refused, decoded = kept_listing(repo, tip), {}, {}, {}
+    for f in runner.FILES:
+        blob = files_at.get(f)
+        if blob is None:
+            files[f] = None
+            continue
+        try:
+            files[f] = runner_file(k, repo, ref, f, blob)
+        except Refusal as e:
+            refused[f], files[f] = str(e), None
+        decoded.update(k.runner_files.get((repo, ref, f), {}).get("decoded", {}))
+    out = runner.host_read(label, host, tip, files, refused, decoded)
+    held = k.runner_files.get((repo, ref, "places.rec"))
+    if held is not None:  # the statuses of the places it holds now, and none of a record gone
+        now = {r.get("Status") for r in held["plan"].paras if isinstance(r, Rec)}
+        held["decoded"] = {t: v for t, v in decoded.items() if t in now}
+    return out
+
+
+def runner_file(k, repo, ref, path, blob):
+    """A runner's file at a blob, as the host's follower reads it (runner_read): the one it read last when the blob is
+    that one's; else its text checked by the records it adds or changes since the text that last passed here
+    (read_checked, handed that text, which the follower holds and so reads nothing again), refused as read_checked
+    refuses, and parsed by those records alone (Plan's held). What passed is kept, the blob and its records, as the
+    text this file's next blob is checked and parsed against."""
+    held = k.runner_files.get((repo, ref, path))
+    if held is not None and held["blob"] == blob:
+        return held["plan"]
+    text = k.text(repo, blob)
+    if text is None:
+        return None
+    was = k.text(repo, held["blob"]) if held is not None else None
+    read_checked(repo, ref, path, text, was=was)
+    recs = dict(held["recs"]) if held is not None else {}
+    plan = Plan(text, recs)
+    k.runner_files[(repo, ref, path)] = {"blob": blob, "plan": plan, "decoded": (held or {}).get("decoded", {}),
+                                         "recs": {key: recs[key] for key in plan.held}}
+    return plan
 
 
 def tip_here(repo, ref):
@@ -1505,6 +1634,7 @@ def read(repo, ref, tip):
     text is not None or fail(f"{ref} of {repo} at {tip[:7]} has no plan.rec")
     blob = (kept_listing(repo, tip) or {}).get("plan.rec")
     p = Plan(text)
+    p.blob = blob  # the blob the follower read it at, by which what is worked out from it is kept (record_reading)
     if blob is None or blob not in READ.follower.checked:
         try:
             read_checked(repo, ref, "plan.rec", text)  # once on this host by its blob, whoever reads it first
@@ -2039,6 +2169,12 @@ def survey(fleet, held, sites=False, board=False, fetch=False):
             have.update({m: a for m, k in kits.items() if (a := kept.served(host, m, k)) is not None})
             for m in have:
                 kept.use(host, m, kits[m], have[m])
+        elif not sites and not fetch and READ.follower is not None:
+            # a sweep of the follower's read: each kit its board survey read this refresh for every bolt asked is
+            # served, nothing gathered again (plan.12)
+            used = READ.follower.used.get(host, {})
+            have.update({m: a for m, k in kits.items() if m not in have for a in [(used.get(m) or (None, None))[1]]
+                         if a and a.get("ok") and all(b in (a.get("bolts") or {}) for b in k["bolts"])})
         ask = [k for m, k in kits.items() if m not in have]
         if ask:
             req = {"kits": list(ask), "sites": sites,
@@ -3108,8 +3244,7 @@ def runner_facts(fleet, label):
     where the branch is not started, and each host's runner read beside it (runners)."""
     repo, ref = state_of(fleet, label)
     tip = tip_of(repo, ref)
-    requests = Plan(show(repo, tip, "requests.rec") or runner.REQUESTS).recs("Request") if tip else []
-    return requests, runners(repo, label)
+    return requests_at(repo, tip) if tip else [], runners(repo, label)
 
 
 def launch_label(fleet, work, label):
@@ -3373,6 +3508,7 @@ def pull_of(sluice_from, repo):
     return dict(number=int(m.group(1)), url=f"https://github.com/{repo}/pull/{m.group(1)}") if m else None
 
 
+@once_over
 def last_submits(entries):
     """Each bolt's last bolt.submit entry, from the run record's entries, oldest first: {bolt: entry}. One marked
     Outcome queued is a landing in flight (submit_queued): no landing, no refusal and no stop."""
@@ -3386,6 +3522,7 @@ def last_submits(entries):
     return last
 
 
+@once_over
 def sent_back(entries):
     """Each bolt whose landing Flume's verdict sent back for the bolt's own content, a failed check or a conflict, as
     crew recorded it from the runner's report (landing_entry), and whose refusal still stands (rail-cards "A bolt
@@ -3412,6 +3549,7 @@ def sent_back(entries):
     return out
 
 
+@once_over
 def refusals(entries):
     """Each bolt whose landing Flume's verdict refused for the bolt's own content and still stands so (sent_back), from
     the run record's entries, oldest first: {bolt: (head, words)}, the head its land carried and the words it was
@@ -3420,6 +3558,7 @@ def refusals(entries):
     return {b: (r["head"], r["words"]) for b, r in sent_back(entries).items()}
 
 
+@once_over
 def stops(entries):
     """Each bolt whose last landing the runner or Flume stopped, nothing of the bolt's (rail-cards "A landing the runner
     or Flume stopped keeps its box", landing_entry), from the run record's entries, oldest first: {bolt: (head,
@@ -3461,6 +3600,7 @@ def stop_spends(by, card):
     return by is None or (by != "proof" and by == card)
 
 
+@once_over
 def stopped_lands(entries):
     """Each stop of a bolt's land the run record holds (rail-cards "A landing the runner or Flume stopped keeps its box";
     a-stopped-bolt-proven-again-lands, Decision 1), from its entries, oldest first: [(bolt, head, words, land, stop)],
@@ -3709,6 +3849,7 @@ def heads_landed(text):
 TAPPED = "Seen: the bolts it told landed on proof, and nothing waits on it."
 
 
+@once_over
 def told_on(entries, key, owner, kit):
     """The bolts of a kit that landed on proof and are still to be told on its landings card (Decision 4 of
     a-proven-bolt-lands-on-proof; rail-cards "A bolt that landed on proof is told on its kit's landings card"), from the
@@ -3796,6 +3937,7 @@ def left_of(entries, key, heads):
     return {b: heads[b][:7] for b, h in list(recorded.items()) + stops if at_head(h, heads.get(b))}
 
 
+@once_over
 def landings_sent(entries, key, owner):
     """The bolts the user's send on a kit's landings card still landed when a new card followed it (landings_step's
     follow), from the run record's entries, oldest first: {bolt: the head they ticked}, from the Heads of each close of
@@ -4760,6 +4902,30 @@ def kit_landings_read(fleet, label, kit):
         LANDINGS_READ.discard((label, kit))
 
 
+# The drive's entries on its branch with this host's own after them, kept (with_host), {(id and length of each):
+# (the branch's list, this host's list, the two as one)}, the newest WITH_HOST_KEPT.
+WITH_HOST = {}
+WITH_HOST_KEPT = 32
+
+
+def with_host(whole, mine):
+    """The drive's entries on its branch (whole), oldest first, and after them each of this host's own (mine) that the
+    branch does not hold yet, by its Id: one list for the two while both stand (record.Gathered each), so whatever is
+    worked out from it is worked out once (once_over); a new list for any other."""
+    key = (id(whole), len(whole), id(mine), len(mine))
+    hit = WITH_HOST.get(key)
+    if hit is not None and hit[0] is whole and hit[1] is mine:
+        return hit[2]
+    ids = {e["Id"] for e in whole if e.get("Id")}
+    both = whole + [e for e in mine if not e.get("Id") or e["Id"] not in ids]
+    if not (isinstance(whole, record.Gathered) and isinstance(mine, record.Gathered)):
+        return both
+    if len(WITH_HOST) >= WITH_HOST_KEPT:
+        del WITH_HOST[next(iter(WITH_HOST))]
+    WITH_HOST[key] = (whole, mine, record.Gathered(both))
+    return WITH_HOST[key][2]
+
+
 def landings_raised(fleet, label, kit, acts, note, dead):
     """raise_landings' reads and acts, made under the kit's card's lock."""
     plan = plan_of(fleet, label) or fail(f"{label}/main could not be read, so {kit}'s landings card is not raised")
@@ -4814,8 +4980,7 @@ def landings_raised(fleet, label, kit, acts, note, dead):
     at = {r["bolt"]: r["facts"]["head"] for r in rows}
     # The bolts the user left (left_now), recorded when they change: a row whose host did not answer is left as recorded
     # (read.1). This host's entries the branch does not hold yet come after the branch's.
-    ids = {e["Id"] for e in whole if e.get("Id")}
-    was, stops = left_marks(whole + [e for e in entries if not e.get("Id") or e["Id"] not in ids], key)
+    was, stops = left_marks(with_host(whole, entries), key)
     left = dict(left_now(state, ticked, at, was, stops), **{b: h for b, h in was.items() if b in unread})
     if left != was:
         acts.emit(label, "landing.left", [cards.row_object(key, acts.kits(label))], by=owner, Key=key,
@@ -4849,7 +5014,7 @@ def landings_raised(fleet, label, kit, acts, note, dead):
     # a row whose last land, stopped at its head, was posted on proof says so, and spends no send of the user's: their send
     # of it lands it; one posted on another card's send spends none of this card's either, its row saying that send is
     # spent, and this card's send lands it (Decision 3 of a-proven-bolt-lands-on-proof; stopped_by, stop_spends)
-    record_now = whole + [e for e in entries if not e.get("Id") or e["Id"] not in ids]
+    record_now = with_host(whole, entries)
     unspent = set()
     for r in rows:
         if r["box"] and not r.get("work") and r["facts"].get("stopped"):
@@ -4896,8 +5061,7 @@ def landings_raised(fleet, label, kit, acts, note, dead):
     in_plan = {b.name() for b in plan.bolts() if b.get("Repo") == kit} | {r["bolt"] for r in fixes} | set(fixing)
     told = landings_previews(fleet, label, kit, rows, hosts, unread, run)
     # each bolt landed on proof that no card the user answered or tapped told, told on the card (Decision 4)
-    ids = {e["Id"] for e in whole if e.get("Id")}
-    landing_told = told_on(whole + [e for e in acts.entries(label) if not e.get("Id") or e["Id"] not in ids], key, owner, kit)
+    landing_told = told_on(with_host(whole, acts.entries(label)), key, owner, kit)
     # the step reads a stop of a land on proof or on another card's send as no stop of this card's send, so the user's
     # send of the row lands it, or stands under a hold, rather than reading spent; and it reads a stop of a land this
     # card's send posted as spending that send at any head, as runner.lands_due does, so a bolt whose head moved since
@@ -5424,13 +5588,26 @@ def take_main_launch(fleet, label, t, bolt, conflict):
           "it again once it reads proven at its new head")
 
 
+@once_over
+def bolt_submits(entries):
+    """Each bolt's bolt.submit entries, from the run record's entries, oldest first: {bolt: [entry]}, an entry under
+    each bolt its On names, once. A decision of facts alone (code.7)."""
+    out = {}
+    for e in entries:
+        if e.get("Act") == "bolt.submit":
+            for b in dict.fromkeys(o[5:] for o in e.get("On") or [] if o.startswith("bolt/")):
+                out.setdefault(b, []).append(e)
+    return out
+
+
+@once_over
 def landing_pending(entries, bolt):
     """The bolt's landing a read is to record (Decision 2), from the run record's entries, oldest first: its last
     bolt.submit marked Outcome asked, a land crew posted on the user's send, unless an entry after it records that
     request's outcome; or, as an older crew wrote them, marked Outcome queued, unless an entry after it records that
     submission's outcome, a bolt.submit naming the same Submission with another Outcome, a stop an older crew recorded
     with no Submission leaving it to a later read (record.4); else None. A decision of facts alone (code.7)."""
-    mine = [e for e in entries if e.get("Act") == "bolt.submit" and f"bolt/{bolt}" in (e.get("On") or [])]
+    mine = bolt_submits(entries).get(bolt, [])
     i = next((i for i in range(len(mine) - 1, -1, -1) if mine[i].get("Outcome") in ("queued", "asked")), None)
     if i is None:
         return None
@@ -5443,12 +5620,13 @@ def landing_pending(entries, bolt):
     return None if any(e.get("Submission") == n and e.get("Outcome") != "queued" for e in mine[i + 1:]) else mine[i]
 
 
+@once_over
 def since_start(entries, bolt):
     """The run record's entries since the bolt's newest start, a bolt.start or the bolt.give an older crew wrote, oldest
     first, else all of them, a bolt's name being free again once it lands. A decision of facts alone (code.7)."""
     on = lambda e: f"bolt/{bolt}" in (e.get("On") or [])
     i = max((i for i, e in enumerate(entries) if e.get("Act") in ("bolt.start", "bolt.give") and on(e)), default=-1)
-    return entries[i + 1:]
+    return record.Gathered(entries[i + 1:]) if isinstance(entries, record.Gathered) else entries[i + 1:]  # kept as its list is
 
 
 def landing_head(entries, bolt):
@@ -5515,15 +5693,28 @@ def main_holds(repo, tip, commits):
     each commit: {commit: 0 it holds it, 1 it does not, 2 git could not tell}, as on_main takes it. A commit the cache
     lacks after main's fetch is not held, since that fetch brings every commit main holds; else git merge-base
     --is-ancestor answers, any exit but 0 or 1 being can't tell (read.1). The thin read beside on_main (code.7); no host
-    is reached and no host's checkout read (read.5)."""
+    is reached and no host's checkout read (read.5). What git answered of a commit at a tip is kept for the process
+    (HOLDS), since a commit's ancestry never changes: the host's follower asks it again of no commit at the same tip."""
     out = {}
     for c in dict.fromkeys(commits):
+        if (repo, tip, c) in HOLDS:
+            out[c] = HOLDS[(repo, tip, c)]
+            continue
         if git(repo, "cat-file", "-e", f"{c}^{{commit}}", check=False).returncode:
             out[c] = 1
-            continue
-        r = git(repo, "merge-base", "--is-ancestor", c, tip, check=False)
-        out[c] = r.returncode if r.returncode in (0, 1) else 2
+        else:
+            r = git(repo, "merge-base", "--is-ancestor", c, tip, check=False)
+            out[c] = r.returncode if r.returncode in (0, 1) else 2
+        if out[c] != 2:  # can't tell is asked again
+            if len(HOLDS) >= HOLDS_KEPT:
+                del HOLDS[next(iter(HOLDS))]
+            HOLDS[(repo, tip, c)] = out[c]
     return out
+
+
+# What main_holds read of each commit at a tip, {(repo, tip, commit): 0 or 1}, the newest HOLDS_KEPT.
+HOLDS = {}
+HOLDS_KEPT = 4096
 
 
 def forge_holds(repo, commit):
@@ -5577,6 +5768,7 @@ def landed_by(repo, tip, commits):
     return next((x for x in line.stdout.split() if x in holding), None)
 
 
+@once_over
 def landing_phase(entries, bolt):
     """Where the bolt's landing stands in the run record (plan.8; bolt-teams "A bolt's landing reads queued, rejected or landing again from the run record"),
     from the drive's entries, oldest first, each state its own: asked, {state, n, head}, a land crew posted on the
@@ -5590,7 +5782,7 @@ def landing_phase(entries, bolt):
     once its last landing was recorded stopped at a head by the runner or Flume, nothing of the bolt's (stops); else
     None: never asked, landed, or refused naming no head. asked, queued and again hold the bolt's work
     (landing_hold); rejected and stopped hold none. A decision of facts alone (code.7)."""
-    mine = [e for e in entries if e.get("Act") == "bolt.submit" and f"bolt/{bolt}" in (e.get("On") or [])]
+    mine = bolt_submits(entries).get(bolt, [])
     rejected = lambda e: bool(e.get("Refused") and e.get("Head"))
     q = landing_pending(entries, bolt)
     if q is not None and q.get("Outcome") == "asked":  # crew's land on the user's send, its outcome not read yet
@@ -5612,6 +5804,7 @@ def landing_phase(entries, bolt):
     return None
 
 
+@once_over
 def landing_phases(entries):
     """Each bolt's landing as the run record holds it (landing_phase), for every bolt a bolt.submit names, from the
     drive's entries, oldest first: {bolt: phase} for those whose landing is queued, again or rejected."""
@@ -7454,6 +7647,18 @@ class Strict(argparse.ArgumentParser):
         fail(message)
 
 
+def strict_parser():
+    """crew's parser refusing instead of exiting (Strict), built once for the process, since a read of the open
+    proposals parses each Do line with it (do_args) and parse_args changes nothing of the parser."""
+    global STRICT
+    if STRICT is None:
+        STRICT = parser(Strict)
+    return STRICT
+
+
+STRICT = None
+
+
 def refuse(said, recorded):
     """A refusal that quotes typed text: said whole, and in the run record as crew's own words without it (record.3)."""
     e = Refusal(said)
@@ -7476,7 +7681,7 @@ def do_args(label, do):
     held = "a proposal holds only the plan's commands (" + ", ".join(" ".join(k) for k in PROPOSABLE) + ")"
     tuple(argv[:2]) in PROPOSABLE or refuse(f"{held}, not `{do}`", held)
     try:
-        a = parser(Strict).parse_args(argv)
+        a = strict_parser().parse_args(argv)
     except Refusal as e:
         refuse(f"`{do}`: {e}", f"`{' '.join(argv[:2])}` does not parse as crew's parser reads it")
     getattr(a, "label", None) in (None, label) or refuse(f"`{do}` names drive {a.label}, and the proposal is {label}'s",
@@ -9050,13 +9255,8 @@ def shown_signal(sig, where, repo, text, cap, moves):
 
 def local_entries(label, days=30):
     """This host's run record of the label, from days back, oldest first."""
-    runs = record.ROOT / label / "runs" / crew.this_host()
     since = (datetime.datetime.now(datetime.timezone.utc).date() - datetime.timedelta(days=days)).isoformat()
-    out = []
-    for f in sorted(runs.glob("*.rec")) if runs.is_dir() else []:
-        if f.stem >= since:
-            out += record.parse(f.read_text())
-    return sorted(out, key=lambda e: (e["At"], e["Id"]))
+    return sorted(record.host_days(label, crew.this_host(), since), key=lambda e: (e["At"], e["Id"]))
 
 
 # ---------------------------------------------------- a bolt's landing, its fixes and the tidy, on its host
@@ -10525,12 +10725,14 @@ def unread_batches(repo, missing):
     return "crew can't tell which changes have been in a batch: " + "; ".join(f"{k} of {repo} could not be read ({v})" for k, v in missing.items())
 
 
+@once_over
 def batches(entries):
     """The drive's review batches, oldest first: (number, when, [(unit, its bolt or old team, commit)])."""
     return [(int(e["Batch"]), e["At"], units_of_batch(e)) for e in entries
             if e.get("Act") == "review.batch" and not e.get("Refused") and (e.get("Batch") or "").isdigit()]
 
 
+@once_over
 def batch_posts(entries):
     """The batch card keys the run record holds a card.post under."""
     return {e["Key"] for e in entries if e.get("Act") == "card.post" and (e.get("Key") or "").startswith("batch/")}
@@ -10555,6 +10757,13 @@ def latest_changes(entries, crossed=None):
     """Each unit's latest change, the commit its last delivered construct left, and when: {unit: (commit, when)}; a unit
     of a bolt given through Flume, whose construct crew does not run, by the commit its place landed at on its bolt
     (crossed, crossed_changes)."""
+    return dict(delivered_changes(entries), **(crossed or {}))
+
+
+@once_over
+def delivered_changes(entries):
+    """Each unit's change its last delivered construct left, as an older crew ran it, and when: {unit: (commit, when)},
+    from the run record's entries, oldest first (latest_changes). A decision of facts alone (code.7)."""
     latest = {}
     for e in entries:
         if e.get("Act") != "stage.end" or e.get("Ended") != "delivered" or e.get("Refused"):
@@ -10564,7 +10773,6 @@ def latest_changes(entries, crossed=None):
         got = e.get("Delivered") or ""
         if unit and got.startswith(f"unit/{unit}@"):
             latest[unit] = (got.rpartition("@")[2], e["At"])
-    latest.update(crossed or {})
     return latest
 
 
@@ -10589,6 +10797,7 @@ def crossed_changes(plan, st):
     return out
 
 
+@once_over
 def batch_closed(entries):
     """The batch card keys the run record holds closed, entries oldest first: those whose last act under the key is a
     card.close, not refused and not lost to its owner, once the user sent the card back with a tap or sent its reading
@@ -10610,6 +10819,7 @@ def batch_closed(entries):
     return closed | set(pane_answered(entries))
 
 
+@once_over
 def pane_answered(entries):
     """Each batch card key of a batch the user answered in their own words in a main-level pane, a batch.answer not
     refused (crew card answer), as {key: (who recorded it, when)}: batch/<n>, and every batch/<n>-<k> any entry is
@@ -10633,6 +10843,7 @@ def pane_said(by, at):
     return f"answered in {by}'s pane at {(at or '')[11:16]}Z"
 
 
+@once_over
 def batch_settled(entries):
     """The batch card keys whose batch waits on nothing (briefs.12), from the run record's entries, oldest first, as
     {key: why}: each batch/<n>, or for a batch posted as cards of five before, each batch/<n>-<k> (batch_cards), every
@@ -10671,14 +10882,22 @@ def batch_settled(entries):
     return out
 
 
+@once_over
+def batch_parts(entries):
+    """Each batch's cards, oldest first, [(n, [(key, the units it holds)])], from the run record's entries (batches,
+    batch_cards). A decision of facts alone (code.7)."""
+    posts = batch_posts(entries)
+    return [(n, batch_cards(n, units, posts)) for n, _, units in batches(entries)]
+
+
 def awaiting_answer(entries, crossed=None):
     """Each unit whose latest change has been in a batch whose card the user has not answered (briefs.12), as {unit: the
     batch}: no card of a batch holding the change at its commit (batch_cards) is closed (batch_closed), so its row
     still waits on the rail. A unit whose latest change no batch has held is due_changes', and a chore is in no batch.
     crossed, as due_changes takes it."""
-    latest, closed, posts, held = latest_changes(entries, crossed), batch_closed(entries), batch_posts(entries), {}
-    for n, _, units in batches(entries):
-        for key, part in batch_cards(n, units, posts):
+    latest, closed, held = latest_changes(entries, crossed), batch_closed(entries), {}
+    for n, parts in batch_parts(entries):
+        for key, part in parts:
             for u, _, sha in part:
                 if u in latest and latest[u][0] == sha:
                     held.setdefault(u, []).append((n, key in closed))
@@ -10691,13 +10910,20 @@ def due_changes(plan, entries, crossed=None):
     no batch has held it at, as (unit, its bolt, commit, when) (review-batches "A unit is batched once its change has
     landed on its bolt")."""
     latest = latest_changes(entries, crossed)
-    held = {(u, sha) for _, _, us in batches(entries) for u, _, sha in us}
+    held = batched_heads(entries)
     out = []
     for u in plan.units():
         b = plan.bolt(u.get("Bolt")) if u.get("Bolt") else None
         if started(b) and u.name() in latest and (u.name(), latest[u.name()][0]) not in held:
             out.append((u.name(), b.name(), *latest[u.name()]))
     return out
+
+
+@once_over
+def batched_heads(entries):
+    """Each (unit, commit) a review batch has held, from the run record's entries (batches). A decision of facts alone
+    (code.7)."""
+    return {(u, sha) for _, _, us in batches(entries) for u, _, sha in us}
 
 
 def told_since_last_batch(entries, due):
@@ -11318,15 +11544,61 @@ def rail_record(fleet, found, props, crossed=None):
         held[l] = r["held"]
         import ops  # ops.py imports nothing of this module
         machine = fleet["drives"][l]["machine"]
-        mine = [e for e in entries if (e.get("Act") or "").startswith("ops.") and e.get("Host") == machine]
-        carded = [e for e in entries if (e.get("Act") or "").startswith("card.") and e.get("Host") == machine]
+        mine, carded = acts_on(entries, "ops.", machine), acts_on(entries, "card.", machine)
         handed = ops.offers_handed(l, mine)  # an offer's files are kept on the main level's host alone, read there
         deploys += [dict(r, at=utc(r["at"]), doc=None) for r in ops.rows(fleet, l, mine, carded, handed)]
-        opses[l] = sorted(mine + [e for e in entries if e.get("Act") == "bolt.land"], key=lambda e: (e["At"], e["Id"]))
+        opses[l] = ops_lane(entries, machine)
     return times, cards, unread, landings, held, deploys, opses, logs
 
 
+@once_over
+def acts_on(entries, prefix, host):
+    """The entries of the acts whose name begins with prefix that host wrote, from the run record's entries, oldest
+    first, kept as theirs is (record.Gathered), so what is worked out from them is worked out once. A decision of facts
+    alone (code.7)."""
+    return record.Gathered(e for e in entries if (e.get("Act") or "").startswith(prefix) and e.get("Host") == host)
+
+
+@once_over
+def ops_lane(entries, machine):
+    """The entries the board's Operation lane reads (ops.environments): the ops entries of the drive's main level's
+    host and the landings, by time and Id, kept as the entries are (record.Gathered). A decision of facts alone
+    (code.7)."""
+    return record.Gathered(sorted(acts_on(entries, "ops.", machine) + [e for e in entries if e.get("Act") == "bolt.land"],
+                                  key=lambda e: (e["At"], e["Id"])))
+
+
 def record_reading(l, entries, plan, fresh, missing=None, crossed=None):
+    """What the rail reads of one drive's run record entries (record_reading_of), worked out once for the host's
+    follower while the entries' list, the plan's blob and the rest stand (once_over, plan.12): a runner's report, which
+    moves neither, works none of it out again unless the crossed units' changes it reports moved."""
+    blob = getattr(plan, "blob", None)
+    r = record_reading_of(l, entries, plan, fresh, missing) if blob is None else \
+        kept_reading(entries, l, blob, fresh, frozen(missing), plan, missing)
+    return dict(r, held=dict(r["held"], due=None if missing else {u for u, *_ in due_changes(plan, entries, crossed)},
+                             unanswered=None if missing else awaiting_answer(entries, crossed)))
+
+
+@once_over(keyed=4)
+def kept_reading(entries, l, blob, fresh, _missing, plan, missing):
+    """record_reading_of, keyed by the plan's blob and the frozen words of missing (frozen), the plan and missing
+    themselves handed on, left out of the key (once_over's keyed)."""
+    return record_reading_of(l, entries, plan, fresh, missing)
+
+
+def frozen(value):
+    """A value of plain facts as a key: a dict as its sorted items, a list or a tuple as a tuple, a set as a frozenset,
+    each inner value likewise. A decision on plain facts (code.7)."""
+    if isinstance(value, dict):
+        return ("dict", tuple(sorted(((frozen(k), frozen(v)) for k, v in value.items()), key=repr)))
+    if isinstance(value, (list, tuple)):
+        return tuple(frozen(v) for v in value)
+    if isinstance(value, (set, frozenset)):
+        return frozenset(frozen(v) for v in value)
+    return value
+
+
+def record_reading_of(l, entries, plan, fresh, missing=None):
     """What the rail reads of one drive's run record entries, as rail_record gives it: when each proposal was
     proposed, the cards open (posted since fresh and not closed, the same owner's newer card under a key replacing its
     older, lost to it), the landings, and what the batches hold, the due units
@@ -11334,7 +11606,8 @@ def record_reading(l, entries, plan, fresh, missing=None, crossed=None):
     answer to its batch's card (awaiting_answer). A close refused leaves its card open; a card's close as lost to its
     owner ends that card but not its row, whose card is posted again under its key; and a batch's key is closed while
     its last card act is a close (batch_closed), so a batch card posted again after a close keeps its row, or once its
-    batch waits on nothing (batch_settled), whose words are held as settled. crossed, as due_changes takes it. An open
+    batch waits on nothing (batch_settled), whose words are held as settled; the due and unanswered units are
+    record_reading's, from the crossed units' changes. An open
     card the user answered carries answered, {at, answer, heads}, from its first card.answer (design Decision 3 of
     a-wait-on-the-user-is-one-open-card-the-rail-agrees-with); one not answered carries none. The held facts keep, for
     each bolt's land line (card_stand), each land/ key's open card in main-level ops's name, its rows as its last post
@@ -11382,8 +11655,7 @@ def record_reading(l, entries, plan, fresh, missing=None, crossed=None):
     forms = {o[5:]: e.get("Form") or "send" for e in entries if e.get("Act") == "bolt.submit" and not e.get("Refused")
              and e.get("Outcome") == "asked" and e.get("Request") for o in e.get("On") or [] if (o or "").startswith("bolt/")}
     held = dict(batches=batches(entries), closed=closed, settled=settled, posts=batch_posts(entries), told=told, forms=forms,
-                due=None if missing else {u for u, *_ in due_changes(plan, entries, crossed)},
-                unanswered=None if missing else awaiting_answer(entries, crossed), refused=refusals(entries), stopped=stops(entries),
+                refused=refusals(entries), stopped=stops(entries),
                 phases=landing_phases(entries),
                 forecasts=[e for e in entries if e.get("Act") == "forecast"],
                 left=[e for e in entries if e.get("Act") in ("landing.left", "bolt.leave")],
@@ -12000,8 +12272,7 @@ def record_settled(key, entries, kits=()):
     crew record recorded, "Accepted at <commit>" or "Rejected at <commit>" as crew record closes it, the commit left out
     when the entry names none; None while it is proposed, or none is recorded."""
     obj = cards.row_object(key or "", kits)
-    last = next((e for e in reversed(entries) if obj and e.get("Act") in ("record.proposed", "record.accepted", "record.rejected")
-                 and not e.get("Refused") and obj in (e.get("On") or [])), None)
+    last = (record_acts(entries).get(obj) or [None])[-1] if obj else None
     if not last or last["Act"] == "record.proposed":
         return None
     commit = next((c.rsplit("@", 1)[-1][:7] for c in last.get("Commit") or [] if "@" in c), None)
@@ -12013,8 +12284,20 @@ def record_proposed(key, entries):
     as the key names it, from the run record's entries, oldest first: its State says whether the user settled it in
     the pane, its Form whether its card offered alternatives; None when crew record recorded it proposed nowhere."""
     obj = cards.row_object(key or "")
-    return next((e for e in reversed(entries) if obj and e.get("Act") == "record.proposed" and not e.get("Refused")
-                 and obj in (e.get("On") or [])), None)
+    return next((e for e in reversed(record_acts(entries).get(obj) or []) if e["Act"] == "record.proposed"), None) if obj else None
+
+
+@once_over
+def record_acts(entries):
+    """Each decision record's record.proposed, record.accepted and record.rejected entries not refused, by each object
+    they name, oldest first, from the run record's entries (record_settled, record_proposed). A decision of facts alone
+    (code.7)."""
+    out = {}
+    for e in entries:
+        if e.get("Act") in ("record.proposed", "record.accepted", "record.rejected") and not e.get("Refused"):
+            for o in dict.fromkeys(e.get("On") or []):
+                out.setdefault(o, []).append(e)
+    return out
 
 
 def refused_lately(entries, now, key=None, card=None):
@@ -12059,10 +12342,17 @@ def stood(entries, key, owner):
 def last_refusal(entries, key):
     """The words of the last post under a row's key when it was refused, as the row's card line gives them; None when
     it was not, or there was none."""
-    said = None
+    return last_posts(entries).get(key)
+
+
+@once_over
+def last_posts(entries):
+    """Each card key's last post's refusal, {key: its words, or None where it was not refused}, from the run record's
+    entries, oldest first (last_refusal). A decision of facts alone (code.7)."""
+    said = {}
     for e in entries:
-        if e.get("Act") == "card.post" and e.get("Key") == key:
-            said = e.get("Refused") or None
+        if e.get("Act") == "card.post":
+            said[e.get("Key")] = e.get("Refused") or None
     return said
 
 
@@ -12316,11 +12606,24 @@ def rail_runs(found):
     main standing; a drive with neither reads no runner."""
     out = {}
     for l, repo, tip, p in found:
-        rq = Plan(show(repo, tip, "requests.rec") or runner.REQUESTS).recs("Request") if p and tip else []
+        rq = requests_at(repo, tip) if p and tip else []
         if any((r.get("Work") or "").startswith("fix/main/") for r in runner.standing(rq)) or (
                 p and any(b.get("Path") == "flume" for b in p.bolts())):
             out[l] = (rq, runners(repo, l))
     return out
+
+
+def requests_at(repo, tip):
+    """requests.rec's records at a commit of a drive's branch, as written, which a read only reads (rail_runs): for the
+    host's follower one list while the file's blob stands (Kept.requests), so what is worked out from it, its index
+    among it (runner.indexed), is worked out once (plan.12)."""
+    blob, k = (kept_listing(repo, tip) or {}).get("requests.rec"), READ.follower
+    if blob is not None and blob in k.requests:
+        return k.requests[blob]
+    rq = Plan(show(repo, tip, "requests.rec") or runner.REQUESTS).recs("Request")
+    if blob is not None:
+        k.requests[blob] = rq
+    return rq
 
 
 def landings_moved(cards_, mains, kept):
@@ -12588,8 +12891,14 @@ def unread_card_acts(logs, now):
     """Each card act a crew agent made through Pending You's tools whose reply named no card, recorded unread by the card
     hook, in the last CARD_DAYS days, oldest first: (label, entry), from each drive's entries (logs)."""
     since = now - datetime.timedelta(days=CARD_DAYS)
-    return [(l, e) for l, es in sorted(logs.items()) for e in es
-            if (e.get("Act") or "").startswith("card.") and e.get("State") == "unread" and utc(e["At"]) >= since]
+    return [(l, e) for l, es in sorted(logs.items()) for e in unread_acts(es) if utc(e["At"]) >= since]
+
+
+@once_over
+def unread_acts(entries):
+    """The card acts the card hook recorded unread, from the run record's entries, oldest first (unread_card_acts). A
+    decision of facts alone (code.7)."""
+    return [e for e in entries if (e.get("Act") or "").startswith("card.") and e.get("State") == "unread"]
 
 
 def rail_view(fleet, a):
