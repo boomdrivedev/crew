@@ -5,10 +5,15 @@
 # builtins.fetchTree, as crew's devenv shell does, or, where `paths` names
 # it, read where the shell fetched it to, as the checks do against no store
 # (nix/check.sh). A flake's node is its outputs, called with its own inputs
-# and `follows` followed from the root, as flake-compat does.
+# and `follows` followed from the root, as flake-compat does. An input that
+# follows the root, a `follows` of `""` that the lock writes as `[]`, is the
+# `self` the caller gives: the flake under check, which nix/tests/lib.nix
+# gives. devenv's call reads `paths` alone and gives none, and such an
+# input throws, naming itself, only where it is read.
 {
   lock ? builtins.fromJSON (builtins.readFile ../flake.lock),
   paths ? { },
+  self ? null,
 }:
 let
   inherit (builtins)
@@ -48,7 +53,13 @@ let
       node = nodes.${name};
       sourceInfo = sourceOf name;
       dir = if node.locked ? dir then "/${node.locked.dir}" else "";
-      inputs = mapAttrs (_: spec: resolved.${resolve spec}) (node.inputs or { });
+      inputs = mapAttrs (
+        input: spec:
+        let
+          to = resolve spec;
+        in
+        if to == root then rootOf name input else resolved.${to}
+      ) (node.inputs or { });
       outputs = (import (sourceInfo.outPath + dir + "/flake.nix")).outputs (inputs // { self = flake; });
       flake =
         outputs
@@ -59,6 +70,14 @@ let
         };
     in
     if node.flake or true then flake else sourceInfo;
+
+  # The root, where a node's input follows it: the caller's `self`.
+  rootOf =
+    name: input:
+    if self == null then
+      throw "nix/inputs.nix: ${name}'s input ${input} follows the root flake, and its caller gives no `self`"
+    else
+      self;
 
   resolved = mapAttrs (name: _: nodeOf name) (removeAttrs nodes [ root ]);
 in

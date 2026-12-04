@@ -15,7 +15,10 @@
 # `own`, each drive's other keys, crew's own, which the host's settings
 # keep. Each drive carries `runs` and `review` as record 0064's amendment
 # of 2026-11-09 names them: every role `standing`, and a batch due after 5
-# changes or 4 hours.
+# changes or 4 hours. Then `developer`, a made-up developer's settings of
+# the host module, services.boomdrive-crew: the drive elm, keeping
+# alice/notes and alice/app, its state repository alice/crew-state, every
+# role on the account alice-work, and review links on localhost.
 let
   # Every role stands.
   standing = {
@@ -61,6 +64,17 @@ rec {
       "state"
     ]
   ) fleet.drives;
+
+  developer = {
+    drive = "elm";
+    repositories = [
+      "alice/notes"
+      "alice/app"
+    ];
+    state = "alice/crew-state";
+    accounts = every "alice-work";
+    link_host = "localhost";
+  };
 
   runner = fleet // {
     repositories = {

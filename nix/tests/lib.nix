@@ -1,9 +1,10 @@
 # What every case reads: flake.nix imported as an attribute set, and its
 # outputs called with the lock's inputs and `self` as this tree, as
-# flake-compat calls them (Boomdrive's nix/tests/lib.nix).
+# flake-compat calls them (Boomdrive's nix/tests/lib.nix). An input that
+# follows the root flake is this `self` too.
 { paths }:
 let
-  inherit ((import ../inputs.nix { inherit paths; })) inputs;
+  inherit ((import ../inputs.nix { inherit paths self; })) inputs;
   flake = import ../../flake.nix;
   outputs = flake.outputs (inputs // { inherit self; });
   # The tree by its path, never copied: the checks write nothing.
@@ -11,6 +12,58 @@ let
     outPath = toString ../..;
     inherit inputs outputs;
     _type = "flake";
+  };
+
+  # A nix-darwin system of aarch64-darwin with the flake's host module for
+  # the primary user alice, at /Users/alice, as host-a, its
+  # services.boomdrive-crew `settings`, and the module `given`.
+  hostDarwin =
+    settings: given:
+    inputs.nix-darwin.lib.darwinSystem {
+      modules = [
+        outputs.darwinModules.boomdrive-crew
+        {
+          nixpkgs.hostPlatform = "aarch64-darwin";
+          system.primaryUser = "alice";
+          users.users.alice.home = "/Users/alice";
+          system.stateVersion = 6;
+          services.crew.host = "host-a";
+          services.boomdrive-crew = settings;
+        }
+        given
+      ];
+    };
+
+  # A NixOS system of x86_64-linux with the flake's host module for the
+  # normal user alice, the set's user, as host-b, its
+  # services.boomdrive-crew `settings`, and the module `given`.
+  hostNixos =
+    settings: given:
+    inputs.nixpkgs.lib.nixosSystem {
+      modules = [
+        outputs.nixosModules.boomdrive-crew
+        {
+          nixpkgs.hostPlatform = "x86_64-linux";
+          users.users.alice.isNormalUser = true;
+          boot.loader.grub.enable = false;
+          fileSystems."/" = {
+            device = "/dev/disk/by-label/nixos";
+            fsType = "ext4";
+          };
+          system.stateVersion = "26.11";
+          services = {
+            crew.host = "host-b";
+            boomdrive.user = "alice";
+            boomdrive-crew = settings;
+          };
+        }
+        given
+      ];
+    };
+
+  # The made-up developer's settings, enabled.
+  developer = (import ./settings.nix).developer // {
+    enable = true;
   };
 in
 {
@@ -84,6 +137,14 @@ in
         given
       ];
     };
+
+  inherit hostDarwin hostNixos developer;
+
+  # The made-up developer's systems with the module `given`: alice's Mac
+  # and alice's NixOS machine, each with services.boomdrive-crew enabled
+  # with the developer's settings.
+  developerDarwin = hostDarwin developer;
+  developerNixos = hostNixos developer;
 
   # The messages of the assertions a system fails.
   failures =
