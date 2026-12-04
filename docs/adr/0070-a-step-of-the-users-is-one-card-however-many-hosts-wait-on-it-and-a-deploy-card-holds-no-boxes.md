@@ -38,3 +38,19 @@ Option 1.
 - One go-ahead the user owes is one card. It is followed by the deploy cards it releases, each a plain hold-to-approve.
 - `crew ops approve` takes no ticked steps. A deploy approved while a step it waits on is open is refused, naming that step, as before.
 - swancloud's deployer is unchanged. It still hands the step with its offer and records it on each host, and its hold still lifts once crew records the step done under its key on that host.
+
+## Amendment of 2026-12-04: a step that waits on an agent's word has no card until the word comes
+
+Deciders: boomdrive-design, on afterthought's signal `2026-12-04-boomdrive-operator-579a3aba/01-a-step-card-is-raised-only-when-its-word-comes` (afterthought/crew-state, boomdrive/main), relayed by boomdrive-operator.
+
+Afterthought's step card `op/deneb/48` asked the user to tick a step once afterthought-ops said sluice was cleared. crew raised the card when the step was recorded, a day before ops could give that word. The card sat in the user's queue with notes saying not to tick it yet, and ops could neither change nor close it. Option 3 above was ruled out for the same reason: a card the user cannot act on yet.
+
+- **A step of the user's that waits on an agent's word has no card until that agent gives it.** Whoever records the step names the agent whose word it waits on. Until the word, the step has a rail row that names the agent, and no card.
+- **The word raises the card.** When the named agent records its word for the step, crew raises the step's card. From then on it is a step card like any other, under every rule above.
+- **No card the user cannot act on.** Only a step that is the user's to take now, or an agent's held for the user's word, has a card.
+
+### Considered options
+
+- **Raise the card on the agent's word (chosen).** The user sees the step only when they can take it, and the rail still shows the step and whom it waits on.
+- **Raise the card at once, saying it waits.** This is `op/deneb/48` as it stood: a card the user cannot act on, as option 3 above.
+- **Record the step only once the word comes.** No record would show the step until then, and the deploy that waits on it would name nothing.
