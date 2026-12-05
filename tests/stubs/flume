@@ -3,8 +3,12 @@
 .status.host.configuration.values, each {key, value, layer}, the value a TOML literal, which is all crew reads of it.
 
 It answers with $HOME/.stub-flume/status.json as the test wrote it, else with a status whose configuration gives no
-values, a host whose Flume configuration names no instructions. A test makes it fail by writing Flume's words to
-$HOME/.stub-flume/status-fails: it says them on stderr and exits 1. Each call is recorded as `<host> flume <args>` in
+values, a host whose Flume configuration names no instructions. A test makes it refuse by writing Flume's words to
+$HOME/.stub-flume/status-fails: it answers {"refused": {"refusal": {"reason": <the words>}}} on stdout and exits 1, as
+flume 0.41.2 refuses with --json, saying nothing on stderr (read on deneb 2026-12-04 with no flume host on its socket:
+"flume host answers on no socket at <socket> (<why>); the host's service manager runs flume host"). With a number n in
+$HOME/.stub-flume/status-fails-for as well, only its next n calls refuse, each taking one off it, as while flume host
+restarts, and the call after them removes both files and answers. Each call is recorded as `<host> flume <args>` in
 $CREW_TEST_ROOT/flume.log, so a test knows crew read it. Anything else crew does not run, and is refused."""
 import json, os, pathlib, sys
 
@@ -16,9 +20,14 @@ if os.environ.get("CREW_TEST_ROOT"):
 if args != ["status", "--json"]:
     print(f"stub flume: {' '.join(args)} is not stubbed", file=sys.stderr)
     sys.exit(2)
-fails = reg / "status-fails"
+fails, times = reg / "status-fails", reg / "status-fails-for"
+if fails.exists() and times.exists() and int(times.read_text().strip() or 0) <= 0:
+    fails.unlink()
+    times.unlink()
 if fails.exists():
-    print(fails.read_text().strip(), file=sys.stderr)
+    if times.exists():
+        times.write_text(f"{int(times.read_text().strip()) - 1}\n")
+    print(json.dumps({"refused": {"refusal": {"reason": fails.read_text().strip()}}}))
     sys.exit(1)
 given = reg / "status.json"
 if given.exists():

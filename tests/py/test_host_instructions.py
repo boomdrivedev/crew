@@ -73,3 +73,100 @@ class TestHostInstructions:
 def test_the_instructions_follow_the_brief_after_crews_line():
     assert crew.standing_text("The brief.", None) == "The brief."
     assert crew.standing_text("The brief.", "Edit the flake.") == f"The brief.\n\n{crew.HOST_SAID}\n\nEdit the flake."
+
+
+GONE = ("flume host answers on no socket at /tmp/flume-501/host-0123456789.sock (No such file or directory (os error 2)); "
+        "the host's service manager runs flume host")
+
+
+class TestFlumeRefusal:
+    """Flume's words for a `flume status --json` that failed (crew.flume_refusal_of): its refused answer's reason, on
+    standard output with nothing on standard error, as flume 0.41.2 refuses with --json (read on deneb 2026-12-04 with
+    no flume host on its socket)."""
+
+    def test_the_refused_answers_reason(self):
+        out = json.dumps({"refused": {"refusal": {"reason": GONE}}}) + "\n"
+        assert crew.flume_refusal_of(1, out, "") == GONE
+
+    def test_else_the_last_line_said(self):
+        assert crew.flume_refusal_of(1, "", "warming up\nflume: config.toml: expected '=' at line 3\n") == \
+            "flume: config.toml: expected '=' at line 3"
+        assert crew.flume_refusal_of(1, '{"refused": {}}', "") == '{"refused": {}}'
+
+    def test_else_its_exit(self):
+        assert crew.flume_refusal_of(101, "", "") == "exit 101"
+
+
+class TestFlumeBackoff:
+    """host-configuration, A standing role is not started where Flume's configuration cannot be read: a start asks
+    Flume again on a bounded backoff (crew.flume_pause), as the family tries an unreachable service again, from seconds
+    up to its limit and never with no pause."""
+
+    def test_it_doubles_from_seconds(self):
+        assert [crew.flume_pause(n, 0.999) for n in range(1, 6)] == [2, 4, 8, 16, 30]
+
+    def test_never_past_the_limit(self):
+        assert crew.flume_pause(6, 0.999) == crew.flume_pause(400, 0.999) == crew.FLUME_LIMIT
+
+    def test_its_jitter_takes_up_to_half_the_step(self):
+        assert crew.flume_pause(4, 0) == 8 and crew.flume_pause(4, 0.5) == 12
+        assert crew.flume_pause(400, 0) == crew.FLUME_LIMIT // 2
+
+    def test_never_with_no_pause(self):
+        assert crew.flume_pause(1, 0) == 1
+
+
+class TestFlumeWaited:
+    """host-configuration, Flume does not answer at a role's start: crew.flume_values_waited asks Flume again while it
+    gives no answer (crew.FlumeSilent), saying each time Flume's words and when it asks again, and gives its values once
+    it answers; an answer crew can't read is refused at once."""
+
+    def waited(self, monkeypatch, capsys, answers):
+        naps, left = [], list(answers)
+
+        def read():
+            got = left.pop(0)
+            if isinstance(got, Exception):
+                raise got
+            return got
+        monkeypatch.setattr(crew, "flume_values", read)
+        monkeypatch.setattr(crew, "nap", naps.append)
+        try:
+            return crew.flume_values_waited("wldn-operator"), naps, capsys.readouterr().err
+        finally:
+            assert not left, "Flume was asked again after it answered"
+
+    def test_a_restarting_flume_delays_the_start_until_it_answers(self, monkeypatch, capsys):
+        silent = crew.FlumeSilent(f"crew can't read this host's Flume configuration: flume status --json: {GONE}")
+        slow = crew.FlumeSilent("crew can't read this host's Flume configuration: flume status --json did not answer in "
+                                "60 seconds")
+        got, naps, said = self.waited(monkeypatch, capsys, [silent, slow, values(every="E")])
+        assert got == values(every="E")
+        assert len(naps) == 2 and all(1 <= n <= crew.FLUME_LIMIT for n in naps)
+        assert said.splitlines() == [crew.flume_waited_said("wldn-operator", silent, naps[0]),
+                                     crew.flume_waited_said("wldn-operator", slow, naps[1])]
+        assert said.splitlines()[0] == (f"[crew] crew can't read this host's Flume configuration: flume status --json: "
+                                        f"{GONE}; crew asks again in {naps[0]} seconds, and starts wldn-operator once "
+                                        "Flume answers")
+
+    def test_an_answer_it_cant_read_is_refused_at_once(self, monkeypatch, capsys):
+        no_values = crew.Refusal("crew can't read this host's Flume configuration: flume status --json gives no "
+                                 "status.host.configuration.values")
+        with pytest.raises(crew.Refusal, match="gives no status.host.configuration.values$") as e:
+            self.waited(monkeypatch, capsys, [no_values])
+        assert not isinstance(e.value, crew.FlumeSilent)
+
+
+class TestNamingWaits:
+    """A start gives its agent its name once it is up (crew.Agents.give_name), looking a minute and then, by
+    crew.naming_left, for as long as its crew-role still runs in its pane, as one waiting for Flume does, and a minute
+    more once it hands the pane to claude."""
+
+    def test_another_minute_while_its_start_runs(self):
+        assert crew.naming_left(True, False) == crew.naming_left(True, True) == crew.NAMING
+
+    def test_a_minute_more_once_its_start_hands_the_pane_to_claude(self):
+        assert crew.naming_left(False, True) == crew.NAMING
+
+    def test_none_when_its_start_runs_no_longer(self):
+        assert crew.naming_left(False, False) == 0

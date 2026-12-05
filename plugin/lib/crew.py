@@ -3085,19 +3085,77 @@ def flume_values_of(text):
     return got
 
 
+class FlumeSilent(Refusal):
+    """Flume gave no answer to `flume status --json`: it did not answer within its bound, or it refused, as it does
+    while flume host restarts, answering on no socket. A role's start waits it out (flume_values_waited)."""
+
+
+def flume_refusal_of(code, out, err):
+    """Flume's words for a `flume status --json` that exited code, from its standard output and error (read.2): the
+    reason of its refused answer, `{"refused": {"refusal": {"reason": ...}}}` on standard output as flume 0.41.2 gives
+    it with --json, else the last line it said, else its exit. A decision of the text alone (code.7)."""
+    try:
+        reason = json.loads(out)["refused"]["refusal"]["reason"]
+    except (ValueError, KeyError, TypeError):
+        reason = None
+    if isinstance(reason, str) and reason.strip():
+        return reason.strip()
+    return ((err or out or "").strip().splitlines() or [f"exit {code}"])[-1]
+
+
 @functools.lru_cache(maxsize=None)
 def flume_values():
     """The host's Flume configuration's values, read once a process by `flume status --json` (flume_values_of), which
-    takes some seconds on a host with many places; refused, naming Flume's words, where it fails or is not on the path."""
+    takes some seconds on a host with many places; refused, naming Flume's words, where it is not on the path or its
+    answer gives no values, and FlumeSilent where it does not answer within 60 seconds or refuses (flume_refusal_of)."""
     try:
         r = subprocess.run(["flume", "status", "--json"], capture_output=True, text=True, timeout=60)
     except FileNotFoundError:
         fail("crew can't read this host's Flume configuration: flume is not on this host's path")
     except subprocess.TimeoutExpired:
-        fail("crew can't read this host's Flume configuration: flume status --json did not answer in 60 seconds")
-    r.returncode == 0 or fail("crew can't read this host's Flume configuration: flume status --json: "
-                              + ((r.stderr or r.stdout).strip().splitlines() or [f"exit {r.returncode}"])[-1])
+        raise FlumeSilent("crew can't read this host's Flume configuration: flume status --json did not answer in 60 "
+                          "seconds") from None
+    if r.returncode:
+        raise FlumeSilent("crew can't read this host's Flume configuration: flume status --json: "
+                          + flume_refusal_of(r.returncode, r.stdout, r.stderr))
     return tuple(flume_values_of(r.stdout))
+
+
+# The bounded backoff a role's start asks Flume again on while it gives no answer (flume_values_waited), as the family
+# tries an unreachable service again (Boom: an-unreachable-control-plane-is-tried-again-on-a-bounded-backoff): the
+# first pause FLUME_FIRST seconds, each next one twice the last, none past FLUME_LIMIT.
+FLUME_FIRST, FLUME_LIMIT = 2, 30
+
+
+def flume_pause(tries, jitter):
+    """The seconds a role's start waits before it asks Flume again, after tries that gave no answer (tries >= 1), from
+    a jitter in [0, 1): half the step and up to its other half, the step FLUME_FIRST doubled at each try past the first
+    and never past FLUME_LIMIT, so it never asks with no pause and never waits longer than the limit. A decision of
+    its facts alone (code.7)."""
+    step = min(FLUME_LIMIT, FLUME_FIRST * 2 ** min(tries - 1, 16))
+    return max(1, round(step / 2 + step / 2 * jitter))
+
+
+def flume_waited_said(name, why, pause):
+    """What a role's start says in its pane each time Flume gives no answer (flume_values_waited)."""
+    return f"[crew] {why}; crew asks again in {pause} seconds, and starts {name} once Flume answers"
+
+
+def flume_values_waited(name):
+    """The host's Flume configuration's values for the start of the role whose agent is name (launch_shell): asked
+    again on flume_pause's backoff, said on standard error each time (flume_waited_said), for as long as Flume gives no
+    answer (FlumeSilent), as while flume host restarts for a deploy, so a slow or restarting Flume delays the role and
+    never leaves it down; an answer crew can't read, or a host with no flume, is refused at once (read.1)."""
+    import random
+    tries = 0
+    while True:
+        try:
+            return flume_values()
+        except FlumeSilent as e:
+            tries += 1
+            pause = flume_pause(tries, random.random())
+            print(flume_waited_said(name, e, pause), file=sys.stderr, flush=True)
+            nap(pause)
 
 
 def standing_text(brief_text, said):
@@ -3109,9 +3167,10 @@ def standing_text(brief_text, said):
 def launch_shell(fleet, scope, role, extra):
     """crew-role's start, as shell assignments: CWD, NAME, LABEL, ROLE (the definition its brief comes from), LAUNCH
     (what the start is made of besides crew's plugin, launch_digest, of its brief alone) and the claude arguments in
-    `args`, its brief followed by the host's own instructions for its kind (standing_text, host_instructions), refused
-    where the host's Flume configuration can't be read (flume_values), so no agent starts. A resume with no
-    conversation to pick up starts the role fresh.
+    `args`, its brief followed by the host's own instructions for its kind (standing_text, host_instructions), read
+    from Flume once it answers (flume_values_waited) and before the brief is built, refused where Flume's answer can't
+    be read or no flume is on the path, so no agent starts. A resume with no conversation to pick up starts the role
+    fresh.
     A main level's role, fresh or resumed, is refused on any host but its main level's (main_elsewhere_said), and on
     every host when its drive's `runs` names it on demand (on_demand; kind_said). Its kit folders are the drive's kits as its
     branch stands on GitHub, fetched once for the start (kits_on), which its brief then reads with no fetch of its own."""
@@ -3126,10 +3185,11 @@ def launch_shell(fleet, scope, role, extra):
     args += ["--name", l["name"]]
     if session:
         args += ["--resume", session]
+    # The host's own instructions for the role's kind follow its brief (record 0071), read from Flume once it answers,
+    # whose answer crew can't read refusing the start; its launch digests the brief alone, so they change no restart
+    # (teams.19). The brief is built after the wait, so a long one starts the role on the brief as it then stands.
+    said = host_instructions(flume_values_waited(l["name"]), l["label"], role) if role in KIND_ROLES else None
     text = brief(fleet, scope, l["defn"], l["name"])
-    # The host's own instructions for the role's kind follow its brief (record 0071), read from Flume, whose answer
-    # crew can't read refusing the start; its launch digests the brief alone, so they change no restart (teams.19).
-    said = host_instructions(flume_values(), l["label"], role) if role in KIND_ROLES else None
     args += ["--append-system-prompt", standing_text(text, said)]
     return (f"CWD={shlex.quote(l['cwd'])}\nNAME={shlex.quote(l['name'])}\nLABEL={shlex.quote(l['label'])}\n"
             f"ROLE={shlex.quote(l['defn'])}\nLAUNCH={launch_digest(l, text)}\n"
@@ -3167,6 +3227,20 @@ def exit_asks(screen):
     """Whether an agent's pane shows Claude Code's question at its exit while background work of its session runs
     (EXIT_ASKS), from the lines herdr reads of the pane's screen."""
     return bool(screen) and all(w in screen for w in EXIT_ASKS)
+
+
+# The looks, a second apart, a start gives its agent to come up in its pane before it reads whether its crew-role
+# still runs there (Agents.give_name, naming_left).
+NAMING = 60
+
+
+def naming_left(launching, was):
+    """How many more looks a start gives its agent to come up once those it had are spent (Agents.give_name), from
+    whether its crew-role still runs in its pane (launching) and whether it did at the last such reading (was):
+    another NAMING while it runs, as it does while it waits for Flume to answer (flume_values_waited); NAMING once more
+    when it ran then and runs no longer, for the claude it handed the pane to; none otherwise, the start said not up.
+    A decision of its facts alone (code.7)."""
+    return NAMING if launching or was else 0
 
 
 def started_said(name, pane, stage=None):
@@ -3404,9 +3478,10 @@ class Agents:
         self.herdr.run("pane", "send-keys", pane, "ctrl+c")
         self.herdr.run("pane", "run", pane, "printf '\\033[?1000l\\033[?1002l\\033[?1003l\\033[?1006l\\033[?1015l\\033[?2004l'; clear")
         nap(1)
+        words = [self.scope, role] + ([stage] if stage else [])
         self.herdr.run("pane", "run", pane, f"cd {shlex.quote(l['cwd'])} && bash {shlex.quote(str(HOME / 'plugin/bin/crew-role'))} "
-                                            f"{self.scope} {role}" + (f" {stage}" if stage else ""))
-        if not self.give_name(pane, name):
+                                            + " ".join(words))
+        if not self.give_name(pane, name, words):
             return False
         for _ in range(15):
             nap(2)
@@ -3424,11 +3499,23 @@ class Agents:
         print(started_said(name, pane, stage))
         return True
 
-    def give_name(self, pane, name):
-        """herdr drops an agent's name whenever its session changes: the agent is given it, once it is up, within a minute."""
-        for _ in range(60):
+    def give_name(self, pane, name, words):
+        """herdr drops an agent's name whenever its session changes: the agent is given it once it is up, looked for
+        each second for a minute and for as long as naming_left gives more, its start, crew-role, still running in the
+        pane (tab_holds, by the words its command ends with), as one waiting for Flume to answer does."""
+        left, launching = NAMING, False
+        while True:
             if self.herdr.run("agent", "rename", pane, name).returncode == 0:
                 return True
+            left -= 1
+            if not left:
+                was, launching = launching, tab_holds(self.herdr.process_info(pane), words)[0] == "running"
+                left = naming_left(launching, was)
+                if launching and not was:
+                    print(f"{name} is not up in {pane} after a minute: its start still runs there, as one waiting for "
+                          "Flume to answer does, and crew names it once it is up", file=sys.stderr)
+                if not left:
+                    break
             nap(1)
         print(f"{name} did not come up in {pane}; look at that pane.", file=sys.stderr)
         return False
