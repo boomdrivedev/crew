@@ -2126,10 +2126,11 @@ def main_tokens(fleet, p, role, self_name):
             "Until then its folder stays on `main`, and meetings' signals reach {{SIGNALS_REPO}}'s main from other "
             "checkouts, so pull (`git pull --rebase`) before you commit there."),
         "TURN": turn_said(p, role),
-        # Whether this host opens a page beside the pane (record 0071): a Mac does; a box says so and gives the URL.
-        "SHOWING": (f"{host} is a Mac: open the site the user picks in terminal-browser beside your pane, "
-                    "`terminal-browser open <url> --split right`." if mac(host) else
-                    f"{host} is a box, which opens no page: say so, and give the user the URL `crew sites` shows."),
+        # How the operator gives the site the user picks (record 0071): as its whole URL in one line, a box's saying where
+        # it opens.
+        "SHOWING": ("Give the user the site they pick as its whole URL, as `crew sites` shows it, in one line." if mac(host) else
+                    f"{host} is a box: give the user the site they pick as its whole URL, as `crew sites` shows it, in one "
+                    "line, and say it opens from their Mac."),
     }
     tok["ROSTER"] = (
         f"{label}'s main level runs on {p['machine']}, in the `{label}` workspace of each of its sessions: {places}. "
