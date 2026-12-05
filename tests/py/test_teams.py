@@ -679,7 +679,8 @@ class TestRoleSessions:
         monkeypatch.setattr(crew, "this_host", lambda: BOX)
         tok = crew.main_tokens(fleet, crew.drive_of(fleet, "wldn"), "operator", "")
         assert not [k for k in tok if k.startswith("SWANCLOUD_")] and "TEAMS_DOORS" not in tok
-        assert tok["SHOWING"] == f"{BOX} is a box, which opens no page: say so, and give the user the URL `crew sites` shows."
+        assert tok["SHOWING"] == (f"{BOX} is a box: give the user the site they pick as its whole URL, as `crew sites` "
+                                  "shows it, in one line, and say it opens from their Mac.")
         assert tok["KIT_CHECKOUTS"] == "none on this host"
         assert (tok["CHECKOUT"], tok["FOLDER"]) == ("/box/willdan/willdan-blueprints/main", "/box/willdan/willdan-blueprints")
         assert tok["FETCHING"] == f"No checkout on {BOX} is a runner's clone, so you fetch from GitHub where this brief says."
@@ -702,7 +703,9 @@ class TestRoleSessions:
                                                "it is a Mac for swancloud's brief"):
             crew.main_tokens(fleet, crew.drive_of(fleet, "swancloud"), "planner", "")
         monkeypatch.setattr(crew, "this_host", lambda: "deneb")
-        assert crew.main_tokens(fleet, crew.drive_of(fleet, "swancloud"), "planner", "")["SHOWING"].startswith("deneb is a Mac")
+        # operator-agent, The operator agent gives the link to what is running: On a Mac
+        assert crew.main_tokens(fleet, crew.drive_of(fleet, "swancloud"), "planner", "")["SHOWING"] == (
+            "Give the user the site they pick as its whole URL, as `crew sites` shows it, in one line.")
 
 
 class TestMoved:

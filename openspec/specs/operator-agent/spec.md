@@ -26,16 +26,16 @@ It SHALL NOT write the plan, a kit or a design itself.
 - **WHEN** the user asks for a feature
 - **THEN** the operator agent passes it to the planner in the user's words, and tells the user which pane to carry on in
 
-### Requirement: The operator agent opens what is running
-On request, the operator agent SHALL list the running dev servers with `crew sites` and open the one the user picks in terminal-browser beside its pane. On a host that is no Mac, it SHALL say it cannot open the page there and give the user the URL `crew sites` shows.
+### Requirement: The operator agent gives the link to what is running
+On request, the operator agent SHALL list the running dev servers with `crew sites` and give the user the one they pick as its whole URL, as `crew sites` shows it, in one line. On a host that is no Mac, it SHALL also say that the URL opens from the user's Mac.
 
 #### Scenario: On a Mac
 - **WHEN** the user asks the operator agent on a Mac to show a place running there
-- **THEN** its brief tells it to open the URL `crew sites` shows in terminal-browser beside the agent's pane
+- **THEN** its brief tells it to give the user the whole URL `crew sites` shows, in one line, and names no other way to show it
 
 #### Scenario: On the box
 - **WHEN** the user asks the operator agent on a box to show the same place
-- **THEN** its brief tells it to say the box opens no page and give the user the URL `crew sites` shows, naming no fleet's domain
+- **THEN** its brief tells it to give the user the whole URL `crew sites` shows, in one line, and say it opens from their Mac, naming no fleet's domain
 
 ### Requirement: The operator agent answers what happened from the run record
 When the user asks what happened to a bolt, a unit or a signal, the operator agent SHALL answer from `crew trace`, and SHALL NOT read transcripts or git logs to piece it together.
@@ -66,12 +66,12 @@ When told of a wait for a unit in review or a landing, the operator agent SHALL 
 - **WHEN** a conductor whose session has lost Pending You's tools tells the operator agent that unit `u` waits in review, and the rail shows no card open for its row
 - **THEN** the operator agent shows a herdr notification for it, and posts no card
 
-### Requirement: The operator agent opens the lineage page
-On request, the operator agent SHALL make the drive's lineage page with `crew page <label>` and open it in terminal-browser beside its pane. It SHALL say when the page was made and name any host the page could not read.
+### Requirement: The operator agent gives the lineage page's link
+On request, the operator agent SHALL make the drive's lineage page with `crew page <label>` and give the user the whole `file://` URL of the file it writes, in one line; on a box, the file's path, saying it opens from a Mac once the file is copied there. It SHALL say when the page was made and name any host the page could not read.
 
 #### Scenario: Show me the flow
 - **WHEN** the user asks the operator agent on mac-studio to show how the week's findings flowed
-- **THEN** it runs `crew page wldn`, opens the file beside its pane, and says as of when it is
+- **THEN** it runs `crew page wldn`, gives the user the file's whole `file://` URL in one line, and says as of when it is
 
 ### Requirement: The console follows the run record
 `crew console up <label> flow` SHALL open a `flow` tab in the `console` workspace of the host's `<label>` session that runs `crew events --follow` for the drive, and SHALL start no agent. When the tab is already there it SHALL do nothing. `crew console down <label>` SHALL close the console's tabs. The tab SHALL show an entry written on this host within a few seconds, and one from another host within a minute.

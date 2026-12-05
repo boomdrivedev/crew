@@ -49,14 +49,15 @@ for at in mac-studio:madswan chuck-herdr-alpha:wldn; do
   HOST=${at%%:*} expect_ok crewpy brief "${at#*:}" operator; unfilled operator "built on ${at%%:*}"
   lacks "$out" "$(space mac-studio madswan)/swancloud"; lacks "$out" "crew-teams.nix"; lacks "$out" "dev.swancloud.net"
 done
-has "$out" "chuck-herdr-alpha is a box, which opens no page: say so, and give the user the URL \`crew sites\` shows."
+has "$out" "chuck-herdr-alpha is a box: give the user the site they pick as its whole URL, as \`crew sites\` shows it, in one line, and say it opens from their Mac."
 ok "the operator's brief names no fleet's checkout, folder or domain, on a Mac or a box"
 
-# Whether the host the brief is built on is a Mac is read from the teams file's hosts (teams.10): a Mac opens a site in
-# terminal-browser, a box does not.
-expect_ok crewpy brief wldn operator; has "$out" "terminal-browser open <url> --split right"
-HOST=chuck-herdr-alpha expect_ok crewpy brief wldn operator; lacks "$out" "terminal-browser open"
-ok "a brief built on a Mac opens sites in terminal-browser and one built on a box does not"
+# Whether the host the brief is built on is a Mac is read from the teams file's hosts (teams.10): on a Mac the operator
+# gives a site as its whole URL in one line, and on a box says too that it opens from the user's Mac.
+link="Give the user the site they pick as its whole URL, as \`crew sites\` shows it, in one line."
+expect_ok crewpy brief wldn operator; has "$out" "$link"; lacks "$out" "opens from their Mac"; lacks "$out" "terminal-browser"
+HOST=chuck-herdr-alpha expect_ok crewpy brief wldn operator; lacks "$out" "$link"; has "$out" "and say it opens from their Mac."
+ok "the operator gives a site as its whole URL in one line, and on a box says it opens from the user's Mac"
 
 # How a main-level role's work reaches it follows its drive's `runs` (design Decision 9): an on-demand role's brief names
 # crew role start and end, a standing one's neither, and every brief fills for a drive running all five on-demand.
