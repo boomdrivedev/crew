@@ -15864,11 +15864,20 @@ def record_read(fleet, label, kit_, number, status, alternatives=None):
     files = [f for f in git("ls-tree", "--name-only", now, "docs/adr/").splitlines() if re.fullmatch(rf"docs/adr/{n}-[^/]*\.md", f)]
     len(files) == 1 or fail(f"{kit_}'s main holds " + (f"no record {n} in docs/adr/" if not files else
                                                          f"{len(files)} records numbered {n}: {', '.join(files)}") + ", so crew records nothing.")
-    commits = [l.split("\t", 1) for l in git("log", "-2", "--format=%H\t%s", now, "--", files[0]).splitlines()]
-    sha, subject = commits[0]
-    facts = record_facts(kit_, number, git("show", f"{sha}:{files[0]}"), status,
-                         git("show", f"{commits[1][0]}:{files[0]}") if len(commits) > 1 else None, alternatives)
+    sha, subject, text, before = record_texts(git, now, files[0])
+    facts = record_facts(kit_, number, text, status, before, alternatives)
     return facts, card_where(dict(k, main=checkout)), sha, subject
+
+
+def record_texts(git, now, path):
+    """A record's file at now, read by git (git(*args) -> its output, refusing on failure): the last commit that changed
+    it, that commit's subject, the file's text there, and its earlier text, at the commit before that change, which is
+    none for a record with only one commit or where that commit holds no such file, as the commit that removed a record
+    since restored does not (record_read)."""
+    commits = [l.split("\t", 1) for l in git("log", "-2", "--format=%H\t%s", now, "--", path).splitlines()]
+    (sha, subject), earlier = commits[0], commits[1][0] if len(commits) > 1 else None
+    held = earlier and git("ls-tree", "--name-only", earlier, "--", path).strip()
+    return sha, subject, git("show", f"{sha}:{path}"), git("show", f"{earlier}:{path}") if held else None
 
 
 def record_status(fleet, a):

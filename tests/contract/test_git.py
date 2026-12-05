@@ -637,3 +637,29 @@ class TestMainHolds:
         assert plan.landed_by(self.KIT, tip, [y, z]) == later
         assert plan.landed_by(self.KIT, tip, [z, y]) == later
         assert plan.landed_by(self.KIT, tip, [y]) == first
+
+
+def test_a_record_removed_and_restored_reads_no_earlier_text_at_its_removal(repo):
+    """plan.record_texts, as crew record reads a record (record_read): git log -2 -- <file> names the commit that
+    removed a record since restored as the change before the restore, and git show <that commit>:<file> fails there,
+    so a record removed and then restored records its status, its earlier text read as none (crew's 0072, removed at
+    9301d532 and restored, failed "exists on disk, but not in '9301d532'")."""
+    import plan
+
+    def git(*args):
+        r = subprocess.run(["git", "-C", str(repo.path), *args], capture_output=True, text=True)
+        assert r.returncode == 0, f"git {' '.join(args)}: {r.stderr.strip()}"
+        return r.stdout
+    path = "docs/adr/0072-the-operator-gives-a-link.md"
+    first = repo.commit("docs(adr): 0072 proposed", {path: "status: proposed\n"})
+    repo.git("rm", "-q", "--", path)
+    removed = repo.commit("docs(adr): 0072 leaves")
+    restored = repo.commit("docs(adr): 0072 is rejected", {path: "status: rejected\n"})
+    assert [l.split()[0] for l in git("log", "-2", "--format=%H", restored, "--", path).splitlines()] == [restored, removed]
+    r = subprocess.run(["git", "-C", str(repo.path), "show", f"{removed}:{path}"], capture_output=True, text=True)
+    assert r.returncode == 128 and "exists on disk, but not in" in r.stderr
+    assert plan.record_texts(git, restored, path) == (restored, "docs(adr): 0072 is rejected", "status: rejected\n", None)
+    # a record whose change before has the file reads it there, and one with a single commit reads none
+    revised = repo.commit("docs(adr): 0072 revised", {path: "status: accepted\n"})
+    assert plan.record_texts(git, revised, path)[3] == "status: rejected\n"
+    assert plan.record_texts(git, first, path) == (first, "docs(adr): 0072 proposed", "status: proposed\n", None)
