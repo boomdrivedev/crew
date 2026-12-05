@@ -1,12 +1,12 @@
 ---
-status: accepted
+status: proposed
 date: 2026-12-04
 decision-makers: the user (decision 1, in boomdrive-design's pane and on afterthought-design's card, on 2026-12-04); boomdrive-design (decisions 2 and 3, and the record's wording)
 ---
 
 # 0072. The operator gives the user a link and opens no page
 
-Status: accepted by the user on 2026-12-04, in boomdrive-design's pane.
+Status: proposed to the user on 2026-12-04, as `briefs.15` has it; accepted only on their yes.
 
 Amends: record 0071's choice that a Mac opens a page beside the operator's pane. Sources: crew main at 15e61320: `plugin/lib/crew.py` 2129-2132 (the brief's `SHOWING`), `plugin/roles/operator.md` 30, `openspec/specs/operator-agent/spec.md` ("The operator agent opens what is running", "The operator agent opens the lineage page") and `tests/t-briefs.sh` 56-59.
 
