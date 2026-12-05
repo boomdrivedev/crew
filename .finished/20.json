@@ -1,0 +1,25 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 20,
+  "branch": "main",
+  "head": "b21c38d4c0585a18b6b81b61af2da1dc43bc0131",
+  "from": {
+    "agent": "fix/main--a-restored-record-records-its-status",
+    "worktree": "pull/365",
+    "head": "fix/main--a-restored-record-records-its-status"
+  },
+  "submitted": "2026-12-05T13:42:03Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "landed_as": "3c02c3293771cd5db27de4f80f804a712d519595",
+  "subject": "fix/main--a-restored-record-records-its-status",
+  "beside": true,
+  "covered_by": {
+    "at": "d4cb5f9dc7c924abf5d150dec9d52a777a999990",
+    "result": "passed",
+    "ran": 1,
+    "replayed": 0
+  }
+}

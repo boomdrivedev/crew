@@ -1,0 +1,27 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 12,
+  "branch": "main",
+  "head": "4d5c7e564f070c88e8784ace749b4e4829db3b1c",
+  "from": {
+    "agent": "bolt/a-developer-runs-crew-on-their-own-mac",
+    "worktree": "pull/357",
+    "head": "bolt/a-developer-runs-crew-on-their-own-mac"
+  },
+  "submitted": "2026-12-04T22:59:11Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "81eb4f28539b77de4f383cf3d7067804ac38783d",
+    "on": "10f6cae45a19507ed503d4ef3f69a97a06ce5520",
+    "submissions": [
+      12
+    ]
+  },
+  "result": "passed",
+  "landed_as": "60d09f1b960fc9df871fd00f04a21266ef4c85e9",
+  "subject": "bolt/a-developer-runs-crew-on-their-own-mac",
+  "under_test_ms": 27000
+}

@@ -1,0 +1,14 @@
+{"id":1,"state":"landed","worktree":"pull/352","subject":"design/crew-names-no-host"}
+{"id":2,"state":"landed","worktree":"pull/353","subject":"design/0071-accepted"}
+{"id":3,"state":"landed","worktree":"pull/354","subject":"design/tests-by-name"}
+{"id":5,"state":"landed","worktree":"pull/355","subject":"fix/main--a-new-release-raises-its-own-deploy-card"}
+{"id":7,"state":"landed","worktree":"pull/356","subject":"design/0036-takes-move-to-flume"}
+{"id":12,"state":"landed","worktree":"pull/357","subject":"bolt/a-developer-runs-crew-on-their-own-mac"}
+{"id":13,"state":"landed","worktree":"pull/358","subject":"fix/main--a-refused-amendment-retry-is-posted-again"}
+{"id":14,"state":"landed","worktree":"pull/359","subject":"design/the-operator-gives-a-link"}
+{"id":15,"state":"landed","worktree":"pull/360","subject":"design/0072-proposed"}
+{"id":16,"state":"landed","worktree":"pull/361","subject":"design/drop-0072"}
+{"id":17,"state":"landed","worktree":"pull/362","subject":"fix/main--the-operator-gives-each-page-as-its-link"}
+{"id":18,"state":"landed","worktree":"pull/363","subject":"design/0072-rejected"}
+{"id":19,"state":"landed","worktree":"pull/364","subject":"fix/main--a-role-comes-up-once-flume-answers"}
+{"id":20,"state":"landed","worktree":"pull/365","subject":"fix/main--a-restored-record-records-its-status"}

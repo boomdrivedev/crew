@@ -1,0 +1,25 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 7,
+  "branch": "main",
+  "head": "f545b9c911d8f4d7c87930c72a17d45b4187142f",
+  "from": {
+    "agent": "boomdrive-design",
+    "worktree": "pull/356",
+    "head": "design/0036-takes-move-to-flume"
+  },
+  "submitted": "2026-12-04T21:54:38Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "landed_as": "10f6cae45a19507ed503d4ef3f69a97a06ce5520",
+  "subject": "design/0036-takes-move-to-flume",
+  "beside": true,
+  "covered_by": {
+    "at": "a77e645437eed4d1fdfa308598dccff1ce50763c",
+    "result": "passed",
+    "ran": 3,
+    "replayed": 3
+  }
+}
