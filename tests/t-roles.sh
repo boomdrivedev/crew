@@ -5,8 +5,9 @@
 # starts no team's conductor, ops or slot (Decision 10 of the-team-machinery-leaves); its name is in
 # CREW_AGENT, and in SLUICE_AGENT for sluice, and its definition in CREW_ROLE. A session herdr resumes without crew's
 # environment is given that same brief back by crew's SessionStart hook at each compaction. After its brief comes the
-# host's own instructions for its kind, as Flume's configuration gives them, and no role starts where Flume does not
-# answer (record 0071). A main level's role is
+# host's own instructions for its kind, as Flume's configuration gives them (record 0071): a start waits while Flume
+# does not answer, as while flume host restarts, asking again until it does, and none starts on an answer crew can't
+# read. A main level's role is
 # started only on its main level's host, and a main level's session herdr resumes on any other host is given no
 # identity, pane name or brief, its record left as it was, and told where the main level runs, or why crew can't tell.
 # A role its drive runs as its kind is started by crew-role on no host, which names crew role open.
@@ -60,7 +61,8 @@ ok "a session herdr resumed is given back at a compaction the brief its role was
 
 # The host's own instructions after the brief (record 0071), as its Flume configuration gives them: the operator, whose
 # kind crew-operator has its own, gets those alone; the planner, whose kind names none, every agent's; a compaction
-# gives the same back; and a host whose Flume does not answer starts no role, naming Flume's words.
+# gives the same back; a start while flume host restarts, Flume refusing on no socket, says Flume's words at each try
+# and starts the role once Flume answers; and an answer crew can't read starts no role.
 said=$(home_of chuck-herdr-alpha)/.stub-flume; mkdir -p "$said"
 host_said="[crew] This host's own instructions for your role, from its Flume configuration, follow your brief."
 jq -n '{status: {places: [], host: {configuration: {local: {state: "no-file"}, values: [
@@ -75,13 +77,20 @@ eq "${ctx#*$'\n\n'}" "$b"
 role chuck-herdr-alpha wldn planner
 [[ $(brief) == *$'\n\n'"$host_said"$'\n\nAsk before anything public.' ]] || fail "the planner's brief is not followed by every agent's instructions"
 lacks "$(brief)" "Change the drives"
-echo "flume: config.toml: expected '=' at line 3" > "$said/status-fails"
+gone="flume host answers on no socket at /tmp/flume-501/host-0123456789.sock (No such file or directory (os error 2)); the host's service manager runs flume host"
+echo "$gone" > "$said/status-fails"; echo 2 > "$said/status-fails-for"
 : > "$CREW_TEST_CLAUDE_LOG"
-expect_fail "crew can't read this host's Flume configuration: flume status --json: flume: config.toml: expected '=' at line 3" \
+waited=$(as chuck-herdr-alpha "$CREW/plugin/bin/crew-role" wldn planner 2>&1 >/dev/null) || fail "crew-role wldn planner failed while flume host restarted:"$'\n'"$waited"
+eq "$(grep -c "^\[crew\] crew can't read this host's Flume configuration: flume status --json: $gone; crew asks again in [0-9]* seconds, and starts wldn-planner once Flume answers$" <<<"$waited")" 2
+[[ $(brief) == *$'\n\n'"$host_said"$'\n\nAsk before anything public.' ]] || fail "the planner started after Flume answered lacks every agent's instructions"
+[[ -e $said/status-fails ]] && fail "Flume was not asked again until it answered"
+echo '{"status": {"places": [], "host": {}}}' > "$said/status.json"
+: > "$CREW_TEST_CLAUDE_LOG"
+expect_fail "crew can't read this host's Flume configuration: flume status --json gives no status.host.configuration.values" \
   as chuck-herdr-alpha "$CREW/plugin/bin/crew-role" wldn planner
 eq "$(launches)" ""
-rm "$said/status-fails" "$said/status.json"
-ok "a standing role's claude is given its brief and then the host's Flume instructions for its kind, its kind's over every agent's, the same again at a compaction, and none starts where Flume does not answer"
+rm "$said/status.json"
+ok "a standing role's claude is given its brief and then the host's Flume instructions for its kind, its kind's over every agent's, the same again at a compaction; a start waits out a Flume that does not answer, asking again until it does, and none starts on an answer crew can't read"
 
 edit teams "$(part wldn)['roles'] = {'planner': {'effort': 'max'}, 'operator': {'model': 'claude-opus-5-5'}}"
 role chuck-herdr-alpha wldn planner;        has "$launch" "$opus --effort max"

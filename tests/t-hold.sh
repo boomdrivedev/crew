@@ -3,7 +3,8 @@
 # to finish its step, and records it; while it holds, crew starts no agent there; hold status says what still works;
 # hold wait, once the host is quiet, ends every crew agent there with its pane kept; crew go lifts the hold and brings
 # each back with its conversation, greeted; crew update hands each standing agent an update made due its restart, which
-# brings it back on crew as it now is, told so; crew's Stop hook does the same at the end of a due agent's turn; --now
+# brings it back on crew as it now is, told so; crew's Stop hook does the same at the end of a due agent's turn, and a
+# restart while flume host restarts brings the role up, named and told, once Flume answers, with no hand; --now
 # ends every agent at once; and a standing agent whose role now runs as its kind is passed over by crew update and
 # ended at its turn's end, never started again; and a session crew did not start, on an older build of crew than the
 # host's installed one, is offered its restart by the Stop hook once for each install.
@@ -124,6 +125,26 @@ echo '{"session_id":"nobody"}' | as $box python3 "$CREW/plugin/hooks/stop"
 echo 'not json' | as $box python3 "$CREW/plugin/hooks/stop"
 eq "$(launches)" ""
 ok "the Stop hook hands a due agent its restart at the end of its turn, resumed and told so, and leaves one not due and a session crew never started alone"
+
+# A deploy restarts flume host as it makes the operator due: Flume refuses on no socket at the operator's start, twice,
+# and then answers. The start asks again until it does, and the operator comes up named and told, with no hand (deneb,
+# 2026-12-05 at 01:55Z: afterthought-operator's start had no answer from Flume in 60 seconds, exited, and stayed down
+# about 40 minutes, until it was started by hand).
+operator=$(rec wldn-operator); rewrite "$operator" "s/^CREW_LAUNCH=.*/CREW_LAUNCH=stale/"
+flume=$(home_of $box)/.stub-flume; mkdir -p "$flume"
+echo "flume host answers on no socket at /tmp/flume-501/host-0123456789.sock (No such file or directory (os error 2)); the host's service manager runs flume host" > "$flume/status-fails"
+echo 2 > "$flume/status-fails-for"
+: > "$CREW_TEST_LOG"; : > "$CREW_TEST_CLAUDE_LOG"
+as $box bash -c "echo '{\"session_id\":\"$(basename "$operator")\"}' | python3 '$CREW/plugin/hooks/stop'"
+log=$(home_of $box)/.local/state/crew/renew/wldn-operator.log
+until_ok grep -q "wldn-operator is restarted on crew" "$log" || fail "wldn-operator was not restarted once Flume answered: $(cat "$log" 2>/dev/null)"
+eq "$(launched wldn-operator | cut -d' ' -f2)" "resumed"
+eq "$(mains)" "$here"
+grep -q "^$box wldn-3 agent prompt wldn-operator '\[crew\] crew restarted you on crew " "$CREW_TEST_LOG" || fail "wldn-operator was not told its restart"
+pane=$(herdr_state $box wldn-3 '.agents | to_entries[] | select(.value.name == "wldn-operator") | .key')
+eq "$(herdr_state $box wldn-3 ".panes[\"$pane\"].output" | grep -c "crew asks again in [0-9]* seconds, and starts wldn-operator once Flume answers$")" 2
+[[ -e $flume/status-fails ]] && fail "the operator's start did not ask Flume again until it answered"
+ok "a restart while flume host restarts waits at the role's start, asking Flume again until it answers, and the role comes up named and told, with no hand"
 
 : > "$CREW_TEST_LOG"
 expect_ok crew hold --all "reboot" --now
