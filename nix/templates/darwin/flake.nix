@@ -13,7 +13,7 @@
     # crew's flake, at the release this host runs. A release of crew writes
     # its own tag here; to take a new release, set the tag and run
     # `nix flake update crew`.
-    crew.url = "github:boomdrivedev/crew";
+    crew.url = "github:boomdrivedev/crew/v0.69.8";
     # crew's nix-darwin and nixpkgs, so this host is built from the nixpkgs
     # whose paths the family's cache holds.
     nix-darwin.follows = "crew/nix-darwin";
