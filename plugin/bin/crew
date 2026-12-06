@@ -133,9 +133,11 @@
 #                                      each of its units' changes and chores. drop drops each of the bolt's launches
 #                                      still standing and last its base place's, asked again once for each refusal of it
 #                                      by the runner; crew deletes no branch, a dropped bolt's kept by sluice and named
-#                                      while it holds work main lacks. A bolt started before bolts were base places
-#                                      lands under the crew that started it, with no land posted for it, land refusing
-#                                      it while its kit's main lacks its work, and its drop asks nothing for its branch
+#                                      while it holds work main lacks, and read as no bolt's: no bolt is held for
+#                                      carrying its commits, which are that bolt's own. A bolt started before bolts
+#                                      were base places lands under the crew that started it, with no land posted for
+#                                      it, land refusing it while its kit's main lacks its work, and its drop asks
+#                                      nothing for its branch
 #   crew bolt  submit <bolt>... [--excerpt "<the user's words>"] [--label L]
 #                                      refused at once, before it reads anything, with any arguments, naming the way: a
 #                                      bolt lands on proof, crew posting its land itself, or, marked to stay, on the

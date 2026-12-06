@@ -222,6 +222,35 @@ def test_a_commit_on_the_bolts_own_line_or_one_main_holds_is_carried_from_no_one
     assert plan.gather.carried_bolts([L216] + POPOVER_UNIT, LINES, "breadboards-access-choice-is-one-popover") == {}
 
 
+def test_a_kit_is_read_for_the_bolts_its_plan_holds_open_and_a_dropped_bolt_is_none_of_them():
+    """plan.8 (plan.kits_open, plan.open_bolts): wldn's switchboard-kit, its bolt stack-reshape dropped from the plan and
+    its branch kept, so the kit is asked with the bolts the plan holds open there, started or not, in that repository
+    alone, and the dropped bolt's line is read for none (gather.kit); two drives reaching one kit are asked with the
+    bolts both hold open; a kit a drive reaches whose plan the command did not read is asked with none, its read then
+    saying it can't tell which bolts are open (read.1)."""
+    from facts import CREW_AT, flume_plan
+    p = plan.Plan(flume_plan([("switchboard", True, "flume"), ("next", False, None), ("elsewhere", False, None)]))
+    p.bolt("elsewhere").set("Repo", "afterthought/swancloud")
+    at = ("deneb", "/crew/main")
+    assert plan.kits_open([(CREW_AT, "switchboard")], {"madswan": p}) == {at: ["next", "switchboard"]}
+    other = plan.Plan(flume_plan([("stack-reshape", True, "flume")]))
+    assert plan.kits_open([(CREW_AT, "switchboard"), (dict(CREW_AT, label="wldn"), None)], {"madswan": p, "wldn": other}) == {
+        at: ["next", "stack-reshape", "switchboard"]}
+    assert plan.kits_open([(CREW_AT, "switchboard"), (dict(CREW_AT, label="wldn"), None)], {"madswan": p}) == {}
+    assert plan.kits_open([(CREW_AT, None)], None) == {}
+
+
+def test_a_kit_read_for_one_set_of_open_bolts_serves_only_a_request_for_the_same():
+    """plan.12 with plan.8 (plan.open_served): a kit's answer a command keeps serves a later survey's request as to
+    the open bolts its carries were read against: a request naming none takes any answer; one naming them, only an
+    answer read for the same, never one read for no plan or for a plan that held the dropped bolt open."""
+    req = {"main": "/crew/main", "bolts": ["switchboard"], "open": ["switchboard"]}
+    assert plan.open_served({"open": ["switchboard"]}, req)
+    assert not plan.open_served({}, req)
+    assert not plan.open_served({"open": ["stack-reshape", "switchboard"]}, req)
+    assert plan.open_served({}, {"main": "/crew/main", "bolts": []})
+
+
 def test_a_bolt_carrying_another_bolts_work_is_held_with_no_box_naming_that_bolt_and_its_landing():
     """plan.8: held as a conflict holds it, whatever else holds it, a take-main fix in flight on it among them, so it is
     no row the user ticks and no card is raised for it; its words name the bolt whose work it carries and that bolt's

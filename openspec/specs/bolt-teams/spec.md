@@ -374,7 +374,7 @@ crew SHALL remove no worktree and delete no branch of a kit. Its tidy SHALL run 
 - **THEN** crew leaves it as it is
 
 ### Requirement: A bolt carrying another bolt's work is asked no land
-Another bolt's work is a commit on that bolt's first-parent line beyond main, as the kit's read holds the branches. crew SHALL post no land for a bolt whose head holds such a commit that main lacks, off its own first-parent line, whatever the user's send ticked, its row held naming each bolt and its landings (rail-cards). The bolt whose work was carried SHALL NOT be held for it. No land SHALL be posted for a bolt whose carried work can't be read, its row saying why.
+Another bolt's work is a commit on the first-parent line beyond main of another bolt the plan holds open, as the kit's read holds the branches. crew SHALL post no land for a bolt whose head holds such a commit that main lacks, off its own first-parent line, whatever the user's send ticked, its row held naming each bolt and its landings (rail-cards). The bolt whose work was carried SHALL NOT be held for it. No land SHALL be posted for a bolt whose carried work can't be read, its row saying why.
 
 #### Scenario: A bolt built on another bolt's landing posts no land
 - **WHEN** bolt `popover`'s branch holds bolt `deleting`'s landing `f5e67f35`, which main lacks, and a raise of its kit's landings card reads a send that ticked `popover`
@@ -391,6 +391,10 @@ Another bolt's work is a commit on that bolt's first-parent line beyond main, as
 #### Scenario: What a head carries can't be read
 - **WHEN** the kit's read could not list a bolt's own commits beyond main, and the send ticked `popover`
 - **THEN** no land of `popover` is posted, and its row says why
+
+#### Scenario: A dropped bolt's kept branch holds no bolt
+- **WHEN** bolt `stack-reshape` was dropped from the plan, its branch kept, and bolt `switchboard`'s branch holds `stack-reshape`'s commit off its own first-parent line, which main lacks
+- **THEN** the kit's read says `switchboard` carries nothing, and still reads `stack-reshape`'s branch as it stands
 
 ### Requirement: A bolt's landing fix is read from its base place's status
 crew SHALL read a started bolt's landing fix from Flume's status of its base place as the runner carries it, and from nothing else: the fix kind, the bound, and each fix Flume launched, with its cause and how it ended. Each fact SHALL be guarded, and a fix crew can't read whole SHALL be named, never guessed (`read.1`, `read.2`). A status that names no fix kind SHALL read as a base place whose landing fix Flume does not launch (`runner.landing_fix`, `code.7`).

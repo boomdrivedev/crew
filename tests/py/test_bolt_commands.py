@@ -326,7 +326,8 @@ class TestWhenABoltIsFetched:
     bolts asks each kit's GitHub fetched first; every other read fetches nothing. b is started, its work running on box,
     where the runner that took it reported the kit in /kit/main (plan.bolt_at)."""
     FLEET = {"drives": {"wldn": {"label": "wldn", "machine": "mac-studio"}}}
-    KIT_READ = {"ok": True, "main": [], "chores": [], "places": {}, "chore_places": {}, "fixes": [],
+    # read for the bolts the plan holds open, b alone (gather's open, plan.kits_open)
+    KIT_READ = {"ok": True, "main": [], "chores": [], "places": {}, "chore_places": {}, "fixes": [], "open": ["b"],
                 "bolts": {"b": {"exists": True, "at": "origin/bolt/b", "changes": [], "archived": [], "open": {}, "chores": [],
                                 "head": "d" * 40, "head_at": "2026-10-23T09:00:00Z"}}}
 

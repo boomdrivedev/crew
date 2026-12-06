@@ -2139,10 +2139,42 @@ def stamped(fleet, host, kits, labels=(), routes=False):
     return gathered(fleet, host, {"kits": kits, "stamp": True, "labels": sorted(labels), **({"routes": True} if routes else {})})
 
 
-def survey(fleet, held, sites=False, board=False, fetch=False):
+def open_bolts(plan_, repo):
+    """The bolts a drive's plan holds open in a repository (repo, by its name or forge address, kit_in), by name, sorted:
+    every Bolt record of it, started or not. A bolt dropped or landed has left the plan, so its branch is kept work and
+    no bolt's line, and its commits on another bolt are that bolt's own (plan.8). A decision of facts alone (code.7)."""
+    return sorted(b.name() for b in plan_.bolts() if kit_in(repo, [b.get("Repo") or ""]))
+
+
+def kits_open(held, plans):
+    """The bolts the plans hold open in each kit a survey reads, {(host, main): [bolt, ...]}, from where each is read
+    (held, [(where, bolt)]) and the plans the command read (plans, {label: plan}): the open bolts (open_bolts) of every
+    drive reaching the kit; a kit a drive reaches whose plan is not given is left out, and its read says it can't tell
+    which bolts are open (gather.NO_PLAN, read.1). A decision of facts alone (code.7)."""
+    out, unread = {}, set()
+    for t, _ in held:
+        key = (t["machine"], t["kit"]["main"])
+        p = (plans or {}).get(t.get("label"))
+        if p is None:
+            unread.add(key)
+        else:
+            out.setdefault(key, set()).update(open_bolts(p, t["kit"]["repo"]))
+    return {k: sorted(v) for k, v in out.items() if k not in unread}
+
+
+def open_served(answer, req):
+    """Whether a kit's answer serves a request as to the bolts the plan holds open, by which its bolts' carries and
+    heads' landings were read (gather's open): a request naming none takes any answer, one naming them only an answer
+    read for the same. A decision of facts alone (code.7)."""
+    return "open" not in req or answer.get("open") == req["open"]
+
+
+def survey(fleet, held, sites=False, board=False, fetch=False, plans=None):
     """Read the kits of every host holding active bolts, one call per host. held is [(where, bolt)], where a bolt's work
     runs as the runner that took it reported (bolt_at, its host and the kit's folder there), bolt None for the kit
-    alone. The answer is per host: its kits by folder, or why it did not answer. With sites, the host's running portless
+    alone. With plans, {label: plan}, the plans the command read, each kit is asked with the bolts they hold open in it
+    (kits_open), against which alone its bolts' carries and heads' landings are read; a survey whose reader reads
+    neither gives none. The answer is per host: its kits by folder, or why it did not answer. With sites, the host's running portless
     routes too; board implies sites and adds the explorations on each kit's main,
     for the board. With fetch, each kit's GitHub is fetched on its host before it is read, for a read a decision of the moment
     rests on (plan.18, plan.19), and a fetch that fails reads that kit unread with git's words; a kit in the runner's
@@ -2160,11 +2192,14 @@ def survey(fleet, held, sites=False, board=False, fetch=False):
         k = hosts.setdefault(t["machine"], {}).setdefault(kt["main"], {"main": kt["main"], "dir": kt["dir"], "bolts": [], **asked})
         if bolt and bolt not in k["bolts"]:
             k["bolts"].append(bolt)
+    for (host, main), names in kits_open(held, plans).items():
+        hosts[host][main]["open"] = names
     out, kept = {}, READ.follower if board and not fetch else None  # the follower's read is the board's survey
     for host, kits in sorted(hosts.items()):
         # a kit already read serves only a read of the bolts it was read for: one asked for another bolt is read again
         have = {} if sites or fetch else {m: k for m, k in READ.kits(host).items()
-                                          if m in kits and all(b in (k.get("bolts") or {}) for b in kits[m]["bolts"])}
+                                          if m in kits and all(b in (k.get("bolts") or {}) for b in kits[m]["bolts"])
+                                          and open_served(k, kits[m])}
         if kept is not None:
             have.update({m: a for m, k in kits.items() if (a := kept.served(host, m, k)) is not None})
             for m in have:
@@ -2174,7 +2209,7 @@ def survey(fleet, held, sites=False, board=False, fetch=False):
             # served, nothing gathered again (plan.12)
             used = READ.follower.used.get(host, {})
             have.update({m: a for m, k in kits.items() if m not in have for a in [(used.get(m) or (None, None))[1]]
-                         if a and a.get("ok") and all(b in (a.get("bolts") or {}) for b in k["bolts"])})
+                         if a and a.get("ok") and all(b in (a.get("bolts") or {}) for b in k["bolts"]) and open_served(a, k)})
         ask = [k for m, k in kits.items() if m not in have]
         if ask:
             req = {"kits": list(ask), "sites": sites,
@@ -2566,7 +2601,7 @@ def stages_for(fleet, label, plan, bolts, fetch=False):
     except Refusal as e:
         return Stages(fleet, plan, {}, {label: str(e)}, label)
     held = [(t, b.name()) for b in bolts if started(b) for t in [known_at(fleet, label, b, run)] if t]
-    return Stages(fleet, plan, survey(fleet, held, fetch=fetch), {label: run}, label)
+    return Stages(fleet, plan, survey(fleet, held, fetch=fetch, plans={label: plan}), {label: run}, label)
 
 
 # ------------------------------------------------------------------------------------------- finding the plans
@@ -10319,7 +10354,8 @@ def bolts_view(fleet, a):
             except Refusal as e:
                 logs[l] = str(e)
     # Each kit's GitHub fetched once on its host before it is read: what has merged into a bolt is on GitHub (plan.19).
-    data = bolts_data(fleet, labels, found, survey(fleet, held, fetch=True), errors, a.bolt, runs, logs)
+    data = bolts_data(fleet, labels, found, survey(fleet, held, fetch=True, plans={l: p for l, _, _, p in found if p}),
+                      errors, a.bolt, runs, logs)
     if a.bolt and not any(b for p in data["drives"] for pl in p["plans"] for b in pl["bolts"]):
         fail(f"no bolt {a.bolt} in the plans of " + ", ".join(labels))
     if a.json:
@@ -12716,7 +12752,7 @@ def rail_read(fleet, labels, board=False, sweep=False):
     kits = {l: kits_at(repo, tip, p) for l, repo, tip, p in found}
     if board:  # the explorations on each kit's main, read in the checkout its drive's main-level host keeps of it
         held += [(t, None) for l, ks in kits.items() for k in ks for t in [main_kit_read(fleet, l, k)] if t]
-    sv = survey(fleet, held, board=board)
+    sv = survey(fleet, held, board=board, plans={l: p for l, _, _, p in found if p})
     props = open_proposals(fleet, [l for l, _, _, p in found if p], found)
     crossed = {l: crossed_changes(p, Stages(fleet, p, sv, runs, l)) for l, _, _, p in found if p and l in runs}
     times, cards_, unread, landings, batched, deploys, opses, logs = rail_record(fleet, found, props, crossed)
