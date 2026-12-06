@@ -22,6 +22,15 @@ runs them. moon replays a task whose inputs are unchanged since a pass, so an in
 pass. sluice runs no test: crew's policy requires #check-static alone of every branch (.config/sluice.toml), and
 takes no replay of those.
 
+Every test task is a `script:`, to which moon passes no argument after `--` and whose key holds none, so it always runs
+its whole tier, its mod cases or its one test, and only a whole run writes its state: moon 2.6.1, under the read-only
+cache an agent's login sets (MOON_CACHE=read), writes a run's logs into its task's state and keeps the task's last run,
+so a narrowed run's logs would replay as a later whole run's (.moon/workspace.yml). Beside them, when a pytest tier is
+here, one task, test-files, a `command:` with the tiers' dependency and options, never cached, never run in CI and in
+no tag, runs pytest on the files or selection given after `--`, `moon run tests:test-files -- tests/py/test_kits.py`,
+for either tier. tests/mod and tests/run take no file to narrow to, so the mod and the end-to-end tests have no such
+task: an end-to-end test is narrowed by its name, tests/suite <name> or tests/run <name>.
+
 With no argument it writes tests/moon.yml. With --check it writes nothing and exits 1, naming each, when a test has
 no task, a task has no test, a task is not what this would write, or a test refers to $CREW/<path> or $TESTS/<path>
 outside its task's inputs. Either way it refuses, writing nothing, when a test reads a path its task doesn't name,
@@ -70,8 +79,9 @@ MOD = (["/plugin/hooks/status.js", "/plugin/hooks/hooks.json", "/plugin/.claude-
 HEADER = """\
 # Written by tests/moon-tasks from tests/t-*.sh and the pytest tiers; never edited by hand. After adding or removing a test, or changing
 # what one reads (its `# Reads:` line), run tests/moon-tasks and commit this file: tests/suite refuses to run while
-# it is out of step. One task per tier and per end-to-end test, the live test left out; tests/moon-tasks says what
-# each task's inputs are.
+# it is out of step. One task per tier and per end-to-end test, the live test left out, each a script that takes no
+# argument after `--`, and test-files, never cached, for pytest on some files; tests/moon-tasks says what each task's
+# inputs are.
 $schema: 'https://moonrepo.dev/schemas/project.json'
 
 tasks:
@@ -159,11 +169,16 @@ def tasks():
     for name, folder, extra in TIERS:
         inputs = TIER_INPUTS + extra + [f"/{folder}/**/*"]
         blocks[name] = (f"  {name}:\n"
-                        f"    command: 'python3 -m pytest -q -p no:cacheprovider {folder}'\n"
+                        f"    script: 'python3 -m pytest -q -p no:cacheprovider {folder}'\n"
                         + (f"    deps: ['~:venv']\n" if VENV else "") +
                         f"    inputs: [{', '.join(repr(i) for i in inputs)}]\n"
                         f"    tags: [check-full]\n"
                         f"    options: {{ runFromWorkspaceRoot: true }}\n")
+    if TIERS:
+        blocks["test-files"] = (f"  test-files:\n"
+                                f"    command: 'python3 -m pytest -q -p no:cacheprovider'\n"
+                                + (f"    deps: ['~:venv']\n" if VENV else "") +
+                                f"    options: {{ cache: false, runInCI: false, runFromWorkspaceRoot: true }}\n")
     if VENV:
         blocks["venv"] = (f"  venv:\n"
                           f"    command: 'uv sync --locked'\n"
@@ -171,7 +186,7 @@ def tasks():
                           f"    options: {{ cache: false }}\n")
     if MOD:
         blocks["mod"] = (f"  mod:\n"
-                         f"    command: 'tests/mod'\n"
+                         f"    script: 'tests/mod'\n"
                          f"    inputs: [{', '.join(repr(i) for i in MOD)}]\n"
                          f"    tags: [check-full]\n"
                          f"    options: {{ runFromWorkspaceRoot: true }}\n")
@@ -185,7 +200,7 @@ def tasks():
             continue
         problems += undeclared(name, text, inputs)
         blocks[name] = (f"  {name}:\n"
-                        f"    command: 'tests/run {name}'\n"
+                        f"    script: 'tests/run {name}'\n"
                         f"    inputs: [{', '.join(repr(i) for i in inputs)}]\n"
                         f"    tags: [check-full]\n"
                         f"    options: {{ runFromWorkspaceRoot: true }}\n")
@@ -221,7 +236,7 @@ def committed():
 def check():
     want, problems = tasks()
     have = committed()
-    names = {n for n, _ in tests()} | {n for n, _, _ in TIERS} | ({"mod"} if MOD else set()) | ({"venv"} if VENV else set())
+    names = {n for n, _ in tests()} | {n for n, _, _ in TIERS} | ({"mod"} if MOD else set()) | ({"venv"} if VENV else set()) | ({"test-files"} if TIERS else set())
     if have is None:
         stale = ["tests/moon.yml is missing or not what tests/moon-tasks writes"]
     else:
