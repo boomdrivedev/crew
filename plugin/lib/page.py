@@ -122,7 +122,7 @@ def describe(fleet, label, repo, tip, d, pl=None, sv=None):
         return {r.get(key): r for r in plan.Plan(text).recs(kind)} if text else {}
     proposals, items, moves = recs("proposals.rec", "Proposal", "Proposal"), recs("agenda.rec", "Item", "Item"), recs("moves.rec", "Move", "Signal")
     if sv is None:
-        sv = plan.survey(fleet, [(t, b.name()) for b in pl.bolts() for t in [plan.known_at(fleet, label, b)] if t])
+        sv = plan.survey(fleet, [(t, b.name()) for b in pl.bolts() for t in [plan.known_at(fleet, label, b)] if t], plans={label: pl})
     labelled(d, pl, plan.Stages(fleet, pl, sv, label=label), proposals, items, moves, lambda name: plan.signal_text(fleet, label, name)[0])
     return {h: f"its kits: {v['error']}" for h, v in sv.items() if not v["ok"]}
 

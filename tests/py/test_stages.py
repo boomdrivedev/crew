@@ -268,9 +268,12 @@ class TestEndsHeldForTheRunner:
         p, requests = launched(["x"], work=[("a", "x", [], "unit", [])], fleet=self.FLEET)
         asked = []
         monkeypatch.setattr(plan, "runner_facts", lambda fleet, label: (requests, ran({1: "flume-0.20.0/landed-held"})))
-        monkeypatch.setattr(plan, "survey", lambda fleet, held, fetch=False: asked.extend(held) or crew_read(main=["a"], bolts={"x": self.GONE}))
+        given = []
+        monkeypatch.setattr(plan, "survey", lambda fleet, held, fetch=False, plans=None: asked.extend(held) or given.append(plans)
+                            or crew_read(main=["a"], bolts={"x": self.GONE}))
         st = plan.stages_for(self.FLEET, "madswan", p, [p.bolt("x")])
         assert [(t["machine"], t["kit"]["main"], b) for t, b in asked] == [("deneb", "/crew/main", "x")]
+        assert given == [{"madswan": p}]  # the kit is asked with the bolts this plan holds open (plan.kits_open)
         assert all(len(e) == 2 for e in asked)
         assert (st.of("a")["stage"], st.of("a")["flume"]["commit"]) == ("landed", HELD_AT)
 

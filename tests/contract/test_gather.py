@@ -45,7 +45,7 @@ class Kit:
         self.repo.git("-C", str(path), "commit", "-q", "-m", message)
 
     def read(self):
-        return gather.kit({"main": str(self.repo.path), "dir": str(self.dir), "bolts": ["te"]})
+        return gather.kit({"main": str(self.repo.path), "dir": str(self.dir), "bolts": ["te"], "open": ["te"]})
 
 
 def test_main_holds_its_open_and_archived_changes_an_archived_one_without_its_date(repo, tmp_path):
@@ -243,8 +243,44 @@ def test_a_bolt_on_github_that_merged_another_bolts_landing_carries_that_bolts_w
     other.git("merge", "-q", "--no-ff", "-m", "chore(land): #2 unit/t", "bolt/cp")
     other.git("push", "-q", "origin", "bolt/te")
     repo.git("fetch", "-q", "origin")
-    got = gather.kit({"main": str(repo.path), "dir": str(k.dir), "bolts": ["te", "cp"]})["bolts"]
+    got = gather.kit({"main": str(repo.path), "dir": str(k.dir), "bolts": ["te", "cp"], "open": ["cp", "te"]})["bolts"]
     assert (got["te"]["carries"], got["cp"]["carries"]) == ({"cp": [landing]}, {})
+
+
+def test_a_dropped_bolts_kept_branch_holds_no_bolt_and_an_open_bolts_still_holds(repo, tmp_path):
+    """bolt-teams "A bolt carrying another bolt's work is asked no land" (plan.8): wldn's switchboard-kit, where bolt
+    stack-reshape, with a commit of its own, was dropped from the plan and its branch kept as kept work, and bolt
+    switchboard-deploys-as-four-boards-by-one-deployer, cut from main, landed a place cut from stack-reshape's branch,
+    so it holds stack-reshape's commit off its own first-parent line. Read with the bolts the plan holds open, the
+    dropped bolt has no line: switchboard is not held, names no carried bolt and its head's landing is read; the kept
+    branch is still read as a branch, with no carries of its own. Read while the plan held both open, switchboard
+    carries stack-reshape's commit as before. A kit read for no plan says of every bolt that it can't tell which are
+    open, never that a bolt carries nothing (read.1)."""
+    k = Kit(repo, tmp_path)
+    repo.git("checkout", "-q", "-b", "bolt/stack-reshape")
+    reshape = repo.commit("feat: the stack reshaped", {"stack.txt": "s\n"})
+    repo.git("checkout", "-q", "-b", "unit/four-boards")
+    repo.commit("feat: four boards", {"boards.txt": "b\n"})
+    repo.git("checkout", "-q", "-b", "bolt/switchboard", "main")
+    repo.git("merge", "-q", "--no-ff", "-m", "chore(land): #1 unit/four-boards", "unit/four-boards")
+    landing = repo.git("rev-parse", "HEAD")
+    repo.git("checkout", "-q", "main")
+
+    def read(**req):
+        return gather.kit({"main": str(repo.path), "dir": str(k.dir), "bolts": ["switchboard"], **req})
+
+    got = read(open=["switchboard", "te"])
+    b = got["bolts"]
+    assert (b["switchboard"]["carries"], "carries_error" in b["switchboard"]) == ({}, False)
+    assert b["switchboard"]["head"] == landing and b["switchboard"]["head_landing"] == {"submissions": [], "results": []}
+    assert b["stack-reshape"]["exists"] and b["stack-reshape"]["head"] == reshape
+    assert not {"carries", "carries_error", "head_landing"} & set(b["stack-reshape"])
+    assert got["open"] == ["switchboard", "te"]
+    b = read(open=["stack-reshape", "switchboard", "te"])["bolts"]
+    assert (b["switchboard"]["carries"], b["stack-reshape"]["carries"]) == ({"stack-reshape": [reshape]}, {})
+    got = read()
+    assert "open" not in got
+    assert all((x["carries_error"], x["head_landing"]) == (gather.NO_PLAN, {"error": gather.NO_PLAN}) for x in got["bolts"].values())
 
 
 def test_a_bolts_head_names_the_verdict_sluice_landed_it_on_and_one_main_holds_names_none(repo, tmp_path):
@@ -308,7 +344,7 @@ def test_a_gather_of_a_kit_with_a_held_bolt_runs_no_sluice(repo, tmp_path, monke
     landing commit naming a place's branch in its Sluice-From, the second naming a submission and no combination tested
     as sluice 0.69.0 writes it (text.rs beside_message), and sluice's records on the host hold a merge decided and one
     standing. The gather, asked te and stamped as the host's follower asks it, reads te's head, and the submission and
-    verdict its commit's trailers name (record 0062 as amended 2026-11-10), and runs no sluice: its answer carries no submissions, decided, overview, verdict or beside, nor the errors of their reads, and for te no
+    verdict its commit's trailers name (record 0062 as amended 2026-11-10), te being open in the plan, and runs no sluice: its answer carries no submissions, decided, overview, verdict or beside, nor the errors of their reads, and for te no
     landings, landed, landings_error or landed_error, and its stamp request no overviews. sluice here is a script first
     on the path that appends every call it gets to a file, which stays empty."""
     k, other = on_github(repo, tmp_path)
@@ -330,7 +366,7 @@ def test_a_gather_of_a_kit_with_a_held_bolt_runs_no_sluice(repo, tmp_path, monke
     log.write_text("")
     monkeypatch.setenv("PATH", f"{bin_}{os.pathsep}{os.environ['PATH']}")
     repo.git("fetch", "-q", "origin")
-    req = {"main": str(repo.path), "dir": str(k.dir), "bolts": ["te"]}
+    req = {"main": str(repo.path), "dir": str(k.dir), "bolts": ["te"], "open": ["te"]}
     got = gather.read({"kits": [req], "stamped": True, "board": True})[str(repo.path)]
     assert got["ok"] and got["bolts"]["te"]["head"] == head
     assert not {"submissions", "decided", "overview", "submissions_error", "decided_error"} & set(got)

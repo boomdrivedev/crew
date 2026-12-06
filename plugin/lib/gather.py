@@ -4,6 +4,7 @@
   python3 gather.py '<request>'      or, sent over ssh:  python3 - '<request>' < gather.py
 
 The request is JSON: {"kits": [{"main": <kit's main checkout>, "dir": <the kit's folder>, "bolts": [<bolt>, ...],
+"open": [<bolt>, ...], the bolts the plans crew read hold open in the kit, left out when crew read no plan of it,
 "fetch": <true to fetch the kit's GitHub, its origin, before reading it, never given for the runner's clone, which crew
 fetches nothing in>}],
 "sites": <true to also read the host's running portless routes>,
@@ -17,9 +18,10 @@ The answer, on stdout, is JSON keyed by each kit's main checkout: the changes ma
 chores its history holds (each `Chore:` trailer's name), and for each local bolt/* branch, and each bolt asked for,
 read where the bolt lives (bolt_read, at: GitHub's origin/bolt/<bolt> for a bolt on GitHub, else the host's bolt/<bolt>),
 whether it exists, the changes and chores it holds, those it holds archived, its worktree, its head and the head's
-time, where the head is a landing on the bolt's own line beyond main the submission and verdict its commit's sluice
-trailers name (head_landing), and the commits it holds that are another bolt's own, on that bolt's first-parent line beyond main, every bolt
-GitHub holds among them (carries, carried_bolts, bolt_lines), or why that can't be read (carries_error); each place
+time, and, for a bolt the plan holds open (open, echoed in the answer), where the head is a landing on the bolt's own
+line beyond main the submission and verdict its commit's sluice trailers name (head_landing), and the commits it holds
+that are another open bolt's own, on that bolt's first-parent line beyond main (carries, carried_bolts, bolt_lines), or
+why that can't be read (carries_error), which a kit asked with no open says of every bolt; each place
 under <dir>/places with its branch, its head and the head's time, its change's tasks and whether its planning is
 complete, read from the change archived there once its merge has archived it; each chore's place,
 <dir>/places/chore-<name> on chore/<name>, with its bolt,
@@ -204,7 +206,8 @@ def carried_bolts(holds, lines, own):
 
 
 def bolt_lines(main, now, refs):
-    """Each bolt's first-parent line beyond the kit's main now (now), from the ref each is read at (refs, {bolt: ref}):
+    """Each bolt's first-parent line beyond the kit's main now (now), from the ref each is read at (refs, {bolt: ref},
+    the bolts the plan holds open, as kit gives them):
     ({bolt: [commits]}, None), or (None, why) when git could not list one (read.1). A ref another command removed while
     this read ran, as a fetch prunes a landed bolt's, is left out: the branch is gone, and no bolt."""
     lines = {}
@@ -690,6 +693,11 @@ def text(v):
     return v if isinstance(v, str) and v else None
 
 
+# What a kit read for no plan says of a bolt's carries and its head's landing: they are read against the bolts the plan
+# holds open, and no plan says which those are (read.1).
+NO_PLAN = "crew read no plan holding this kit's bolts, so it can't tell which are open"
+
+
 def kit(req, sites=False, running=None, board=False, fetch=False, stamped=False):
     main, kdir = req["main"], os.path.realpath(req["dir"])
     if not os.path.isdir(main):
@@ -732,13 +740,19 @@ def kit(req, sites=False, running=None, board=False, fetch=False, stamped=False)
                            "head": (run(["git", "rev-parse", "--verify", "-q", f"{ref}^{{commit}}"], main) or "").strip() or None if ref else None,
                            "head_at": head_at(main, ref) if ref else None,
                            **({"error": why} if why else {})}
-    # Each bolt's own line beyond main, read where it lives, every bolt GitHub holds among them (bolt_lines), and what
-    # each bolt read carries of another's (carries, carried_bolts): a bolt never carries another bolt's work to main
-    # (plan.8). A line git can't list is said on each bolt (carries_error), never read as none (read.1).
+    # Each open bolt's own line beyond main, read where it lives, GitHub's copy for a bolt on GitHub (bolt_lines), and
+    # what each open bolt read carries of another's (carries, carried_bolts): a bolt never carries another bolt's work
+    # to main (plan.8). Only a bolt the plan holds open has a line: a dropped bolt's branch is kept work, and its commits
+    # on another bolt are that bolt's own. A line git can't list is said on each bolt (carries_error), never read as
+    # none (read.1).
+    opened = req.get("open")
+    if opened is not None:
+        out["open"] = opened
     lines, lwhy = bolt_lines(main, now, {b: reads.get(b) or (f"refs/remotes/origin/bolt/{b}" if b in github else f"refs/heads/bolt/{b}")
-                                         for b in sorted(github | set(have) | {b for b, r in reads.items() if r})})
+                                         for b in sorted(github | set(have) | {b for b, r in reads.items() if r}) if b in opened}
+                             ) if opened is not None else (None, NO_PLAN)
     for b, ref in reads.items():
-        if not ref:
+        if not ref or opened is not None and b not in opened:
             continue
         holds = run(["git", "rev-list", ref, f"^{now}"], main) if not lwhy else None
         if holds is None:
