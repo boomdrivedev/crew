@@ -3,9 +3,10 @@
 # asks the runner for the bolt's base place and launches its units; the planner proposes and crew raises its card, one
 # touching a started bolt waiting on the user alone, the user approves, leaves units out on the card and answers
 # it, each closing the card, a proposal is dropped and replaced, its card withdrawn or changed in place, one resting on
-# a record its kit's main does not hold accepted is refused, a unit from a signal is routed, a move of launched work is
-# refused, an amendment of a launched unit, approved or the user's own, retries its construct with its words, two
-# writes racing on one branch, or on two branches of one repository, both land, and a repository whose work is finished
+# a record its kit's main does not hold accepted, or on a Boom claim at a version Boom does not hold accepted, is
+# refused, a unit from a signal is routed, a move of launched work is refused, an amendment of a launched unit,
+# approved or the user's own, retries its construct with its words, two writes racing on one branch, or on two
+# branches of one repository, both land, and a repository whose work is finished
 # is renamed across its records by the user's crew kit rename, the planner's own run refused, or by a proposal the user
 # approves (a-repository-is-renamed-by-one-explicit-command). Whether a proposal holds, whom it waits on, what its page
 # and card say, who may write the plan, what a write asks of the runner and what a rename renames or refuses are logic
@@ -191,6 +192,37 @@ expect_ok crew plan propose "$rests"
 has "$out" "proposal $(last) is open"
 CREW_AGENT= crew plan drop "$(last)" "the record's work waits" >/dev/null
 ok "a proposal whose new unit rests on a proposed record is refused naming it, and is written once main holds it accepted"
+
+# A new unit naming a Boom claim at a version Boom holds proposed is refused naming it, and one Boom can't answer for is
+# refused in boom's words, nothing written and no card raised; once Boom holds it accepted, the same proposal is
+# written. Boom is asked through its CLI in the kit's checkout on the drive's main-level host, where a stand-in boom
+# answers each version with the status in $T/boom-status.
+claim=a-bolt-meets-main-soon@a7ff7069f041
+cat > "$T/hosts/$box/bin/boom" <<EOF
+#!/usr/bin/env bash
+printf '%s %s\n' "\$PWD" "\$*" >> "$T/boom-asked"
+status=\$(cat "$T/boom-status")
+[[ \$status != fail ]] || { echo "boom: refused: the claim \${2%@*} has no version \${2#*@}" >&2; exit 2; }
+printf '{"format":"boom-show/2","claim":"%s","version":"%s","status":"%s"}\n' "\${2%@*}" "\${2#*@}" "\$status"
+EOF
+chmod +x "$T/hosts/$box/bin/boom"
+echo proposed > "$T/boom-status"
+claims=$(proposal 'Case: The claim decides it.' \
+  "Do: unit add rests-on-a-claim \"A unit resting on a claim.\" --repo switchboard-kit --source $claim")
+before=$(tip); : > "$CREW_TEST_LOG"
+expect_fail "unit rests-on-a-claim names $claim: Boom holds it proposed" crew plan propose "$claims"
+has "$out" "crew refuses the proposal: it rests on Boom claims that Boom does not hold accepted."
+eq "$(tail -1 "$T/boom-asked")" "$k show $claim --json"
+echo fail > "$T/boom-status"
+expect_fail "unit rests-on-a-claim names $claim: Boom could not answer in switchboard-kit's checkout on $box: boom: refused: the claim a-bolt-meets-main-soon has no version a7ff7069f041" \
+  crew plan propose "$claims"
+eq "$(tip)" "$before"
+lacks "$(calls)" "pendingyou post_request"
+echo accepted > "$T/boom-status"
+expect_ok crew plan propose "$claims"
+has "$out" "proposal $(last) is open"
+CREW_AGENT= crew plan drop "$(last)" "the claim's work waits" >/dev/null
+ok "a proposal whose new unit names a Boom claim at a version Boom holds proposed, or can't answer for, is refused in its words, and is written once Boom holds it accepted"
 
 # The user leaves a new unit out, approving directly and through the card's answers.
 crew plan propose "$(proposal 'Case: Two units replace one.' 'Do: unit drop a-drop "Replaced."' \

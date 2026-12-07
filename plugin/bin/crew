@@ -192,8 +192,9 @@
 #                                      landings card it held, which posts what came due meanwhile
 #   crew plan  propose|proposed|approve|answer|drop ...
 #                                      the planner's proposals: a change to the plan, waiting on the user alone and applied
-#                                      once the user approves it,
-#                                      crew raising its Pending You card at propose; proposed <n> --open opens its page
+#                                      once the user approves it, propose refused when its new work names a decision
+#                                      record its kit's main, or a Boom claim at a version, <name>@<12 hex>, Boom, does
+#                                      not hold accepted, crew raising its Pending You card at propose; proposed <n> --open opens its page
 #                                      in crit; approve --clear leaves out the new units the user cleared; answer
 #                                      records the card's answers and applies the approval once it holds them all
 #   crew rail  [--label L]             what waits on the user: proposals, review batches and bolts to land,
