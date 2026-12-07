@@ -68,6 +68,11 @@ let
     lib.optional writingFolder "${pkgs.runtimeShell} ${../host-activate.sh} pendingyou ${folder} ${lib.escapeShellArg folder.folder} || true"
     ++ lib.optional installing "PATH=${lib.escapeShellArg claudePath} ${pkgs.runtimeShell} ${../host-activate.sh} ${claude} || true";
 
+  # Whether a module declares the user activation script `name`: read from
+  # the option's definitions, since its value is NixOS's one `script`.
+  declared =
+    name: lib.any (definition: definition ? ${name}) options.system.userActivationScripts.definitions;
+
   # The switches whose steps run as the set's user, which a failure names
   # where no user is.
   needing =
@@ -101,9 +106,7 @@ in
           if [ "$(id -un)" = ${lib.escapeShellArg user} ]; then
           ${lib.concatMapStrings (step: "  ${step}\n") steps}fi
         '';
-        deps =
-          lib.optional (config.system.userActivationScripts ? boomdrive) "boomdrive"
-          ++ lib.optional installing "flume";
+        deps = lib.optional (declared "boomdrive") "boomdrive" ++ lib.optional installing "flume";
       };
     })
   ];

@@ -89,6 +89,11 @@ let
     fi
   '';
 
+  # Whether a module declares the user activation script `name`: read from
+  # the option's definitions, since its value is NixOS's one `script`.
+  declared =
+    name: lib.any (definition: definition ? ${name}) options.system.userActivationScripts.definitions;
+
   hosted = lib.any (account: account.control_plane == "hosted") (lib.attrValues cfg.accounts);
   systemd = config.systemd.package.version;
 in
@@ -197,7 +202,7 @@ in
             }"
           ))
         ];
-        deps = lib.optional (config.system.userActivationScripts ? boomdrive) "boomdrive";
+        deps = lib.optional (declared "boomdrive") "boomdrive";
       };
     })
   ];
