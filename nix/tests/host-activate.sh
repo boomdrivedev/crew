@@ -4,7 +4,8 @@
 # beside the evaluated ones (Boom:
 # a-host-that-runs-crew-takes-the-boomdrive-crew-flake): Boomdrive
 # v0.49.2's cases of its activate.sh's `link`, `keep`, `pendingyou` and
-# `claude` steps and of its plugin-dirs.sh, carried, and the cases of the
+# `claude` steps and of its plugin-dirs.sh, now
+# nix/modules/companions/plugin-dirs.sh, carried, and the cases of the
 # move off Boomdrive's marketplace. Each runs the step by sh in a scratch
 # folder of its own, with a scratch HOME, the module's file in a store of
 # its own, and stubs of systemctl and ps first on PATH that record their
@@ -502,3 +503,57 @@ freshClaude
 run claude "$flume" "$jq" boomdrive-crew "$market" "$server"
 expect "$named" "claude with no plugin exits $status, not 2" [ "$status" -eq 2 ]
 expect "$named" "claude with no plugin ran claude" missing "$claudes"
+
+# The login environment's lines, nix/modules/companions/plugin-dirs.sh:
+# run by sh in the case's home, `$2` times, with CLAUDE_CODE_PLUGIN_DIRS
+# exported as `$1`, or unset where `$1` is `unset`; what a process started
+# after them sees of the variable, `unset` where it sees none.
+pluginDirs=$(cd "$(dirname "$0")/../modules/companions" && pwd)/plugin-dirs.sh
+dirsAfter() {
+  HOME=$home given=$1 times=$2 lines=$pluginDirs sh -c '
+    if [ "$given" = unset ]; then
+      unset CLAUDE_CODE_PLUGIN_DIRS
+    else
+      CLAUDE_CODE_PLUGIN_DIRS=$given
+      export CLAUDE_CODE_PLUGIN_DIRS
+    fi
+    n=0
+    while [ "$n" -lt "$times" ]; do
+      . "$lines"
+      n=$((n + 1))
+    done
+    sh -c "printf %s \"\${CLAUDE_CODE_PLUGIN_DIRS-unset}\""
+  '
+}
+# A case's home, with Pending You's folder's wake mod in it.
+freshMod() {
+  fresh
+  mod=$home/.config/pendingyou/mod
+  mkdir -p "$mod/.claude-plugin"
+}
+
+named="A fresh environment"
+freshMod
+seen=$(dirsAfter unset 1)
+expect "$named" "the lines give CLAUDE_CODE_PLUGIN_DIRS $seen, not $mod, exported" [ "$seen" = "$mod" ]
+
+named="A person's own value"
+freshMod
+seen=$(dirsAfter /p 1)
+expect "$named" "the lines give CLAUDE_CODE_PLUGIN_DIRS $seen, not $mod:/p" [ "$seen" = "$mod:/p" ]
+
+named="Run twice"
+freshMod
+seen=$(dirsAfter /p 2)
+expect "$named" "the lines run twice give CLAUDE_CODE_PLUGIN_DIRS $seen, not $mod:/p" \
+  [ "$seen" = "$mod:/p" ]
+seen=$(dirsAfter "/p:$mod" 1)
+expect "$named" "the lines give CLAUDE_CODE_PLUGIN_DIRS $seen where it names the mod already, not /p:$mod" \
+  [ "$seen" = "/p:$mod" ]
+
+named="No folder"
+fresh
+seen=$(dirsAfter unset 1)
+expect "$named" "the lines with no folder give CLAUDE_CODE_PLUGIN_DIRS $seen, not none" [ "$seen" = unset ]
+seen=$(dirsAfter /p 1)
+expect "$named" "the lines with no folder give CLAUDE_CODE_PLUGIN_DIRS $seen, not /p" [ "$seen" = /p ]
