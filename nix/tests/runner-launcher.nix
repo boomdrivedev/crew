@@ -6,7 +6,6 @@
 # drives' names, each opening its stream's session.
 t:
 let
-  inherit (t) lib;
   evaluated = t.runnerDarwin [
     {
       services.boomdrive.accounts.own.drives = {

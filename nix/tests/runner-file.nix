@@ -66,7 +66,6 @@ let
   off = {
     enable = false;
   };
-  evaluated = evaluatedWith off;
 
   # The messages of the assertions `given` fails, and the text it renders.
   failuresWith =
