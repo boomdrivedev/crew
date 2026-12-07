@@ -3,6 +3,9 @@
 plan its commands leave, applied in order to the plan in memory, and a start it holds checked and approved
 (plan.check_ops, plan.apply_all). Writing, recording and telling the planner are the proposals journey's
 (t-journey-plan)."""
+import json
+import subprocess
+
 import pytest
 from facts import FLEET, FactsWrite, apply, based, keeping, plan_text, units_of
 
@@ -231,6 +234,105 @@ class TestRestsOnAccepted:
         assert said == ("unit n names a decision record, and wldn's main level runs on mac-studio, and the teams file keeps no "
                         "breadboard-kit there, so crew can't tell whose it is; if it was renamed on its host, crew kit rename breadboard-kit <new> names it so in the plan")
         assert self.items('unit add m "M." --repo breadboard-kit --source docs/architecture/core.md') == []
+
+
+class TestRestsOnAcceptedClaims:
+    """A proposal's new work and the Boom claims it names at a version (plan.claim_refs, plan.claim_items,
+    plan.proposal_claims, plan.unproven): each version Boom does not hold accepted, asked through `boom show
+    <name>@<version> --json` in the kit's checkout on the drive's main-level host, refuses the proposal naming the work,
+    the version and its status, and a boom that fails refuses it with boom's words."""
+    FLEET = TestRestsOnAccepted.FLEET
+    CLAIM = "a-bolt-meets-main-soon@a7ff7069f041"
+    CHECKOUT = "/w/switchboard-kit/main"
+
+    @pytest.fixture(autouse=True)
+    def writer(self, monkeypatch):
+        monkeypatch.setenv("CREW_AGENT", "wldn-planner")
+
+    @staticmethod
+    def shown(claim, status):
+        """boom show <claim> --json's answer for one version, in boom 0.29.3's shape (boom-show/2)."""
+        name, version = claim.split("@")
+        return json.dumps({"format": "boom-show/2", "claim": name, "version": version, "kind": "decision", "status": status})
+
+    def boom(self, monkeypatch, answers):
+        """A stand-in boom: crew.on_machine answering each claim asked of it as answers gives (exit, out, err), and
+        recording each command it was handed with its host."""
+        asked = []
+
+        def on_machine(fleet, host, argv, input=None):
+            asked.append((host, argv))
+            code, out, err = answers[argv[-1]]
+            return subprocess.CompletedProcess(argv, code, out, err)
+        monkeypatch.setattr(plan.crew, "on_machine", on_machine)
+        return asked
+
+    def items(self, *dos):
+        w = apply(based(FactsWrite(plan_text(bolts=[("held", KIT, "swb-1")]))), *dos)
+        return w, args(*dos)
+
+    def said(self, *dos):
+        w, argvs = self.items(*dos)
+        return plan.unproven(*plan.proposal_claims(self.FLEET, "wldn", w, argvs))
+
+    def test_a_source_names_a_claim_at_its_version(self):
+        assert plan.claim_refs(f"Boom's decision `{self.CLAIM}`") == [self.CLAIM]
+        assert plan.claim_refs(f"{self.CLAIM}; docs/adr/0031; other-claim@0123456789ab and {self.CLAIM}.") == [
+            self.CLAIM, "other-claim@0123456789ab"]
+
+    def test_a_claim_without_a_version_an_address_and_a_longer_word_name_none(self):
+        for source in ("Boom's decision `each-step-is-a-span-of-the-tool-that-keeps-it`", "chuck@0123456789ab.example.com",
+                       "owner/repo@0123456789ab", "a-claim@0123456789abc", "a-claim@0123456", "A-Claim@0123456789ab"):
+            assert plan.claim_refs(source) == [], source
+
+    def test_a_version_accepted_passes(self, monkeypatch):
+        asked = self.boom(monkeypatch, {self.CLAIM: (0, self.shown(self.CLAIM, "accepted"), "")})
+        assert self.said(f'unit add n "N." --bolt held --source "{self.CLAIM}"') is None
+        assert asked == [("mac-studio", ["bash", "-c", plan.BOOM_SHOW, "crew", self.CHECKOUT, self.CLAIM])]
+
+    def test_a_version_proposed_is_refused_and_named(self, monkeypatch):
+        self.boom(monkeypatch, {self.CLAIM: (0, self.shown(self.CLAIM, "proposed"), "")})
+        assert self.said(f'unit add n "N." --bolt held --source "{self.CLAIM}"') == (
+            "crew refuses the proposal: it rests on Boom claims that Boom does not hold accepted.\n"
+            f"  unit n names {self.CLAIM}: Boom holds it proposed\n"
+            "Propose it once Boom holds each version accepted.")
+
+    def test_a_boom_that_fails_refuses_with_its_words(self, monkeypatch):
+        words = "boom: refused: the claim a-bolt-meets-main-soon has no version a7ff7069f041"
+        refusal = json.dumps({"format": "boom-refused/1", "refused": {"reason": words.removeprefix("boom: refused: ")}})
+        self.boom(monkeypatch, {self.CLAIM: (2, refusal, words + "\n")})
+        assert f"  unit n names {self.CLAIM}: Boom could not answer in {KIT}'s checkout on mac-studio: {words}\n" in self.said(
+            f'unit add n "N." --bolt held --source "{self.CLAIM}"')
+
+    def test_boom_s_words_are_its_refusal_or_its_exit_where_it_says_nothing_on_standard_error(self):
+        refusal = json.dumps({"format": "boom-refused/1", "refused": {"reason": "no claim has the name x"}})
+        assert plan.boom_held(2, refusal, "") == {"why": "no claim has the name x"}
+        assert plan.boom_held(127, "", "bash: line 1: boom: command not found\n") == {"why": "bash: line 1: boom: command not found"}
+        assert plan.boom_held(255, "", "") == {"why": "exit 255"}
+        assert plan.boom_held(0, "{}", "")["why"].startswith("boom show answered with no status crew can read")
+
+    def test_each_version_not_accepted_is_named_and_each_asked_once(self, monkeypatch):
+        other = "a-place-holds-one-branch@0123456789ab"
+        asked = self.boom(monkeypatch, {self.CLAIM: (0, self.shown(self.CLAIM, "superseded"), ""),
+                                        other: (0, self.shown(other, "rejected"), "")})
+        said = self.said(f'bolt new fresh "Fresh." --repo {KIT} --source "{self.CLAIM}"',
+                         f'unit add n "N." --bolt fresh --source "{self.CLAIM}; {other}"')
+        assert f"  bolt fresh names {self.CLAIM}: Boom holds it superseded" in said
+        assert f"  unit n names {self.CLAIM}: Boom holds it superseded" in said
+        assert f"  unit n names {other}: Boom holds it rejected" in said
+        assert [a[1][-1] for a in asked] == [self.CLAIM, other]
+
+    def test_a_claim_without_a_version_and_work_naming_none_ask_boom_nothing(self, monkeypatch):
+        asked = self.boom(monkeypatch, {})
+        assert self.said('unit add n "N." --bolt held --source "Boom\'s decision a-bolt-meets-main-soon"',
+                         'unit add m "M." --bolt held --source docs/architecture/core.md', 'unit add o "O." --bolt held') is None
+        assert asked == []
+
+    def test_work_of_a_kit_its_main_level_host_keeps_no_checkout_of_naming_a_claim_is_refused(self):
+        w, argvs = self.items(f'unit add n "N." --repo breadboard-kit --source "{self.CLAIM}"')
+        said, _ = refused(plan.claim_items, self.FLEET, "wldn", w.plan, argvs)
+        assert said.startswith("unit n names a Boom claim, and wldn's main level runs on mac-studio, and the teams file keeps no "
+                               "breadboard-kit there, so crew can't ask Boom of it")
 
 
 class TestStartProposed:

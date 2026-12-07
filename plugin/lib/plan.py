@@ -7961,6 +7961,14 @@ def record_refs(source, kit_repo):
     return list(dict.fromkeys((m.group(1) or kit_repo, int(m.group(2))) for m in RECORD_REF.finditer(source)))
 
 
+def proposal_work(plan, argvs):
+    """The work a proposal makes new, whose sources its checks read (plan-proposals): each bolt its `bolt new`s create,
+    then each unit or chore it makes new to a bolt or the queue (new_units), as (kind, name, its record in the plan its
+    commands leave, or None)."""
+    work = [("bolt", a.bolt, plan.bolt(a.bolt)) for a in argvs if (a.cmd, a.sub) == ("bolt", "new")]
+    return work + [(kind_of(plan.item(u)) if plan.item(u) else "unit", u, plan.item(u)) for u in new_units(argvs)]
+
+
 def record_items(fleet, label, plan, argvs):
     """The records a proposal's new work names (plan-proposals, briefs.15): for each bolt its `bolt new`s create, then
     each unit or chore it makes new to a bolt or the queue (new_units), as the plan its commands leave holds them, each
@@ -7969,10 +7977,8 @@ def record_items(fleet, label, plan, argvs):
     it is read in, the work's kit as the drive's main-level host keeps it (main_kit; the user's ruling of
     2026-11-01). A source's repository is read as written. Work whose sources name a record and whose kit that host
     keeps no checkout of is refused, since crew can't tell whose records they are (read.1)."""
-    work = [("bolt", a.bolt, plan.bolt(a.bolt)) for a in argvs if (a.cmd, a.sub) == ("bolt", "new")]
-    work += [(kind_of(plan.item(u)) if plan.item(u) else "unit", u, plan.item(u)) for u in new_units(argvs)]
     out = []
-    for kind, name, r in work:
+    for kind, name, r in proposal_work(plan, argvs):
         sources = [s for s in (r.all("Source") if r else []) if RECORD_REF.search(s)]
         if not sources:
             continue
@@ -8045,12 +8051,95 @@ def proposal_records(fleet, label, scratch, argvs):
     return items, held
 
 
+# A Boom claim a source names at a version (plan-proposals): its name as Boom names a claim, an @ and the version's
+# twelve hex digits. The lookbehind keeps an address's or a path's tail, and the lookahead a longer word or a host name,
+# from reading as one; a claim named without a version is no version crew asks Boom of.
+CLAIM_REF = re.compile(r"(?<![\w./@-])([a-z0-9][a-z0-9-]*)@([0-9a-f]{12})(?![\w-]|\.\w)")
+UNPROVEN = "crew refuses the proposal: it rests on Boom claims that Boom does not hold accepted."
+UNPROVEN_AFTER = "Propose it once Boom holds each version accepted."
+# Boom asked of one version in the kit's checkout ($1), as its CLI answers: `boom show <name>@<version> --json` ($2).
+BOOM_SHOW = r'cd "$1" && exec boom show "$2" --json'
+
+
+def claim_refs(source):
+    """The Boom claims a source names at a version (CLAIM_REF), ["<name>@<version>"] in the order they appear and each
+    once."""
+    return list(dict.fromkeys(f"{m.group(1)}@{m.group(2)}" for m in CLAIM_REF.finditer(source or "")))
+
+
+def claim_items(fleet, label, plan, argvs):
+    """The Boom claims a proposal's new work names at a version (proposal_work, claim_refs), as (kind, name, kit, host,
+    checkout, claim): kit the work's kit by its name, and host and checkout where Boom is asked of it, the checkout the
+    drive's main-level host keeps of the kit (main_kit), since crew reads Boom only through its CLI run there. Work
+    naming a claim at a version whose kit that host keeps no checkout of is refused, since crew can't ask Boom of it
+    (read.1)."""
+    out = []
+    for kind, name, r in proposal_work(plan, argvs):
+        claims = [c for s in (r.all("Source") if r else []) for c in claim_refs(s)]
+        if not claims:
+            continue
+        kit = r.get("Repo")
+        t = main_kit(fleet, label, kit)
+        t or fail(f"{kind} {name} names a Boom claim, and " + main_kit_said(fleet, label, kit, "ask Boom of it"))
+        out += [(kind, name, t["kit"]["name"], t["machine"], t["kit"]["main"], c) for c in claims]
+    return list(dict.fromkeys(out))
+
+
+def boom_held(code, out, err):
+    """What Boom holds of one version, from `boom show <name>@<version> --json`'s exit, standard output and standard
+    error: {"status"} as Boom names it, or {"why"} in Boom's own words where it gave none (read.1, read.2): what it
+    said on standard error, else its refusal's reason, else its output, else its exit."""
+    try:
+        said = json.loads(out) if out.strip() else None
+    except ValueError:
+        said = None
+    said = said if isinstance(said, dict) else {}
+    if code == 0:
+        status = said.get("status")
+        if isinstance(status, str) and status:
+            return {"status": status}
+        return {"why": "boom show answered with no status crew can read: " + (out.strip()[:200] or "nothing")}
+    refused = said.get("refused")
+    reason = refused.get("reason") if isinstance(refused, dict) else None
+    return {"why": err.strip() or (reason if isinstance(reason, str) and reason else "") or out.strip() or f"exit {code}"}
+
+
+def unproven(items, held):
+    """Why a proposal can't be written because its new work names a Boom claim at a version Boom does not hold
+    accepted, or None when Boom holds every one so (plan-proposals): one line for each item, (kind, name, kit, host,
+    checkout, claim) as claim_items gives them, whose version held, which maps (host, checkout, claim) to what Boom
+    holds (boom_held), does not give as accepted, saying its status, or Boom's words where it could not answer."""
+    lines = []
+    for kind, name, kit, host, checkout, claim in items:
+        h = held[(host, checkout, claim)]
+        if h.get("status") == "accepted":
+            continue
+        says = (f"Boom could not answer in {kit}'s checkout on {host}: {h['why']}" if "why" in h
+                else f"Boom holds it {h['status']}")
+        lines.append(f"  {kind} {name} names {claim}: {says}")
+    return "\n".join([UNPROVEN, *lines, UNPROVEN_AFTER]) if lines else None
+
+
+def proposal_claims(fleet, label, scratch, argvs):
+    """The Boom claims a proposal's new work names at a version, and what Boom holds of each: the items claim_items
+    finds in the plan its commands leave (scratch), and for each version Boom asked once, through its CLI in the kit's
+    checkout on the drive's main-level host (BOOM_SHOW), never from Boom's files, read by boom_held. Returns (items,
+    held)."""
+    items, held = claim_items(fleet, label, scratch.plan, argvs), {}
+    for _, _, _, host, checkout, claim in items:
+        if (host, checkout, claim) not in held:
+            r = crew.on_machine(fleet, host, ["bash", "-c", BOOM_SHOW, "crew", checkout, claim])
+            held[(host, checkout, claim)] = boom_held(r.returncode, r.stdout or "", r.stderr or "")
+    return items, held
+
+
 def plan_propose(fleet, a):
     """crew plan propose <file> [--replaces <n>]: the planner's proposal, checked against the plan at the tip, written
     open with the next number, waiting on the user alone. Refused, with nothing written,
     when a bolt it creates, or a unit or chore it adds or moves into a bolt, names a decision record its main on GitHub
-    does not hold accepted (proposal_records, unaccepted). Once it is written, crew raises its card in the planner's
-    name, or, for a rewrite, changes its chain's card in place (raise_proposal_at)."""
+    does not hold accepted (proposal_records, unaccepted), or a Boom claim at a version Boom does not hold accepted,
+    or that Boom could not answer for (proposal_claims, unproven). Once it is written, crew raises its card in the
+    planner's name, or, for a rewrite, changes its chain's card in place (raise_proposal_at)."""
     kind, of = role(fleet, crew.caller(fleet))
     kind in ("planner", "user") or fail(proposer_refusal(fleet, crew.caller(fleet), kind, of))
     label = of if kind == "planner" else proposal_label(fleet, a)
@@ -8064,8 +8153,9 @@ def plan_propose(fleet, a):
         pl = proposals(w)
         n = next_proposal(pl)
         scratch = check_ops(fleet, label, w, argvs, n)
-        said = unaccepted(*proposal_records(fleet, label, scratch, argvs))
-        not said or fail(said)
+        said = [s for s in (unaccepted(*proposal_records(fleet, label, scratch, argvs)),
+                            unproven(*proposal_claims(fleet, label, scratch, argvs))) if s]
+        not said or fail("\n".join(said))
         seen["old_by"] = open_proposal(pl, n, case, dos, agent(), datetime.date.today().isoformat(), a.replaces, label)
         w.replace("proposals.rec", pl.text())
         w.subject = f"plan(proposal {n}): propose: {summary(argvs)}"
