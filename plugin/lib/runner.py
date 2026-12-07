@@ -311,7 +311,14 @@ def runner_branch(label, host):
 # number: held, done or refused, sluice's answer (Text) and listing (Status) of the preview as the runner carried
 # them, each JSON on one line, whether sluice's last listing held it, the runner's words and when, under the
 # descriptor Boomdrive's runner writes (crates/boomdrive-crew/src/write.rs PREVIEWS at v0.6.0), held here byte for
-# byte (Decision 3 of a-cards-preview-is-asked-of-the-runner), a branch with none having answered no preview.
+# byte (Decision 3 of a-cards-preview-is-asked-of-the-runner), a branch with none having answered no preview; and
+# drive.rec the drive its launches go to for the crew drive the branch's label names: one Drive record naming that
+# drive as Drive, with a cloud drive's id where an attachment of the host names it, else local, as Target, the
+# descriptor alone where the runner's configuration names no drive by the label, and a branch with none written by a
+# runner older than the report, each reporting no drive (Boomdrive's
+# the-runner-reports-the-cloud-drive-each-configured-drive-goes-to; crews-main-level-agents-read-boom-from-their-drive,
+# Decision 3). RUNNER and DRIVE are Boomdrive's crates/boomdrive-crew/src/write.rs RUNNER and DRIVE at boomdrive's
+# f51f266a, byte for byte.
 RUNNER = """\
 %rec: Runner
 %key: Host
@@ -360,8 +367,15 @@ PREVIEWS = """\
 %mandatory: Request Outcome At
 %allowed: Request Outcome Text Status Listed Words At
 """
+DRIVE = """\
+%rec: Drive
+%doc: The drive of the runner's configuration that the branch's label names, and the drive its launches go to: a cloud drive's id where an attachment of the host names it, else local.
+%key: Drive
+%mandatory: Drive Target
+%allowed: Drive Target
+"""
 FILES = {"runner.rec": "Runner", "answers.rec": "Answer", "places.rec": "Place", "repositories.rec": "Repository",
-         "previews.rec": "Preview"}
+         "previews.rec": "Preview", "drive.rec": "Drive"}
 
 
 def host_read(label, host, tip, files, refused, decoded=None):
@@ -376,11 +390,15 @@ def host_read(label, host, tip, files, refused, decoded=None):
     (roles.9); and its answer to each preview request by its number, {outcome, text, status, listed, words, at,
     why}: sluice's answer (text) and listing (status) parsed, None where it carried none, listed True, False or
     None, and why, naming the file, where either is no JSON, which marks that preview alone (Decision 3 of
-    a-cards-preview-is-asked-of-the-runner); none where the tip holds no previews.rec. decoded, a reader's
+    a-cards-preview-is-asked-of-the-runner); none where the tip holds no previews.rec; and the drive it reports its
+    launches go to for the drive (drive), the Target of drive.rec's Drive record naming the label, as the runner wrote
+    it, None where the tip holds no drive.rec or one with no Drive record, and never worked out from a place's status
+    (drive-state "crew reads the drive a runner reports from its drive.rec"); a drive.rec holding two Drive records, or
+    one naming another drive, can't be read. decoded, a reader's
     {status's text: what it decoded to}, serves each place's status decoded before and takes each decoded now, so a
     report that changed one place decodes that place's alone (the host's follower's, plan.runner_read)."""
     branch = runner_branch(label, host)
-    out = {"host": host, "branch": branch, "tip": tip, "why": None}
+    out = {"host": host, "branch": branch, "tip": tip, "why": None, "drive": None}
     if tip is None:
         return dict(out, why=f"no runner answers on {host}: {branch} does not exist")
     at = f"{branch} at {tip[:7]}"
@@ -395,6 +413,11 @@ def host_read(label, host, tip, files, refused, decoded=None):
             "it holds no runner.rec" if files.get("runner.rec") is None else
             f"runner.rec holds {len(run)} Runner records, and names one" if len(run) != 1 else
             f"runner.rec names host {run[0].get('Host')}"))
+    named = files["drive.rec"].recs("Drive") if files.get("drive.rec") is not None else []
+    if len(named) > 1 or named and named[0].get("Drive") != label:
+        return dict(out, why=f"{host}'s runner can't be read: {at}: " + (
+            f"drive.rec holds {len(named)} Drive records, and names one at most" if len(named) > 1 else
+            f"drive.rec names drive {named[0].get('Drive')}, not {label}"))
     answers, places = {}, {}
     for name, kind, into in (("answers.rec", "Answer", answers), ("places.rec", "Place", places)):
         for r in files[name].recs(kind) if files.get(name) is not None else []:
@@ -450,7 +473,8 @@ def host_read(label, host, tip, files, refused, decoded=None):
                        "listed": {"yes": True, "no": False}.get(r.get("Listed")), "words": r.get("Words"), "at": r.get("At"),
                        "why": why}
     return dict(out, runner=run[0], answers=answers, places=places, runs=runs,
-                repositories=kept if files.get("repositories.rec") is not None else None, previews=previews)
+                repositories=kept if files.get("repositories.rec") is not None else None, previews=previews,
+                drive=named[0].get("Target") if named else None)
 
 
 def role_run(reading, address):
