@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 2,
+  "branch": "bolt/crews-flake-gives-a-host-the-runner-with-boomdrives-current-set",
+  "head": "0c64d634c76418035ae2aa1856e282574af91d8e",
+  "from": {
+    "agent": "change/boomdrive-crew-gives-the-runner-pending-you-and-portless-with-the-current-set",
+    "worktree": "change/boomdrive-crew-gives-the-runner-pending-you-and-portless-with-the-current-set",
+    "path": "/Users/chuck/.local/share/flume/places/4cc24a519e73/change--boomdrive-crew-gives-the-runner-pending-you-and-portless-with-the-current-set",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-07T19:22:48Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "0f1bbccec3972790e2820544aa9f0f0c78a89e7e",
+    "on": "070948b6e567123b84ae40b3590812d445f8554c",
+    "submissions": [
+      2
+    ]
+  },
+  "result": "passed",
+  "landed_as": "04848ecd5cc047a7eb0304b7a9c9e65b053df35b",
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1",
+  "under_test_ms": 85000
+}

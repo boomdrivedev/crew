@@ -1,0 +1,4 @@
+{"format": "weir-delivery/1", "key": "2:landed", "readers": ["change/boomdrive-crew-gives-the-runner-pending-you-and-portless-with-the-current-set"], "message": "[sluice] #2 landed on bolt/crews-flake-gives-a-host-the-runner-with-boomdrives-current-set as 04848ec.", "recorded_at": "2026-12-07T19:24:36Z", "expires_at": "2026-12-14T19:24:36Z"}
+{"format": "weir-handover/1", "key": "2:landed", "reader": "change/boomdrive-crew-gives-the-runner-pending-you-and-portless-with-the-current-set", "by": "inbox", "at": "2026-12-07T19:26:02Z"}
+{"format": "weir-confirmation/1", "key": "2:landed", "reader": "change/boomdrive-crew-gives-the-runner-pending-you-and-portless-with-the-current-set", "at": "2026-12-07T19:26:07Z"}
+{"format": "weir-known/1", "reader": "change/boomdrive-crew-gives-the-runner-pending-you-and-portless-with-the-current-set", "known_at": "2026-12-07T19:26:07Z"}

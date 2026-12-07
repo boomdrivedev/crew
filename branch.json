@@ -1,0 +1,23 @@
+{
+  "schema": "sluice/branch@1",
+  "branch": "bolt/crews-flake-gives-a-host-the-runner-with-boomdrives-current-set",
+  "log": "sluice/log@1",
+  "base": "04848ecd5cc047a7eb0304b7a9c9e65b053df35b",
+  "verified": true,
+  "covered_by": {
+    "at": "04848ecd5cc047a7eb0304b7a9c9e65b053df35b",
+    "result": "passed",
+    "ran": 3,
+    "replayed": 3
+  },
+  "window": 4,
+  "next_place": 3,
+  "next_candidate": 2,
+  "candidates": [],
+  "landing": null,
+  "release": [],
+  "outbox": [],
+  "lead": "deneb",
+  "landed": "04848ecd5cc047a7eb0304b7a9c9e65b053df35b",
+  "kept": "2026-12-07T19:26:07Z"
+}
