@@ -1,10 +1,15 @@
 # crew's flake (boomdrivedev/boomdrive record 0023; record 0058, flake.1): crew's
 # package, built from this tree's plugin/, and its services.crew module for
 # nix-darwin and NixOS, which writes crew's teams file and no other tool's.
-# It takes Boomdrive's flake at its release tag, whose crew is this flake,
-# and gives boomdrive-crew, a crew host's module: Boomdrive's set with crew
-# and everything crew needs, chosen by a few settings (Boom:
-# a-host-that-runs-crew-takes-the-boomdrive-crew-flake).
+# It takes Boomdrive's flake at its release tag, whose set holds no crew,
+# no runner and none of crew's companions, and gives boomdrive-crew, a crew
+# host's module: Boomdrive's set with crew and everything crew needs,
+# chosen by a few settings (Boom:
+# a-host-that-runs-crew-takes-the-boomdrive-crew-flake, a-host-has-no-runner).
+# The runner's module, which runs Boomdrive's build of the runner, crew's
+# companions, Pending You, Plannotator and plannotator-tui, and portless are
+# this flake's, carried from Boomdrive v0.49.2, the last release whose set
+# held them (nix/modules/runner, nix/modules/companions, nix/packages).
 # The development shell is devenv's (devenv.nix); everything else of the
 # flake's is under nix/, the moon project `nix` (flake.3).
 {
@@ -12,13 +17,12 @@
 
   inputs = {
     # Boomdrive's set at its release tag, whose module the host module
-    # imports. Its own crew follows this flake, so the set's crew is this
-    # crew: one crew in the lock and one module under crew's key. Its other
-    # inputs stay as Boomdrive locks them.
-    boomdrive = {
-      url = "github:boomdrivedev/boomdrive/v0.42.3";
-      inputs.crew.follows = "";
-    };
+    # imports, and whose runner, `packages.<system>.boomdrive`, the runner's
+    # module runs: v0.50.3, the first release whose runner confirms in the
+    # host's feed order beside the Flume its set holds. Its set holds no
+    # crew, so the lock holds one crew, this flake's. Its inputs stay as
+    # Boomdrive locks them.
+    boomdrive.url = "github:boomdrivedev/boomdrive/v0.50.3";
     # Boomdrive's nixpkgs, so crew's package is built from the same nixpkgs
     # as the set's, whose paths the family's cache holds (Boomdrive core.47).
     nixpkgs.follows = "boomdrive/nixpkgs";
@@ -33,6 +37,42 @@
     crit = {
       url = "github:tomasz-tomczyk/crit/v0.23.3";
       inputs.nixpkgs.follows = "boomdrive/nixpkgs";
+    };
+    # crew's companions, which boomdrive-crew gives a crew host (Boom:
+    # a-host-that-runs-crew-takes-the-boomdrive-crew-flake), each at the
+    # source Boomdrive v0.49.2's set took. Pending You's command line as
+    # Pending You publishes it on npm, since its source tags no release
+    # and locks no dependency.
+    pendingyou = {
+      url = "https://registry.npmjs.org/pendingyou/-/pendingyou-0.41.0.tgz";
+      flake = false;
+    };
+    # Plannotator and plannotator-tui, which publish no flake, through
+    # numtide/llm-agents.nix's, which builds each from its source at its
+    # release tag, at the commit Boomdrive v0.49.2's set took, which
+    # carries Plannotator 0.28.61 and plannotator-tui 0.9.9, built with
+    # Boomdrive's nixpkgs as crew is.
+    llm-agents = {
+      url = "github:numtide/llm-agents.nix/3c4f3e7ccf54c7279659536160f9c58de38073c1";
+      inputs.nixpkgs.follows = "boomdrive/nixpkgs";
+    };
+    # Their herdr plugins, which tag no release of their own, each at the
+    # commit Boomdrive v0.49.2's set took, which names that set's Pending
+    # You and plannotator-tui.
+    herdr-pendingyou = {
+      url = "github:recordplane/herdr-pendingyou/d930a00715c2284254f8cb938fe683dca17163ac";
+      flake = false;
+    };
+    herdr-annotate = {
+      url = "github:plannotator/herdr-annotate/a9973b43c1fc90044a9f15755e310e12b8465abb";
+      flake = false;
+    };
+    # portless publishes no flake, so crew builds it from its source at
+    # its release tag by the recipe Boomdrive v0.49.2's set built it with,
+    # nix/packages/portless.nix.
+    portless = {
+      url = "github:vercel-labs/portless/v0.17.0";
+      flake = false;
     };
   };
 
@@ -63,17 +103,51 @@
       packages = lib.genAttrs systems (
         system:
         let
-          crew = nixpkgs.legacyPackages.${system}.callPackage ./nix/packages/crew.nix {
+          pkgs = nixpkgs.legacyPackages.${system};
+          crew = pkgs.callPackage ./nix/packages/crew.nix {
             inherit version;
             platforms = systems;
             # The commit the package's release file names; none for a tree
             # with uncommitted changes, whose build carries no release.
             commit = self.rev or null;
           };
+          # crew's companions, which boomdrive-crew gives a crew host, each
+          # by Boomdrive v0.49.2's recipe from the source its set took
+          # (Boom: a-host-that-runs-crew-takes-the-boomdrive-crew-flake):
+          # Pending You as it publishes it on npm, run on Node.js 24, and
+          # Plannotator and plannotator-tui, unchanged, through
+          # numtide/llm-agents.nix's flake, which builds each from its
+          # source at its release tag, since neither publishes a flake.
+          companions = {
+            pendingyou = pkgs.callPackage ./nix/packages/pendingyou.nix { src = inputs.pendingyou; };
+            inherit (inputs.llm-agents.packages.${system}) plannotator plannotator-tui;
+          };
         in
-        {
+        companions
+        // {
           inherit crew;
           default = crew;
+          # portless by Boomdrive v0.49.2's recipe from its source at its
+          # release tag, as it publishes no flake.
+          portless = pkgs.callPackage ./nix/packages/portless.nix { src = inputs.portless; };
+          # The companions' herdr plugins, each at the commit the lock
+          # names: Annotate's bin holds its runtime and the flake's
+          # plannotator-tui, so herdr's link fetches nothing.
+          pendingyou-herdr-plugin = pkgs.callPackage ./nix/packages/pendingyou-herdr-plugin.nix {
+            src = inputs.herdr-pendingyou;
+          };
+          plannotator-herdr-plugin = pkgs.callPackage ./nix/packages/plannotator-herdr-plugin.nix {
+            src = inputs.herdr-annotate;
+            inherit (companions) plannotator-tui;
+          };
+          # crew's marketplace, boomdrive-crew, of crew's, Pending You's and
+          # Plannotator's Claude Code plugins, which boomdrive-crew installs
+          # by Claude Code's own commands.
+          boomdrive-crew-claude-plugins = pkgs.callPackage ./nix/packages/claude-plugins.nix {
+            inherit crew;
+            inherit (companions) pendingyou plannotator;
+            skill = ./nix/packages/pendingyou-skill.md;
+          };
         }
       );
 
@@ -93,9 +167,11 @@
           or (throw "boomdrive-crew installs crit from crit's own flake, which gives no crit for ${system}");
 
       # A crew host's module of a platform, boomdrive-crew: Boomdrive's set
-      # module of the platform, crew's own module, `crew`, and the host
-      # module's file, keyed as crew's own are, so a system that imports it
-      # twice declares services.boomdrive-crew once (Boom:
+      # module of the platform, crew's own module, `crew`, the runner's
+      # module and the companions' of the platform, each given Boomdrive's
+      # input and this flake's packages, and the host module's file, keyed
+      # as crew's own are, so a system that imports it twice declares
+      # services.boomdrive-crew once (Boom:
       # a-host-that-runs-crew-takes-the-boomdrive-crew-flake).
       hostModuleOf = platform: crew: file: {
         _file = file;
@@ -103,6 +179,8 @@
         imports = [
           boomdrive."${platform}Modules".default
           crew
+          (import ./nix/modules/runner/${platform}.nix { inherit boomdrive; })
+          (import ./nix/modules/companions/${platform}.nix { inherit packages; })
           (import file { inherit crit; })
         ];
       };

@@ -1,5 +1,7 @@
 # nix:typecheck: everything the flake gives evaluates (record 0058,
-# flake.1, flake.3), the host module, boomdrive-crew, among it.
+# flake.1, flake.3), crew's companions, portless, their herdr plugins and
+# crew's marketplace among its packages, and the host module,
+# boomdrive-crew, among its modules.
 t:
 let
   inherit (t) lib outputs systems;
@@ -16,7 +18,21 @@ let
     else
       t.expect drvPath.success "packages.${system}.${name} does not evaluate to a derivation";
 
-  # A system's packages: crew and default alone, each evaluating, default
+  # The packages each system gives: crew and default, crew's companions,
+  # portless, the companions' herdr plugins and crew's marketplace.
+  expected = lib.sort lib.lessThan [
+    "boomdrive-crew-claude-plugins"
+    "crew"
+    "default"
+    "pendingyou"
+    "pendingyou-herdr-plugin"
+    "plannotator"
+    "plannotator-herdr-plugin"
+    "plannotator-tui"
+    "portless"
+  ];
+
+  # A system's packages: those expected alone, each evaluating, default
   # crew itself, its main program crew.
   givesCrew =
     system:
@@ -25,12 +41,7 @@ let
       given = builtins.attrNames packages;
       evaluated = lib.concatLists (lib.mapAttrsToList (evaluates system) packages);
     in
-    t.expect (
-      given == [
-        "crew"
-        "default"
-      ]
-    ) "packages.${system} gives ${toString given}, not crew and default"
+    t.expect (given == expected) "packages.${system} gives ${toString given}, not ${toString expected}"
     ++ evaluated
     ++ lib.optionals (evaluated == [ ] && packages ? default && packages ? crew) (
       t.expect (

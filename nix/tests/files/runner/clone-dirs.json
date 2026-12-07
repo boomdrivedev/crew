@@ -1,0 +1,17 @@
+[
+  {
+    "dataDir": "/d/boomdrive",
+    "address": "birch/tool",
+    "folder": "/d/boomdrive/repositories/birch/tool"
+  },
+  {
+    "dataDir": "/x/data/boomdrive",
+    "address": "alder/site",
+    "folder": "/x/data/boomdrive/repositories/alder/site"
+  },
+  {
+    "dataDir": "/d/boomdrive",
+    "address": "Example-1/a.b_c",
+    "folder": "/d/boomdrive/repositories/Example-1/a.b_c"
+  }
+]

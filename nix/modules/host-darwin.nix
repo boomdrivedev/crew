@@ -24,8 +24,8 @@ let
   user = config.system.primaryUser;
   home = if user == null then null else config.users.users.${user}.home or null;
 
-  # Boomdrive's runner's PATH on nix-darwin (boomdrive nix/modules/darwin.nix,
-  # `path`), then ~/.local/bin.
+  # The runner's PATH on nix-darwin (nix/modules/runner/darwin.nix, `path`),
+  # then ~/.local/bin.
   path = lib.concatStringsSep ":" [
     "/etc/profiles/per-user/${user}/bin"
     "${home}/.nix-profile/bin"
