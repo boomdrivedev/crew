@@ -39,7 +39,7 @@ Each check runs as written from the worktree's root. `nix:typecheck` and `nix:te
 
 ## 6. The move note
 
-- [ ] 6.1 The next release's notes name each host's move off Boomdrive's module and Boomdrive `v0.50.3` (design, Decision 10; Task notes 6.1): verify `devenv shell -- release-preview` prints both `Host-move` footers of 4.1's commit under `### Moving a host` and `v0.50.3` under `### Boomdrive`.
+- [x] 6.1 The next release's notes name each host's move off Boomdrive's module and Boomdrive `v0.50.3` (design, Decision 10; Task notes 6.1): verify `devenv shell -- release-preview` prints both `Host-move` footers of 4.1's commit under `### Moving a host` and `v0.50.3` under `### Boomdrive`.
 
 ## Workflow follow-up
 
