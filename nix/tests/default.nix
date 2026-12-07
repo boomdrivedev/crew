@@ -33,5 +33,8 @@ in
     // import ./runner-crew-drives.nix t
     // import ./runner-sources.nix t
     // import ./runner-folders.nix t
+    // import ./runner-darwin.nix t
+    // import ./runner-nixos.nix t
+    // import ./runner-launcher.nix t
   );
 }
