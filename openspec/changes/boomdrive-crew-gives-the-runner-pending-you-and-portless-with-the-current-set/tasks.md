@@ -10,7 +10,7 @@ Each check runs as written from the worktree's root. `nix:typecheck` and `nix:te
 
 ## 2. crew's activation steps for the runner and the companions
 
-- [ ] 2.1 `nix/modules/host-activate.sh` links the runner's file, keeps the runner's unit, writes Pending You's folder, and installs crew's marketplace with Pending You's server, uninstalling the `@boomdrive` plugins it is given, and `nix/tests/host-activate.sh` holds those steps' cases, which `nix/check.sh test` runs (design, Decisions 6 and 8; Task notes 2.1): verify `devenv shell -- sh nix/tests/host-activate.sh` prints no line and exits 0.
+- [x] 2.1 `nix/modules/host-activate.sh` links the runner's file, keeps the runner's unit, writes Pending You's folder, and installs crew's marketplace with Pending You's server, uninstalling the `@boomdrive` plugins it is given, and `nix/tests/host-activate.sh` holds those steps' cases, which `nix/check.sh test` runs (design, Decisions 6 and 8; Task notes 2.1): verify `devenv shell -- sh nix/tests/host-activate.sh` prints no line and exits 0.
 - [ ] 2.2 `nix/modules/companions/plugin-dirs.sh` puts Pending You's wake mod first on `CLAUDE_CODE_PLUGIN_DIRS` once, only where it stands, and `nix/tests/host-activate.sh` holds its cases (design, Decision 7; Task notes 2.2): verify `devenv shell -- sh nix/tests/host-activate.sh` prints no line and exits 0.
 
 ## 3. The runner's and the companions' modules

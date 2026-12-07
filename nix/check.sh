@@ -7,8 +7,9 @@
 # (CREW_FLAKE_INPUTS) as plain files, and needs neither the network nor
 # the nix daemon. Its configuration, caches and state are a scratch
 # folder's, never the host's or the home's. The test also runs the
-# activation's cases, nix/tests/activate.sh, and the revive script's,
-# nix/tests/revive.sh, by sh in scratch folders.
+# activation's cases, nix/tests/activate.sh, the runner's and the
+# companions' activation steps' cases, nix/tests/host-activate.sh, and the
+# revive script's, nix/tests/revive.sh, by sh in scratch folders.
 # Each failure is one line, nix: <case>: <what>, and every case runs.
 set -eu
 
@@ -44,8 +45,9 @@ failures=$(nix eval --raw --offline --read-only --impure \
   --file nix/tests "$check")
 if [ "$check" = test ]; then
   activation=$(sh nix/tests/activate.sh)
+  hosting=$(sh nix/tests/host-activate.sh)
   revival=$(sh nix/tests/revive.sh)
-  failures=$(printf '%s\n%s\n%s\n' "$failures" "$activation" "$revival" | sed '/^$/d')
+  failures=$(printf '%s\n%s\n%s\n%s\n' "$failures" "$activation" "$hosting" "$revival" | sed '/^$/d')
 fi
 
 if [ -n "$failures" ]; then
