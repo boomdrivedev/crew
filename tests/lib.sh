@@ -327,7 +327,9 @@ kept[sys.argv[2]] = [sys.argv[3], sys.argv[4]]; json.dump(kept, open(f, "w"))' "
 # (keeps), as Flume's status names them; and its repositories.rec, as Boomdrive's runner reports what it keeps, each kit
 # kept on the host (keeps) by its forge address, <owner>/<kit>, the owner of the kit's stub remote where the test made
 # one and any owner else, since crew matches a kit by its name, with its folder (runner.REPOSITORIES; Decision 1 of
-# a-bolts-landing-on-main-reads-landed)
+# a-bolts-landing-on-main-reads-landed). With RUNNER_DRIVE set, its drive.rec reports that drive for wldn, as Boomdrive's
+# runner writes it (runner.DRIVE: Drive wldn, Target $RUNNER_DRIVE); with it unset the host's drive.rec is removed, a
+# runner older than the report. With RUNNER_REC set, that is runner.rec's whole text.
 runner_writes() {
   local h=$1 d=$T/runner/$1 tree parent f; shift
   mkdir -p "$d"
@@ -356,24 +358,28 @@ t = os.path.join(d, "tidied.json")
 tidied = set(json.load(open(t)) if os.path.exists(t) else []) - set(args[0::3])
 json.dump(sorted(tidied), open(t, "w"))
 at = "2026-10-31T12:01:00Z"
-files = {"runner": runner.RUNNER + f"\nHost: {h}\nVersion: 0.1.0\nSince: 2026-10-31T11:00:00Z\n",
+files = {"runner": os.environ.get("RUNNER_REC") or runner.RUNNER + f"\nHost: {h}\nVersion: 0.1.0\nSince: 2026-10-31T11:00:00Z\n",
          "answers": runner.ANSWERS + "".join(f"\nRequest: {n}\nOutcome: launched\nPlace: {p}\nAt: {at}\n" for n, (p, _) in sorted(kept.items(), key=lambda x: int(x[0]))),
          "places": runner.PLACES + "".join(f"\nRequest: {n}\nPlace: {p}\nAt: {at}\nStatus: {json.dumps(s)}\n" for n, (p, s) in sorted(kept.items(), key=lambda x: int(x[0])) if n not in tidied),
          "repositories": runner.REPOSITORIES}
 for kit, (folder, _) in sorted(keeps.items()):
     owners = sorted(os.path.basename(os.path.dirname(r)) for r in glob.glob(os.path.join(remotes, "*", f"{kit}.git")))
     files["repositories"] += f"\nRepository: {(owners or ['WilldanGroup'])[0]}/{kit}\nFolder: {folder}\n"
+if os.environ.get("RUNNER_DRIVE"):
+    files["drive"] = runner.DRIVE + f"\nDrive: wldn\nTarget: {os.environ['RUNNER_DRIVE']}\n"
+elif os.path.exists(os.path.join(d, "drive.rec")):
+    os.remove(os.path.join(d, "drive.rec"))
 for name, text in files.items():
     open(os.path.join(d, f"{name}.rec"), "w").write(text)
 EOF
   runner_commit "$h"
 }
 # runner_commit <host>: wldn/runner/<host> moved to a commit of the runner's files as $T/runner/<host> holds them, its
-# previews.rec among them once runner_previews has written one
+# previews.rec among them once runner_previews has written one, and its drive.rec where runner_writes wrote one
 runner_commit() {
   local h=$1 d=$T/runner/$1 tree parent f
-  tree=$(for f in runner answers places repositories previews; do
-      [[ $f != previews || -e $d/$f.rec ]] || continue
+  tree=$(for f in runner answers places repositories previews drive; do
+      [[ ($f != previews && $f != drive) || -e $d/$f.rec ]] || continue
       printf '100644 blob %s\t%s.rec\n' "$(git --git-dir "$ws" hash-object -w "$d/$f.rec")" "$f"
     done | git --git-dir "$ws" mktree)
   parent=$(git --git-dir "$ws" rev-parse -q --verify "refs/heads/wldn/runner/$h") || parent=
