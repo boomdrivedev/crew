@@ -1,0 +1,35 @@
+# Pending You for Herdr, recordplane/herdr-pendingyou, which shows the
+# cards each agent waits on in herdr and starts Pending You's watcher at
+# herdr's start, a companion boomdrive-crew gives a crew host (Boom:
+# a-host-that-runs-crew-takes-the-boomdrive-crew-flake): Boomdrive
+# v0.49.2's recipe, unchanged (its record 0044, points 2 and 6; its change
+# crews-companions-come-with-the-flake, Decision 4). It tags no release of
+# its own, so it is the commit the lock names, copied whole, its version
+# its manifest's. Nothing in it is rewritten, as nothing in the set's
+# plugins is: its `bin/run.sh` runs the launcher in Pending You's folder,
+# which each activation writes before herdr links the plugins, and the
+# test holds the Pending You it names to the flake's. herdr has no build
+# step of its to run.
+{
+  lib,
+  stdenvNoCC,
+  src,
+}:
+stdenvNoCC.mkDerivation {
+  pname = "pendingyou-herdr-plugin";
+  inherit (builtins.fromTOML (builtins.readFile "${src}/herdr-plugin.toml")) version;
+  inherit src;
+  dontConfigure = true;
+  dontBuild = true;
+  installPhase = ''
+    runHook preInstall
+    cp -R . "$out"
+    runHook postInstall
+  '';
+  dontFixup = true;
+  meta = {
+    description = "Pending You for Herdr: the cards each agent waits on, in herdr";
+    homepage = "https://github.com/recordplane/herdr-pendingyou";
+    license = lib.licenses.asl20;
+  };
+}

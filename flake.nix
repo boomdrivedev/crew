@@ -99,17 +99,51 @@
       packages = lib.genAttrs systems (
         system:
         let
-          crew = nixpkgs.legacyPackages.${system}.callPackage ./nix/packages/crew.nix {
+          pkgs = nixpkgs.legacyPackages.${system};
+          crew = pkgs.callPackage ./nix/packages/crew.nix {
             inherit version;
             platforms = systems;
             # The commit the package's release file names; none for a tree
             # with uncommitted changes, whose build carries no release.
             commit = self.rev or null;
           };
+          # crew's companions, which boomdrive-crew gives a crew host, each
+          # by Boomdrive v0.49.2's recipe from the source its set took
+          # (Boom: a-host-that-runs-crew-takes-the-boomdrive-crew-flake):
+          # Pending You as it publishes it on npm, run on Node.js 24, and
+          # Plannotator and plannotator-tui, unchanged, through
+          # numtide/llm-agents.nix's flake, which builds each from its
+          # source at its release tag, since neither publishes a flake.
+          companions = {
+            pendingyou = pkgs.callPackage ./nix/packages/pendingyou.nix { src = inputs.pendingyou; };
+            inherit (inputs.llm-agents.packages.${system}) plannotator plannotator-tui;
+          };
         in
-        {
+        companions
+        // {
           inherit crew;
           default = crew;
+          # portless by Boomdrive v0.49.2's recipe from its source at its
+          # release tag, as it publishes no flake.
+          portless = pkgs.callPackage ./nix/packages/portless.nix { src = inputs.portless; };
+          # The companions' herdr plugins, each at the commit the lock
+          # names: Annotate's bin holds its runtime and the flake's
+          # plannotator-tui, so herdr's link fetches nothing.
+          pendingyou-herdr-plugin = pkgs.callPackage ./nix/packages/pendingyou-herdr-plugin.nix {
+            src = inputs.herdr-pendingyou;
+          };
+          plannotator-herdr-plugin = pkgs.callPackage ./nix/packages/plannotator-herdr-plugin.nix {
+            src = inputs.herdr-annotate;
+            inherit (companions) plannotator-tui;
+          };
+          # crew's marketplace, boomdrive-crew, of crew's, Pending You's and
+          # Plannotator's Claude Code plugins, which boomdrive-crew installs
+          # by Claude Code's own commands.
+          boomdrive-crew-claude-plugins = pkgs.callPackage ./nix/packages/claude-plugins.nix {
+            inherit crew;
+            inherit (companions) pendingyou plannotator;
+            skill = ./nix/packages/pendingyou-skill.md;
+          };
         }
       );
 
