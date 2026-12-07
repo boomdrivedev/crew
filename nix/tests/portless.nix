@@ -106,3 +106,40 @@ in
     ++ t.expect (!builtins.elem "git" names) "packages.${system}.portless's PATH is given git"
   ) t.systems;
 }
+
+# The host-companions spec's module cases on portless: in systems of
+# boomdrive-crew, its switch on with the set's and its package in the
+# profile, with no proxy of its own, and none without the switch.
+// (
+  let
+    inherit (t) lib;
+    plain = builtins.unsafeDiscardStringContext;
+    profileOf = evaluated: map (p: plain p.outPath) evaluated.config.environment.systemPackages;
+  in
+  {
+    "portless with the set's switch" =
+      let
+        darwin = t.runnerDarwin [ ];
+        nixos = t.runnerNixos [ ];
+      in
+      t.expect (builtins.elem (plain outputs.packages.aarch64-darwin.portless.outPath) (profileOf darwin)) "the nix-darwin system profile holds no portless"
+      ++ t.expect (builtins.elem (plain outputs.packages.x86_64-linux.portless.outPath) (profileOf nixos)) "the NixOS system profile holds no portless"
+      ++ t.expect (
+        !lib.any (lib.hasInfix "portless") (builtins.attrNames darwin.config.launchd.user.agents)
+      ) "the nix-darwin system declares an agent of portless's"
+      ++ t.expect (
+        !lib.any (lib.hasInfix "portless") (
+          builtins.attrNames nixos.config.systemd.user.services
+          ++ builtins.attrNames nixos.config.systemd.services
+        )
+      ) "the NixOS system declares a unit of portless's";
+
+    "No portless without the switch" =
+      let
+        darwin = t.runnerDarwin [ { services.boomdrive.enable = lib.mkForce false; } ];
+      in
+      t.expect (
+        !builtins.elem (plain outputs.packages.aarch64-darwin.portless.outPath) (profileOf darwin)
+      ) "the nix-darwin system profile holds portless with the switch off";
+  }
+)

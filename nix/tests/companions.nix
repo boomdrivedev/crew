@@ -516,3 +516,375 @@ in
         "0.9.9"
       ];
 }
+
+# The host-companions spec's module cases (Boom:
+# a-host-that-runs-crew-takes-the-boomdrive-crew-flake), carried from
+# Boomdrive v0.49.2's nix/tests/apps.nix and sessions.nix: in systems of
+# boomdrive-crew, the companions' switches with the set's switch and crew,
+# their packages in the profile, pendingyou-signin, Pending You's folder
+# written on each platform, a crew session's stop check, the herdr plugins
+# after the set's, Annotate with the profile's plannotator-tui, and crew's
+# marketplace's installs.
+// (
+  let
+    inherit (t) lib;
+    settings = import ./settings.nix;
+    plain = builtins.unsafeDiscardStringContext;
+    hostActivate = plain "${../modules/host-activate.sh}";
+    flakeOf = system: t.outputs.packages.${system};
+
+    # crew's module on, its drive birch set up with its machine and state.
+    crewOn = {
+      services.crew = {
+        enable = true;
+        settings = {
+          inherit (settings.fleet) hosts;
+          drives.birch = settings.fleet.drives.birch;
+        };
+      };
+    };
+
+    # Each platform's system of the modules `given`, its flake packages,
+    # its home and the activation text its user's steps run in.
+    platforms = {
+      "nix-darwin" = {
+        of = t.runnerDarwin;
+        system = "aarch64-darwin";
+        home = "/Users/alice";
+        activationOf = evaluated: plain evaluated.config.system.activationScripts.postActivation.text;
+      };
+      NixOS = {
+        of = t.runnerNixos;
+        system = "x86_64-linux";
+        home = "/home/alice";
+        activationOf = evaluated: plain evaluated.config.system.userActivationScripts.script;
+      };
+    };
+    onEach = check: lib.concatLists (lib.mapAttrsToList check platforms);
+
+    profileOf = evaluated: map (p: plain p.outPath) evaluated.config.environment.systemPackages;
+    holding = evaluated: package: builtins.elem (plain package.outPath) (profileOf evaluated);
+    signinsOf =
+      evaluated:
+      lib.filter (p: (p.name or "") == "pendingyou-signin") evaluated.config.environment.systemPackages;
+    companions = [
+      "pendingyou"
+      "plannotator"
+      "plannotator-tui"
+    ];
+
+    # The claude step's words in an activation, after host-activate.sh
+    # claude, or null where it runs none.
+    claudeOf =
+      text:
+      let
+        lines = lib.filter (lib.hasInfix "${hostActivate} claude ") (lib.splitString "\n" text);
+      in
+      if lines == [ ] then
+        null
+      else
+        lib.splitString " " (
+          lib.head (
+            lib.splitString " || true" (lib.last (lib.splitString "${hostActivate} claude " (lib.head lines)))
+          )
+        );
+    # The plugins it installs, removes and moves off Boomdrive's marketplace.
+    split =
+      words:
+      let
+        plugins = lib.drop 5 words;
+        at = word: lib.lists.findFirstIndex (w: w == word) (builtins.length plugins) plugins;
+      in
+      {
+        install = lib.take (at "--") plugins;
+        remove = lib.sublist (at "--" + 1) (at "--old" - at "--" - 1) plugins;
+        old = lib.drop (at "--old" + 1) plugins;
+      };
+
+    # A package of the host's own, laid out with a bin and a version.
+    ownOf =
+      pkgs: name:
+      pkgs.runCommand "own-${name}-1.0.0" {
+        version = "1.0.0";
+        meta.mainProgram = name;
+      } "mkdir -p $out/bin && touch $out/bin/${name} && chmod +x $out/bin/${name}";
+  in
+  {
+    "The companions with the set's switch and crew" = onEach (
+      platform:
+      { of, system, ... }:
+      let
+        evaluated = of [ crewOn ];
+      in
+      t.expect (
+        t.failures evaluated == [ ]
+      ) "the ${platform} system fails: ${toString (t.failures evaluated)}"
+      ++ lib.concatMap (
+        name:
+        t.expect (holding evaluated
+          (flakeOf system).${name}
+        ) "the ${platform} system profile holds no flake's ${name}"
+      ) companions
+      ++ t.expect (
+        builtins.length (signinsOf evaluated) == 1
+      ) "the ${platform} system profile holds no pendingyou-signin"
+    );
+
+    "No companions without crew" = onEach (
+      platform:
+      { of, system, ... }:
+      let
+        evaluated = of [ ];
+      in
+      lib.concatMap (
+        name:
+        t.expect (
+          !holding evaluated (flakeOf system).${name}
+        ) "the ${platform} system profile without crew holds the flake's ${name}"
+      ) companions
+      ++ t.expect (
+        signinsOf evaluated == [ ]
+      ) "the ${platform} system profile without crew holds pendingyou-signin"
+    );
+
+    "A companion turned on without the set's switch" = onEach (
+      platform:
+      { of, system, ... }:
+      let
+        evaluated = of [
+          {
+            services.boomdrive.enable = lib.mkForce false;
+            services.boomdrive.plannotator.enable = true;
+          }
+        ];
+      in
+      t.expect (holding evaluated (flakeOf system).plannotator) "the ${platform} system profile with Plannotator turned on holds no Plannotator"
+      ++ t.expect (
+        !holding evaluated (flakeOf system).pendingyou
+      ) "the ${platform} system profile with Plannotator alone turned on holds Pending You"
+    );
+
+    "A host's own Plannotator" = onEach (
+      platform:
+      { of, system, ... }:
+      let
+        evaluated = of [
+          crewOn
+          ({ pkgs, ... }: { services.boomdrive.plannotator.package = ownOf pkgs "plannotator"; })
+        ];
+      in
+      t.expect (holding evaluated evaluated.config.services.boomdrive.plannotator.package) "the ${platform} system profile holds no host's own Plannotator"
+      ++ t.expect (
+        !holding evaluated (flakeOf system).plannotator
+      ) "the ${platform} system profile holds the flake's Plannotator beside the host's own"
+    );
+
+    "No package" = onEach (
+      platform:
+      {
+        of,
+        system,
+        activationOf,
+        ...
+      }:
+      let
+        evaluated = of [
+          crewOn
+          { services.boomdrive.pendingyou.package = null; }
+        ];
+      in
+      t.expect (
+        t.failures evaluated == [ ]
+      ) "the ${platform} system with no Pending You fails: ${toString (t.failures evaluated)}"
+      ++ t.expect (
+        !holding evaluated (flakeOf system).pendingyou
+      ) "the ${platform} system profile with no Pending You holds the flake's"
+      ++ t.expect (
+        signinsOf evaluated == [ ]
+      ) "the ${platform} system profile with no Pending You holds pendingyou-signin"
+      ++ t.expect (
+        !lib.hasInfix "${hostActivate} pendingyou " (activationOf evaluated)
+      ) "the ${platform} activation with no Pending You writes its folder"
+    );
+
+    "The sign-in's two commands" =
+      let
+        evaluated = t.runnerDarwin [ crewOn ];
+        signins = signinsOf evaluated;
+        pendingyou = lib.getExe' evaluated.config.services.boomdrive.pendingyou.package "pendingyou";
+        text = plain (builtins.head signins).text;
+        login = plain ''
+          CLAUDE_CONFIG_DIR="$PENDINGYOU_CONFIG_DIR/signin" \
+            ${pendingyou} login --app claude-code "$@"
+        '';
+        herdr = plain ''${pendingyou} app login herdr "''${herdr[@]}"'';
+        parts = lib.splitString login text;
+      in
+      if signins == [ ] then
+        [ "the system profile holds no pendingyou-signin" ]
+      else
+        t.expect (lib.hasInfix "PENDINGYOU_CONFIG_DIR=\"$HOME/.config/pendingyou\"\nexport PENDINGYOU_CONFIG_DIR\n" text) "pendingyou-signin exports no PENDINGYOU_CONFIG_DIR of $HOME/.config/pendingyou: ${text}"
+        ++ t.expect (builtins.length parts == 2) "pendingyou-signin runs no ${login}: ${text}"
+        ++ t.expect (
+          builtins.length parts == 2 && lib.hasInfix herdr (builtins.elemAt parts 1)
+        ) "pendingyou-signin runs no ${herdr} after its login: ${text}"
+        ++ t.expect (lib.hasInfix "  if [ \"$argument\" != --force ]; then\n    herdr+=(\"$argument\")\n" text) "pendingyou-signin gives herdr's login --force: ${text}";
+
+    "The folder written on nix-darwin" =
+      let
+        evaluated = t.runnerDarwin [ crewOn ];
+        folder = evaluated.pkgs.callPackage ../modules/companions/pendingyou-folder.nix {
+          home = "/Users/alice";
+          inherit (evaluated.config.services.boomdrive.pendingyou) package;
+        };
+        step = plain "sudo --user=alice -- /usr/bin/env HOME=/Users/alice /bin/sh ${hostActivate} pendingyou ${folder} /Users/alice/.config/pendingyou || true";
+        text = platforms."nix-darwin".activationOf evaluated;
+      in
+      t.expect (lib.hasInfix step text) "the nix-darwin activation runs no `${step}`: ${text}";
+
+    "The folder written on NixOS" =
+      let
+        evaluated = t.runnerNixos [ crewOn ];
+        folder = evaluated.pkgs.callPackage ../modules/companions/pendingyou-folder.nix {
+          home = "/home/alice";
+          inherit (evaluated.config.services.boomdrive.pendingyou) package;
+        };
+        step = plain "${evaluated.pkgs.runtimeShell} ${hostActivate} pendingyou ${folder} /home/alice/.config/pendingyou || true";
+        text = platforms.NixOS.activationOf evaluated;
+        guarded = lib.splitString "if [ \"$(id -un)\" = alice ]; then" text;
+      in
+      t.expect (lib.hasInfix step text) "the NixOS user activation runs no `${step}`: ${text}"
+      ++ t.expect (lib.any (lib.hasInfix step) (lib.drop 1 guarded)) "the NixOS user activation writes Pending You's folder outside its test of alice";
+
+    "A crew session's stop check" =
+      let
+        evaluated = t.runnerDarwin [ crewOn ];
+        inherit (evaluated.config.services.boomdrive.pendingyou) package;
+        folder = evaluated.pkgs.callPackage ../modules/companions/pendingyou-folder.nix {
+          home = "/Users/alice";
+          inherit package;
+        };
+        text = plain folder.texts."bin/pendingyou-hook";
+        exe = plain (lib.getExe' package "pendingyou");
+        expected = lib.concatStringsSep "\n" [
+          "if [ \"$1\" = stopcheck ] && [ -n \"\${CREW_AGENT:-}\" ]; then"
+          "  ${exe} \"$@\" >/dev/null"
+          "  exit 0"
+          "fi"
+          "exec ${exe} \"$@\""
+          ""
+        ];
+      in
+      t.expect (lib.hasSuffix expected text) "the folder's bin/pendingyou-hook does not end in ${expected}: ${text}";
+
+    "The companions' plugins" = onEach (
+      platform:
+      { of, system, ... }:
+      let
+        evaluated = of [ crewOn ];
+        set = t.inputs.boomdrive.packages.${system};
+        given = map (p: plain p.outPath) evaluated.config.services.boomdrive.herdr.plugins;
+        expected = map (p: plain p.outPath) [
+          set.flume-herdr-plugin
+          set.sluice-herdr-plugin
+          set.timber-herdr-plugin
+          (flakeOf system).pendingyou-herdr-plugin
+          (flakeOf system).plannotator-herdr-plugin
+        ];
+      in
+      t.expect (given == expected)
+        "the ${platform} system's herdr plugins are ${toString given}, not the set's, then Pending You for Herdr, then Annotate"
+    );
+
+    "Annotate holds the profile's plannotator-tui" =
+      let
+        evaluated = t.runnerDarwin [
+          crewOn
+          ({ pkgs, ... }: { services.boomdrive.plannotator-tui.package = ownOf pkgs "plannotator-tui"; })
+        ];
+        annotate = lib.last evaluated.config.services.boomdrive.herdr.plugins;
+      in
+      t.expect (
+        (annotate.tui.drvPath or null)
+        == evaluated.config.services.boomdrive.plannotator-tui.package.drvPath
+      ) "Annotate holds a plannotator-tui other than the host's own";
+
+    "Every plugin with the set's switch and crew" = onEach (
+      platform:
+      { of, activationOf, ... }:
+      let
+        words = claudeOf (activationOf (of [ crewOn ]));
+        plugins = if words == null then null else split words;
+      in
+      if words == null then
+        [ "the ${platform} activation runs no claude step" ]
+      else
+        t.expect (
+          builtins.elemAt words 2 == "boomdrive-crew"
+        ) "the ${platform} claude step names the marketplace ${builtins.elemAt words 2}, not boomdrive-crew"
+        ++
+          t.expect
+            (
+              plugins.install == [
+                "pendingyou"
+                "plannotator"
+                "crew"
+              ]
+            )
+            "the ${platform} claude step installs ${toString plugins.install}, not pendingyou, plannotator and crew"
+        ++ t.expect (
+          plugins.remove == [ ]
+        ) "the ${platform} claude step uninstalls ${toString plugins.remove}"
+        ++
+          t.expect
+            (
+              plugins.old == [
+                "crew"
+                "pendingyou"
+                "plannotator"
+              ]
+            )
+            "the ${platform} claude step moves ${toString plugins.old} off Boomdrive's marketplace, not crew, pendingyou and plannotator"
+    );
+
+    "A companion turned off" = onEach (
+      platform:
+      { of, activationOf, ... }:
+      let
+        words = claudeOf (
+          activationOf (of [
+            crewOn
+            { services.boomdrive.plannotator.enable = false; }
+          ])
+        );
+        plugins = if words == null then null else split words;
+      in
+      if words == null then
+        [ "the ${platform} activation runs no claude step" ]
+      else
+        t.expect
+          (
+            plugins.install == [
+              "pendingyou"
+              "crew"
+            ]
+            && plugins.remove == [ "plannotator" ]
+          )
+          "the ${platform} claude step installs ${toString plugins.install} and uninstalls ${toString plugins.remove}, not pendingyou and crew, and plannotator"
+    );
+
+    "Each companion's default package is the flake's" = onEach (
+      platform:
+      { of, system, ... }:
+      let
+        evaluated = of [ crewOn ];
+      in
+      lib.concatMap (
+        name:
+        t.expect (
+          evaluated.config.services.boomdrive.${name}.package.drvPath == (flakeOf system).${name}.drvPath
+        ) "the ${platform} system's services.boomdrive.${name}.package is not the flake's"
+      ) (companions ++ [ "portless" ])
+    );
+  }
+)
