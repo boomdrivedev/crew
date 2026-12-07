@@ -6,7 +6,7 @@ Each check runs as written from the worktree's root. `nix:typecheck` and `nix:te
 
 - [x] 1.1 `flake.nix` takes `pendingyou`, `llm-agents`, `herdr-pendingyou`, `herdr-annotate` and `portless` at the sources Boomdrive v0.49.2's set took, and `flake.lock` locks each at v0.49.2's narHash (design, Decision 7; Task notes 1.1): verify `devenv shell -- moon run nix:typecheck` ends with "nix: typecheck: every case holds".
 - [x] 1.2 `nix/packages/` holds Boomdrive v0.49.2's recipes of Pending You, its skill, Pending You for Herdr, Annotate and portless, and crew's marketplace `boomdrive-crew` with crew's, Pending You's and Plannotator's plugins, and the flake gives each companion, portless, the two herdr plugins and the marketplace as packages of each system (design, Decisions 7 and 8; Task notes 1.2): verify `devenv shell -- moon run nix:typecheck` ends with "nix: typecheck: every case holds".
-- [ ] 1.3 `nix/tests/companions.nix` and `nix/tests/portless.nix` hold the packages' cases, the versions and the marketplace's plugins among them (design, Decisions 7, 8 and 11; Task notes 1.3): verify `devenv shell -- moon run nix:test` ends with "nix: test: every case holds".
+- [x] 1.3 `nix/tests/companions.nix` and `nix/tests/portless.nix` hold the packages' cases, the versions and the marketplace's plugins among them (design, Decisions 7, 8 and 11; Task notes 1.3): verify `devenv shell -- moon run nix:test` ends with "nix: test: every case holds".
 
 ## 2. crew's activation steps for the runner and the companions
 
