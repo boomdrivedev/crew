@@ -1,0 +1,4 @@
+{"format": "weir-delivery/1", "key": "3:landed", "readers": ["change/crews-main-level-agents-read-boom-from-their-drive"], "message": "[sluice] #3 landed on bolt/crews-main-level-agents-name-their-drive-to-boom as 26d022a.", "recorded_at": "2026-12-07T23:36:35Z", "expires_at": "2026-12-14T23:36:35Z"}
+{"format": "weir-handover/1", "key": "3:landed", "reader": "change/crews-main-level-agents-read-boom-from-their-drive", "by": "inbox", "at": "2026-12-07T23:37:11Z"}
+{"format": "weir-confirmation/1", "key": "3:landed", "reader": "change/crews-main-level-agents-read-boom-from-their-drive", "at": "2026-12-07T23:37:17Z"}
+{"format": "weir-known/1", "reader": "change/crews-main-level-agents-read-boom-from-their-drive", "known_at": "2026-12-07T23:37:17Z"}

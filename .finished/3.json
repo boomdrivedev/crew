@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 3,
+  "branch": "bolt/crews-main-level-agents-name-their-drive-to-boom",
+  "head": "ab18f11398104ab1c3d8cfcf6eb0ba47e355962c",
+  "from": {
+    "agent": "change/crews-main-level-agents-read-boom-from-their-drive",
+    "worktree": "change/crews-main-level-agents-read-boom-from-their-drive",
+    "path": "/Users/chuck/.local/share/flume/places/4cc24a519e73/change--crews-main-level-agents-read-boom-from-their-drive",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-07T23:35:15Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "56059924fdb92cdb86787ba2bcca68d885e01dc3",
+    "on": "fbc1ca686f256c9083ff98469dc6aca3263cddd1",
+    "submissions": [
+      3
+    ]
+  },
+  "result": "passed",
+  "landed_as": "26d022a0cc4e55c40e219a3033e10b108b86ba26",
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1",
+  "under_test_ms": 61000
+}

@@ -1,0 +1,23 @@
+{
+  "schema": "sluice/branch@1",
+  "branch": "bolt/crews-main-level-agents-name-their-drive-to-boom",
+  "log": "sluice/log@1",
+  "base": "26d022a0cc4e55c40e219a3033e10b108b86ba26",
+  "verified": true,
+  "covered_by": {
+    "at": "26d022a0cc4e55c40e219a3033e10b108b86ba26",
+    "result": "passed",
+    "ran": 1,
+    "replayed": 3
+  },
+  "window": 4,
+  "next_place": 3,
+  "next_candidate": 2,
+  "candidates": [],
+  "landing": null,
+  "release": [],
+  "outbox": [],
+  "lead": "deneb",
+  "landed": "26d022a0cc4e55c40e219a3033e10b108b86ba26",
+  "kept": "2026-12-07T23:37:17Z"
+}
