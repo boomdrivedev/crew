@@ -22,4 +22,4 @@ The code waits on Boomdrive. The runner's report of a drive's cloud drive comes 
 
 ## 4. The how-to
 
-- [ ] 4.1 README's paragraphs on `crew-role` and on herdr's resume say that a standing role starts with `BOOM_DRIVE`, the drive the runner on its machine reports, else `local`, refused where its `runner.rec` or `drive.rec` can't be read, and that herdr's resume gives it back (design, Decision 4; Task notes 4.1): verify `tests/suite docs` ends with "0 failed".
+- [x] 4.1 README's paragraphs on `crew-role` and on herdr's resume say that a standing role starts with `BOOM_DRIVE`, the drive the runner on its machine reports, else `local`, refused where its `runner.rec` or `drive.rec` can't be read, and that herdr's resume gives it back (design, Decision 4; Task notes 4.1): verify `tests/suite docs` ends with "0 failed".
