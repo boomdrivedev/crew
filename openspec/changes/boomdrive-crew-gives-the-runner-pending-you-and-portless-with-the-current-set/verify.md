@@ -1,8 +1,8 @@
 # Verify: boomdrive-crew-gives-the-runner-pending-you-and-portless-with-the-current-set
 
-Verified on `change/boomdrive-crew-gives-the-runner-pending-you-and-portless-with-the-current-set` at `3fc1c15f`, 2026-12-07.
+Verified on `change/boomdrive-crew-gives-the-runner-pending-you-and-portless-with-the-current-set` at `c18ae3b2`, 2026-12-07.
 
-**Verdict: not archived.** `nix:lint`, one of the `check-static` tasks sluice requires of every merge into a bolt and onto main (`.config/sluice.toml`), fails on two unused bindings in the change's own test files. OpenSpec's checks pass and the work meets every scenario.
+**Verdict: archived.** Crew's checks pass, OpenSpec's checks pass, and the work meets every requirement and scenario of the four deltas.
 
 ## Crew's checks
 
@@ -11,14 +11,14 @@ Run once, as `tests/suite nix:format nix:lint nix:typecheck nix:test logic contr
 | Task | Outcome |
 |---|---|
 | `nix:format` | ok |
-| `nix:lint` | **FAIL** |
+| `nix:lint` | ok (replayed) |
 | `nix:typecheck` | ok |
 | `nix:test` | ok |
-| `tests:logic` | ok |
-| `tests:contract` (holds `tests/contract/test_release.py`) | ok |
+| `tests:logic` | ok (replayed) |
+| `tests:contract` (holds `tests/contract/test_release.py`) | ok (replayed) |
 | `tests:t-docs` | ok (replayed) |
 
-Summary line: `6 passed (1 replayed), 1 failed`.
+Summary line: `7 passed (4 replayed), 0 failed`. A replayed task is one whose inputs are identical to a run that passed on this host (`tests.9`).
 
 What I ran:
 
@@ -30,27 +30,12 @@ What I ran:
 
 The tasks file's follow-up asks for `tests/suite --affected`. CLAUDE.md forbids running it by hand (the user's word of 2026-12-03), so I left it out.
 
-`nix:lint` failed in its deadnix step:
-
-```
-Warning: Unused declarations were found.
-    ╭─[nix/tests/runner-file.nix:69:3]
- 69 │  evaluated = evaluatedWith off;
-    │      ╰───── Unused let binding: evaluated
-Warning: Unused declarations were found.
-   ╭─[nix/tests/runner-launcher.nix:9:15]
- 9 │  inherit (t) lib;
-   │               ╰── Unused let binding: lib
-```
-
-`nix/tests/runner-file.nix` and `nix/tests/runner-launcher.nix` are both new in this change. The code stage removes the two bindings, then runs `devenv shell -- moon run nix:lint` to confirm the fix.
-
 ## OpenSpec
 
-- `openspec instructions apply --change boomdrive-crew-gives-the-runner-pending-you-and-portless-with-the-current-set --json`: state `all_done`, 21 of 21 tasks ticked.
+- `openspec instructions apply --change boomdrive-crew-gives-the-runner-pending-you-and-portless-with-the-current-set --json`: state `all_done`, 22 of 22 tasks ticked.
 - `openspec validate boomdrive-crew-gives-the-runner-pending-you-and-portless-with-the-current-set --strict`: "Change 'boomdrive-crew-gives-the-runner-pending-you-and-portless-with-the-current-set' is valid".
 
-The ticks are wrong in one place. Tasks 3.1 and 4.3 to 4.6 claim their files pass statix and deadnix, or pass checks that sit beside `nix:lint`, but `nix:lint` fails on two of those files. No task ran `nix:lint` over `nix/tests/`.
+Every tick holds. Task 4.9 removes `evaluated` from `nix/tests/runner-file.nix` and `lib` from `nix/tests/runner-launcher.nix`, and `nix:lint` passes, so the statix and deadnix claims of tasks 3.1 and 4.3 to 4.6 hold too.
 
 ## Requirements and scenarios
 
