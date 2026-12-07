@@ -34,7 +34,7 @@ Each check runs as written from the worktree's root. `nix:typecheck` and `nix:te
 
 ## 5. The release notes name each host's move and the Boomdrive release
 
-- [ ] 5.1 `cliff.toml` and `release.sh notes` end the notes with `### Moving a host` from the release's `Host-move` footers, release a commit with one whatever its type, and end with `### Boomdrive` naming the release `flake.lock` locks, refusing where it names none (design, Decision 10; Task notes 5.1): passes `tests/contract/test_release.py`, run as `devenv shell -- moon run tests:test-files -- tests/contract/test_release.py`.
+- [x] 5.1 `cliff.toml` and `release.sh notes` end the notes with `### Moving a host` from the release's `Host-move` footers, release a commit with one whatever its type, and end with `### Boomdrive` naming the release `flake.lock` locks, refusing where it names none (design, Decision 10; Task notes 5.1): passes `tests/contract/test_release.py`, run as `devenv shell -- moon run tests:test-files -- tests/contract/test_release.py`.
 - [ ] 5.2 README's release paragraph names the notes' `Moving a host` and `Boomdrive` sections (design, Decision 10; Task notes 5.2): verify `tests/suite t-docs` ends with "0 failed".
 
 ## 6. The move note
