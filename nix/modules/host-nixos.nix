@@ -1,9 +1,10 @@
 # The host module on NixOS, nixosModules.boomdrive-crew's own file (the
 # crew-flake spec), given `crit`: host.nix for a NixOS machine, as
-# services.crew.user, which Boomdrive gives from its set's user, and
+# services.crew.user, which the runner's module (nix/modules/runner)
+# gives from Boomdrive's set's user, and
 # crew's two jobs as systemd user services, wanted by the user's default
 # target and run for that user alone, whose manager starts at boot, the
-# runner making the user linger, and gives them HOME. crew's follower,
+# set's switch making the user linger, and gives them HOME. crew's follower,
 # `crew _follow` of services.crew.package, needs no wrapper: its crew is
 # the store path, so it never waits for crew on the PATH; it is started
 # again whenever it ends, no more than twice a minute (state.4). The
@@ -25,8 +26,8 @@ let
   inherit (config.services.crew) user;
   inherit (config.users.users.${user}) home;
 
-  # Boomdrive's runner's PATH on NixOS (boomdrive nix/modules/nixos.nix,
-  # `path`), then ~/.local/bin.
+  # The runner's PATH on NixOS (nix/modules/runner/nixos.nix, `path`), then
+  # ~/.local/bin.
   path = lib.concatStringsSep ":" [
     "/etc/profiles/per-user/${user}/bin"
     "${home}/.nix-profile/bin"

@@ -3,12 +3,15 @@
 # a-host-that-runs-crew-takes-the-boomdrive-crew-flake), given `crit`, a
 # function of the system giving crit's package, `kind`, the host's kind in
 # crew's file, and `userOf`, the platform's user who runs crew from the
-# system's configuration. Each part keeps its owner (roles.5): the runner,
-# Pending You and portless are Boomdrive's, each turned on by its own
-# switch, and Boomdrive's modules then give crew the drive's `machine`,
-# `state` and kept `repositories`, and Flume the drive's stream; crew's
-# module is crew's own. The module adds recutils and crit, which the set
-# lacks, and writes the drive's keys into crew's teams file, each leaf at
+# system's configuration. Each part keeps its owner (roles.5): the set's
+# tools are Boomdrive's module's; the runner's module, the companions,
+# Pending You, Plannotator and plannotator-tui, and portless are this
+# flake's (nix/modules/runner, nix/modules/companions), each turned on by
+# its own switch, the runner by the set's, and the runner's module then
+# gives crew the drive's `machine`, `state` and kept `repositories`, and
+# Flume the drive's stream; crew's module is crew's own. The module adds
+# recutils and crit, which the set lacks, and writes the drive's keys into
+# crew's teams file, each leaf at
 # `mkDefault`, so a host's own value of any key wins: these are a
 # developer host's values, the way a fleet's configuration writes its own,
 # and no default of services.crew, which has none (flake.2). A whole
@@ -145,16 +148,19 @@ in
         # The drive's views under a folder of its own, so they reach none
         # of the developer's own clones under ~/Code/<owner>/<name>.
         settings.repository_root = lib.mkDefault "${home}/Code/${drive}";
-        # The runner's default turns them on today; set here so the
-        # module's list holds whatever that default becomes.
+        # The companions' and portless's switches, which the set's switch
+        # and crew turn on by default (nix/modules/companions); set here so
+        # the module's list holds whatever those defaults become.
         pendingyou.enable = lib.mkDefault true;
+        plannotator.enable = lib.mkDefault true;
+        plannotator-tui.enable = lib.mkDefault true;
         portless.enable = lib.mkDefault true;
       };
 
-      # crew's module, its package crew's own (the set's crew follows this
-      # flake), with the drive's keys, this host and the link host. Its
-      # `machine`, `state` and kept `repositories` are Boomdrive's to give,
-      # each written once.
+      # crew's module, its package crew's own (Boomdrive's set holds no
+      # crew), with the drive's keys, this host and the link host. Its
+      # `machine`, `state` and kept `repositories` are the runner's module's
+      # to give, each written once.
       crew = {
         enable = true;
         settings = {

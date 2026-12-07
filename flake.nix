@@ -1,10 +1,15 @@
 # crew's flake (boomdrivedev/boomdrive record 0023; record 0058, flake.1): crew's
 # package, built from this tree's plugin/, and its services.crew module for
 # nix-darwin and NixOS, which writes crew's teams file and no other tool's.
-# It takes Boomdrive's flake at its release tag, whose crew is this flake,
-# and gives boomdrive-crew, a crew host's module: Boomdrive's set with crew
-# and everything crew needs, chosen by a few settings (Boom:
-# a-host-that-runs-crew-takes-the-boomdrive-crew-flake).
+# It takes Boomdrive's flake at its release tag, whose set holds no crew,
+# no runner and none of crew's companions, and gives boomdrive-crew, a crew
+# host's module: Boomdrive's set with crew and everything crew needs,
+# chosen by a few settings (Boom:
+# a-host-that-runs-crew-takes-the-boomdrive-crew-flake, a-host-has-no-runner).
+# The runner's module, which runs Boomdrive's build of the runner, crew's
+# companions, Pending You, Plannotator and plannotator-tui, and portless are
+# this flake's, carried from Boomdrive v0.49.2, the last release whose set
+# held them (nix/modules/runner, nix/modules/companions, nix/packages).
 # The development shell is devenv's (devenv.nix); everything else of the
 # flake's is under nix/, the moon project `nix` (flake.3).
 {
@@ -12,13 +17,12 @@
 
   inputs = {
     # Boomdrive's set at its release tag, whose module the host module
-    # imports. Its own crew follows this flake, so the set's crew is this
-    # crew: one crew in the lock and one module under crew's key. Its other
-    # inputs stay as Boomdrive locks them.
-    boomdrive = {
-      url = "github:boomdrivedev/boomdrive/v0.42.3";
-      inputs.crew.follows = "";
-    };
+    # imports, and whose runner, `packages.<system>.boomdrive`, the runner's
+    # module runs: v0.50.3, the first release whose runner confirms in the
+    # host's feed order beside the Flume its set holds. Its set holds no
+    # crew, so the lock holds one crew, this flake's. Its inputs stay as
+    # Boomdrive locks them.
+    boomdrive.url = "github:boomdrivedev/boomdrive/v0.50.3";
     # Boomdrive's nixpkgs, so crew's package is built from the same nixpkgs
     # as the set's, whose paths the family's cache holds (Boomdrive core.47).
     nixpkgs.follows = "boomdrive/nixpkgs";
@@ -163,9 +167,11 @@
           or (throw "boomdrive-crew installs crit from crit's own flake, which gives no crit for ${system}");
 
       # A crew host's module of a platform, boomdrive-crew: Boomdrive's set
-      # module of the platform, crew's own module, `crew`, and the host
-      # module's file, keyed as crew's own are, so a system that imports it
-      # twice declares services.boomdrive-crew once (Boom:
+      # module of the platform, crew's own module, `crew`, the runner's
+      # module and the companions' of the platform, each given Boomdrive's
+      # input and this flake's packages, and the host module's file, keyed
+      # as crew's own are, so a system that imports it twice declares
+      # services.boomdrive-crew once (Boom:
       # a-host-that-runs-crew-takes-the-boomdrive-crew-flake).
       hostModuleOf = platform: crew: file: {
         _file = file;
@@ -173,6 +179,8 @@
         imports = [
           boomdrive."${platform}Modules".default
           crew
+          (import ./nix/modules/runner/${platform}.nix { inherit boomdrive; })
+          (import ./nix/modules/companions/${platform}.nix { inherit packages; })
           (import file { inherit crit; })
         ];
       };
