@@ -27,5 +27,6 @@ in
     // import ./template.nix t
     // import ./companions.nix t
     // import ./portless.nix t
+    // import ./inputs.nix t
   );
 }

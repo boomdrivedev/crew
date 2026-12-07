@@ -3,7 +3,8 @@
 # normal user and the set's user, as host-b, with the drive elm
 # (nix/tests/settings.nix `developer`): it evaluates, its teams file names
 # this host and alice's folder, one crew, the companions, the profile, and
-# the two user services.
+# the two user services, run for crew's user, the set's user as the
+# runner's module gives it.
 t:
 let
   inherit (t) lib;
@@ -70,10 +71,6 @@ in
     t.expect (
       config.services.crew.package.drvPath == t.outputs.packages.x86_64-linux.crew.drvPath
     ) "services.crew.package is not packages.x86_64-linux.crew"
-    ++ t.expect (
-      t.inputs.boomdrive.packages.x86_64-linux.crew.drvPath
-      == t.outputs.packages.x86_64-linux.crew.drvPath
-    ) "Boomdrive's set gives another crew than packages.x86_64-linux.crew"
     ++
       t.expect
         (
@@ -86,6 +83,8 @@ in
   "Crew's companions on NixOS" =
     t.expect config.services.boomdrive.enable "services.boomdrive.enable is false"
     ++ t.expect config.services.boomdrive.pendingyou.enable "services.boomdrive.pendingyou.enable is false"
+    ++ t.expect config.services.boomdrive.plannotator.enable "services.boomdrive.plannotator.enable is false"
+    ++ t.expect config.services.boomdrive.plannotator-tui.enable "services.boomdrive.plannotator-tui.enable is false"
     ++ t.expect config.services.boomdrive.portless.enable "services.boomdrive.portless.enable is false"
     ++ t.expect config.services.flume.enable "services.flume.enable is false"
     ++ t.expect config.services.sluice.enable "services.sluice.enable is false";
@@ -96,8 +95,13 @@ in
       t.expect (map lib.getVersion (named "crit") == [ t.critTested ])
         "the system profile holds crit [${toString (map lib.getVersion (named "crit"))}], not crit ${t.critTested} alone, the one tests/stubs/crit behaves as";
 
+  # services.crew.user is the set's user, alice, as the runner's module
+  # gives it: the developer's system gives none of crew's own.
   "crew's follower on NixOS" =
     t.expect (
+      config.services.crew.user == "alice"
+    ) "services.crew.user is ${config.services.crew.user}, not the set's user alice"
+    ++ t.expect (
       lineOf "crew-follow" == line [
         crew
         "_follow"

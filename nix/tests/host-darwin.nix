@@ -3,7 +3,7 @@
 # /Users/alice as host-a, with the drive elm (nix/tests/settings.nix
 # `developer`): its teams file pinned byte for byte as
 # nix/tests/files/developer.json, one crew, the runner's account, the
-# companions, the profile, the two agents, the module off and imported
+# four companions' switches, the profile, the two agents, the module off and imported
 # twice, a host's own values, the one-account check and each setting left
 # out.
 t:
@@ -90,10 +90,6 @@ in
     t.expect (
       config.services.crew.package.drvPath == t.outputs.packages.aarch64-darwin.crew.drvPath
     ) "services.crew.package is not packages.aarch64-darwin.crew"
-    ++ t.expect (
-      t.inputs.boomdrive.packages.aarch64-darwin.crew.drvPath
-      == t.outputs.packages.aarch64-darwin.crew.drvPath
-    ) "Boomdrive's set gives another crew than packages.aarch64-darwin.crew"
     ++
       t.expect
         (
@@ -133,6 +129,8 @@ in
 
   "Crew's companions on nix-darwin" =
     t.expect config.services.boomdrive.pendingyou.enable "services.boomdrive.pendingyou.enable is false"
+    ++ t.expect config.services.boomdrive.plannotator.enable "services.boomdrive.plannotator.enable is false"
+    ++ t.expect config.services.boomdrive.plannotator-tui.enable "services.boomdrive.plannotator-tui.enable is false"
     ++ t.expect config.services.boomdrive.portless.enable "services.boomdrive.portless.enable is false"
     ++ t.expect config.services.flume.enable "services.flume.enable is false"
     ++ t.expect config.services.sluice.enable "services.sluice.enable is false";
