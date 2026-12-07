@@ -281,6 +281,54 @@ def test_a_runners_branch_files_pass_by_their_descriptors_and_an_outcome_they_do
         plan.checked({"answers.rec": files["answers.rec"].replace("Outcome: held", "Outcome: queued")})
 
 
+CLOUD = "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1"
+RUNNER_REC = runner.RUNNER + "\nHost: deneb\nVersion: 0.50.3\nSince: 2026-12-07T11:00:00Z\n"
+
+
+def on_deneb(state):
+    """madswan's fleet with its main level on deneb, the machine whose runner a start reads."""
+    return dict(state.fleet, drives={state.LABEL: dict(state.fleet["drives"][state.LABEL], machine="deneb")})
+
+
+def test_start_drive_gives_the_target_of_a_drive_rec_in_boomdrives_descriptor(state):
+    """drive.rec as Boomdrive's runner writes it on <label>/runner/<host> at boomdrive f51f266a (runner.DRIVE, held byte
+    for byte) passes recfix --check, and plan.start_drive gives its Target from the tip of the machine's runner branch
+    (crews-main-level-agents-read-boom-from-their-drive, Decision 2); one with no Target is refused by recfix, naming
+    drive.rec, and no start reads it as local (read.1)."""
+    drive = runner.DRIVE + f"\nDrive: {state.LABEL}\nTarget: {CLOUD}\n"
+    plan.checked({"drive.rec": drive, "runner.rec": RUNNER_REC})
+    state.push(f"{state.LABEL}/runner/deneb", {"runner.rec": RUNNER_REC, "drive.rec": drive}, "runner: drive")
+    assert plan.start_drive(on_deneb(state), state.LABEL) == CLOUD
+    plan.READ = plan.Reading()
+    state.push(f"{state.LABEL}/runner/deneb", {"runner.rec": RUNNER_REC, "drive.rec": runner.DRIVE + f"\nDrive: {state.LABEL}\n"})
+    with pytest.raises(Refusal, match=rf"^no main-level role of madswan starts here, since crew can't tell which drive its runner "
+                                      rf"reports: deneb's runner can't be read: madswan/runner/deneb at [0-9a-f]{{7}}: drive.rec fails recfix --check"):
+        plan.start_drive(on_deneb(state), state.LABEL)
+
+
+def test_start_drive_refuses_a_runner_rec_with_two_runner_records_naming_the_branch(state):
+    """main-level "A runner.rec that can't be read": two Runner records, each passing recfix, refuse the start, naming
+    the runner's branch at its tip and what is wrong with runner.rec."""
+    tip = state.push(f"{state.LABEL}/runner/deneb", {"runner.rec": RUNNER_REC + "\nHost: alpha\nVersion: 0.50.3\nSince: 2026-12-07T11:00:00Z\n",
+                                                     "drive.rec": runner.DRIVE + f"\nDrive: {state.LABEL}\nTarget: local\n"})
+    with pytest.raises(Refusal) as e:
+        plan.start_drive(on_deneb(state), state.LABEL)
+    assert str(e.value).endswith(f"deneb's runner can't be read: madswan/runner/deneb at {tip[:7]}: runner.rec holds 2 Runner records, and names one")
+
+
+def test_start_drive_reads_the_tip_the_starts_fetch_brought_and_no_other_hosts_runner(state):
+    """A start fetches the drive's branch once, its runners' branches with it, and start_drive reads what that fetch
+    brought, fetching nothing of its own (plan.12): a runner branch made after it is not read. Another host's runner
+    is never read for the machine's: with no deneb branch, the start's drive is local whatever mac-studio's reports."""
+    state.push(f"{state.LABEL}/runner/mac-studio", {"runner.rec": RUNNER_REC.replace("deneb", "mac-studio"),
+                                                    "drive.rec": runner.DRIVE + f"\nDrive: {state.LABEL}\nTarget: {CLOUD}\n"})
+    plan.tip_of(state.REPO, f"{state.LABEL}/main")
+    state.push(f"{state.LABEL}/runner/deneb", {"runner.rec": RUNNER_REC, "drive.rec": runner.DRIVE + f"\nDrive: {state.LABEL}\nTarget: {CLOUD}\n"})
+    assert plan.start_drive(on_deneb(state), state.LABEL) == "local"
+    plan.READ = plan.Reading()
+    assert plan.start_drive(on_deneb(state), state.LABEL) == CLOUD
+
+
 def launch_of_a(w, **more):
     """A change function's request: a launch of unit a on bolt b in its repository, as a start appends it."""
     return plan.request(w, "launch", "unit/a", **dict(dict(Repo="afterthought/crew", Kind="change", Name="a", Base="bolt/b",
