@@ -963,6 +963,9 @@ class TestBriefBack:
         assert rest == "You are wldn's planner.\n\nPlan the drive's bolts."
 
 
+CLOUD = "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1"
+
+
 class TestHostInstructionsAtStart:
     """host-configuration, A standing role's agent gets the host's Flume instructions for its kind, and A standing
     role is not started where Flume's configuration cannot be read (record 0071, design Decision 3): crew.launch_shell's
@@ -970,8 +973,11 @@ class TestHostInstructionsAtStart:
     L = {"model": "opus", "effort": "high", "dirs": [], "name": "wldn-planner", "label": "wldn", "defn": "planner",
          "cwd": "/blueprints"}
 
-    def started(self, monkeypatch, values, role="planner"):
+    def started(self, monkeypatch, values, role="planner", drive=lambda fleet, label: "local"):
+        """launch_shell's start with resolve, the brief and Flume stubbed, and the drive the box's runner reports
+        (plan.start_drive) given, local by default, so no git is read (tests.11)."""
         fleet = {"drives": {"wldn": {"label": "wldn", "machine": BOX, "runs": STANDING}}, "hosts": HOSTS}
+        monkeypatch.setattr(plan, "start_drive", drive)
         monkeypatch.setattr(crew, "this_host", lambda: BOX)
         monkeypatch.setattr(crew, "resolve", lambda fleet, scope, role, extra, fetch=False: (
             dict(self.L, name=f"wldn-{role}", defn="main-ops" if role == "ops" else role), None))
@@ -1002,6 +1008,39 @@ class TestHostInstructionsAtStart:
         _, two = self.started(monkeypatch, [{"key": "agents.instructions", "value": '"Two."', "layer": "managed"}])
         launch = re.compile(r"^LAUNCH=(\w+)$", re.M)
         assert launch.search(one)[1] == launch.search(two)[1] == crew.launch_digest(dict(self.L), "The planner brief.")
+
+    def test_the_start_gives_boom_the_drive_its_runner_reports(self, monkeypatch):
+        """main-level "The runner reports a cloud drive": the assignments crew-role exports hold BOOM_DRIVE, read for the
+        drive's label."""
+        asked = []
+        _, out = self.started(monkeypatch, [], "design", lambda fleet, label: asked.append(label) or CLOUD)
+        assert re.search(r"^BOOM_DRIVE=(.*)$", out, re.M)[1] == CLOUD and asked == ["wldn"]
+        _, out = self.started(monkeypatch, [], "ops")
+        assert re.search(r"^BOOM_DRIVE=(.*)$", out, re.M)[1] == "local"
+
+    def test_a_runner_crew_cannot_read_refuses_the_start_before_flume_is_asked(self, monkeypatch):
+        """main-level "A runner.rec that can't be read": plan.start_drive's refusal is the start's, and Flume is not
+        asked, so no wait starts."""
+        def unread(fleet, label):
+            crew.fail("no main-level role of wldn starts here, since crew can't tell which drive its runner reports: "
+                      "chuck-herdr-alpha's runner can't be read: wldn/runner/chuck-herdr-alpha at 5e1f0c2: runner.rec holds 2 "
+                      "Runner records, and names one")
+
+        def flume():
+            raise AssertionError("Flume was asked")
+        with pytest.raises(crew.Refusal, match="runner.rec holds 2 Runner records, and names one$"):
+            self.started(monkeypatch, flume, drive=unread)
+
+    def test_a_change_of_the_drive_leaves_the_launch_digest_as_it_was(self, monkeypatch):
+        """main-level "The runner links the drive while the design agent runs": two starts, before and after the runner
+        reports the drive, record one launch, the brief's alone, so the agent is not due a restart (teams.19), and each
+        start gives its own BOOM_DRIVE."""
+        _, one = self.started(monkeypatch, [], "design")
+        _, two = self.started(monkeypatch, [], "design", lambda fleet, label: CLOUD)
+        launch, drive = re.compile(r"^LAUNCH=(\w+)$", re.M), re.compile(r"^BOOM_DRIVE=(.*)$", re.M)
+        l = dict(self.L, name="wldn-design", defn="design")
+        assert launch.search(one)[1] == launch.search(two)[1] == crew.launch_digest(l, "The design brief.")
+        assert (drive.search(one)[1], drive.search(two)[1]) == ("local", CLOUD)
 
     def test_a_start_where_flume_cannot_be_read_is_refused(self, monkeypatch):
         """Flume does not answer: the start is refused, naming Flume's words, and nothing is handed to claude."""

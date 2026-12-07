@@ -452,14 +452,15 @@ TIP = "5e1f0c2a" + "0" * 32
 STATUS = {"status": {"places": [{"place": "/crew/places/change--a", "phase": "live"}], "host": {}}}
 
 
-def branch(host="deneb", runner_rec=None, answers="", places="", repositories=None, previews=None):
+def branch(host="deneb", runner_rec=None, answers="", places="", repositories=None, previews=None, drive=None):
     """A runner's branch's files parsed as plan.runners parses them, each given as the records after its descriptor;
-    repositories.rec and previews.rec only where given, a branch without them reporting no repositories and having
-    answered no preview."""
+    repositories.rec, previews.rec and drive.rec only where given, a branch without them reporting no repositories,
+    having answered no preview and reporting no drive."""
     run = runner.RUNNER + (f"\nHost: {host}\nVersion: 0.1.0\nSince: 2026-10-31T11:00:00Z\n" if runner_rec is None else runner_rec)
     return dict({"runner.rec": plan.Plan(run), "answers.rec": plan.Plan(runner.ANSWERS + answers), "places.rec": plan.Plan(runner.PLACES + places)},
                 **({"repositories.rec": plan.Plan(runner.REPOSITORIES + repositories)} if repositories is not None else {}),
-                **({"previews.rec": plan.Plan(runner.PREVIEWS + previews)} if previews is not None else {}))
+                **({"previews.rec": plan.Plan(runner.PREVIEWS + previews)} if previews is not None else {}),
+                **({"drive.rec": plan.Plan(runner.DRIVE + drive)} if drive is not None else {}))
 
 
 def previewed(n, outcome, text=None, status=None, listed=None, words=None, at="2026-11-08T12:03:00Z"):
@@ -520,7 +521,8 @@ class TestHostRead:
 
     def test_a_host_with_no_branch_is_named(self):
         assert runner.of_host({}, "madswan", "alpha") == {
-            "host": "alpha", "branch": "madswan/runner/alpha", "tip": None, "why": "no runner answers on alpha: madswan/runner/alpha does not exist"}
+            "host": "alpha", "branch": "madswan/runner/alpha", "tip": None, "why": "no runner answers on alpha: madswan/runner/alpha does not exist",
+            "drive": None}
 
     def test_a_file_recfix_refused_hides_the_host_naming_the_file(self):
         r = runner.host_read("madswan", "deneb", TIP, dict(branch(), **{"places.rec": None}),
@@ -611,6 +613,74 @@ class TestHostReadPreviews:
         assert r["why"] == ("deneb's runner can't be read: madswan/runner/deneb at 5e1f0c2: previews.rec fails recfix --check: "
                             "previews.rec: 12: error: invalid enum value in field 'Outcome'")
         assert "previews" not in r
+
+
+def target(drive, label="boomdrive"):
+    """drive.rec's Drive record after its descriptor, as Boomdrive's write.rs writes it: the drive the branch's label
+    names, and the drive its launches go to."""
+    return f"\nDrive: {label}\nTarget: {drive}\n"
+
+
+CLOUD = "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1"
+
+
+class TestHostReadDrive:
+    """A runner's drive.rec is read under the descriptor crew holds byte for byte: the Target of its Drive record naming
+    the label is the drive the runner reports, none where it reports none, and never a place's (drive-state "crew reads
+    the drive a runner reports from its drive.rec")."""
+
+    def test_the_descriptor_is_boomdrives_byte_for_byte(self):
+        assert runner.DRIVE == (
+            "%rec: Drive\n%doc: The drive of the runner's configuration that the branch's label names, and the drive its "
+            "launches go to: a cloud drive's id where an attachment of the host names it, else local.\n%key: Drive\n"
+            "%mandatory: Drive Target\n%allowed: Drive Target\n")
+        assert runner.FILES["drive.rec"] == "Drive"
+        assert runner.RUNNER == "%rec: Runner\n%key: Host\n%type: Since date\n%mandatory: Host Version Since\n%allowed: Host Version Since\n"
+
+    def test_a_runner_that_reports_a_cloud_drive(self):
+        """drive-state "A runner that reports a cloud drive"."""
+        r = runner.host_read("boomdrive", "deneb", TIP, branch(drive=target(CLOUD)), {})
+        assert (r["why"], r["drive"]) == (None, CLOUD)
+
+    def test_a_runner_that_reports_local(self):
+        """drive-state "A runner that reports local"."""
+        r = runner.host_read("madswan", "deneb", TIP, branch(drive=target("local", "madswan")), {})
+        assert (r["why"], r["drive"]) == (None, "local")
+
+    def test_a_runner_that_reports_no_drive_is_read_as_before(self):
+        """drive-state "A runner that reports no drive": a branch with no drive.rec, as a runner older than the report
+        writes it."""
+        files = branch(answers=answer(3, "launched", "/crew/places/change--a"), places=placed(3, STATUS))
+        r = runner.host_read("boomdrive", "deneb", TIP, files, {})
+        assert (r["why"], r["drive"], sorted(r["answers"]), sorted(r["places"])) == (None, None, [3], [3])
+        assert r["runner"].get("Version") == "0.1.0"
+
+    def test_a_runner_whose_configuration_names_no_such_drive_reports_none(self):
+        """drive-state "A runner whose configuration names no such drive": drive.rec is its descriptor alone."""
+        r = runner.host_read("boomdrive", "deneb", TIP, branch(drive=""), {})
+        assert (r["why"], r["drive"]) == (None, None)
+
+    def test_places_that_name_other_drives_give_no_drive(self):
+        """drive-state "Places that name other drives"."""
+        status = {"status": {"places": [{"place": "/crew/places/change--a", "phase": "live", "drive": CLOUD}], "host": {"drive": CLOUD}}}
+        r = runner.host_read("boomdrive", "deneb", TIP, branch(places=placed(3, status)), {})
+        assert (r["why"], r["drive"], r["places"][3]["status"]) == (None, None, status)
+
+    @pytest.mark.parametrize("drive, why", [
+        (target(CLOUD) + target("local"), "drive.rec holds 2 Drive records, and names one at most"),
+        (target("local", "madswan"), "drive.rec names drive madswan, not boomdrive")])
+    def test_a_drive_file_crew_cant_read_hides_the_runner_naming_the_file(self, drive, why):
+        """drive-state "A drive.rec crew cannot read"."""
+        r = runner.host_read("boomdrive", "deneb", TIP, branch(drive=drive), {})
+        assert (r["why"], r["drive"]) == (f"deneb's runner can't be read: boomdrive/runner/deneb at 5e1f0c2: {why}", None)
+
+    def test_a_drive_file_recfix_refused_or_with_a_record_before_its_rec_hides_the_runner(self):
+        r = runner.host_read("boomdrive", "deneb", TIP, dict(branch(), **{"drive.rec": None}),
+                             {"drive.rec": "drive.rec fails recfix --check: drive.rec: 7: error: mandatory field 'Target' not found"})
+        assert r["why"] == ("deneb's runner can't be read: boomdrive/runner/deneb at 5e1f0c2: drive.rec fails recfix --check: "
+                            "drive.rec: 7: error: mandatory field 'Target' not found")
+        r = runner.host_read("boomdrive", "deneb", TIP, dict(branch(), **{"drive.rec": plan.Plan("Drive: boomdrive\nTarget: local\n")}), {})
+        assert r["why"] == "deneb's runner can't be read: boomdrive/runner/deneb at 5e1f0c2: drive.rec holds a record before its %rec: Drive"
 
 
 def asked(n, revision="abc1234", done=False, work="bolt/y", host="deneb"):
