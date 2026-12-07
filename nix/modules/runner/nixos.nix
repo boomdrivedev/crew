@@ -10,8 +10,9 @@
 # unit's PATH the profiles'. options.nix declares the runner's options,
 # drives.nix gives Flume's module each drive's stream, clones.nix declares
 # each kept repository's clone, sources.nix declares crew's source to
-# Flume's module, and crew-drives.nix gives crew's module each drive's
-# machine and its account's state repository. The unit runs `boomdrive run
+# Flume's module, crew-drives.nix gives crew's module each drive's machine
+# and its account's state repository, and launcher.nix gives the launcher
+# an entry for each drive of this host. The unit runs `boomdrive run
 # --config` with the file rendered from `accounts` and `settings` by
 # Boomdrive's own renderer, nix/modules/toml.nix of the input's tree, under
 # the header line v0.49.2 wrote, and with no `inboxes`, which the set's own
@@ -94,6 +95,7 @@ in
 {
   imports = [
     (import ./options.nix { inherit boomdrive; })
+    (import ./launcher.nix { inherit boomdrive; })
     ./drives.nix
     ./clones.nix
     ./sources.nix

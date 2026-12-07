@@ -9,8 +9,9 @@
 # the profiles'. options.nix declares the runner's options, drives.nix
 # gives Flume's module each drive's stream, clones.nix declares each kept
 # repository's clone, sources.nix declares crew's source to Flume's module,
-# and crew-drives.nix gives crew's module each drive's machine and its
-# account's state repository. Once the Nix store is mounted, the agent runs
+# crew-drives.nix gives crew's module each drive's machine and its
+# account's state repository, and launcher.nix gives the launcher an entry
+# for each drive of this host. Once the Nix store is mounted, the agent runs
 # `boomdrive run --config` with the file rendered from `accounts` and
 # `settings` by Boomdrive's own renderer, nix/modules/toml.nix of the
 # input's tree, under the header line v0.49.2 wrote, so a host's file is
@@ -101,6 +102,7 @@ in
 {
   imports = [
     (import ./options.nix { inherit boomdrive; })
+    (import ./launcher.nix { inherit boomdrive; })
     ./drives.nix
     ./clones.nix
     ./sources.nix
