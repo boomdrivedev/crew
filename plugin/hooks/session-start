@@ -19,7 +19,9 @@ resumes a role there (crew.py last_conversation). It records too the herdr sessi
 (CREW_HERDR_SESSION and CREW_PANE, from HERDR_SESSION and HERDR_PANE_ID, empty outside herdr), at herdr's resume the
 pane it resumed in, so that a tell finds the agent's session by its pane when herdr names none for it (questions.py --pane). A session that starts without CREW_AGENT but has a record is one herdr resumed: it gets the two
 variables back, and SLUICE_AGENT, the same name for sluice, as crew-role sets them, through CLAUDE_ENV_FILE, which Claude Code applies to
-each of its Bash commands, and its pane gets its name back. Such a session keeps its brief from the transcript only
+each of its Bash commands, with BOOM_DRIVE, the drive boom reads and writes for it, where the record holds one: a start
+records the BOOM_DRIVE crew-role gave it, and a record made before crew gave one gives none back
+(crews-main-level-agents-read-boom-from-their-drive, Decision 6). Its pane gets its name back. Such a session keeps its brief from the transcript only
 until its first compaction, so at each compaction it is given its brief back as context, built by crew.py as
 crew-role builds it, from the definition the record names, with the host's own instructions for its kind after it, or
 a line saying why they could not be given (crew.brief_due, crew.brief_role, crew.brief_back). Every agent crew starts
@@ -96,8 +98,9 @@ def main():
     if agent:
         record.parent.mkdir(parents=True, exist_ok=True)
         cwd = hook.get("cwd") if isinstance(hook.get("cwd"), str) else os.getcwd()
+        drive = os.environ.get("BOOM_DRIVE")
         record.write_text(f"CREW_AGENT={agent}\nCREW_LABEL={os.environ.get('CREW_LABEL', '')}\nCREW_CWD={cwd}\n"
-                          f"CREW_ROLE={os.environ.get('CREW_ROLE', '')}\n"
+                          f"CREW_ROLE={os.environ.get('CREW_ROLE', '')}\n" + (f"BOOM_DRIVE={drive}\n" if drive else "")
                           + pane_lines() + loaded(hook.get("source"), saved, os.environ.get("CREW_LAUNCH", "")))
         return
     agent = saved.get("CREW_AGENT")
@@ -118,8 +121,9 @@ def main():
     env_file = os.environ.get("CLAUDE_ENV_FILE")
     if env_file:
         with open(env_file, "a") as f:
+            drive = saved.get("BOOM_DRIVE")
             f.write(f"export CREW_AGENT={shlex.quote(agent)} CREW_LABEL={shlex.quote(saved.get('CREW_LABEL', ''))} "
-                    f"SLUICE_AGENT={shlex.quote(agent)}\n")
+                    f"SLUICE_AGENT={shlex.quote(agent)}" + (f" BOOM_DRIVE={shlex.quote(drive)}" if drive else "") + "\n")
     pane = os.environ.get("HERDR_PANE_ID")
     if os.environ.get("HERDR_ENV") == "1" and pane:
         herdr = os.environ.get("HERDR_BIN_PATH") or "herdr"

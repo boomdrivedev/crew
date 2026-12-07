@@ -18,7 +18,7 @@ The code waits on Boomdrive. The runner's report of a drive's cloud drive comes 
 
 - [x] 3.1 `crew.launch_shell` gives `BOOM_DRIVE` from `plan.start_drive` before Flume is asked, `crew-role` exports it, and a change of the drive leaves the launch digest as it was (design, Decisions 4 and 5; Task notes 3.1): verify `devenv shell -- moon run tests:test-files -- tests/py/test_teams.py -k TestHostInstructionsAtStart` passes.
 - [x] 3.2 A main-level role started by `crew-role` runs with `BOOM_DRIVE` set to the drive the box's runner reports, `local` where it reports none or only another host's runner carries the drive, and no start where its `runner.rec` or `drive.rec` can't be read (design, Decisions 2 to 4; Task notes 3.2): verify `tests/suite roles` ends with "0 failed".
-- [ ] 3.3 crew's SessionStart hook records `BOOM_DRIVE` and gives it back with `CREW_AGENT`, `CREW_LABEL` and `SLUICE_AGENT` to a session herdr resumes on its main level's host, and gives none from a record that holds none (design, Decision 6; Task notes 3.3): verify `tests/suite session-hook` ends with "0 failed".
+- [x] 3.3 crew's SessionStart hook records `BOOM_DRIVE` and gives it back with `CREW_AGENT`, `CREW_LABEL` and `SLUICE_AGENT` to a session herdr resumes on its main level's host, and gives none from a record that holds none (design, Decision 6; Task notes 3.3): verify `tests/suite session-hook` ends with "0 failed".
 
 ## 4. The how-to
 
