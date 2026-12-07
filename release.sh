@@ -16,9 +16,15 @@
 #   sh release.sh version <branch>        tag=<next>, a line for $GITHUB_OUTPUT, when a release is due
 #   sh release.sh notes <branch> <tag>    git-cliff's notes for the release <tag>, over the same commits
 #
+# notes reads the Boomdrive release the tree's flake.lock locks, the input boomdrive's original ref, with jq, and
+# refuses, naming flake.lock and printing no notes, where it is no release tag v<x.y.z>; it sets that release as
+# extra.boomdrive in git-cliff's context of the release, and has git-cliff render that context under cliff.toml, so
+# the notes stay git-cliff's and end with the Boomdrive release a crew host's runner and set tools run at
+# (crew-release).
+#
 # <branch> is the branch the release is cut from, main or maint/crew-<major>.<minor>. Run from the
-# repository's root, with git-cliff on the path for version and notes; git-cliff reads the cliff.toml beside
-# this file. The release workflow runs it with the branch it runs on (.github/workflows/release.yml), as
+# repository's root, with git-cliff on the path for version and notes and jq for notes; git-cliff reads the
+# cliff.toml beside this file, and notes reads the flake.lock of the tree it runs in. The release workflow runs it with the branch it runs on (.github/workflows/release.yml), as
 # release-preview does with main (devenv.nix), and tests/contract/test_release.py runs it on a scratch history.
 set -eu
 
@@ -130,7 +136,14 @@ notes)
     exit 2
   }
   held
-  cliff --tag "$3" --strip all
+  boomdrive=$(jq -r '.nodes.boomdrive.original.ref // empty' flake.lock 2>/dev/null) || boomdrive=
+  printf '%s\n' "$boomdrive" | grep -Eqx 'v[0-9]+\.[0-9]+\.[0-9]+' || {
+    echo "release: flake.lock locks no Boomdrive release v<major.minor.patch> for the input boomdrive, so the notes cannot name the Boomdrive a crew host runs" >&2
+    exit 1
+  }
+  context=$(cliff --tag "$3" --context)
+  context=$(printf '%s\n' "$context" | jq --arg boomdrive "$boomdrive" 'map(.extra = ((.extra // {}) + { boomdrive: $boomdrive }))')
+  printf '%s\n' "$context" | git-cliff --offline --config "$here/cliff.toml" --from-context - --strip all
   ;;
 *) usage ;;
 esac

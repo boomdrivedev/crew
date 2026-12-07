@@ -293,7 +293,7 @@ With `services.crew.enable`, the module SHALL write crew's teams file from `serv
 - **THEN** the module's file holds, byte for byte, `nix/tests/files/runner.json`
 
 ### Requirement: The flake gives a crew host's module for nix-darwin and NixOS
-The flake SHALL give `darwinModules.boomdrive-crew` and `nixosModules.boomdrive-crew`, each keyed by its name so that a system importing it twice declares its options once, each importing Boomdrive's module of its platform and crew's own `services.crew` module, and declaring `services.boomdrive-crew`. A system of each platform with `services.boomdrive-crew` enabled SHALL evaluate.
+The flake SHALL give `darwinModules.boomdrive-crew` and `nixosModules.boomdrive-crew`, each keyed by its name so that a system importing it twice declares its options once, each importing Boomdrive's module of its platform, crew's own `services.crew` module, and the runner's and the companions' modules, and declaring `services.boomdrive-crew`. A system of each platform with `services.boomdrive-crew` enabled SHALL evaluate.
 
 #### Scenario: A developer's Mac
 - **WHEN** a nix-darwin system of `aarch64-darwin` whose primary user is alice, at `/Users/alice`, imports `darwinModules.boomdrive-crew`, gives `services.crew.host` `host-a`, and enables `services.boomdrive-crew` with the made-up developer's settings
@@ -307,12 +307,16 @@ The flake SHALL give `darwinModules.boomdrive-crew` and `nixosModules.boomdrive-
 - **WHEN** the nix-darwin system imports `darwinModules.boomdrive-crew` again inside another module's `imports`
 - **THEN** the system evaluates, `services.boomdrive-crew` declared once
 
-### Requirement: The set's crew is the flake's own crew
-The flake SHALL take Boomdrive's flake at a release tag as an input whose own `crew` input is this flake, so that Boomdrive's set and crew's module install one crew. A system that enables `services.boomdrive-crew` and gives no crew of its own SHALL hold this flake's crew in its system profile, and no other crew.
+### Requirement: The flake takes Boomdrive's current set and installs one crew
+The flake SHALL take Boomdrive's flake at the release tag `v0.50.3`, whose set holds no crew and no runner, with crew's `nixpkgs` and `nix-darwin` following Boomdrive's. A system that enables `services.boomdrive-crew` and gives no crew of its own SHALL hold this flake's crew in its system profile, and no other crew.
+
+#### Scenario: Boomdrive's release
+- **WHEN** the flake's lock is read
+- **THEN** its `boomdrive` input is `github:boomdrivedev/boomdrive` at the tag `v0.50.3`, with no input `crew`, and the flake's `nixpkgs` and `nix-darwin` follow Boomdrive's
 
 #### Scenario: One crew
 - **WHEN** a system of either platform enables `services.boomdrive-crew` and gives no `services.crew.package`
-- **THEN** `services.crew.package` is this flake's crew for the system, Boomdrive's set gives that same derivation as its crew, and the system profile holds no other package named crew
+- **THEN** `services.crew.package` is this flake's crew for the system, and the system profile holds no other package named crew
 
 ### Requirement: The host module's settings are the host's choices, with no default
 `services.boomdrive-crew` SHALL declare, with no default for any, `drive`, a name crew accepts; `repositories`, a list of at least one `<owner>/<name>`; `state`, an `<owner>/<name>`; `accounts`, the Claude account each of the five main-level roles runs under; and `link_host`, the host review links name. Where the module is enabled, a setting left out or of another form SHALL fail evaluation.
@@ -345,7 +349,7 @@ A system that imports the host module and does not enable `services.boomdrive-cr
 - **THEN** `services.boomdrive.enable` and `services.crew.enable` are false, and the system declares no launchd agent `crew-follow` or `crew-revive`
 
 ### Requirement: The host module turns on the runner with one account for the drive
-With `services.boomdrive-crew` enabled, the module SHALL turn on the runner, and SHALL give it one account named by `drive`, whose control plane is crew and whose state repository is `state`, holding one drive named by `drive` that keeps each of `repositories`, written by owner in the order given. It SHALL turn on Boomdrive's Pending You and portless.
+With `services.boomdrive-crew` enabled, the module SHALL turn on the runner, and SHALL give it one account named by `drive`, whose control plane is crew and whose state repository is `state`, holding one drive named by `drive` that keeps each of `repositories`, written by owner in the order given. It SHALL turn on Pending You, Plannotator, plannotator-tui and portless.
 
 #### Scenario: The runner's account
 - **WHEN** a system enables `services.boomdrive-crew` with `drive` `elm`, `repositories` `alice/notes` and `alice/app`, and `state` `alice/crew-state`
@@ -353,7 +357,7 @@ With `services.boomdrive-crew` enabled, the module SHALL turn on the runner, and
 
 #### Scenario: Crew's companions
 - **WHEN** a system of either platform enables `services.boomdrive-crew`
-- **THEN** `services.boomdrive.pendingyou.enable` and `services.boomdrive.portless.enable` are true, and so are Flume's and sluice's modules
+- **THEN** `services.boomdrive.pendingyou.enable`, `services.boomdrive.plannotator.enable`, `services.boomdrive.plannotator-tui.enable` and `services.boomdrive.portless.enable` are true, and so are Flume's and sluice's modules
 
 ### Requirement: The host module installs recutils and crit
 With `services.boomdrive-crew` enabled, the system profile SHALL hold recutils and crit, beside crew. Its crit SHALL be the version crew's reviews are built and tested against, the one `tests/stubs/crit` says it behaves as, from crit's own flake at that release tag.
@@ -403,7 +407,7 @@ With `services.boomdrive-crew` enabled, the module SHALL run `crew _follow` of `
 - **THEN** its launchd user agent `crew-follow` runs the crew package's `bin/crew` with `_follow`, at load and kept alive, with `HOME` `/Users/alice` and a PATH that holds the system profiles
 
 #### Scenario: On NixOS
-- **WHEN** the made-up developer's NixOS machine enables `services.boomdrive-crew`, its `services.crew.user` `alice` as Boomdrive gives it
+- **WHEN** the made-up developer's NixOS machine enables `services.boomdrive-crew`, its `services.crew.user` `alice` as the host module gives it from the set's user
 - **THEN** its systemd user service `crew-follow` runs the crew package's `bin/crew` with `_follow`, restarted whenever it ends, wanted by the user's default target and conditioned on the user `alice`
 
 ### Requirement: crew's agents are brought back once after a restart
@@ -461,3 +465,14 @@ The module SHALL declare `services.crew.settings.deployers` as a list of reposit
 #### Scenario: No deployers
 - **WHEN** a host gives no `services.crew.settings.deployers`
 - **THEN** the module's file has no `deployers` key
+
+### Requirement: On NixOS crew's user is the set's user
+On NixOS, a system that imports `boomdrive-crew` SHALL give `services.crew.user` the set's user, `services.boomdrive.user`, where that is given, a host's own value winning.
+
+#### Scenario: The set's user
+- **WHEN** a NixOS system imports `nixosModules.boomdrive-crew`, gives `services.boomdrive.user` `alice` and gives no `services.crew.user`
+- **THEN** `services.crew.user` is `alice`
+
+#### Scenario: The host's own user
+- **WHEN** the same system also gives `services.crew.user` `bob`
+- **THEN** `services.crew.user` is `bob`

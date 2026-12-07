@@ -4,6 +4,19 @@
 # `devenv shell -- release-preview` shows what would be released. The
 # version lives in the tag's release commit, which set-version.sh writes and these notes leave out as a chore; main
 # gives 0.0.0 (crew-release).
+#
+# After git-cliff's groups, the notes hold `### Moving a host`, Boomdrive's own design for a host's step (its
+# cliff.toml; Boom: a-release-that-changes-a-kept-field-names-the-hosts-move-in-its-notes), so one footer, one section
+# and one wording hold across the family: one line for each footer `Host-move: <the step>` of a commit of the release,
+# whatever the case of its name, in the commits' order, with the commit's link, or a line that says a host takes no
+# step by hand. A commit whose change asks a host to do a step by hand names that step in such a footer, one for each
+# step. The footer's parser comes after the types the notes keep and before the ones they skip: a kept commit stays in
+# its group, and a chore or another skipped type with the footer is released, bumping the patch version, in the group
+# `Host moves`, which the notes do not print, so no step is lost for its commit's type.
+#
+# Then the notes end with `### Boomdrive`: the Boomdrive release the tree's flake.lock locks for the input `boomdrive`,
+# at which a crew host's runner and set tools run, from the release's extra.boomdrive, which `release.sh notes` sets in
+# git-cliff's context, as Boomdrive's sets its extra.tools (Boom: each-release-names-each-tools-least-version).
 
 [changelog]
 header = ""
@@ -13,14 +26,35 @@ body = """
 {% else %}\
 ## Unreleased
 {% endif %}\
-{% for group, commits in commits | group_by(attribute="group") %}
+{% for group, commits in commits | group_by(attribute="group") %}\
+{% if group != "<!-- 99 -->Host moves" %}
 ### {{ group | striptags | trim | upper_first }}
 {% for commit in commits %}
 - {% if commit.scope %}**{{ commit.scope }}**: {% endif %}\
 {{ commit.message | split(pat="\n") | first | trim | upper_first }} \
 ([{{ commit.id | truncate(length=7, end="") }}](https://github.com/afterthought/crew/commit/{{ commit.id }}))\
 {% endfor %}
+{% endif %}\
 {% endfor %}
+### Moving a host
+{% set_global moves = 0 %}\
+{% for commit in commits %}\
+{% for footer in commit.footers %}\
+{% if footer.token | lower == "host-move" %}\
+{% set_global moves = moves + 1 %}
+- {{ footer.value | split(pat="\n") | join(sep=" ") | trim }} \
+([{{ commit.id | truncate(length=7, end="") }}](https://github.com/afterthought/crew/commit/{{ commit.id }}))\
+{% endif %}\
+{% endfor %}\
+{% endfor %}
+{% if moves == 0 %}\
+A host takes no step by hand to move to this release.
+{% endif %}\
+{% if extra.boomdrive %}
+### Boomdrive
+
+A crew host's runner and set tools run at Boomdrive {{ extra.boomdrive }}, the release boomdrive-crew takes.
+{% endif %}\
 """
 footer = ""
 trim = true
@@ -40,7 +74,8 @@ sort_commits = "oldest"
 commit_preprocessors = [{ pattern = '(?m)^Co-Authored-By:.*$', replace = "" }]
 # What crew does comes first, then its rules and records, which bind what it does, then the changes that build it
 # and the rest. The HTML comments order the groups; the body strips them. A chore is left out, sluice's landings
-# (`chore(land): #N pull/N`) and the archives of changes among them, as are a style commit and a review's approval.
+# (`chore(land): #N pull/N`) and the archives of changes among them, as are a style commit and a review's approval,
+# unless it names a host's step, which keeps it in the release.
 commit_parsers = [
   { message = "^[a-z]+(\\(.+\\))?!:", group = "<!-- 00 -->Breaking changes" },
   { body = "BREAKING[ -]CHANGE", group = "<!-- 00 -->Breaking changes" },
@@ -54,6 +89,7 @@ commit_parsers = [
   { message = "^refactor", group = "<!-- 08 -->Refactors" },
   { message = "^test", group = "<!-- 09 -->Tests" },
   { message = "^(build|ci)", group = "<!-- 10 -->Build" },
+  { footer = "(?i)^host-move", group = "<!-- 99 -->Host moves" },
   { message = "^chore", skip = true },
   { message = ".*", skip = true },
 ]

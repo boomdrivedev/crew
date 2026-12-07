@@ -33,17 +33,11 @@
     "boomdrive": {
       "inputs": {
         "boom": "boom",
-        "crew": [],
         "flume": "flume",
         "herdr": "herdr",
-        "herdr-annotate": "herdr-annotate",
-        "herdr-pendingyou": "herdr-pendingyou",
-        "llm-agents": "llm-agents",
         "millpond": "millpond",
         "nix-darwin": "nix-darwin",
         "nixpkgs": "nixpkgs",
-        "pendingyou": "pendingyou",
-        "portless": "portless",
         "rex": "rex",
         "rust-overlay": "rust-overlay",
         "sluice": "sluice",
@@ -51,16 +45,16 @@
         "worktrunk": "worktrunk"
       },
       "locked": {
-        "lastModified": 1796412459,
-        "narHash": "sha256-6aBOtNo9njE9Phrkub6zNjbRK4zO+U+vzpHD6nDUVTw=",
+        "lastModified": 1796665779,
+        "narHash": "sha256-1GBOAx8Dnrmt1v8FHzBFHiI96iHgOLLtZPx4cr0Yl6I=",
         "owner": "boomdrivedev",
         "repo": "boomdrive",
-        "rev": "6de36357b24f895f8ead6edb4bb909222f62a181",
+        "rev": "5b58270023c41bd11010de5e24358ec7f0d2aae5",
         "type": "github"
       },
       "original": {
         "owner": "boomdrivedev",
-        "ref": "v0.42.3",
+        "ref": "v0.50.3",
         "repo": "boomdrive",
         "type": "github"
       }
@@ -68,22 +62,18 @@
     "bun2nix": {
       "inputs": {
         "flake-parts": [
-          "boomdrive",
           "llm-agents",
           "flake-parts"
         ],
         "nixpkgs": [
-          "boomdrive",
           "llm-agents",
           "nixpkgs"
         ],
         "systems": [
-          "boomdrive",
           "llm-agents",
           "systems"
         ],
         "treefmt-nix": [
-          "boomdrive",
           "llm-agents",
           "treefmt-nix"
         ]
@@ -143,7 +133,6 @@
     "flake-parts": {
       "inputs": {
         "nixpkgs-lib": [
-          "boomdrive",
           "llm-agents",
           "nixpkgs"
         ]
@@ -164,7 +153,7 @@
     },
     "flake-utils": {
       "inputs": {
-        "systems": "systems_2"
+        "systems": "systems"
       },
       "locked": {
         "lastModified": 1731533236,
@@ -196,16 +185,16 @@
         ]
       },
       "locked": {
-        "lastModified": 1796360332,
-        "narHash": "sha256-UnYFuMWKdnhW7n00JDlFzUNCrxmWYqhlo3FRHzWE2Jw=",
+        "lastModified": 1796662355,
+        "narHash": "sha256-I0Rm5pQGgglb2iac5vBoCSOBOjP8DaTLCSErzeYCpm0=",
         "owner": "boomdrivedev",
         "repo": "flume",
-        "rev": "a4f475804b67d155ba1a4b2bc1fc62047c214b83",
+        "rev": "3ab72a23bf1a5c94b29b79a12c5e50fb83973c14",
         "type": "github"
       },
       "original": {
         "owner": "boomdrivedev",
-        "ref": "v0.41.0",
+        "ref": "v0.46.0",
         "repo": "flume",
         "type": "github"
       }
@@ -278,7 +267,7 @@
           "boomdrive",
           "nixpkgs"
         ],
-        "systems": "systems",
+        "systems": "systems_2",
         "treefmt-nix": "treefmt-nix"
       },
       "locked": {
@@ -411,6 +400,9 @@
       "inputs": {
         "boomdrive": "boomdrive",
         "crit": "crit",
+        "herdr-annotate": "herdr-annotate",
+        "herdr-pendingyou": "herdr-pendingyou",
+        "llm-agents": "llm-agents",
         "nix-darwin": [
           "boomdrive",
           "nix-darwin"
@@ -418,7 +410,9 @@
         "nixpkgs": [
           "boomdrive",
           "nixpkgs"
-        ]
+        ],
+        "pendingyou": "pendingyou",
+        "portless": "portless"
       }
     },
     "rust-overlay": {
@@ -458,27 +452,27 @@
         ]
       },
       "locked": {
-        "lastModified": 1796410886,
-        "narHash": "sha256-YxMdqazT0tjwaUC+ORKuSgm1SDxeIa6nH9zlnD20izo=",
+        "lastModified": 1796481384,
+        "narHash": "sha256-nLpuLHyROFVdOUutGNwid5iOpfWxvAR6RxF7C2Io1cA=",
         "owner": "boomdrivedev",
         "repo": "sluice",
-        "rev": "35e38581a8af12b8bcc1294ffe1167797b501981",
+        "rev": "8ec6058e5471ff017d1c07b0ae30e0f9734ff39b",
         "type": "github"
       },
       "original": {
         "owner": "boomdrivedev",
-        "ref": "v0.116.6",
+        "ref": "v0.116.8",
         "repo": "sluice",
         "type": "github"
       }
     },
     "systems": {
       "locked": {
-        "lastModified": 1791244623,
-        "narHash": "sha256-uuanbkFk8a313Zfrxdcz8Us/yQtaxNnKJtX8v0ZPpd8=",
+        "lastModified": 1681028828,
+        "narHash": "sha256-Vy1rq5AaRuLzOxct8nz4T6wlgyUR7zLU309k9mBC768=",
         "owner": "nix-systems",
         "repo": "default",
-        "rev": "d36eeed142f88b5a636f2e3856a53c61654cf29b",
+        "rev": "da67096a3b9bf56a91d16901293e51ba5b49a27e",
         "type": "github"
       },
       "original": {
@@ -489,11 +483,11 @@
     },
     "systems_2": {
       "locked": {
-        "lastModified": 1681028828,
-        "narHash": "sha256-Vy1rq5AaRuLzOxct8nz4T6wlgyUR7zLU309k9mBC768=",
+        "lastModified": 1791244623,
+        "narHash": "sha256-uuanbkFk8a313Zfrxdcz8Us/yQtaxNnKJtX8v0ZPpd8=",
         "owner": "nix-systems",
         "repo": "default",
-        "rev": "da67096a3b9bf56a91d16901293e51ba5b49a27e",
+        "rev": "d36eeed142f88b5a636f2e3856a53c61654cf29b",
         "type": "github"
       },
       "original": {
@@ -535,7 +529,6 @@
     "treefmt-nix": {
       "inputs": {
         "nixpkgs": [
-          "boomdrive",
           "llm-agents",
           "nixpkgs"
         ]

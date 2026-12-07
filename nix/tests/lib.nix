@@ -61,6 +61,56 @@ let
       ];
     };
 
+  # A nix-darwin system of aarch64-darwin that imports the flake's host
+  # module, boomdrive-crew, and leaves services.boomdrive-crew off, for the
+  # primary user alice, at /Users/alice, as host-a, with the set's switch
+  # on, and the modules `given`: the runner's and the companions' modules
+  # as a host that sets Boomdrive's options itself takes them.
+  runnerDarwin =
+    given:
+    inputs.nix-darwin.lib.darwinSystem {
+      modules = [
+        outputs.darwinModules.boomdrive-crew
+        {
+          nixpkgs.hostPlatform = "aarch64-darwin";
+          system.primaryUser = "alice";
+          users.users.alice.home = "/Users/alice";
+          system.stateVersion = 6;
+          services.crew.host = "host-a";
+          services.boomdrive.enable = true;
+        }
+      ]
+      ++ given;
+    };
+
+  # A NixOS system of x86_64-linux that imports the flake's host module and
+  # leaves services.boomdrive-crew off, for the normal user alice, the
+  # set's user, as host-b, with the set's switch on, and the modules
+  # `given`.
+  runnerNixos =
+    given:
+    inputs.nixpkgs.lib.nixosSystem {
+      modules = [
+        outputs.nixosModules.boomdrive-crew
+        {
+          nixpkgs.hostPlatform = "x86_64-linux";
+          users.users.alice.isNormalUser = true;
+          boot.loader.grub.enable = false;
+          fileSystems."/" = {
+            device = "/dev/disk/by-label/nixos";
+            fsType = "ext4";
+          };
+          system.stateVersion = "26.11";
+          services = {
+            crew.host = "host-b";
+            boomdrive.enable = true;
+            boomdrive.user = "alice";
+          };
+        }
+      ]
+      ++ given;
+    };
+
   # The crit crew's reviews are built and tested against: the version
   # tests/stubs/crit says it behaves as, on its docstring's first line.
   critTested =
@@ -158,6 +208,8 @@ in
   inherit
     hostDarwin
     hostNixos
+    runnerDarwin
+    runnerNixos
     developer
     critTested
     ;

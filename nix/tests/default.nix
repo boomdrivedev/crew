@@ -25,5 +25,16 @@ in
     // import ./host-darwin.nix t
     // import ./host-nixos.nix t
     // import ./template.nix t
+    // import ./companions.nix t
+    // import ./portless.nix t
+    // import ./inputs.nix t
+    // import ./runner-file.nix t
+    // import ./runner-drives.nix t
+    // import ./runner-crew-drives.nix t
+    // import ./runner-sources.nix t
+    // import ./runner-folders.nix t
+    // import ./runner-darwin.nix t
+    // import ./runner-nixos.nix t
+    // import ./runner-launcher.nix t
   );
 }

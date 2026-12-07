@@ -1,0 +1,56 @@
+[
+  {
+    "home": "/h",
+    "repository_root": null,
+    "address": "birch/tool",
+    "folder": "/h/Code/birch/tool"
+  },
+  {
+    "home": "/h/",
+    "repository_root": null,
+    "address": "alder/site",
+    "folder": "/h/Code/alder/site"
+  },
+  {
+    "home": "/h",
+    "repository_root": "~/src",
+    "address": "birch/tool",
+    "folder": "/h/src/birch/tool"
+  },
+  {
+    "home": "/h",
+    "repository_root": "~/",
+    "address": "Example-1/a.b_c",
+    "folder": "/h/Example-1/a.b_c"
+  },
+  {
+    "home": "/h",
+    "repository_root": "~//srv/code",
+    "address": "alder/site",
+    "folder": "/srv/code/alder/site"
+  },
+  {
+    "home": "/h",
+    "repository_root": "/srv/code",
+    "address": "alder/site",
+    "folder": "/srv/code/alder/site"
+  },
+  {
+    "home": "/h",
+    "repository_root": "/srv/code/",
+    "address": "alder/site",
+    "folder": "/srv/code/alder/site"
+  },
+  {
+    "home": "/h",
+    "repository_root": "src",
+    "address": "birch/tool",
+    "folder": null
+  },
+  {
+    "home": "/h",
+    "repository_root": "$HOME/Code",
+    "address": "birch/tool",
+    "folder": null
+  }
+]

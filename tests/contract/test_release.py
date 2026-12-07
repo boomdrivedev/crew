@@ -15,12 +15,34 @@ import pytest
 import crew
 
 
+def lock(ref):
+    """A flake.lock whose input boomdrive is Boomdrive's flake at the tag `ref`, or at no tag where `ref` is None."""
+    original = {"owner": "boomdrivedev", "repo": "boomdrive", "type": "github"}
+    if ref is not None:
+        original["ref"] = ref
+    return json.dumps({
+        "nodes": {
+            "boomdrive": {
+                "locked": {"owner": "boomdrivedev", "repo": "boomdrive", "rev": "5b58270", "type": "github"},
+                "original": original,
+            },
+            "root": {"inputs": {"boomdrive": "boomdrive"}},
+        },
+        "root": "root",
+        "version": 7,
+    }, indent=2) + "\n"
+
+
 @pytest.fixture
 def history(repo):
     """Main A, P, P+1, P+2: v0.55.0 an annotated tag on A, as a release made before crew's release commits names main's
     own commit; v0.56.0 a lightweight tag on R, the release commit cut from P that writes plugin/release.json as
-    set-version.sh does; and v9.9, a tag of v's that names no release, on main's tip."""
-    a = repo.commit("feat: a", {"plugin/release.json": json.dumps({"version": "0.0.0"}) + "\n"})
+    set-version.sh does; and v9.9, a tag of v's that names no release, on main's tip. A's tree locks Boomdrive at
+    v0.50.3."""
+    a = repo.commit("feat: a", {
+        "plugin/release.json": json.dumps({"version": "0.0.0"}) + "\n",
+        "flake.lock": lock("v0.50.3"),
+    })
     repo.git("tag", "-a", "-m", "v0.55.0", "v0.55.0", a)
     p = repo.commit("feat: p")
     repo.git("checkout", "-q", "--detach", p)
@@ -82,14 +104,14 @@ def released(repo, monkeypatch):
     """crew as it stood on 2026-12-03: v0.9.0 (annotated), v0.41.11 and v0.56.1 on main's own commits, as releases made
     before crew's release commits; v0.68.3 on R, the release commit cut from P on 2026-11-20; a landing on main since, a
     chore; and maint/crew-0.41, cut from v0.41.11's commit L, whose patch S, made later than R (2026-12-03 15:33Z),
-    carries v0.41.12, the Willdan box's patch. main is checked out. The returned commit(message, date) commits on the
-    branch checked out at that date."""
-    def commit(message, date="2026-12-03T23:55:00Z"):
+    carries v0.41.12, the Willdan box's patch. main is checked out, its tree locking Boomdrive at v0.50.3. The returned
+    commit(message, date, files) commits on the branch checked out at that date."""
+    def commit(message, date="2026-12-03T23:55:00Z", files=None):
         monkeypatch.setenv("GIT_AUTHOR_DATE", date)
         monkeypatch.setenv("GIT_COMMITTER_DATE", date)
-        return repo.commit(message)
+        return repo.commit(message, files)
 
-    a = commit("feat: a", "2026-10-01T00:00:00Z")
+    a = commit("feat: a", "2026-10-01T00:00:00Z", {"flake.lock": lock("v0.50.3")})
     repo.git("tag", "-a", "-m", "v0.9.0", "v0.9.0", a)
     l = commit("fix: l, which v0.41.11 releases", "2026-10-20T00:00:00Z")
     repo.git("tag", "v0.41.11")
@@ -236,3 +258,74 @@ def test_before_the_first_release_mains_version_is_cliffs_initial_tag(repo):
     code, out, err = release(repo, "version", "main")
     assert (code, out) == (0, "tag=v0.1.0\n"), err
     assert "v0.1.0 is the first release" in err
+
+
+# The notes' two sections after git-cliff's groups (crew-release "The notes name each step a host takes by hand", "The
+# notes name the Boomdrive release crew's flake takes"): cliff.toml's body reads each commit's footers, as git-cliff
+# parses them, for a `Host-move` of any case; its parser of the footer keeps a skipped type's commit in the release; and
+# release.sh reads flake.lock's boomdrive input with jq and sets it in git-cliff's context, which --from-context renders.
+def test_two_steps(repo, released):
+    """release.sh notes main: each Host-move footer, of any case, in the commits' order, each linked to its commit."""
+    fix = released("fix(nix): a fix\n\nHost-move: Take boomdrive-crew.")
+    feat = released("feat: a feature\n\nhost-move: Remove the old file.")
+    code, out, err = release(repo, "notes", "main", "v0.69.0")
+    assert code == 0, err
+    moving = out.split("### Moving a host", 1)[1].split("###", 1)[0]
+    assert moving.strip().splitlines() == [
+        f"- Take boomdrive-crew. ([{fix[:7]}](https://github.com/afterthought/crew/commit/{fix}))",
+        f"- Remove the old file. ([{feat[:7]}](https://github.com/afterthought/crew/commit/{feat}))",
+    ], out
+
+
+def test_no_step(repo, released):
+    """release.sh notes main: with no Host-move footer, the section's one line says a host takes no step by hand."""
+    released("fix: a fix")
+    code, out, err = release(repo, "notes", "main", "v0.68.4")
+    assert code == 0, err
+    moving = out.split("### Moving a host", 1)[1].split("###", 1)[0]
+    assert moving.strip() == "A host takes no step by hand to move to this release.", out
+
+
+def test_a_chore_with_a_step(repo, released):
+    """release.sh version main and notes: the footer's parser, before ^chore's skip, keeps the chore in the release,
+    bumping the patch, in a group the body does not print."""
+    chore = released("chore(nix): a chore\n\nHost-move: Switch the host again.")
+    code, out, err = release(repo, "version", "main")
+    assert (code, out) == (0, "tag=v0.68.4\n"), err
+    code, out, err = release(repo, "notes", "main", "v0.68.4")
+    assert code == 0, err
+    assert f"- Switch the host again. ([{chore[:7]}]" in out.split("### Moving a host", 1)[1], out
+    assert "A chore" not in out and "Host moves" not in out, out
+
+
+def test_the_flakes_boomdrive(repo, released):
+    """release.sh notes main: the notes end with ### Boomdrive, naming the tag flake.lock locks for boomdrive."""
+    released("fix: a fix")
+    code, out, err = release(repo, "notes", "main", "v0.68.4")
+    assert code == 0, err
+    assert out.rstrip().endswith(
+        "### Boomdrive\n\n"
+        "A crew host's runner and set tools run at Boomdrive v0.50.3, the release boomdrive-crew takes."
+    ), out
+
+
+@pytest.mark.parametrize("files", [
+    {"flake.lock": lock(None)},
+    {"flake.lock": lock("main")},
+])
+def test_no_boomdrive_in_the_lock(repo, released, files):
+    """release.sh notes main: a flake.lock that locks boomdrive at no release tag is refused, naming flake.lock, with
+    no notes printed."""
+    released("fix: a fix", files=files)
+    code, out, err = release(repo, "notes", "main", "v0.68.4")
+    assert (code, out) == (1, ""), err
+    assert "flake.lock" in err
+
+
+def test_no_lock_at_all(repo, released):
+    """release.sh notes main: a tree with no flake.lock is refused the same way."""
+    repo.git("rm", "-q", "flake.lock")
+    released("fix: a fix")
+    code, out, err = release(repo, "notes", "main", "v0.68.4")
+    assert (code, out) == (1, ""), err
+    assert "flake.lock" in err
