@@ -11,7 +11,7 @@ The code waits on Boomdrive. The runner's report of a drive's cloud drive comes 
 ## 2. Reading the runner's drive
 
 - [x] 2.1 `runner.DRIVE` is the descriptor boomdrive's main writes for `drive.rec`, and `runner.host_read` reads its Drive record's `Target` as `drive`, `None` where the branch reports none and never from a place's status (design, Decision 3; Task notes 2.1): verify `devenv shell -- moon run tests:test-files -- tests/py/test_runner.py` passes.
-- [ ] 2.2 `runner.boom_drive` gives a start's Boom drive from one runner's facts: `local` with no branch or no reported drive, the reported value otherwise, and a refusal for a `runner.rec` or `drive.rec` it cannot read or a value that is no name (design, Decision 3; Task notes 2.2): verify `devenv shell -- moon run tests:test-files -- tests/py/test_boom_drive.py` passes.
+- [x] 2.2 `runner.boom_drive` gives a start's Boom drive from one runner's facts: `local` with no branch or no reported drive, the reported value otherwise, and a refusal for a `runner.rec` or `drive.rec` it cannot read or a value that is no name (design, Decision 3; Task notes 2.2): verify `devenv shell -- moon run tests:test-files -- tests/py/test_boom_drive.py` passes.
 - [ ] 2.3 `plan.start_drive` reads `runner.rec` and `drive.rec` alone at the tip of the runner of the drive's machine that the start's fetch brought, checked by recfix, with no fetch of its own, and hands them to `runner.boom_drive` (design, Decision 2; Task notes 2.3): verify `devenv shell -- moon run tests:test-files -- tests/contract/test_recfix.py -k start_drive` passes.
 
 ## 3. The start and the resume

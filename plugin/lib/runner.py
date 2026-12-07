@@ -477,6 +477,29 @@ def host_read(label, host, tip, files, refused, decoded=None):
                 drive=named[0].get("Target") if named else None)
 
 
+def boom_drive(label, host, tip, files, refused):
+    """The drive a main-level role of the drive starts with, BOOM_DRIVE, from the facts of the runner on the drive's
+    machine (crews-main-level-agents-read-boom-from-their-drive, Decision 3): tip, its branch's commit as the start's
+    fetch brought it, None where no runner on the machine carries the drive; files, runner.rec and drive.rec parsed at
+    the tip (plan.Plan), None for one the tip lacks; refused, recfix's words for each it refused. local where no runner
+    on the machine carries the drive or its runner reports none, as boom itself takes no drive; the drive the runner
+    reports otherwise, as it wrote it (host_read). Refused, naming the branch at its tip, where the runner can't be read,
+    since crew can't tell what it reported (read.1), or where the drive it reports is no name (code.4). A decision of
+    the facts alone (code.7)."""
+    from crew import NAME, fail  # crew imports nothing of this module
+    if tip is None:
+        return "local"
+    read = ("runner.rec", "drive.rec")
+    r = host_read(label, host, tip, {f: files.get(f) for f in read}, {f: w for f, w in refused.items() if f in read})
+    r["why"] is None or fail(f"no main-level role of {label} starts here, since crew can't tell which drive its runner "
+                             f"reports: {r['why']}")
+    drive = r["drive"]
+    drive is None or NAME.match(drive) or fail(
+        f"no main-level role of {label} starts here: {host}'s runner reports drive {drive!r} on {r['branch']} at {tip[:7]}, "
+        "which is no name: a drive is lowercase letters, digits and dashes, beginning with a letter or digit")
+    return drive or "local"
+
+
 def role_run(reading, address):
     """A role's latest run on a host as its runner's records show it (R4 of roles-run-as-flume-kinds), from host_read's
     reading and the role's address, <label>/<role>: whether it is live, its place, the runner's words where it could
