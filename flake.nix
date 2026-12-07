@@ -34,6 +34,42 @@
       url = "github:tomasz-tomczyk/crit/v0.23.3";
       inputs.nixpkgs.follows = "boomdrive/nixpkgs";
     };
+    # crew's companions, which boomdrive-crew gives a crew host (Boom:
+    # a-host-that-runs-crew-takes-the-boomdrive-crew-flake), each at the
+    # source Boomdrive v0.49.2's set took. Pending You's command line as
+    # Pending You publishes it on npm, since its source tags no release
+    # and locks no dependency.
+    pendingyou = {
+      url = "https://registry.npmjs.org/pendingyou/-/pendingyou-0.41.0.tgz";
+      flake = false;
+    };
+    # Plannotator and plannotator-tui, which publish no flake, through
+    # numtide/llm-agents.nix's, which builds each from its source at its
+    # release tag, at the commit Boomdrive v0.49.2's set took, which
+    # carries Plannotator 0.28.61 and plannotator-tui 0.9.9, built with
+    # Boomdrive's nixpkgs as crew is.
+    llm-agents = {
+      url = "github:numtide/llm-agents.nix/3c4f3e7ccf54c7279659536160f9c58de38073c1";
+      inputs.nixpkgs.follows = "boomdrive/nixpkgs";
+    };
+    # Their herdr plugins, which tag no release of their own, each at the
+    # commit Boomdrive v0.49.2's set took, which names that set's Pending
+    # You and plannotator-tui.
+    herdr-pendingyou = {
+      url = "github:recordplane/herdr-pendingyou/d930a00715c2284254f8cb938fe683dca17163ac";
+      flake = false;
+    };
+    herdr-annotate = {
+      url = "github:plannotator/herdr-annotate/a9973b43c1fc90044a9f15755e310e12b8465abb";
+      flake = false;
+    };
+    # portless publishes no flake, so crew builds it from its source at
+    # its release tag by the recipe Boomdrive v0.49.2's set built it with,
+    # nix/packages/portless.nix.
+    portless = {
+      url = "github:vercel-labs/portless/v0.17.0";
+      flake = false;
+    };
   };
 
   outputs =
