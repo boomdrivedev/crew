@@ -30,7 +30,7 @@ Each check runs as written from the worktree's root. `nix:typecheck` and `nix:te
 - [x] 4.5 `nix/tests/runner-folders.nix` and its tables hold the runner's data, clone and view folders and crew's kept repositories (design, Decisions 2 and 9; Task notes 4.5): verify `devenv shell -- moon run nix:test` ends with "nix: test: every case holds".
 - [x] 4.6 `nix/tests/runner-darwin.nix`, `runner-nixos.nix` and `runner-launcher.nix` hold the runner's options as a host set them, its package, its agent and signing, its unit and keep line, crew's NixOS user, nothing with the switch off, and the launcher's entries (design, Decisions 2, 3, 5, 6 and 9; Task notes 4.6): verify `devenv shell -- moon run nix:test` ends with "nix: test: every case holds".
 - [x] 4.7 `nix/tests/companions.nix` and `nix/tests/portless.nix` hold the companions' and portless's switches, the sign-in, the folder on each platform, the herdr plugins and the marketplace's installs (design, Decisions 7 and 8; Task notes 4.7): verify `devenv shell -- moon run nix:test` ends with "nix: test: every case holds".
-- [ ] 4.8 README's The flake names Boomdrive at `v0.50.3`, the runner's module, the companions, portless, crew's marketplace and their cases (design, Decisions 1 to 9 and 11; Task notes 4.8): verify `tests/suite t-docs` ends with "0 failed".
+- [x] 4.8 README's The flake names Boomdrive at `v0.50.3`, the runner's module, the companions, portless, crew's marketplace and their cases (design, Decisions 1 to 9 and 11; Task notes 4.8): verify `tests/suite t-docs` ends with "0 failed".
 
 ## 5. The release notes name each host's move and the Boomdrive release
 
