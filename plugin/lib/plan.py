@@ -1689,6 +1689,7 @@ class Write:
         self.act, self.also = None, []
         self.why, self.fields = None, {}  # the entry's Why and fields where only the tip the change is applied to says them
         self.renaming = []  # each rename this write makes, (old, new), through which appended reads requests.rec
+        self.requested = []  # the number of each request the change appended (request), which no runner can have read yet
 
     def text(self, path):
         """A file of the branch as the change has left it: replaced, else at the tip, else None."""
@@ -1883,6 +1884,7 @@ def request(w, act, work, **given):
     why is None or fail(why)
     rq.insert(rec)
     w.replace("requests.rec", rq.text())
+    w.requested.append(n)
     return n
 
 
@@ -7041,6 +7043,10 @@ def op_unit_order(ctx, a):
 
 
 def op_unit_after(ctx, a):
+    """A unit's or chore's After set or cleared. Of a started bolt, work whose launch the branch holds is refused
+    (runner.launched_refusal); work whose launch this write appended, which no runner has read, as a move or an add into
+    the bolt earlier in the same proposal appends it, is launched again with its After by reach_places, which drops that
+    launch in the same commit (bolt-teams "A unit moved into a started bolt keeps its After")."""
     label, plan = the_work(ctx, a)
     a.none or a.deps or fail("name the units or chores it comes after, or --none")
     u0, k = plan.item(a.unit), a.cmd
@@ -7056,7 +7062,7 @@ def op_unit_after(ctx, a):
             if d not in u.all("After"):
                 u.add("After", d, after="Intent")
         if crossed_bolt(w.plan, u.get("Bolt")) and sorted(u.all("After")) != had:
-            why = runner.launched_refusal(requests_of(w).recs("Request"), runner.work_of(u), f"put {what}")
+            why = runner.launched_refusal(requests_of(w).recs("Request"), runner.work_of(u), f"put {what}", w.requested)
             not why or fail(why)
             reach_places(ctx.fleet, w, u.get("Bolt"))
         return [u.get("Bolt")] if u.get("Bolt") else []
@@ -7066,6 +7072,11 @@ def op_unit_after(ctx, a):
 
 
 def op_unit_move(ctx, a):
+    """A unit or chore moved to another bolt of its repo, or to the queue. It keeps each After naming work of the bolt it
+    moves to, which an after earlier in the same proposal may have set while it was queued, and drops the rest, since
+    After holds within one bolt (plan.1); moved into a started bolt it is launched after the launches of its After work,
+    so the runner holds it until they have landed on the bolt (bolt-teams "A unit moved into a started bolt keeps its
+    After")."""
     label, plan = the_work(ctx, a)
     u, k = plan.item(a.unit), a.cmd
     src, to = u.get("Bolt"), None if a.bolt == "queue" else a.bolt
@@ -7083,7 +7094,8 @@ def op_unit_move(ctx, a):
         if crossed_bolt(w.plan, src):
             why = runner.launched_refusal(requests_of(w).recs("Request"), runner.work_of(u), f"moved to {to or 'the queue'}")
             not why or fail(why)
-        u.drop("After")
+        stays = {d for d in u.all("After") if to and w.plan.item(d) is not None and w.plan.item(d).get("Bolt") == to}
+        u.fields = [(n, v) for n, v in u.fields if n != "After" or v in stays]
         if to:
             w.bolt(to)
             why = landing_hold(ctx.landing(w, to), to, f"{k} {a.unit}")
@@ -7900,6 +7912,7 @@ def check_ops(fleet, label, w, argvs, n, seen=Proposed):
     card draws (seen=Drawn, which reads no kit) and nothing writes."""
     scratch = Write(w.repo, label, w.tip, Plan(w.plan.text()))
     scratch.files = dict(w.files)
+    scratch.requested = list(w.requested)
     scratch.runners = w.runners  # the runners as the write read them, so a start's check reads them no other way
     for a in argvs:
         try:
