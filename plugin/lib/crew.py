@@ -565,7 +565,8 @@ def fleet_of(data, here, tomls=host_tomls):
                 + " and ".join(named_) + f", and a herdr session runs under one account: {fix}")
         # The drive's checkout, where its roles start: its first blueprints repo where its machine keeps it, the
         # teams file's checkout where the file names it for this host (Decision 6 of
-        # a-kept-repositorys-folder-is-the-runners-container), else its folder's (kept_at).
+        # a-kept-repositorys-folder-is-the-runners-container), else the runner's view of it for a cloud drive, else its
+        # folder's (kept_at).
         drive["checkout"] = kept_at({"repositories": repositories}, machine, drive, b0)["main"]
         drive["runs"] = runs_of(p, what)
         drive["sessions"] = {r: role_session(drive, r) for r in MAIN_STANDING + ("reviewer",)}
@@ -1870,11 +1871,14 @@ def named_on(fleet, host):
 
 def kept_at(fleet, host, drive, repo):
     """Where a host keeps a repository (owner/name) a drive whose machine it is lists in its `repos`, {"dir" (its
-    folder), "main" (its checkout)}: the teams file's `dir` and `checkout` where the file names it for that host,
-    else <folder>/<name> and <folder>/<name>/main in the drive's folder (record 0064)."""
+    folder), "main" (its checkout)}: the teams file's `dir` and `checkout` where the file names it for that host;
+    else, for a cloud drive, the runner's clone, <clones>/<owner>/<name>, and its view, <views>/<owner>/<name> (the
+    cloud-drives spec); else <folder>/<name> and <folder>/<name>/main in the drive's folder (record 0064)."""
     e = named_on(fleet, host).get(repo)
     if e:
         return {"dir": e["dir"], "main": e["checkout"]}
+    if drive.get("cloud_id"):
+        return {"dir": f"{drive['clones']}/{repo}", "main": f"{drive['views']}/{repo}"}
     at = f"{drive['folder']}/{repo.split('/')[-1]}"
     return {"dir": at, "main": f"{at}/main"}
 

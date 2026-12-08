@@ -270,3 +270,37 @@ def test_two_cloud_drives_read_the_files_once():
 def test_the_blueprints_repository_removed_on_the_page():
     """cloud-drives, The blueprints repository removed on the page: refused naming alice/notes, elm and drv-a."""
     refused(cloud(), tomls((ONE, attached("drv-a", drv_a=["alice/app"]), None)), "alice/notes", "drive elm", "drv-a")
+
+
+# ---------------------------------------------------------------------------------------------- where each is kept
+
+
+def test_the_main_levels_checkout():
+    """cloud-drives, The main level's checkout: elm's checkout is the runner's view of alice/notes, and its folder the
+    runner's clone."""
+    fleet = crew.fleet_of(cloud(), "host-a", NOTES)
+    assert fleet["drives"]["elm"]["checkout"] == f"{VIEWS}/alice/notes"
+    assert crew.kit_kept(fleet, "host-a", "alice/notes") == {"name": "notes", "repo": "alice/notes",
+                                                             "dir": f"{CLONES}/alice/notes", "main": f"{VIEWS}/alice/notes"}
+
+
+def test_a_kit_of_the_cloud_drive():
+    """cloud-drives, A kit of the cloud drive: app, by its name or its address, is checked in the runner's view of
+    alice/app and kept in its clone."""
+    fleet = crew.fleet_of(cloud(), "host-a", NOTES)
+    app = {"name": "app", "repo": "alice/app", "dir": f"{CLONES}/alice/app", "main": f"{VIEWS}/alice/app"}
+    assert crew.kit_kept(fleet, "host-a", "app") == app
+    assert crew.kit_kept(fleet, "host-a", "alice/app") == app
+    assert crew.kits_kept(fleet, "host-a", ["app", "alice/notes"]) == [app, crew.kit_kept(fleet, "host-a", "notes")]
+
+
+def test_an_entry_of_repositories_wins():
+    """cloud-drives, A cloud drive's repository is kept in the runner's folders where the teams file's repositories does
+    not name it: an entry for alice/notes wins, its dir and checkout the drive's checkout too."""
+    data = cloud()
+    data["repositories"] = {"alice/notes": {"dir": "/r/alice/notes", "checkout": "/v/alice/notes"}}
+    fleet = crew.fleet_of(data, "host-a", NOTES)
+    assert crew.kit_kept(fleet, "host-a", "notes") == {"name": "notes", "repo": "alice/notes", "dir": "/r/alice/notes",
+                                                       "main": "/v/alice/notes"}
+    assert fleet["drives"]["elm"]["checkout"] == "/v/alice/notes"
+    assert crew.kit_kept(fleet, "host-a", "app")["main"] == f"{VIEWS}/alice/app"
