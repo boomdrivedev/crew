@@ -23,4 +23,4 @@
 
 ## 4. crew's setup attaches the Mac and takes the drive from the account
 
-- [ ] 4.1 crew's setup skill attaches the Mac with the line's code as soon as flume is installed, asks for a new code where the cloud refuses one, and on an attached Mac takes the drive and its one blueprints repository from the account, writing the cloud form into the flake and asking for neither (design, Decisions 1 to 4; Task notes 4.1); verify `devenv shell -- moon run nix:test` prints no `nix:` failure line, its case "The package holds the skill" finding the skill's file.
+- [x] 4.1 crew's setup skill attaches the Mac with the line's code as soon as flume is installed, asks for a new code where the cloud refuses one, and on an attached Mac takes the drive and its one blueprints repository from the account, writing the cloud form into the flake and asking for neither (design, Decisions 1 to 4; Task notes 4.1); verify `devenv shell -- moon run nix:test` prints no `nix:` failure line, its case "The package holds the skill" finding the skill's file.
