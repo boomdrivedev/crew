@@ -4,7 +4,7 @@
 
 - [x] 1.1 crew's module takes a drive's `cloud_id`, `clones` and `views`, takes `repos` only where the drive names no `cloud_id`, and fails evaluation for both, neither, or a relative folder of the runner's (design, Decision 6; Task notes 1.1); verify `devenv shell -- moon run nix:test` prints no `nix:` failure line.
 - [x] 1.2 `services.boomdrive-crew` takes `repositories` or `cloud_id` with `blueprints`, and its assertion fails evaluation for both forms, neither, or half of the cloud form, naming the options (design, Decision 5; Task notes 1.2); verify `devenv shell -- moon run nix:test` prints no `nix:` failure line.
-- [ ] 1.3 In the cloud form the runner's drive takes the `cloud_id` and keeps no repository, and crew's teams file is `nix/tests/files/developer-cloud.json` byte for byte (design, Decision 5; Task notes 1.3); verify `devenv shell -- moon run nix:test` prints no `nix:` failure line.
+- [x] 1.3 In the cloud form the runner's drive takes the `cloud_id` and keeps no repository, and crew's teams file is `nix/tests/files/developer-cloud.json` byte for byte (design, Decision 5; Task notes 1.3); verify `devenv shell -- moon run nix:test` prints no `nix:` failure line.
 - [ ] 1.4 The template's `let` gives `repositories`, `cloud_id` and `blueprints`, the last two `null` as written, and passes all three to `services.boomdrive-crew` (design, Decision 4; Task notes 1.4); verify `devenv shell -- moon run nix:test` prints no `nix:` failure line.
 
 ## 2. crew reads a cloud drive's repositories at each load

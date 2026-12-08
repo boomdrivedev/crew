@@ -18,7 +18,10 @@
 # changes or 4 hours. Then `developer`, a made-up developer's settings of
 # the host module, services.boomdrive-crew: the drive elm, keeping
 # alice/notes and alice/app, its state repository alice/crew-state, every
-# role on the account alice-work, and review links on localhost.
+# role on the account alice-work, and review links on localhost; and
+# `developerCloud`, the same developer's attached Mac, which names the
+# cloud drive drv-a and its blueprints repository alice/notes in place of
+# the repositories.
 let
   # Every role stands.
   standing = {
@@ -74,6 +77,11 @@ rec {
     state = "alice/crew-state";
     accounts = every "alice-work";
     link_host = "localhost";
+  };
+
+  developerCloud = removeAttrs developer [ "repositories" ] // {
+    cloud_id = "drv-a";
+    blueprints = "alice/notes";
   };
 
   runner = fleet // {

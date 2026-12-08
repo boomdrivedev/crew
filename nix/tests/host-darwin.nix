@@ -2,10 +2,13 @@
 # evaluated in the made-up developer's system of aarch64-darwin, alice at
 # /Users/alice as host-a, with the drive elm (nix/tests/settings.nix
 # `developer`): its teams file pinned byte for byte as
-# nix/tests/files/developer.json, one crew, the runner's account, the
+# nix/tests/files/developer.json, and the same developer's attached Mac
+# (`developerCloud`), its teams file nix/tests/files/developer-cloud.json
+# and its runner's drive the cloud drive's; one crew, the runner's account, the
 # four companions' switches, the profile, the two agents, the module off and imported
-# twice, a host's own values, the one-account check and each setting left
-# out.
+# twice, a host's own values, the one-account check, each setting left
+# out, and the drive's repositories in both forms, neither or half the
+# cloud form.
 t:
 let
   inherit (t) lib;
@@ -23,6 +26,10 @@ let
 
   # The pinned file, and the link crew's module makes of the same bytes.
   pinned = builtins.readFile ./files/developer.json;
+  # The developer's attached Mac, its runner's account and its pinned file.
+  attached = t.hostDarwin t.developerCloud { };
+  attachedAccounts = attached.config.services.boomdrive.accounts;
+  attachedDrive = attachedAccounts.elm.drives.elm or { };
   file = (pkgs.writeText "crew-teams.json" pinned).outPath;
   activation = plain config.system.activationScripts.script.text;
   link = plain "/bin/sh ${../modules/activate.sh} link ${file} host-a || true";
@@ -102,6 +109,30 @@ in
       fileOf base == pinned
     ) "the teams file is not nix/tests/files/developer.json: ${fileOf base}"
     ++ t.expect (lib.hasInfix link activation) "the activation runs no `${link}`";
+
+  "A made-up developer's attached Mac" =
+    t.expect (t.failures attached == [ ]) "the attached Mac fails: ${toString (t.failures attached)}"
+    ++ t.expect (evaluates attached) "the attached Mac's derivation does not evaluate"
+    ++ t.expect (
+      fileOf attached == builtins.readFile ./files/developer-cloud.json
+    ) "the attached Mac's teams file is not nix/tests/files/developer-cloud.json: ${fileOf attached}"
+    ++
+      t.expect
+        (
+          builtins.attrNames attachedAccounts == [ "elm" ]
+          && builtins.attrNames attachedAccounts.elm.drives == [ "elm" ]
+        )
+        "the attached Mac's runner names ${builtins.toJSON (builtins.attrNames attachedAccounts)}, not the account elm with the one drive elm"
+    ++
+      t.expect (attachedDrive.cloud_id or null == "drv-a")
+        "the attached Mac's runner's drive elm gives cloud_id ${
+          toString (attachedDrive.cloud_id or null)
+        }, not drv-a"
+    ++
+      t.expect (attachedDrive.repositories or null == { })
+        "the attached Mac's runner's drive elm keeps ${
+          builtins.toJSON (attachedDrive.repositories or null)
+        }, not no repository";
 
   "One crew on nix-darwin" =
     t.expect (

@@ -9,7 +9,16 @@
 # flake's (nix/modules/runner, nix/modules/companions), each turned on by
 # its own switch, the runner by the set's, and the runner's module then
 # gives crew the drive's `machine`, `state` and kept `repositories`, and
-# Flume the drive's stream; crew's module is crew's own. The module adds
+# Flume the drive's stream; crew's module is crew's own. The drive's
+# repositories come in one of two forms (host-options.nix): its
+# `repositories`, which the runner's drive keeps and crew's drive lists as
+# its `repos`; or, on a Mac attached to Boomdrive Cloud, its `cloud_id`
+# with `blueprints`, the runner's drive then taking the `cloud_id` and
+# keeping no repository of its own, and crew's drive naming the
+# `cloud_id`, its one blueprints repository and the runner's two folders,
+# `clones` its clone folder and `views` its repository root, and no
+# `repos`, crew reading the drive's repositories at each load from
+# flume's `host.toml`. The module adds
 # recutils and crit, which the set lacks, and writes the drive's keys into
 # crew's teams file, each leaf at
 # `mkDefault`, so a host's own value of any key wins: these are a
@@ -166,7 +175,14 @@ in
         accounts.${drive} = {
           control_plane = "crew";
           state_repository = cfg.state;
-          drives.${drive}.repositories = if listed then byOwner else { };
+          drives.${drive} =
+            if listed then
+              { repositories = byOwner; }
+            else
+              {
+                repositories = { };
+                inherit (cfg) cloud_id;
+              };
         };
         # The drive's views under a folder of its own, so they reach none
         # of the developer's own clones under ~/Code/<owner>/<name>.
@@ -188,8 +204,6 @@ in
         enable = true;
         settings = {
           drives.${drive} = {
-            blueprints = lib.mkDefault [ (lib.head cfg.repositories) ];
-            repos = lib.mkDefault cfg.repositories;
             accounts = lib.genAttrs roles (role: lib.mkDefault cfg.accounts.${role});
             session = lib.mkDefault drive;
             folder = lib.mkDefault root;
@@ -198,7 +212,21 @@ in
               after_hours = lib.mkDefault 4;
             };
             runs = lib.genAttrs roles (_: lib.mkDefault "standing");
-          };
+          }
+          // (
+            if listed then
+              {
+                blueprints = lib.mkDefault [ (lib.head cfg.repositories) ];
+                repos = lib.mkDefault cfg.repositories;
+              }
+            else
+              {
+                blueprints = lib.mkDefault [ cfg.blueprints ];
+                cloud_id = lib.mkDefault cfg.cloud_id;
+                clones = lib.mkDefault "${config.services.boomdrive.dataDir}/repositories";
+                views = lib.mkDefault root;
+              }
+          );
           hosts.${crew.host} = {
             ssh = lib.mkDefault crew.host;
             kind = lib.mkDefault kind;
