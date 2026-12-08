@@ -28,7 +28,7 @@ Each role is an agent definition, roles/<role>.md: frontmatter naming its model 
 `roles` in the teams file may override, and its brief as the body, with its {{TOKENS}} filled. Every token is built here
 from the drive's data; a token with no builder, or data a builder needs and the drive lacks, is an error, never
 blank text."""
-import functools, getpass, hashlib, itertools, json, os, pathlib, re, shlex, subprocess, sys, time
+import functools, getpass, hashlib, itertools, json, os, pathlib, re, shlex, subprocess, sys, time, tomllib
 # Run as the command, this module is the crew the modules it imports import, so a refusal raised in plan.py, which a
 # tell to a role that runs as its kind writes its ask through, is the Refusal main catches.
 if __name__ == "__main__":
@@ -331,6 +331,29 @@ def deployers_of(data):
         isinstance(repo, str) and ADDRESS.fullmatch(repo) or fail(
             f"{TEAMS}: 'deployers' names {json.dumps(repo)}, which is no <owner>/<name>: {fix}")
     return list(dict.fromkeys(v))
+
+
+def flume_accounts():
+    """flume's accounts folder on this host, as flume and the runner find it: `$XDG_CONFIG_HOME/flume/accounts` where
+    that variable names an absolute folder, else `~/.config/flume/accounts`. Each account's `host.toml` is in a folder
+    of its own under it, written by flume's attach and its resident, `flume host`."""
+    config = os.environ.get("XDG_CONFIG_HOME") or ""
+    return (pathlib.Path(config) if config.startswith("/") else pathlib.Path.home() / ".config") / "flume" / "accounts"
+
+
+def host_tomls():
+    """Each account's `host.toml` in flume's accounts folder (flume_accounts), `<account>/host.toml`, in the order of
+    their paths, as (path, data, None) where it reads as TOML, by Python's own tomllib (code.1), or (path, None, why)
+    where it does not: the one reader of flume's host files, with no decision in it (code.7), read again at each call,
+    so crew keeps no copy of what the cloud registers to a drive (registered)."""
+    out = []
+    for path in sorted(flume_accounts().glob("*/host.toml")):
+        try:
+            with open(path, "rb") as f:
+                out.append((str(path), tomllib.load(f), None))
+        except (OSError, ValueError) as e:  # TOMLDecodeError and UnicodeDecodeError are ValueErrors
+            out.append((str(path), None, str(e)))
+    return out
 
 
 def read_teams(text):
