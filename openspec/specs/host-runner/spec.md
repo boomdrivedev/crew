@@ -13,7 +13,7 @@ The runner's module that crew's host module, `boomdrive-crew`, carries since Boo
 - **THEN** the system evaluates and no assertion fails
 
 #### Scenario: Boomdrive's module alone
-- **WHEN** a nix-darwin system imports Boomdrive v0.50.3's module and not `boomdrive-crew`
+- **WHEN** a nix-darwin system imports the module of the Boomdrive release the flake locks and not `boomdrive-crew`
 - **THEN** it declares no `services.boomdrive.accounts`
 
 ### Requirement: The runner is Boomdrive's release's
