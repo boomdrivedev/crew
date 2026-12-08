@@ -17201,7 +17201,8 @@ def parser(cls=argparse.ArgumentParser, only=None):
     i.add_argument("label")
     # crew drive set: every key crew's module writes for a drive, and for the hosts, console and kept repositories it
     # needs, a flag named as the file names it, with no default and none required here, so drive_given refuses a flag
-    # left out or given past its count in crew's own words (code.2, code.5); a flag of several words takes them apart:
+    # left out or given past its count in crew's own words (code.2, code.5), a cloud drive's three, --cloud-id, --clones
+    # and --views, in place of --repos and --repositories; a flag of several words takes them apart:
     # --runs <role> standing|on-demand for each role's `runs`, --review <after_changes> <after_hours> for `review`. A
     # flag crew does not take, --flume among them, is refused by the parser before anything is read.
     d = sub.add_parser("drive").add_subparsers(dest="sub", required=True)
@@ -17220,6 +17221,9 @@ def parser(cls=argparse.ArgumentParser, only=None):
     i.add_argument("--roles", action="append", nargs=3, metavar=("ROLE", "KEY", "VALUE"))
     i.add_argument("--console", action="append", metavar="PATH")
     i.add_argument("--repositories", action="append", nargs=3, metavar=("OWNER/NAME", "DIR", "CHECKOUT"))
+    i.add_argument("--cloud-id", action="append", metavar="ID")
+    i.add_argument("--clones", action="append", metavar="PATH")
+    i.add_argument("--views", action="append", metavar="PATH")
     i.add_argument("--json", action="store_true")
 
     v = sub.add_parser("bolts")

@@ -128,8 +128,12 @@ let
       )
     );
 
-  # The made-up developer's settings, enabled.
+  # The made-up developer's settings, enabled, and those of their attached
+  # Mac.
   developer = (import ./settings.nix).developer // {
+    enable = true;
+  };
+  developerCloud = (import ./settings.nix).developerCloud // {
     enable = true;
   };
 in
@@ -211,6 +215,7 @@ in
     runnerDarwin
     runnerNixos
     developer
+    developerCloud
     critTested
     ;
 

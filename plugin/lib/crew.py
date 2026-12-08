@@ -28,7 +28,7 @@ Each role is an agent definition, roles/<role>.md: frontmatter naming its model 
 `roles` in the teams file may override, and its brief as the body, with its {{TOKENS}} filled. Every token is built here
 from the drive's data; a token with no builder, or data a builder needs and the drive lacks, is an error, never
 blank text."""
-import functools, getpass, hashlib, itertools, json, os, pathlib, re, shlex, subprocess, sys, time
+import functools, getpass, hashlib, itertools, json, os, pathlib, re, shlex, subprocess, sys, time, tomllib
 # Run as the command, this module is the crew the modules it imports import, so a refusal raised in plan.py, which a
 # tell to a role that runs as its kind writes its ask through, is the Refusal main catches.
 if __name__ == "__main__":
@@ -333,6 +333,74 @@ def deployers_of(data):
     return list(dict.fromkeys(v))
 
 
+def flume_accounts():
+    """flume's accounts folder on this host, as flume and the runner find it: `$XDG_CONFIG_HOME/flume/accounts` where
+    that variable names an absolute folder, else `~/.config/flume/accounts`. Each account's `host.toml` is in a folder
+    of its own under it, written by flume's attach and its resident, `flume host`."""
+    config = os.environ.get("XDG_CONFIG_HOME") or ""
+    return (pathlib.Path(config) if config.startswith("/") else pathlib.Path.home() / ".config") / "flume" / "accounts"
+
+
+def host_tomls():
+    """Each account's `host.toml` in flume's accounts folder (flume_accounts), `<account>/host.toml`, in the order of
+    their paths, as (path, data, None) where it reads as TOML, by Python's own tomllib (code.1), or (path, None, why)
+    where it does not: the one reader of flume's host files, with no decision in it (code.7), read again at each call,
+    so crew keeps no copy of what the cloud registers to a drive (registered)."""
+    out = []
+    for path in sorted(flume_accounts().glob("*/host.toml")):
+        try:
+            with open(path, "rb") as f:
+                out.append((str(path), tomllib.load(f), None))
+        except (OSError, ValueError) as e:  # TOMLDecodeError and UnicodeDecodeError are ValueErrors
+            out.append((str(path), None, str(e)))
+    return out
+
+
+# The table of a host.toml that holds each drive's registered repositories, by the drive's id, as flume's resident
+# writes it and the runner reads it.
+REGISTERED = "registered_repositories"
+
+
+def registered(drive_id, files, folder):
+    """The repositories the cloud registers to the drive whose id is drive_id, from the host.toml files of flume's
+    accounts folder (folder) as host_tomls answers them, [(path, data or None, why or None)], a decision of plain facts
+    (code.7) that reads them as the runner does: the union of the `registered_repositories` key of the id in each file
+    whose `drives` names it, each <owner>/<name> once, in order of address, owner then name without case, an entry that
+    is no address passed over, and a key of a drive the file does not name read nowhere. (repos, None), or (None, why)
+    where crew cannot read them, why naming the id and the file or the folder, with no default (read.1): a file that
+    does not read, or whose `drives` or table is not of the form; no file naming the id; a file naming it that gives it
+    something other than a list of strings; and no file naming it that gives it a key, the cloud not having sent the
+    drive's repositories yet."""
+    naming, values = [], []
+    for path, data, why in files:
+        if why is not None:
+            return None, f"{path} does not read ({why})"
+        drives = data.get("drives", [])
+        if not (isinstance(drives, list) and all(isinstance(d, dict) and isinstance(d.get("id"), str) for d in drives)):
+            return None, f"{path}'s 'drives' is not a list of drives, each with its 'id'"
+        if drive_id not in {d["id"] for d in drives}:
+            continue
+        naming.append(path)
+        table = data.get(REGISTERED, {})
+        if not isinstance(table, dict):
+            return None, f"{path}'s '{REGISTERED}' is not a table of each drive's repositories"
+        if drive_id not in table:
+            continue
+        value = table[drive_id]
+        if not (isinstance(value, list) and all(isinstance(v, str) for v in value)):
+            return None, (f"{path} gives drive id {drive_id} the '{REGISTERED}' {json.dumps(value)}, which is not a list "
+                          "of repositories' addresses")
+        values.append(value)
+    if not naming:
+        return None, (f"no host.toml in {folder} names drive id {drive_id}: this host is not attached to the account of "
+                      "the drive")
+    if not values:
+        return None, (" and ".join(naming) + (" names" if len(naming) == 1 else " name") + f" drive id {drive_id} and "
+                      f"give it no key in '{REGISTERED}': the cloud has not yet sent the drive's repositories")
+    repos = {v for value in values for v in value if ADDRESS.fullmatch(v)}
+    return sorted(repos, key=lambda r: (r.split("/")[0].lower(), r.split("/")[1].lower(), r)), None
+
+
 def read_teams(text):
     """The teams file's data from its text, or its bytes as read: refused, naming the file and the JSON parser's words,
     where it is no JSON, or no UTF-8, never a traceback (code.2)."""
@@ -371,15 +439,18 @@ def load():
     it, or by the machine's configuration (WRITER); no fleet's file is read. This host is read
     only where the file names kept repositories. A missing file is refused naming its writers."""
     TEAMS.exists() or fail(f"{TEAMS} is missing: it must be written by {WRITER}; crew has done nothing.")
-    return fleet_of(readable(TEAMS.read_bytes()), this_host)
+    return fleet_of(readable(TEAMS.read_bytes()), this_host, host_tomls)
 
 
-def fleet_of(data, here):
+def fleet_of(data, here, tomls=host_tomls):
     """The fleet a teams file's data makes, every entry checked before any is used (code.7): a function of the file's
     data and here, this host's name, or a function that reads it, called only where the file names kept repositories,
     which the fleet keeps with this host. The file at version 6 (Boomdrive record 0028) gives its drives under
     `drives`, each named by its label, with its main level, its herdr session's `folder` on its machine, the `repos`
-    that folder keeps, the Claude account each of its main-level roles runs under (`accounts`), how each of those
+    that folder keeps or, for a cloud drive, its `cloud_id` and the runner's two folders, `clones` and `views`, never
+    both and never neither, the cloud drive's `repos` in the fleet being the repositories the cloud registers to it, read
+    at each load from this host's host.toml files (tomls, host_tomls's answer, read at most once and only where a drive
+    names a `cloud_id`; registered), on its own machine alone, its first blueprints repo among them, the Claude account each of its main-level roles runs under (`accounts`), how each of those
     roles runs (`runs`, runs_of), standing or on demand in the drive's own stream, and its batch setting (`review`,
     review_of), `after_changes` and `after_hours`; `hosts`, each host crew reaches or reads, with its ssh name and kind (hosts_of); and,
     for the host it is written on, its kept repositories (repositories_of, record 0061), which the fleet keeps with
@@ -395,7 +466,18 @@ def fleet_of(data, here):
     # The host's kept repositories, for the host this file is written on alone (record 0061; Decision 4 of
     # a-kept-repositorys-folder-is-the-runners-container): the host is read only when the file names any.
     named = repositories_of(data)
-    repositories = {"host": here() if callable(here) else here, "named": named} if named else {}
+    asked = {}
+
+    def host():
+        if "host" not in asked:
+            asked["host"] = here() if callable(here) else here
+        return asked["host"]
+
+    def files():
+        if "files" not in asked:
+            asked["files"] = tomls()
+        return asked["files"]
+    repositories = {"host": host(), "named": named} if named else {}
     hosts = hosts_of(data)
     parts = {}
     for p in data.get("drives") or fail(f"{TEAMS} lists no drives: it must be regenerated by {WRITER}; crew has done nothing."):
@@ -425,21 +507,51 @@ def fleet_of(data, here):
         folder = p["folder"]
         isinstance(folder, str) and folder.startswith("/") or fail(
             f"{what} in {TEAMS}: 'folder' is the absolute folder of its herdr session on {machine}, not {json.dumps(folder)}: {fix}")
-        "repos" in p or fail(f"{what} in {TEAMS} has no 'repos', the repositories its folder keeps on {machine}, each "
-                             f"<owner>/<name>: {fix}")
-        repos = p["repos"]
-        isinstance(repos, list) or fail(f"{what} in {TEAMS}: 'repos' lists the repositories its folder keeps on {machine}, "
-                                        f"each <owner>/<name>, not {json.dumps(repos)}: {fix}")
-        for k in repos:
-            isinstance(k, str) and ADDRESS.fullmatch(k) or fail(
-                f"{what} in {TEAMS}: 'repos' names {json.dumps(k)}, which is no <owner>/<name>: {fix}")
+        # Its repositories: the `repos` its folder keeps, or, for a cloud drive, the ones the cloud registers to its
+        # `cloud_id`, read from this host's host.toml files, never both and never neither.
+        cloud = "cloud_id" in p
+        if cloud:
+            "repos" not in p or fail(
+                f"{what} in {TEAMS} gives both 'repos' and 'cloud_id': a drive keeps the repositories its 'repos' lists, "
+                f"or, as a cloud drive, the ones the cloud registers to its 'cloud_id', never both: {fix}")
+            cloud_id = p["cloud_id"]
+            isinstance(cloud_id, str) and cloud_id or fail(
+                f"{what} in {TEAMS}: 'cloud_id' is the id of its drive in Boomdrive Cloud, not {json.dumps(cloud_id)}: {fix}")
+            for k, of in (("clones", "the runner's folder of clones"), ("views", "the runner's folder of views")):
+                k in p or fail(f"{what} in {TEAMS} names 'cloud_id' {cloud_id} and gives no '{k}', {of}, an absolute "
+                               f"folder: {fix}")
+                isinstance(p[k], str) and p[k].startswith("/") or fail(
+                    f"{what} in {TEAMS}: '{k}' is {of}, an absolute folder, not {json.dumps(p[k])}: {fix}")
+            machine == host() or fail(
+                f"{what} in {TEAMS} names 'cloud_id' {cloud_id} and runs on {machine}, and crew runs on {host()}: crew "
+                f"reads a cloud drive's repositories only on its own machine, from the host.toml files there: {fix}")
+            repos, why = registered(cloud_id, files(), flume_accounts())
+            repos is not None or fail(f"{what}'s repositories, those the cloud registers to its drive {cloud_id}, can't be "
+                                      f"read: {why}; crew has done nothing.")
+        else:
+            "repos" in p or fail(
+                f"{what} in {TEAMS} gives neither 'repos', the repositories its folder keeps on {machine}, each "
+                f"<owner>/<name>, nor 'cloud_id', the id of its drive in Boomdrive Cloud, whose repositories the cloud "
+                f"registers: {fix}")
+            repos = p["repos"]
+            isinstance(repos, list) or fail(f"{what} in {TEAMS}: 'repos' lists the repositories its folder keeps on "
+                                            f"{machine}, each <owner>/<name>, not {json.dumps(repos)}: {fix}")
+            for k in repos:
+                isinstance(k, str) and ADDRESS.fullmatch(k) or fail(
+                    f"{what} in {TEAMS}: 'repos' names {json.dumps(k)}, which is no <owner>/<name>: {fix}")
         accounts = accounts_of(p, what)
         # Its first blueprints repo, kept on its machine: among its repos, or named in `repositories` where its
-        # machine is the host the file is written on.
+        # machine is the host the file is written on; a cloud drive's among the repositories the cloud registers to it.
         b0 = blueprints[0]
-        b0 in repos or b0 in named and repositories["host"] == machine or fail(
-            f"{what}: {machine} keeps no {b0}, its first blueprints repo: {TEAMS} lists it neither in the drive's 'repos' "
-            f"nor in 'repositories' for {machine}: {fix}")
+        if cloud:
+            b0 in repos or fail(
+                f"{what}: {b0}, its first blueprints repo, is not among the repositories the cloud registers to its drive "
+                f"{cloud_id}, which are " + (", ".join(repos) or "none") + f": pick {b0} for the drive on the cloud's "
+                "page, or name another of them as the drive's blueprints repository; crew has done nothing.")
+        else:
+            b0 in repos or b0 in named and repositories["host"] == machine or fail(
+                f"{what}: {machine} keeps no {b0}, its first blueprints repo: {TEAMS} lists it neither in the drive's "
+                f"'repos' nor in 'repositories' for {machine}: {fix}")
         drive = dict(p, label=label, ssh=hosts[machine]["ssh"], folder=folder, repos=list(dict.fromkeys(repos)),
                      accounts=accounts, review=review, roles=roles_of(p, what))
         # A herdr session runs under one account: two of the drive's roles in one session name one.
@@ -453,7 +565,8 @@ def fleet_of(data, here):
                 + " and ".join(named_) + f", and a herdr session runs under one account: {fix}")
         # The drive's checkout, where its roles start: its first blueprints repo where its machine keeps it, the
         # teams file's checkout where the file names it for this host (Decision 6 of
-        # a-kept-repositorys-folder-is-the-runners-container), else its folder's (kept_at).
+        # a-kept-repositorys-folder-is-the-runners-container), else the runner's view of it for a cloud drive, else its
+        # folder's (kept_at).
         drive["checkout"] = kept_at({"repositories": repositories}, machine, drive, b0)["main"]
         drive["runs"] = runs_of(p, what)
         drive["sessions"] = {r: role_session(drive, r) for r in MAIN_STANDING + ("reviewer",)}
@@ -486,10 +599,13 @@ def drive_given(a, here):
     """The drive crew drive set's flags give (a, the parsed flags), from the flags alone, every key a flag with no
     default (code.5): {"drive": its entry, "hosts": {<host>: {"ssh", "kind"}}, "console": its folder or None,
     "repositories": {<owner/name>: {"dir", "checkout"}}}. here is the host the command runs on, whose kept repositories
-    --repositories names. A flag left out, given more often than its count or given a value crew does not accept for
-    its key is refused naming the flag, before anything is read or written (read.1, code.2), as are flags that
-    disagree: a first --blueprints not among --repos, a --machine not among --hosts, a --repositories address not among
-    --repos, and --repositories where --machine is not here."""
+    --repositories names. A cloud drive gives --cloud-id, --clones and --views together, in place of --repos and
+    --repositories, and its entry names `cloud_id`, `clones` and `views` and no `repos`, its repositories being the ones
+    the cloud registers to it (the cloud-drives spec). A flag left out, given more often than its count or given a
+    value crew does not accept for its key is refused naming the flag, before anything is read or written (read.1,
+    code.2), as are flags that disagree: a first --blueprints not among --repos, a --machine not among --hosts, a
+    --repositories address not among --repos, --repositories where --machine is not here, a cloud drive's three flags
+    not all given, and --repos or --repositories given with --cloud-id."""
     label = a.label
     NAME.match(label or "") or fail(f"crew drive set: a drive's label is lowercase words with dashes, not {json.dumps(label)}; "
                                     "nothing was read or written")
@@ -498,7 +614,7 @@ def drive_given(a, here):
         fail(f"crew drive set {label}: {flag} {why}; nothing was read or written")
 
     def given(flag):
-        return getattr(a, flag[2:]) or []
+        return getattr(a, flag[2:].replace("-", "_")) or []
 
     def once(flag, what, required=True):
         v = given(flag)
@@ -554,8 +670,25 @@ def drive_given(a, here):
     session = once("--session", "the herdr session its main level runs in")
     session or no("--session", "names no herdr session")
     folder = absolute("--folder", once("--folder", "the absolute folder of its herdr session on its machine"))
-    repos = distinct("--repos", [address("--repos", r) for r in some(
-        "--repos", "the repositories its folder keeps on its machine, each <owner>/<name>")])
+    # A cloud drive's three flags, all or none, in place of --repos and --repositories.
+    cloud_flags = ("--cloud-id", "--clones", "--views")
+    cloud = [f for f in cloud_flags if given(f)]
+    for flag in cloud_flags:
+        not cloud or flag in cloud or no(flag, "is required with " + " and ".join(cloud) + ": a cloud drive gives "
+                                         + ", ".join(cloud_flags[:-1]) + f" and {cloud_flags[-1]} together")
+    for flag in ("--repos", "--repositories"):
+        not cloud or not given(flag) or no(flag, "is given with --cloud-id: a cloud drive's repositories are the ones the cloud "
+                                           "registers to it, which crew reads from this host's host.toml, so it gives neither "
+                                           "--repos nor --repositories")
+    if cloud:
+        cloud_id = once("--cloud-id", "the id of the drive's drive in Boomdrive Cloud")
+        cloud_id or no("--cloud-id", "names no drive's id")
+        clones = absolute("--clones", once("--clones", "the runner's folder of clones, <dataDir>/repositories"))
+        views = absolute("--views", once("--views", "the runner's folder of views, its repository root"))
+        repos = []
+    else:
+        repos = distinct("--repos", [address("--repos", r) for r in some(
+            "--repos", "the repositories its folder keeps on its machine, each <owner>/<name>")])
     accounts = per_role("--accounts", "the Claude account each role runs under", account)
     runs_ = per_role("--runs", "how each role runs, " + " or ".join(RUNS), runs)
     changes, hours = once("--review", "after_changes, how many of the drive's constructed changes waiting for the user's "
@@ -590,15 +723,17 @@ def drive_given(a, here):
         address("--repositories", repo)
         repo not in repositories or no("--repositories", f"names {repo} twice, and each is given once")
         repositories[repo] = {"dir": absolute("--repositories", d), "checkout": absolute("--repositories", checkout)}
-    blueprints[0] in repos or no("--blueprints", f"names {blueprints[0]} first, the drive's default, and --repos does not name it: "
-                                 "the drive's first blueprints repo is kept on its machine, among --repos")
+    cloud or blueprints[0] in repos or no(
+        "--blueprints", f"names {blueprints[0]} first, the drive's default, and --repos does not name it: the drive's first "
+                        "blueprints repo is kept on its machine, among --repos")
     machine in hosts or no("--machine", f"is {machine}, which --hosts does not name: the drive's machine is among --hosts")
     for repo in repositories:
         repo in repos or no("--repositories", f"names {repo}, which --repos does not: a kept repository of the drive is among its --repos")
     not repositories or machine == here or no(
         "--repositories", f"names the kept repositories of the host crew drive set runs on, {here}, and the drive's machine is {machine}")
     drive = {"label": label, "blueprints": blueprints, "state": state, "machine": machine, "session": session, "folder": folder,
-             "repos": repos, "accounts": accounts, "runs": runs_, "review": review}
+             "accounts": accounts, "runs": runs_, "review": review}
+    drive.update({"cloud_id": cloud_id, "clones": clones, "views": views} if cloud else {"repos": repos})
     if roles:
         drive["roles"] = roles
     return {"drive": drive, "hosts": hosts, "console": console, "repositories": repositories}
@@ -697,7 +832,7 @@ def teams_step(f):
 
     def checked(data):
         try:
-            fleet_of(data, here)
+            fleet_of(data, here, host_tomls)
         except Refusal as e:
             fail(f"the teams file crew drive set would write is refused: {e} Nothing was written.")
         return data
@@ -708,7 +843,7 @@ def teams_step(f):
         f["text"] is not None or fail(f"{where}; crew cannot read the file it links to: {fix}")
         try:
             data = read_teams(f["text"])
-            fleet_of(data, here)
+            fleet_of(data, here, host_tomls)
         except Refusal as e:
             fail(f"{where}; crew cannot load the file it links to ({e}): {fix}")
         changed = teams_set(data, given, here)[1]
@@ -738,7 +873,7 @@ def teams_step(f):
         fail(f"{TEAMS} is at crew's version {VERSION}, and crew drive set cannot keep what it holds beside drive {label}: "
              f"{sentence(str(e))} {kept}")
     try:
-        fleet_of(data, here)
+        fleet_of(data, here, host_tomls)
     except Refusal as e:
         fail(f"the teams file crew drive set would write is refused: {sentence(str(e))} {kept}")
     text = teams_text(data)
@@ -1758,11 +1893,14 @@ def named_on(fleet, host):
 
 def kept_at(fleet, host, drive, repo):
     """Where a host keeps a repository (owner/name) a drive whose machine it is lists in its `repos`, {"dir" (its
-    folder), "main" (its checkout)}: the teams file's `dir` and `checkout` where the file names it for that host,
-    else <folder>/<name> and <folder>/<name>/main in the drive's folder (record 0064)."""
+    folder), "main" (its checkout)}: the teams file's `dir` and `checkout` where the file names it for that host;
+    else, for a cloud drive, the runner's clone, <clones>/<owner>/<name>, and its view, <views>/<owner>/<name> (the
+    cloud-drives spec); else <folder>/<name> and <folder>/<name>/main in the drive's folder (record 0064)."""
     e = named_on(fleet, host).get(repo)
     if e:
         return {"dir": e["dir"], "main": e["checkout"]}
+    if drive.get("cloud_id"):
+        return {"dir": f"{drive['clones']}/{repo}", "main": f"{drive['views']}/{repo}"}
     at = f"{drive['folder']}/{repo.split('/')[-1]}"
     return {"dir": at, "main": f"{at}/main"}
 
