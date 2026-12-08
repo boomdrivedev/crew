@@ -1,5 +1,6 @@
 # crew's SessionStart hook records a crew agent's session; when herdr resumes that session without crew's
-# environment, the agent gets CREW_AGENT, CREW_LABEL and SLUICE_AGENT back through CLAUDE_ENV_FILE and its pane its name;
+# environment, the agent gets CREW_AGENT, CREW_LABEL and SLUICE_AGENT back through CLAUDE_ENV_FILE and its pane its name,
+# with the BOOM_DRIVE crew-role started it with where its record holds one, and none from a record made before;
 # a resume, and a compaction of a session crew-role started, give no brief back (t-roles has the one a compaction gives);
 # a compaction of the resumed session gives its brief back with the host's own instructions after it, or why not.
 # A start that loads crew's plugin records the commit and version of crew it loaded, and crew-role's launch digest; a
@@ -15,6 +16,7 @@
 # Reads: plugin/hooks/
 . "${TESTS:?run crew tests through tests/run, which puts stub herdr, ssh and claude first}/lib.sh" || exit 2
 world
+unset BOOM_DRIVE  # crew-role's, given here only where a case starts a session with it
 cp -R "$(home_of chuck-herdr-alpha)/.config" "$HOME/"
 export CREW_TEST_HOST=chuck-herdr-alpha
 hook() { python3 "$CREW/plugin/hooks/session-start"; }
@@ -99,6 +101,20 @@ eq "$(herdr agent get "$p" | jq -r .result.agent.name)" "wldn-planner"
 eq "$(env -i HOME="$HOME" PATH="$PATH" bash -c ". '$T/env'; echo \$CREW_AGENT \$CREW_LABEL \$SLUICE_AGENT")" "wldn-planner wldn wldn-planner"
 calls | grep -q " hint \| report-metadata " && fail "the resume told the pane a branch for sluice"
 ok "a session herdr resumed gets its crew identity back and its pane renamed, and no brief, which its transcript keeps"
+
+# BOOM_DRIVE (main-level "herdr resumes the design agent"): a start through crew-role records it with the session, and
+# herdr's resume without crew's environment gives it back beside the identity; a record that holds none, as sid-1's,
+# made before crew gave one, gives none back (above).
+cloud=32eaa027-ca86-8bc8-aaa8-f77481c0a7c1
+echo '{"session_id":"sid-9","source":"startup","cwd":"/work/blueprints"}' | CREW_AGENT=wldn-planner CREW_LABEL=wldn CREW_ROLE=planner CREW_LAUNCH=d9 BOOM_DRIVE=$cloud hook
+has "$(cat "$HOME/.local/state/crew/sessions/sid-9")" $'CREW_ROLE=planner\nBOOM_DRIVE='"$cloud"$'\n'
+: > "$T/env9"
+echo '{"session_id":"sid-9","source":"resume"}' | CLAUDE_ENV_FILE="$T/env9" hook >/dev/null
+eq "$(cat "$T/env9")" "export CREW_AGENT=wldn-planner CREW_LABEL=wldn SLUICE_AGENT=wldn-planner BOOM_DRIVE=$cloud"
+eq "$(env -i HOME="$HOME" PATH="$PATH" bash -c ". '$T/env9'; echo \$CREW_AGENT \$CREW_LABEL \$SLUICE_AGENT \$BOOM_DRIVE")" "wldn-planner wldn wldn-planner $cloud"
+has "$(cat "$HOME/.local/state/crew/sessions/sid-9")" "BOOM_DRIVE=$cloud"
+rm "$HOME/.local/state/crew/sessions/sid-9"
+ok "a session started with BOOM_DRIVE records it, and herdr's resume gives it back beside CREW_AGENT, CREW_LABEL and SLUICE_AGENT, the record keeping it; a record with none gives none"
 
 # A compaction of that session, which herdr resumed without crew's environment: its brief comes back with the host's
 # own instructions for its kind after it, as crew-role gave them (record 0071); where Flume does not answer, the brief

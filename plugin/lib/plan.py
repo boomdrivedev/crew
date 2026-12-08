@@ -1314,6 +1314,28 @@ def runners(repo, label):
     return out
 
 
+def start_drive(fleet, label):
+    """The drive a main-level role of the drive starts with, BOOM_DRIVE (crews-main-level-agents-read-boom-from-their-
+    drive, Decision 2): what the runner on the drive's machine reports in its drive.rec, read with its runner.rec at the
+    tip of <label>/runner/<machine> that this command's fetch of <label>/main brought (runner_tips), so a start fetches
+    nothing more (plan.12); each checked by recfix as every runner file is (read_checked), and no other file of the
+    branch, nor another host's runner, read. runner.boom_drive decides it: local with no branch or no drive reported,
+    and refused where either file can't be read."""
+    repo, _ = state_of(fleet, label)
+    machine = crew.drive_of(fleet, label)["machine"]
+    tip = runner_tips(repo, label).get(machine)
+    if tip is None:
+        return runner.boom_drive(label, machine, None, {}, {})
+    names, files, refused = ("runner.rec", "drive.rec"), {}, {}
+    for f, text in zip(names, cat_file(repo, [f"{tip}:{f}" for f in names])):
+        try:
+            text is None or read_checked(repo, f"{label}/runner/{machine}", f, text)
+        except Refusal as e:
+            refused[f] = str(e)
+        files[f] = Plan(text) if text is not None and f not in refused else None
+    return runner.boom_drive(label, machine, tip, files, refused)
+
+
 def runner_read(repo, label, host, tip):
     """One host's runner read by the host's follower at its branch's tip (runners): each file whose blob it read before
     taken as it was read, checked and parsed; each other checked by the records changed since the text of it that last

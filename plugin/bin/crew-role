@@ -10,6 +10,10 @@
 # flume host restarts, no Claude starts yet: Flume's words are said here and it is asked again on a bounded backoff
 # until it answers (crew.py flume_values_waited); an answer that gives no configuration values refuses the start.
 # With "resume" the role picks its last conversation back up, by the name it was started under.
+# Either way it starts with BOOM_DRIVE, the drive boom reads and writes for it: the drive the runner on the drive's
+# machine reports in its drive.rec on <label>/runner/<machine>, else local; a runner.rec or drive.rec there that crew
+# can't read refuses the start, naming what it could not read (crew.py launch_shell, plan.py start_drive). A change of
+# the drive reaches the role at its next start.
 # A main level's role starts only on the host the teams file names for its main level; on any other it is refused,
 # naming that host, and no Claude starts (crew.py main_elsewhere_said).
 # -h or --help among the arguments prints these lines and starts nothing (code.11).
@@ -25,6 +29,8 @@ cd "$CWD"
 # What the agent's own crew commands read: who is writing to the plan, and in which drive. sluice names the agent
 # behind a submission from SLUICE_AGENT, so it carries the same name. crew's SessionStart hook records CREW_ROLE, the
 # definition the brief comes from, to give the brief back to a session herdr resumes, and CREW_LAUNCH, what the start
-# is made of besides crew's plugin, which tells an update that changes it (hooks/session-start, teams.19).
-export CREW_AGENT=$NAME CREW_LABEL=$LABEL SLUICE_AGENT=$NAME CREW_ROLE=$ROLE CREW_LAUNCH=$LAUNCH
+# is made of besides crew's plugin, which tells an update that changes it (hooks/session-start, teams.19). boom, its
+# hook and its MCP server read BOOM_DRIVE for the drive whose store they read and write, which the hook records to give
+# back to a session herdr resumes.
+export CREW_AGENT=$NAME CREW_LABEL=$LABEL SLUICE_AGENT=$NAME CREW_ROLE=$ROLE CREW_LAUNCH=$LAUNCH BOOM_DRIVE=$BOOM_DRIVE
 exec claude "${args[@]}"

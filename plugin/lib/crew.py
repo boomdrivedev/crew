@@ -3173,12 +3173,19 @@ def launch_shell(fleet, scope, role, extra):
     fresh.
     A main level's role, fresh or resumed, is refused on any host but its main level's (main_elsewhere_said), and on
     every host when its drive's `runs` names it on demand (on_demand; kind_said). Its kit folders are the drive's kits as its
-    branch stands on GitHub, fetched once for the start (kits_on), which its brief then reads with no fetch of its own."""
+    branch stands on GitHub, fetched once for the start (kits_on), which its brief then reads with no fetch of its own.
+    BOOM_DRIVE, the drive boom reads and writes for it, is the drive the runner on the drive's machine reports at the tip
+    that fetch brought, local where it reports none (plan.start_drive), read before Flume is asked, so a runner crew
+    can't read refuses the start with no wait; it is no part of the launch digest, so a change of it reaches the agent
+    at its next start and makes it due no restart (crews-main-level-agents-read-boom-from-their-drive, Decisions 4
+    and 5)."""
+    import plan  # plan imports this module
     if role in MAIN_STANDING + ("reviewer",):
         p, here = drive_of(fleet, scope), this_host()
         not on_demand(p, role) or fail(kind_said(p["label"], role))
         p["machine"] == here or fail(main_elsewhere_said(f"{p['label']}-{role}", p["label"], p["machine"], here))
     l, session = resolve(fleet, scope, role, extra, fetch=True)
+    drive = plan.start_drive(fleet, l["label"])
     args = ["--model", l["model"], "--effort", l["effort"], "--permission-mode", "bypassPermissions"]
     for d in l["dirs"]:
         args += ["--add-dir", d]
@@ -3192,7 +3199,7 @@ def launch_shell(fleet, scope, role, extra):
     text = brief(fleet, scope, l["defn"], l["name"])
     args += ["--append-system-prompt", standing_text(text, said)]
     return (f"CWD={shlex.quote(l['cwd'])}\nNAME={shlex.quote(l['name'])}\nLABEL={shlex.quote(l['label'])}\n"
-            f"ROLE={shlex.quote(l['defn'])}\nLAUNCH={launch_digest(l, text)}\n"
+            f"ROLE={shlex.quote(l['defn'])}\nLAUNCH={launch_digest(l, text)}\nBOOM_DRIVE={shlex.quote(drive)}\n"
             f"args=({' '.join(shlex.quote(a) for a in args)})")
 
 

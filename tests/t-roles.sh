@@ -11,10 +11,13 @@
 # started only on its main level's host, and a main level's session herdr resumes on any other host is given no
 # identity, pane name or brief, its record left as it was, and told where the main level runs, or why crew can't tell.
 # A role its drive runs as its kind is started by crew-role on no host, which names crew role open.
+# Each starts with BOOM_DRIVE, the drive the runner on its main level's host reports in its drive.rec, local where it
+# reports none or no runner there carries the drive, another host's runner never read for it; a runner.rec there crew
+# can't read starts no role.
 # Reads: plugin/hooks/ plugin/roles/
 . "${TESTS:?run crew tests through tests/run, which puts stub herdr, ssh and claude first}/lib.sh" || exit 2
 world
-box=$(space chuck-herdr-alpha willdan); mac=$(space mac-studio madswan)
+box=$(space chuck-herdr-alpha willdan); mac=$(space mac-studio madswan); ws=$(remote WilldanGroup/crew-state)
 mkdir -p "$box"/{switchboard-kit,willdan-blueprints,breadboard-kit,atlas-kit}/main "$mac/blueprints/main"
 blueprints WilldanGroup/willdan-blueprints >/dev/null; crew state init wldn >/dev/null
 for k in atlas breadboard switchboard rocs; do crew bolt new "$k-work" "Work in $k-kit." --repo "$k-kit" --label wldn >/dev/null; done
@@ -25,7 +28,8 @@ role() {  # role <host> <scope> <role> [stage]: start it with the stub claude, p
   launch=$(python3 -c 'import json, sys
 l = json.loads(open(sys.argv[1]).read())
 a = l["argv"]; i = a.index("--append-system-prompt")
-print(" ".join(a[:i]), "| cwd", l["cwd"], "| agent", l["agent"], "| sluice", l["sluice"], "| label", l["label"], "| role", l["role"], "| brief", len(a[i + 1]), "chars")' "$CREW_TEST_CLAUDE_LOG")
+print(" ".join(a[:i]), "| cwd", l["cwd"], "| agent", l["agent"], "| sluice", l["sluice"], "| label", l["label"], "| role", l["role"],
+      "| boom", l["boom_drive"], "| brief", len(a[i + 1]), "chars")' "$CREW_TEST_CLAUDE_LOG")
   echo "${*:2}: $launch"
 }
 # compacted <host>: what crew's SessionStart hook gives the last role started there at a compaction once herdr has
@@ -52,6 +56,35 @@ role chuck-herdr-alpha wldn operator;       has "$launch" "$opus --effort medium
 has "$launch" "cwd $box/willdan-blueprints/main"
 role mac-studio madswan planner;            has "$launch" "$opus --effort xhigh"; has "$launch" "cwd $mac/blueprints/main"
 ok "every role starts on its definition's model and effort"
+
+# BOOM_DRIVE (crews-main-level-agents-read-boom-from-their-drive): the drive the box's runner reports in its drive.rec;
+# local where no runner on the box carries wldn, whatever mac-studio's reports, and where the box's reports none; and
+# no start where the box's runner.rec can't be read.
+cloud=32eaa027-ca86-8bc8-aaa8-f77481c0a7c1
+RUNNER_DRIVE=$cloud runner_writes mac-studio
+role chuck-herdr-alpha wldn operator;       has "$launch" "--name wldn-operator"; has "$launch" "| boom local |"
+RUNNER_DRIVE=$cloud runner_writes chuck-herdr-alpha
+role chuck-herdr-alpha wldn design;         has "$launch" "agent wldn-design | sluice wldn-design | label wldn | role design | boom $cloud |"
+first=$(jq -r .session "$CREW_TEST_CLAUDE_LOG")
+role chuck-herdr-alpha wldn design resume;  has "$launch" "--name wldn-design --resume $first"; has "$launch" "| boom $cloud |"
+runner_writes chuck-herdr-alpha
+role chuck-herdr-alpha wldn ops;            has "$launch" "--name wldn-ops"; has "$launch" "| boom local |"
+: > "$CREW_TEST_CLAUDE_LOG"
+RUNNER_REC="$(python3 -c 'import sys; sys.path.insert(0, sys.argv[1]); import runner; print(runner.RUNNER, end="")' "$CREW/plugin/lib")
+
+Host: chuck-herdr-alpha
+Version: 0.1.0
+Since: 2026-10-31T11:00:00Z
+
+Host: mac-studio
+Version: 0.1.0
+Since: 2026-10-31T11:00:00Z
+" RUNNER_DRIVE=$cloud runner_writes chuck-herdr-alpha
+expect_fail "chuck-herdr-alpha's runner can't be read: wldn/runner/chuck-herdr-alpha at $(git --git-dir "$ws" rev-parse --short=7 wldn/runner/chuck-herdr-alpha): runner.rec holds 2 Runner records, and names one" \
+  as chuck-herdr-alpha "$CREW/plugin/bin/crew-role" wldn design
+eq "$(launches)" ""
+RUNNER_DRIVE=$cloud runner_writes chuck-herdr-alpha
+ok "a standing role starts with BOOM_DRIVE, the drive its host's runner reports, fresh or resumed; local where that runner reports none or only another host's runner carries the drive; and none starts where its runner.rec can't be read"
 
 role chuck-herdr-alpha wldn ops;            has "$launch" "role main-ops"
 ctx=$(compacted chuck-herdr-alpha)
@@ -127,7 +160,7 @@ ok "a role its drive runs as its kind, fresh or resumed, is refused, naming crew
 # box, as herdr's session restore replays a saved pane on a host that once ran the main level: without crew's environment
 replayed() {
   : > "$T/env"; : > "$CREW_TEST_LOG"
-  as mac-studio env -u CREW_AGENT -u CREW_LABEL -u CREW_ROLE CLAUDE_ENV_FILE="$T/env" HERDR_ENV=1 HERDR_PANE_ID="$p" \
+  as mac-studio env -u CREW_AGENT -u CREW_LABEL -u CREW_ROLE -u BOOM_DRIVE CLAUDE_ENV_FILE="$T/env" HERDR_ENV=1 HERDR_PANE_ID="$p" \
     HERDR_BIN_PATH="$TESTS/stubs/herdr" python3 "$CREW/plugin/hooks/session-start" <<<"{\"session_id\":\"$sid\",\"source\":\"$1\"}" |
     jq -r '.hookSpecificOutput | select(.hookEventName == "SessionStart") | .additionalContext'
 }
