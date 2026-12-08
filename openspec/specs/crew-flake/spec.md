@@ -192,7 +192,7 @@ The module SHALL set `version`, which no host SHALL set, to the version `plugin/
 - **THEN** evaluation fails, and the version the module writes is the one `plugin/lib/crew.py` reads
 
 ### Requirement: A drive that lacks a key crew requires fails evaluation, with no default for it
-The module SHALL give no default for a key crew requires of a drive (`blueprints`, `state`, `machine`, `session`, `folder`, `accounts`, `review` and `runs`, and `repos` where the drive names no `cloud_id`), and SHALL declare no `partition` option for a drive. The module SHALL fail evaluation for a drive that lacks one of those keys, or that gives both `repos` and `cloud_id`.
+The module SHALL give no default for a key crew requires of a drive (`blueprints`, `state`, `machine`, `session`, `folder`, `repos`, `accounts`, `review` and `runs`) and SHALL declare no `partition` option for a drive. The module SHALL fail evaluation for a drive that lacks one of those keys.
 
 #### Scenario: A drive with no state repository
 - **WHEN** a drive under `services.crew.settings.drives` gives no `state`, and no other module gives it one
@@ -203,12 +203,8 @@ The module SHALL give no default for a key crew requires of a drive (`blueprints
 - **THEN** evaluation fails
 
 #### Scenario: A drive with no folder, repos or accounts
-- **WHEN** a drive under `services.crew.settings.drives` gives no `folder`, no `accounts`, or neither `repos` nor `cloud_id`
+- **WHEN** a drive under `services.crew.settings.drives` gives no `folder`, no `repos` or no `accounts`
 - **THEN** evaluation fails
-
-#### Scenario: A drive that gives repos and a cloud drive
-- **WHEN** a drive gives `repos` and `cloud_id`
-- **THEN** evaluation fails, naming both keys of the drive
 
 ### Requirement: A drive's key crew cannot read, or a teams key, fails evaluation
 The module SHALL fail evaluation for a `folder` that is not an absolute path, a `repos` entry that is no `<owner>/<name>`, an `accounts` that leaves out one of the five main-level roles, names another, or gives an account that is no name crew accepts, and SHALL fail evaluation, saying so, for a `teams` key, which the version crew reads has no place for.
@@ -323,7 +319,7 @@ The flake SHALL take Boomdrive's flake at the release tag `v0.50.3`, whose set h
 - **THEN** `services.crew.package` is this flake's crew for the system, and the system profile holds no other package named crew
 
 ### Requirement: The host module's settings are the host's choices, with no default
-`services.boomdrive-crew` SHALL declare, with no default for any, `drive`, a name crew accepts; `state`, an `<owner>/<name>`; `accounts`, the Claude account each of the five main-level roles runs under; and `link_host`, the host review links name. It SHALL take the drive's repositories in one of two forms: `repositories`, a list of at least one `<owner>/<name>`; or `cloud_id` with `blueprints`, an `<owner>/<name>`. A setting left out, a form given whole twice or not at all, or a value of another form SHALL fail evaluation.
+`services.boomdrive-crew` SHALL declare, with no default for any, `drive`, a name crew accepts; `repositories`, a list of at least one `<owner>/<name>`; `state`, an `<owner>/<name>`; `accounts`, the Claude account each of the five main-level roles runs under; and `link_host`, the host review links name. Where the module is enabled, a setting left out or of another form SHALL fail evaluation.
 
 #### Scenario: No state repository
 - **WHEN** a system enables `services.boomdrive-crew` with the made-up developer's settings but `state`
@@ -345,18 +341,6 @@ The flake SHALL take Boomdrive's flake at the release tag `v0.50.3`, whose set h
 - **WHEN** a system enables `services.boomdrive-crew` with the made-up developer's settings but `link_host`
 - **THEN** evaluation fails, naming `services.boomdrive-crew.link_host`
 
-#### Scenario: Both forms
-- **WHEN** `services.boomdrive-crew` gives `repositories` and also `cloud_id` and `blueprints`
-- **THEN** evaluation fails, naming `services.boomdrive-crew.repositories` and `services.boomdrive-crew.cloud_id`
-
-#### Scenario: Neither form
-- **WHEN** `services.boomdrive-crew` gives none of `repositories`, `cloud_id` and `blueprints`
-- **THEN** evaluation fails, naming the two forms
-
-#### Scenario: A cloud drive with no blueprints repository
-- **WHEN** `services.boomdrive-crew` gives `cloud_id` and no `blueprints`, or `blueprints` and no `cloud_id`
-- **THEN** evaluation fails, naming the one left out
-
 ### Requirement: The host module turns nothing on while it is off
 A system that imports the host module and does not enable `services.boomdrive-crew` SHALL have neither the runner nor crew's module turned on by it, and SHALL get no service of crew's.
 
@@ -365,15 +349,11 @@ A system that imports the host module and does not enable `services.boomdrive-cr
 - **THEN** `services.boomdrive.enable` and `services.crew.enable` are false, and the system declares no launchd agent `crew-follow` or `crew-revive`
 
 ### Requirement: The host module turns on the runner with one account for the drive
-With `services.boomdrive-crew` enabled, the module SHALL turn on the runner, and SHALL give it one account named by `drive`, whose control plane is crew and whose state repository is `state`. The account SHALL hold one drive named by `drive` that keeps each of `repositories`, written by owner in the order given, or, in the cloud form, takes `cloud_id` and keeps none. It SHALL turn on Pending You, Plannotator, plannotator-tui and portless.
+With `services.boomdrive-crew` enabled, the module SHALL turn on the runner, and SHALL give it one account named by `drive`, whose control plane is crew and whose state repository is `state`, holding one drive named by `drive` that keeps each of `repositories`, written by owner in the order given. It SHALL turn on Pending You, Plannotator, plannotator-tui and portless.
 
 #### Scenario: The runner's account
 - **WHEN** a system enables `services.boomdrive-crew` with `drive` `elm`, `repositories` `alice/notes` and `alice/app`, and `state` `alice/crew-state`
 - **THEN** `services.boomdrive.enable` is true, and `services.boomdrive.accounts` names `elm` alone, with `control_plane` `crew`, `state_repository` `alice/crew-state`, and one drive `elm` whose repositories are `alice` with `notes` and `app`
-
-#### Scenario: The runner's account on an attached Mac
-- **WHEN** a system enables `services.boomdrive-crew` with `drive` `elm`, `cloud_id` `drv-a`, `blueprints` `alice/notes` and `state` `alice/crew-state`
-- **THEN** `services.boomdrive.accounts` names `elm` alone, with one drive `elm` whose `cloud_id` is `drv-a` and which keeps no repository
 
 #### Scenario: Crew's companions
 - **WHEN** a system of either platform enables `services.boomdrive-crew`
@@ -387,7 +367,7 @@ With `services.boomdrive-crew` enabled, the system profile SHALL hold recutils a
 - **THEN** its system profile holds recutils's `recsel` and crit's `crit`, and its one crit is at the version `tests/stubs/crit` says it behaves as
 
 ### Requirement: The host module writes the drive into crew's teams file
-With `services.boomdrive-crew` enabled, the module SHALL enable crew's module and write `drive` into crew's teams file: its blueprints repository the first of `repositories`, its `repos` all of them, where it gives `repositories`; its `accounts`, its session named `drive`, its folder and console the runner's repository root, every role standing and a batch setting of 5 changes or 4 hours; this host with its kind; and `link_host`.
+With `services.boomdrive-crew` enabled, the module SHALL enable crew's module and write `drive` into crew's teams file: its blueprints repository the first of `repositories`, its `repos` all of them, its `accounts`, its session named `drive`, its folder and console the runner's repository root, every role standing and a batch setting of 5 changes or 4 hours; this host with its kind; and `link_host`.
 
 #### Scenario: A made-up developer's Mac
 - **WHEN** a nix-darwin system whose primary user is alice, at `/Users/alice`, with `services.crew.host` `host-a`, enables `services.boomdrive-crew` with `drive` `elm`, `repositories` `alice/notes` and `alice/app`, `state` `alice/crew-state`, every role on account `alice-work`, and `link_host` `localhost`
@@ -496,29 +476,3 @@ On NixOS, a system that imports `boomdrive-crew` SHALL give `services.crew.user`
 #### Scenario: The host's own user
 - **WHEN** the same system also gives `services.crew.user` `bob`
 - **THEN** `services.crew.user` is `bob`
-
-### Requirement: A drive may name its cloud drive and the runner's folders
-`services.crew.settings.drives.<label>` SHALL take `cloud_id`, a non-empty string, and `clones` and `views`, each an absolute path, each left out of the file where unset. It SHALL fail evaluation for a `clones` or `views` that is not absolute.
-
-#### Scenario: A cloud drive's keys
-- **WHEN** a drive gives `cloud_id` `drv-a`, `clones` `/Users/alice/.local/share/boomdrive/repositories` and `views` `/Users/alice/Code/elm`, and no `repos`
-- **THEN** the drive in the module's file has those three keys and no `repos`
-
-#### Scenario: A relative folder of the runner's
-- **WHEN** a drive gives `clones` `repositories`
-- **THEN** evaluation fails
-
-#### Scenario: A drive that names no cloud drive
-- **WHEN** a drive gives `repos` and none of `cloud_id`, `clones` and `views`
-- **THEN** the drive in the module's file has none of the three keys
-
-### Requirement: An attached Mac's host module names its cloud drive to the runner and to crew
-Where `services.boomdrive-crew` gives `cloud_id` and `blueprints`, the runner's drive SHALL take that `cloud_id` and keep no repository of its own. crew's teams file SHALL name the drive with that `cloud_id`, `blueprints` as its one blueprints repository, `clones` the runner's clone folder, `views` the runner's repository root, and no `repos`. Every other key SHALL be as the repositories form writes it.
-
-#### Scenario: A made-up developer's attached Mac
-- **WHEN** the made-up developer's Mac enables `services.boomdrive-crew` with `drive` `elm`, `cloud_id` `drv-a`, `blueprints` `alice/notes` and no `repositories`, and its other settings as before
-- **THEN** `services.boomdrive.accounts.elm.drives.elm` gives `cloud_id` `drv-a` and no repository, and crew's teams file holds, byte for byte, `nix/tests/files/developer-cloud.json`: the drive `elm` with `cloud_id` `drv-a`, `blueprints` `alice/notes`, `clones` `/Users/alice/.local/share/boomdrive/repositories`, `views` `/Users/alice/Code/elm` and no `repos`, and no `repositories` key
-
-#### Scenario: crew reads the file the attached Mac's module writes
-- **WHEN** crew loads `nix/tests/files/developer-cloud.json` as its teams file on `host-a`, and `acct-1/host.toml` names `drv-a` and registers `alice/notes` and `alice/app` to it
-- **THEN** it loads the drive `elm` with the repositories `alice/app` and `alice/notes`, its checkout `/Users/alice/Code/elm/alice/notes`
