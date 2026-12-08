@@ -3,8 +3,9 @@
 # Boomdrive v0.49.2's nix/tests/darwin.nix by the made-up fleet's names: in
 # a system of boomdrive-crew with the set's switch on, alice the primary
 # user at /Users/alice as host-a, a host's settings of the runner's options
-# evaluate as Boomdrive v0.49.2's module took them; Boomdrive v0.50.3's
-# module alone declares none; the runner is Boomdrive's build; its agent
+# evaluate as Boomdrive v0.49.2's module took them; the module of the
+# Boomdrive release the flake locks, alone, declares none; the runner is
+# Boomdrive's build; its agent
 # runs the signed copy of it once the store is mounted, with the file the
 # module renders; Boomdrive's own step signs it beside Flume's; the
 # activation links the file; and nothing of the runner's runs with the
