@@ -37,6 +37,13 @@ def flags(label="pat", leave=(), **more):
     return argv
 
 
+# A person's attached Mac (drive-setup, A person's attached Mac): its cloud drive's id and the runner's two folders in
+# place of --repos and --repositories.
+CLONES, VIEWS = "/Users/pat/.local/share/boomdrive/repositories", "/Users/pat/Code/pat"
+CLOUD = {"cloud-id": ["drv-a"], "clones": [CLONES], "views": [VIEWS]}
+UNREPOSED = ("--repos", "--repositories")
+
+
 def parsed(argv):
     return plan.parser().parse_args(argv)
 
@@ -189,6 +196,37 @@ def lab_flags(**more):
     """A second drive, lab, on the same host."""
     return dict(dict(state=["lab/crew-state"], blueprints=["lab/blueprints"], repos=["lab/blueprints"], session=["lab"],
                      folder=["/Users/pat/lab"], console=["/Users/pat/lab"], repositories=None), **more)
+
+
+class TestCloudDriveGiven:
+    """drive-setup, "Every key is a flag, with no default" and "The flags agree before anything is read", for a cloud
+    drive: --cloud-id, --clones and --views together in place of --repos and --repositories."""
+
+    refused = TestDriveGiven.refused
+
+    def test_a_persons_attached_mac(self):
+        """drive-setup, A person's attached Mac: the drive names cloud_id, clones and views and no repos, and keeps no
+        repository of the host."""
+        g = given(leave=UNREPOSED, **CLOUD)
+        assert g["drive"]["cloud_id"] == "drv-a" and (g["drive"]["clones"], g["drive"]["views"]) == (CLONES, VIEWS)
+        assert "repos" not in g["drive"] and g["repositories"] == {}
+        assert "cloud_id" not in given()["drive"] and "clones" not in given()["drive"]
+
+    @pytest.mark.parametrize("left", ["--cloud-id", "--clones", "--views"])
+    def test_a_cloud_drives_flags_apart(self, left):
+        """drive-setup, A cloud drive's flags apart: --cloud-id with no --views refused naming --views, and so for each."""
+        self.refused(f"crew drive set pat: {left} is required with ", leave=UNREPOSED + (left,), **CLOUD)
+
+    def test_a_cloud_drive_with_its_repositories_as_well(self):
+        """drive-setup, A cloud drive with its repositories as well: --repos, or --repositories, with --cloud-id refused
+        naming both."""
+        said = self.refused("--repos is given with --cloud-id", leave=("--repositories",), **CLOUD)
+        assert "--repositories" in said
+        self.refused("--repositories is given with --cloud-id", leave=("--repos",), **CLOUD)
+
+    def test_a_cloud_drives_folder_given_relative_or_twice(self):
+        self.refused("--views is an absolute path, not \"Code/pat\"", leave=UNREPOSED, **dict(CLOUD, views=["Code/pat"]))
+        self.refused("--clones is given 2 times", leave=UNREPOSED, **dict(CLOUD, clones=[[CLONES], [CLONES]]))
 
 
 class TestSettable:
@@ -378,6 +416,25 @@ class TestTeamsStep:
 
     def written(self, **kw):
         return crew.teams_text(crew.teams_set(None, given(**kw), MAC)[0])
+
+    def test_a_persons_attached_mac_is_written_and_loads(self, tmp_path, monkeypatch):
+        """drive-setup, A person's attached Mac: with pats-mac's host.toml registering pat/blueprints to drv-a, the file
+        names pat with cloud_id, clones and views and no repos, and crew loads it; with none, the file is refused as a
+        load refuses it, naming the drive's id."""
+        accounts = tmp_path / "flume" / "accounts"
+        monkeypatch.setattr(crew, "flume_accounts", lambda: accounts)
+        with pytest.raises(crew.Refusal, match="drv-a"):
+            self.step(leave=UNREPOSED, **CLOUD)
+        (accounts / "acct-1").mkdir(parents=True)
+        (accounts / "acct-1" / "host.toml").write_text(
+            '[[drives]]\nid = "drv-a"\nname = "Pat"\n\n[registered_repositories]\ndrv-a = ["pat/blueprints"]\n')
+        step = self.step(leave=UNREPOSED, **CLOUD)
+        assert step["step"] == "write" and step["changed"] == ["drives.pat", f"hosts.{MAC}", "consoles.pat"]
+        pat = json.loads(step["text"])["drives"][0]
+        assert (pat["cloud_id"], pat["clones"], pat["views"]) == ("drv-a", CLONES, VIEWS) and "repos" not in pat
+        fleet = crew.fleet_of(json.loads(step["text"]), MAC)
+        assert fleet["drives"]["pat"]["repos"] == ["pat/blueprints"]
+        assert fleet["drives"]["pat"]["checkout"] == f"{VIEWS}/pat/blueprints"
 
     def test_no_file_is_written_new(self):
         step = self.step()

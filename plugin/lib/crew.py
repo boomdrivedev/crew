@@ -599,10 +599,13 @@ def drive_given(a, here):
     """The drive crew drive set's flags give (a, the parsed flags), from the flags alone, every key a flag with no
     default (code.5): {"drive": its entry, "hosts": {<host>: {"ssh", "kind"}}, "console": its folder or None,
     "repositories": {<owner/name>: {"dir", "checkout"}}}. here is the host the command runs on, whose kept repositories
-    --repositories names. A flag left out, given more often than its count or given a value crew does not accept for
-    its key is refused naming the flag, before anything is read or written (read.1, code.2), as are flags that
-    disagree: a first --blueprints not among --repos, a --machine not among --hosts, a --repositories address not among
-    --repos, and --repositories where --machine is not here."""
+    --repositories names. A cloud drive gives --cloud-id, --clones and --views together, in place of --repos and
+    --repositories, and its entry names `cloud_id`, `clones` and `views` and no `repos`, its repositories being the ones
+    the cloud registers to it (the cloud-drives spec). A flag left out, given more often than its count or given a
+    value crew does not accept for its key is refused naming the flag, before anything is read or written (read.1,
+    code.2), as are flags that disagree: a first --blueprints not among --repos, a --machine not among --hosts, a
+    --repositories address not among --repos, --repositories where --machine is not here, a cloud drive's three flags
+    not all given, and --repos or --repositories given with --cloud-id."""
     label = a.label
     NAME.match(label or "") or fail(f"crew drive set: a drive's label is lowercase words with dashes, not {json.dumps(label)}; "
                                     "nothing was read or written")
@@ -611,7 +614,7 @@ def drive_given(a, here):
         fail(f"crew drive set {label}: {flag} {why}; nothing was read or written")
 
     def given(flag):
-        return getattr(a, flag[2:]) or []
+        return getattr(a, flag[2:].replace("-", "_")) or []
 
     def once(flag, what, required=True):
         v = given(flag)
@@ -667,8 +670,25 @@ def drive_given(a, here):
     session = once("--session", "the herdr session its main level runs in")
     session or no("--session", "names no herdr session")
     folder = absolute("--folder", once("--folder", "the absolute folder of its herdr session on its machine"))
-    repos = distinct("--repos", [address("--repos", r) for r in some(
-        "--repos", "the repositories its folder keeps on its machine, each <owner>/<name>")])
+    # A cloud drive's three flags, all or none, in place of --repos and --repositories.
+    cloud_flags = ("--cloud-id", "--clones", "--views")
+    cloud = [f for f in cloud_flags if given(f)]
+    for flag in cloud_flags:
+        not cloud or flag in cloud or no(flag, "is required with " + " and ".join(cloud) + ": a cloud drive gives "
+                                         + ", ".join(cloud_flags[:-1]) + f" and {cloud_flags[-1]} together")
+    for flag in ("--repos", "--repositories"):
+        not cloud or not given(flag) or no(flag, "is given with --cloud-id: a cloud drive's repositories are the ones the cloud "
+                                           "registers to it, which crew reads from this host's host.toml, so it gives neither "
+                                           "--repos nor --repositories")
+    if cloud:
+        cloud_id = once("--cloud-id", "the id of the drive's drive in Boomdrive Cloud")
+        cloud_id or no("--cloud-id", "names no drive's id")
+        clones = absolute("--clones", once("--clones", "the runner's folder of clones, <dataDir>/repositories"))
+        views = absolute("--views", once("--views", "the runner's folder of views, its repository root"))
+        repos = []
+    else:
+        repos = distinct("--repos", [address("--repos", r) for r in some(
+            "--repos", "the repositories its folder keeps on its machine, each <owner>/<name>")])
     accounts = per_role("--accounts", "the Claude account each role runs under", account)
     runs_ = per_role("--runs", "how each role runs, " + " or ".join(RUNS), runs)
     changes, hours = once("--review", "after_changes, how many of the drive's constructed changes waiting for the user's "
@@ -703,15 +723,17 @@ def drive_given(a, here):
         address("--repositories", repo)
         repo not in repositories or no("--repositories", f"names {repo} twice, and each is given once")
         repositories[repo] = {"dir": absolute("--repositories", d), "checkout": absolute("--repositories", checkout)}
-    blueprints[0] in repos or no("--blueprints", f"names {blueprints[0]} first, the drive's default, and --repos does not name it: "
-                                 "the drive's first blueprints repo is kept on its machine, among --repos")
+    cloud or blueprints[0] in repos or no(
+        "--blueprints", f"names {blueprints[0]} first, the drive's default, and --repos does not name it: the drive's first "
+                        "blueprints repo is kept on its machine, among --repos")
     machine in hosts or no("--machine", f"is {machine}, which --hosts does not name: the drive's machine is among --hosts")
     for repo in repositories:
         repo in repos or no("--repositories", f"names {repo}, which --repos does not: a kept repository of the drive is among its --repos")
     not repositories or machine == here or no(
         "--repositories", f"names the kept repositories of the host crew drive set runs on, {here}, and the drive's machine is {machine}")
     drive = {"label": label, "blueprints": blueprints, "state": state, "machine": machine, "session": session, "folder": folder,
-             "repos": repos, "accounts": accounts, "runs": runs_, "review": review}
+             "accounts": accounts, "runs": runs_, "review": review}
+    drive.update({"cloud_id": cloud_id, "clones": clones, "views": views} if cloud else {"repos": repos})
     if roles:
         drive["roles"] = roles
     return {"drive": drive, "hosts": hosts, "console": console, "repositories": repositories}

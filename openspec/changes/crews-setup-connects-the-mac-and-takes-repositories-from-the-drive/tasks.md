@@ -17,7 +17,7 @@
 
 ## 3. crew drive set takes a cloud drive
 
-- [ ] 3.1 `crew drive set` takes `--cloud-id`, `--clones` and `--views` together in place of `--repos`, and refuses them apart, or with `--repos` or `--repositories`, before anything is read (design, Decision 10; Task notes 3.1); verify `devenv shell -- moon run tests:test-files -- tests/py/test_drive_set.py` passes.
+- [x] 3.1 `crew drive set` takes `--cloud-id`, `--clones` and `--views` together in place of `--repos`, and refuses them apart, or with `--repos` or `--repositories`, before anything is read (design, Decision 10; Task notes 3.1); verify `devenv shell -- moon run tests:test-files -- tests/py/test_drive_set.py` passes.
 - [ ] 3.2 The usage header of `plugin/bin/crew`, README and `plugin/skills/crew/SKILL.md` name `crew drive set`'s three new flags, with `--repos` required only without them (design, Decision 11; Task notes 3.2); verify `tests/suite t-docs` ends with "0 failed".
 - [ ] 3.3 README's and `plugin/skills/crew/SKILL.md`'s paragraphs on the teams file say what a cloud drive names, where its repositories are read from and where each is kept (design, Decision 11; Task notes 3.3); verify `tests/suite t-docs` ends with "0 failed".
 
