@@ -7,9 +7,11 @@
 # (code.5), so a key the module does not declare passes to the file and
 # crew judges it (RFC 42); `drives`, keyed by each drive's label, which
 # json.nix writes as the file's list in label order, each with its herdr
-# session's `folder`, the `repos` it keeps, the Claude account each of
-# its roles runs under (`accounts`), how each of its roles runs (`runs`,
-# standing or on demand) and its batch setting (`review`); `hosts`, each host crew reaches or
+# session's `folder`, the `repos` it keeps or, for a cloud drive, its
+# `cloud_id` and the runner's two folders, `clones` and `views`, never
+# both and never neither, the Claude account each of its roles runs under
+# (`accounts`), how each of its roles runs (`runs`, standing or on
+# demand) and its batch setting (`review`); `hosts`, each host crew reaches or
 # reads, exactly its `ssh` name and its `kind` (record 0064); `consoles`,
 # the drives whose console this host opens, each with its folder;
 # `repositories`, the host's kept repositories (record 0061), each exactly
@@ -81,11 +83,6 @@ let
     "xhigh"
     "max"
   ];
-
-  # A list or attribute set the host gives, even where empty: the module
-  # system gives such a type's empty value to an option no definition
-  # sets, which here is a key crew requires, so it has none.
-  required = type: type // { emptyValue = { }; };
 
   unset =
     type: description:
@@ -212,10 +209,10 @@ let
           type = absolute;
           description = "The absolute folder of its herdr session on its machine, which keeps the repositories its `repos` lists, each at `<folder>/<name>`.";
         };
-        repos = mkOption {
-          type = required (types.listOf repository);
-          description = "The repositories its folder keeps on its machine, each by its address, `owner/name`; none where a host's `repositories` names them.";
-        };
+        repos = unset (types.listOf repository) "The repositories its folder keeps on its machine, each by its address, `owner/name`; none where a host's `repositories` names them. Given where the drive names no `cloud_id`, and left out where it names one, its repositories then being the ones the cloud registers to it.";
+        cloud_id = unset types.nonEmptyStr "The id of the drive's drive in Boomdrive Cloud, as flume's `host.toml` names it: crew then reads the drive's repositories at each load from the `registered_repositories` of each `host.toml` that names it, and the drive gives no `repos`. None where unset, and the drive gives `repos`.";
+        clones = unset absolute "A cloud drive's folder of the runner's clones, an absolute path, where it keeps each of the drive's repositories at `<clones>/<owner>/<name>`: the runner's `<dataDir>/repositories`. Given with `cloud_id`.";
+        views = unset absolute "A cloud drive's folder of the runner's views, an absolute path, where each of the drive's repositories has its checkout at `<views>/<owner>/<name>`: the runner's repository root. Given with `cloud_id`.";
         accounts = mkOption {
           type = accounts;
           description = "The Claude account each of its main-level roles runs under.";
@@ -256,6 +253,20 @@ let
   addresses =
     if cfg.settings.repositories == null then [ ] else builtins.attrNames cfg.settings.repositories;
   unaddressed = lib.filter (r: builtins.match "[^/[:space:]]+/[^/[:space:]]+" r == null) addresses;
+  # The drives that give both `repos` and `cloud_id`, and those that give
+  # neither, by label.
+  both = lib.attrNames (
+    lib.filterAttrs (_: d: d.repos != null && d.cloud_id != null) cfg.settings.drives
+  );
+  neither = lib.attrNames (
+    lib.filterAttrs (_: d: d.repos == null && d.cloud_id == null) cfg.settings.drives
+  );
+  keysOf =
+    labels:
+    lib.concatMapStringsSep ", " (
+      label:
+      "services.crew.settings.drives.${label}.repos and services.crew.settings.drives.${label}.cloud_id"
+    ) labels;
   # Each host's key is a name crew accepts, as `hostname -s` names it.
   unnamed = lib.filter (h: builtins.match "[a-z0-9][a-z0-9-]*" h == null) (
     builtins.attrNames cfg.settings.hosts
@@ -311,6 +322,14 @@ in
       {
         assertion = cfg.settings.drives != { };
         message = "services.crew.settings.drives names no drive: crew's teams file lists every drive, by its label.";
+      }
+      {
+        assertion = both == [ ];
+        message = "${keysOf both} are both given: a drive keeps the repositories its `repos` lists, or, as a cloud drive, the ones the cloud registers to its `cloud_id`, never both.";
+      }
+      {
+        assertion = neither == [ ];
+        message = "${keysOf neither} are both unset: a drive keeps the repositories its `repos` lists, or, as a cloud drive, the ones the cloud registers to its `cloud_id`, and gives one of the two.";
       }
       {
         assertion = unaddressed == [ ];
