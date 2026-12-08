@@ -356,6 +356,51 @@ def host_tomls():
     return out
 
 
+# The table of a host.toml that holds each drive's registered repositories, by the drive's id, as flume's resident
+# writes it and the runner reads it.
+REGISTERED = "registered_repositories"
+
+
+def registered(drive_id, files, folder):
+    """The repositories the cloud registers to the drive whose id is drive_id, from the host.toml files of flume's
+    accounts folder (folder) as host_tomls answers them, [(path, data or None, why or None)], a decision of plain facts
+    (code.7) that reads them as the runner does: the union of the `registered_repositories` key of the id in each file
+    whose `drives` names it, each <owner>/<name> once, in order of address, owner then name without case, an entry that
+    is no address passed over, and a key of a drive the file does not name read nowhere. (repos, None), or (None, why)
+    where crew cannot read them, why naming the id and the file or the folder, with no default (read.1): a file that
+    does not read, or whose `drives` or table is not of the form; no file naming the id; a file naming it that gives it
+    something other than a list of strings; and no file naming it that gives it a key, the cloud not having sent the
+    drive's repositories yet."""
+    naming, values = [], []
+    for path, data, why in files:
+        if why is not None:
+            return None, f"{path} does not read ({why})"
+        drives = data.get("drives", [])
+        if not (isinstance(drives, list) and all(isinstance(d, dict) and isinstance(d.get("id"), str) for d in drives)):
+            return None, f"{path}'s 'drives' is not a list of drives, each with its 'id'"
+        if drive_id not in {d["id"] for d in drives}:
+            continue
+        naming.append(path)
+        table = data.get(REGISTERED, {})
+        if not isinstance(table, dict):
+            return None, f"{path}'s '{REGISTERED}' is not a table of each drive's repositories"
+        if drive_id not in table:
+            continue
+        value = table[drive_id]
+        if not (isinstance(value, list) and all(isinstance(v, str) for v in value)):
+            return None, (f"{path} gives drive id {drive_id} the '{REGISTERED}' {json.dumps(value)}, which is not a list "
+                          "of repositories' addresses")
+        values.append(value)
+    if not naming:
+        return None, (f"no host.toml in {folder} names drive id {drive_id}: this host is not attached to the account of "
+                      "the drive")
+    if not values:
+        return None, (" and ".join(naming) + (" names" if len(naming) == 1 else " name") + f" drive id {drive_id} and "
+                      f"give it no key in '{REGISTERED}': the cloud has not yet sent the drive's repositories")
+    repos = {v for value in values for v in value if ADDRESS.fullmatch(v)}
+    return sorted(repos, key=lambda r: (r.split("/")[0].lower(), r.split("/")[1].lower(), r)), None
+
+
 def read_teams(text):
     """The teams file's data from its text, or its bytes as read: refused, naming the file and the JSON parser's words,
     where it is no JSON, or no UTF-8, never a traceback (code.2)."""

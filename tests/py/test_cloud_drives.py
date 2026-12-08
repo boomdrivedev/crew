@@ -51,3 +51,91 @@ def test_host_tomls_with_no_accounts_folder(tmp_path, monkeypatch):
     """A host with no accounts folder has no host.toml."""
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
     assert crew.host_tomls() == []
+
+
+# ---------------------------------------------------------------------------------------------- the decision
+
+FOLDER = "/Users/alice/.config/flume/accounts"
+ONE, TWO = f"{FOLDER}/acct-1/host.toml", f"{FOLDER}/acct-2/host.toml"
+
+
+def attached(*ids, **registered):
+    """A host.toml's data naming each drive id of ids, with each key given registered as its `registered_repositories`;
+    none where registered gives none."""
+    data = {"drives": [{"id": i, "name": i.upper()} for i in ids]}
+    if registered:
+        data["registered_repositories"] = {k.replace("_", "-"): v for k, v in registered.items()}
+    return data
+
+
+def test_one_account_registers_the_drives_repositories():
+    """cloud-drives, One account registers the drive's repositories: alice/app and alice/notes, in order of address."""
+    files = [(ONE, attached("drv-a", drv_a=["alice/notes", "alice/app"]), None)]
+    assert crew.registered("drv-a", files, FOLDER) == (["alice/app", "alice/notes"], None)
+
+
+def test_a_repository_picked_later_on_the_page():
+    """cloud-drives, A repository picked later on the page: each call reads the files it is handed, so the next gives
+    alice/notes and alice/site."""
+    assert crew.registered("drv-a", [(ONE, attached("drv-a", drv_a=["alice/notes"]), None)], FOLDER) == (["alice/notes"], None)
+    later = [(ONE, attached("drv-a", drv_a=["alice/notes", "alice/site"]), None)]
+    assert crew.registered("drv-a", later, FOLDER) == (["alice/notes", "alice/site"], None)
+
+
+def test_two_accounts_name_the_drive():
+    """cloud-drives, Two accounts name the drive: the union, each once."""
+    files = [(ONE, attached("drv-a", drv_a=["alice/notes"]), None),
+             (TWO, attached("drv-a", drv_a=["alice/notes", "alice/app"]), None)]
+    assert crew.registered("drv-a", files, FOLDER) == (["alice/app", "alice/notes"], None)
+
+
+def test_a_key_of_a_drive_the_file_does_not_name():
+    """cloud-drives, A key of a drive the file does not name: drv-x's list is read nowhere, here or for drv-x."""
+    files = [(ONE, attached("drv-a", drv_a=["alice/notes"], drv_x=["alice/other"]), None)]
+    assert crew.registered("drv-a", files, FOLDER) == (["alice/notes"], None)
+    repos, why = crew.registered("drv-x", files, FOLDER)
+    assert repos is None and "drv-x" in why and FOLDER in why
+
+
+def test_an_entry_that_is_no_address():
+    """cloud-drives, An entry that is no address: notes is passed over."""
+    files = [(ONE, attached("drv-a", drv_a=["alice/notes", "notes"]), None)]
+    assert crew.registered("drv-a", files, FOLDER) == (["alice/notes"], None)
+
+
+def test_a_mac_not_attached_to_the_drives_account():
+    """cloud-drives, A Mac not attached to the drive's account: no file names drv-a, and why names the id and the
+    folder; so too with no file at all."""
+    for files in ([(ONE, attached("drv-b", drv_b=["alice/notes"]), None)], []):
+        repos, why = crew.registered("drv-a", files, FOLDER)
+        assert repos is None and "drv-a" in why and FOLDER in why and "not attached" in why
+
+
+def test_repositories_the_cloud_has_not_sent():
+    """cloud-drives, Repositories the cloud has not sent: acct-1 names drv-a and gives it no key."""
+    for data in (attached("drv-a"), attached("drv-a", drv_b=["alice/notes"])):
+        repos, why = crew.registered("drv-a", [(ONE, data, None)], FOLDER)
+        assert repos is None and "drv-a" in why and ONE in why and "not yet sent" in why
+
+
+def test_a_host_toml_that_does_not_read():
+    """cloud-drives, A host.toml that does not read: acct-2's, named with why, though acct-1 gives drv-a its list."""
+    files = [(ONE, attached("drv-a", drv_a=["alice/notes"]), None), (TWO, None, "Expected ']' (at line 1, column 13)")]
+    repos, why = crew.registered("drv-a", files, FOLDER)
+    assert repos is None and TWO in why and "Expected ']'" in why
+
+
+def test_a_host_toml_whose_drives_or_table_is_not_of_the_form():
+    """A file whose drives is no list of drives with an id, or whose table is no table, does not read as flume's."""
+    for data in ({"drives": "drv-a"}, {"drives": [{"name": "Elm"}]},
+                 {"drives": [{"id": "drv-a"}], "registered_repositories": ["alice/notes"]}):
+        repos, why = crew.registered("drv-a", [(ONE, data, None)], FOLDER)
+        assert repos is None and ONE in why
+
+
+def test_a_value_that_is_not_a_list():
+    """cloud-drives, A value that is not a list: the string alice/notes, or a list holding no string, named with the
+    file and the id."""
+    for value in ("alice/notes", ["alice/notes", 3]):
+        repos, why = crew.registered("drv-a", [(ONE, attached("drv-a", drv_a=value), None)], FOLDER)
+        assert repos is None and ONE in why and "drv-a" in why
