@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 6,
+  "branch": "bolt/crews-setup-takes-the-mac-from-the-cloud",
+  "head": "d85ee98bd6648338fb24593e76c5429640e207e4",
+  "from": {
+    "agent": "change/crews-setup-connects-the-mac-and-takes-repositories-from-the-drive",
+    "worktree": "change/crews-setup-connects-the-mac-and-takes-repositories-from-the-drive",
+    "path": "/Users/chuck/.local/share/flume/places/4cc24a519e73/change--crews-setup-connects-the-mac-and-takes-repositories-from-the-drive",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-08T05:21:27Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "b613d8d7b9b50e3cf07851c7218770ade073b40f",
+    "on": "fcd7e046eac4b64236cffc47c571dc9b336f7dbe",
+    "submissions": [
+      6
+    ]
+  },
+  "result": "passed",
+  "landed_as": "6a8cc1cf96e44169fcc19a4ab64ba6320e59c307",
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1",
+  "under_test_ms": 60000
+}

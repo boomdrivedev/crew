@@ -1,0 +1,23 @@
+{
+  "schema": "sluice/branch@1",
+  "branch": "bolt/crews-setup-takes-the-mac-from-the-cloud",
+  "log": "sluice/log@1",
+  "base": "6a8cc1cf96e44169fcc19a4ab64ba6320e59c307",
+  "verified": true,
+  "covered_by": {
+    "at": "6a8cc1cf96e44169fcc19a4ab64ba6320e59c307",
+    "result": "passed",
+    "ran": 3,
+    "replayed": 3
+  },
+  "window": 4,
+  "next_place": 3,
+  "next_candidate": 2,
+  "candidates": [],
+  "landing": null,
+  "release": [],
+  "outbox": [],
+  "lead": "deneb",
+  "landed": "6a8cc1cf96e44169fcc19a4ab64ba6320e59c307",
+  "kept": "2026-12-08T05:23:12Z"
+}

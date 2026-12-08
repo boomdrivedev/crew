@@ -1,0 +1,4 @@
+{"format": "weir-delivery/1", "key": "6:landed", "readers": ["change/crews-setup-connects-the-mac-and-takes-repositories-from-the-drive"], "message": "[sluice] #6 landed on bolt/crews-setup-takes-the-mac-from-the-cloud as 6a8cc1c.", "recorded_at": "2026-12-08T05:22:49Z", "expires_at": "2026-12-15T05:22:49Z"}
+{"format": "weir-handover/1", "key": "6:landed", "reader": "change/crews-setup-connects-the-mac-and-takes-repositories-from-the-drive", "by": "inbox", "at": "2026-12-08T05:23:05Z"}
+{"format": "weir-confirmation/1", "key": "6:landed", "reader": "change/crews-setup-connects-the-mac-and-takes-repositories-from-the-drive", "at": "2026-12-08T05:23:12Z"}
+{"format": "weir-known/1", "reader": "change/crews-setup-connects-the-mac-and-takes-repositories-from-the-drive", "known_at": "2026-12-08T05:23:12Z"}
