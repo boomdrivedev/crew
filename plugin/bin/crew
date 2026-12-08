@@ -62,12 +62,17 @@
 #             --folder <path> --repos <owner/name>... --accounts <role> <account>... --runs <role> standing|on-demand...
 #             --review <after_changes> <after_hours> --hosts <host> <ssh> <kind>...
 #             [--roles <role> model|effort|session <value>]... [--console <path>]
-#             [--repositories <owner/name> <dir> <checkout>]... [--json]
+#             [--repositories <owner/name> <dir> <checkout>]... [--cloud-id <id> --clones <path> --views <path>]
+#             [--json]
 #                                      the drive named in this host's ~/.config/crew/teams.json from its flags, every
 #                                      key crew's module writes for a drive, its hosts, this host's console and its kept
 #                                      repositories, each flag with no default and every one required but --roles,
-#                                      --console and --repositories, as Boomdrive's setup runs it where Nix does not
-#                                      link the file; run on the host it is invoked on, never forwarded. It replaces
+#                                      --console and --repositories, and --repos only without --cloud-id, as
+#                                      Boomdrive's setup runs it where Nix does not link the file; run on the host it
+#                                      is invoked on, never forwarded. A cloud drive gives --cloud-id, --clones and
+#                                      --views together in place of --repos and --repositories, refused apart or
+#                                      beside either, its repositories the ones the cloud registers to it, read from
+#                                      this host's flume host.toml files as a load reads them. It replaces
 #                                      the drive's entry whole, keeps every other drive, host, console and kept
 #                                      repository the file names, writes the file as crew's module writes it, refused
 #                                      with nothing written when crew would refuse that file, moves a file crew cannot

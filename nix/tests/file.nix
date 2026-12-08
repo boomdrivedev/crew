@@ -97,6 +97,27 @@ let
   noFolder = first (p: removeAttrs p [ "folder" ]);
   noRepos = first (p: removeAttrs p [ "repos" ]);
   noAccounts = first (p: removeAttrs p [ "accounts" ]);
+  # alder as a cloud drive: its cloud_id and the runner's two folders in
+  # place of its repos, then each changed by `change`.
+  cloudBy =
+    change:
+    first (
+      p:
+      change (
+        removeAttrs p [ "repos" ]
+        // {
+          cloud_id = "drv-a";
+          clones = "/Users/alice/.local/share/boomdrive/repositories";
+          views = "/Users/alice/Code/elm";
+        }
+      )
+    );
+  cloud = cloudBy (p: p);
+  cloudRendered = lib.head (builtins.fromJSON (text cloud)).drives;
+  relativeClones = cloudBy (p: p // { clones = "repositories"; });
+  relativeViews = cloudBy (p: p // { views = "Code/elm"; });
+  cloudAndRepos = cloudBy (p: p // { inherit (fleet.drives.alder) repos; });
+  reposAndCloud = "services.crew.settings.drives.alder.repos and services.crew.settings.drives.alder.cloud_id";
   relativeFolder = first (p: p // { folder = "work/cedar"; });
   ownerlessRepo = first (p: p // { repos = [ "blueprints" ]; });
   noReviewer = first (p: p // { accounts = removeAttrs p.accounts [ "reviewer" ]; });
@@ -359,8 +380,42 @@ in
 
   "A drive with no folder, repos or accounts" =
     t.expect (!renders noFolder) "a drive with no folder evaluates"
-    ++ t.expect (!renders noRepos) "a drive with no repos evaluates"
+    ++
+      t.expect (!renders noRepos || says noRepos reposAndCloud)
+        "a drive with neither repos nor cloud_id evaluates, or its failure names no ${reposAndCloud}: ${toString (failures noRepos)}"
     ++ t.expect (!renders noAccounts) "a drive with no accounts evaluates";
+
+  "A cloud drive's keys" =
+    t.expect (renders cloud) "alder as a cloud drive does not evaluate"
+    ++ lib.optionals (renders cloud) (
+      t.expect (failures cloud == [ ]) "alder as a cloud drive fails: ${toString (failures cloud)}"
+      ++
+        t.expect
+          (
+            cloudRendered.cloud_id or null == "drv-a"
+            && cloudRendered.clones or null == "/Users/alice/.local/share/boomdrive/repositories"
+            && cloudRendered.views or null == "/Users/alice/Code/elm"
+            && !(cloudRendered ? repos)
+          )
+          "alder as a cloud drive renders ${builtins.toJSON cloudRendered}, not its cloud_id, clones and views with no repos"
+    );
+
+  "A relative folder of the runner's" =
+    t.expect (!renders relativeClones) "a cloud drive whose clones is repositories evaluates"
+    ++ t.expect (!renders relativeViews) "a cloud drive whose views is Code/elm evaluates";
+
+  "A drive that names no cloud drive" =
+    t.expect
+      (
+        renders fleet
+        && lib.all (d: !(d ? cloud_id) && !(d ? clones) && !(d ? views)) rendered.drives
+        && !(lib.hasInfix "cloud_id" pinned)
+      )
+      "a drive of the fleet's file, which names no cloud drive, renders a cloud_id, a clones or a views";
+
+  "A drive that gives repos and a cloud drive" =
+    t.expect (failures cloudAndRepos != [ ]) "alder gives repos and cloud_id, and no assertion fails"
+    ++ t.expect (says cloudAndRepos reposAndCloud) "the failure names no ${reposAndCloud}: ${toString (failures cloudAndRepos)}";
 
   "A relative folder" =
     t.expect (!renders relativeFolder) "a drive whose folder is work/cedar evaluates"

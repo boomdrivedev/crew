@@ -2,8 +2,9 @@
 # the Mac's flake it gives, nix/templates/darwin/flake.nix, imported as
 # Nix: its inputs, crew's flake and crew's nix-darwin and nixpkgs; and its
 # outputs called with this tree as its crew, as written: the made-up
-# developer's Mac, host-a, whose teams file is
-# nix/tests/files/developer.json byte for byte, with flakes on and the
+# developer's Mac, host-a, its services.boomdrive-crew giving the
+# example's repositories with `cloud_id` and `blueprints` null, whose teams
+# file is nix/tests/files/developer.json byte for byte, with flakes on and the
 # family's cache trusted as the Boomdrive flake's nixConfig names it, and
 # git and gh installed.
 t:
@@ -98,6 +99,21 @@ in
       ++ t.expect (
         config.services.crew.host == "host-a"
       ) "the template's services.crew.host is ${config.services.crew.host}, not host-a"
+      ++
+        t.expect
+          (
+            config.services.boomdrive-crew.repositories == [
+              "alice/notes"
+              "alice/app"
+            ]
+          )
+          "the template's services.boomdrive-crew.repositories are ${builtins.toJSON config.services.boomdrive-crew.repositories}, not alice/notes and alice/app"
+      ++
+        t.expect (config.services.boomdrive-crew.cloud_id == null)
+          "the template's services.boomdrive-crew.cloud_id is ${toString config.services.boomdrive-crew.cloud_id}, not null"
+      ++
+        t.expect (config.services.boomdrive-crew.blueprints == null)
+          "the template's services.boomdrive-crew.blueprints is ${toString config.services.boomdrive-crew.blueprints}, not null"
       ++
         t.expect (render config.services.crew.settings == builtins.readFile ./files/developer.json)
           "the template's teams file is not nix/tests/files/developer.json: ${render config.services.crew.settings}"

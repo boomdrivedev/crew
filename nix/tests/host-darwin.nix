@@ -2,10 +2,13 @@
 # evaluated in the made-up developer's system of aarch64-darwin, alice at
 # /Users/alice as host-a, with the drive elm (nix/tests/settings.nix
 # `developer`): its teams file pinned byte for byte as
-# nix/tests/files/developer.json, one crew, the runner's account, the
+# nix/tests/files/developer.json, and the same developer's attached Mac
+# (`developerCloud`), its teams file nix/tests/files/developer-cloud.json
+# and its runner's drive the cloud drive's; one crew, the runner's account, the
 # four companions' switches, the profile, the two agents, the module off and imported
-# twice, a host's own values, the one-account check and each setting left
-# out.
+# twice, a host's own values, the one-account check, each setting left
+# out, and the drive's repositories in both forms, neither or half the
+# cloud form.
 t:
 let
   inherit (t) lib;
@@ -23,6 +26,10 @@ let
 
   # The pinned file, and the link crew's module makes of the same bytes.
   pinned = builtins.readFile ./files/developer.json;
+  # The developer's attached Mac, its runner's account and its pinned file.
+  attached = t.hostDarwin t.developerCloud { };
+  attachedAccounts = attached.config.services.boomdrive.accounts;
+  attachedDrive = attachedAccounts.elm.drives.elm or { };
   file = (pkgs.writeText "crew-teams.json" pinned).outPath;
   activation = plain config.system.activationScripts.script.text;
   link = plain "/bin/sh ${../modules/activate.sh} link ${file} host-a || true";
@@ -74,6 +81,23 @@ let
   without = setting: t.hostDarwin (removeAttrs t.developer [ setting ]) { };
   given = setting: value: t.hostDarwin (t.developer // { ${setting} = value; }) { };
   undefined = evaluated: setting: !evaluated.options.services.boomdrive-crew.${setting}.isDefined;
+
+  # The developer's settings with `change` made to their repositories'
+  # form, and whether the system fails, naming each of `words`.
+  form = change: t.hostDarwin (change (removeAttrs t.developer [ "repositories" ])) { };
+  cloud = {
+    cloud_id = "drv-a";
+    blueprints = "alice/notes";
+  };
+  refused =
+    what: evaluated: words:
+    let
+      said = toString (t.failures evaluated);
+    in
+    t.expect (!evaluates evaluated) "the system evaluates with ${what}"
+    ++ lib.concatMap (
+      word: t.expect (lib.hasInfix word said) "with ${what}, the failure names no ${word}: ${said}"
+    ) words;
 in
 {
   "A developer's Mac" =
@@ -85,6 +109,30 @@ in
       fileOf base == pinned
     ) "the teams file is not nix/tests/files/developer.json: ${fileOf base}"
     ++ t.expect (lib.hasInfix link activation) "the activation runs no `${link}`";
+
+  "A made-up developer's attached Mac" =
+    t.expect (t.failures attached == [ ]) "the attached Mac fails: ${toString (t.failures attached)}"
+    ++ t.expect (evaluates attached) "the attached Mac's derivation does not evaluate"
+    ++ t.expect (
+      fileOf attached == builtins.readFile ./files/developer-cloud.json
+    ) "the attached Mac's teams file is not nix/tests/files/developer-cloud.json: ${fileOf attached}"
+    ++
+      t.expect
+        (
+          builtins.attrNames attachedAccounts == [ "elm" ]
+          && builtins.attrNames attachedAccounts.elm.drives == [ "elm" ]
+        )
+        "the attached Mac's runner names ${builtins.toJSON (builtins.attrNames attachedAccounts)}, not the account elm with the one drive elm"
+    ++
+      t.expect (attachedDrive.cloud_id or null == "drv-a")
+        "the attached Mac's runner's drive elm gives cloud_id ${
+          toString (attachedDrive.cloud_id or null)
+        }, not drv-a"
+    ++
+      t.expect (attachedDrive.repositories or null == { })
+        "the attached Mac's runner's drive elm keeps ${
+          builtins.toJSON (attachedDrive.repositories or null)
+        }, not no repository";
 
   "One crew on nix-darwin" =
     t.expect (
@@ -240,7 +288,30 @@ in
     in
     t.expect (!evaluates evaluated) "the system evaluates with no services.boomdrive-crew.${setting}"
     ++ t.expect (undefined evaluated setting) "services.boomdrive-crew.${setting} is defined where it was left out"
-  ) (builtins.attrNames settings.developer);
+  ) (lib.remove "repositories" (builtins.attrNames settings.developer));
+
+  "Both forms" =
+    refused "repositories and also cloud_id and blueprints"
+      (form (d: d // { inherit (t.developer) repositories; } // cloud))
+      [
+        "services.boomdrive-crew.repositories"
+        "services.boomdrive-crew.cloud_id"
+        "both forms"
+      ];
+
+  "Neither form" = refused "none of repositories, cloud_id and blueprints" (form (d: d)) [
+    "neither form"
+    "services.boomdrive-crew.repositories"
+    "services.boomdrive-crew.cloud_id with services.boomdrive-crew.blueprints"
+  ];
+
+  "A cloud drive with no blueprints repository" =
+    refused "cloud_id and no blueprints" (form (d: d // { inherit (cloud) cloud_id; })) [
+      "no services.boomdrive-crew.blueprints"
+    ]
+    ++ refused "blueprints and no cloud_id" (form (d: d // { inherit (cloud) blueprints; })) [
+      "no services.boomdrive-crew.cloud_id"
+    ];
 
   "A setting of another form" =
     t.expect (!evaluates (given "repositories" [ ])) "the system evaluates with no repository"

@@ -215,7 +215,8 @@ class TestLoad:
 
     @pytest.mark.parametrize("field, said", [
         ("folder", "drive wldn in .*teams.json has no 'folder', the absolute folder of its herdr session on chuck-herdr-alpha"),
-        ("repos", "drive wldn in .*teams.json has no 'repos', the repositories its folder keeps on chuck-herdr-alpha"),
+        ("repos", "drive wldn in .*teams.json gives neither 'repos', the repositories its folder keeps on chuck-herdr-alpha, "
+                  "each <owner>/<name>, nor 'cloud_id'"),
         ("accounts", "drive wldn in .*teams.json has no 'accounts', which names the Claude account each of its roles, "
                      "design, planner, reviewer, ops, operator, runs under")])
     def test_a_drive_with_no_folder_repos_or_accounts_is_refused_naming_it_the_field_and_the_writer(self, tmp_path, monkeypatch, field, said):
