@@ -125,8 +125,11 @@
 #                                      launch the runner refused, which it launches anew with its pieces not yet
 #                                      launched, or while no runner answers for the drive (no
 #                                      <label>/runner/<host>). Plan writes reach those places: an add, an amendment, a
-#                                      drop and an order of bolts are launches, retries, drops and priorities; a move
-#                                      out, a split or an After change of launched work is refused, naming drop and add.
+#                                      drop and an order of bolts are launches, retries, drops and priorities; a unit
+#                                      moved into a bolt keeps each After naming work of that bolt, so moved into a
+#                                      started bolt it is launched held for that work, in either order of a proposal's
+#                                      after and move; a move out, a split or an After change of work whose launch the
+#                                      branch holds is refused, naming drop and add.
 #                                      land of a started bolt is refused, recording nothing, naming its landing's
 #                                      outcome and why its kit's main does not hold its work, until the runner reports
 #                                      its base place landed or its kit's main on GitHub holds its work, every piece's

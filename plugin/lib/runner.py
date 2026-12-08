@@ -1386,12 +1386,14 @@ def amendment_retries_due(requests, reads):
     return out
 
 
-def launched_refusal(requests, work, how):
+def launched_refusal(requests, work, how, own=()):
     """Why a move out of a bolt given through Flume, a split, or a change of After is refused for work whose launch is
     written (Decision 7), or None while none stands: a place's base and order are fixed at its launch, so the way on is
-    to drop the work and add it again as it should be. how says what the write would do to it."""
+    to drop the work and add it again as it should be. how says what the write would do to it. own, the numbers of the
+    requests the write itself appended, which no runner has read: a launch among them is no place yet, and is no
+    refusal (bolt-teams "A unit moved into a started bolt keeps its After")."""
     l = launch_of(requests, work)
-    if l is None:
+    if l is None or number(l.get("Request")) in own:
         return None
     kind, name = work.split("/", 1)
     return (f"{kind} {name} is launched as Flume place {l.get('Name')} on {l.get('Base')} (request {l.get('Request')}), whose "

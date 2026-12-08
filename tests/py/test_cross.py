@@ -125,11 +125,13 @@ def ops(w, *dos, stages=None, n=None):
 
 
 def launched(*bolts, work=(), runners=None):
-    """A write over a plan whose bolts are each started, their work launched as the start launches it."""
+    """A write at a tip whose bolts are each started, their work launched as the start launches it by an earlier write,
+    so the launches stand on the branch and none is the write's own (plan.Write.requested)."""
     w = given(*[(b, None, None) for b in bolts], work=work, runners=runners)
     for b in bolts:
         start(w, b)
-    return w
+    from facts import FactsWrite
+    return FactsWrite(w.plan.text(), files=w.files, runners=runners, label="madswan")
 
 
 class TestReach:
@@ -232,6 +234,51 @@ class TestReach:
         w = given(("x", None, None), work=[unit("a")])
         with pytest.raises(plan.Refusal, match="^bolt x is not started, so nothing of its work is launched$"):
             plan.reach_places(FLEET, w, "x")
+
+
+class TestAMovedUnitKeepsItsAfter:
+    """bolt-teams "A unit moved into a started bolt keeps its After" (a-moved-unit-keeps-its-after): boomdrive's proposal
+    279, approved 2026-12-08, put a queued unit after a unit launched on a started bolt and moved it into that bolt, and
+    the unit was launched with no After beside the unit it builds on. Whichever order a proposal names the two in, the
+    unit keeps its After and its launch names the launch of its After work, so the runner holds it until that place has
+    landed on the bolt (bolt-teams "A dependent launches once its After work has landed")."""
+
+    def started(self):
+        """x started with a launched as request 1, and b in crew's queue."""
+        return launched("x", work=[unit("a"), unit("b", bolt=None)])
+
+    def held(self, w):
+        """b's standing launch, and its stage with a's place in code and the runner holding b's launch."""
+        from facts import ran
+        rs = plan.Plan(w.files["requests.rec"]).recs("Request")
+        l = runner.launch_of(rs, "unit/b")
+        s = runner.piece_stage(rs, ran({1: "code"}, held=[runner.number(l.get("Request"))]), l)
+        return l, (s["stage"], s["after"])
+
+    def test_after_then_move_keeps_the_after_and_launches_it_held_for_its_after_work(self):
+        w = self.started()
+        ops(w, "unit after b a", "unit move b x")
+        assert w.plan.item("b").all("After") == ["a"]
+        assert requests(w)[1:] == [launch(2, "unit/b", "b", after=[1])]
+        assert self.held(w)[1] == ("waiting", ["unit/a"])
+
+    def test_move_then_after_launches_it_again_held_for_its_after_work(self):
+        """The move's launch of b, which no runner has read, is dropped in the same commit and b launched again after a's."""
+        w = self.started()
+        ops(w, "unit move b x", "unit after b a")
+        assert w.plan.item("b").all("After") == ["a"]
+        assert [(r["Request"], r["Act"], r["Work"], r.get("Of"), r.get("After")) for r in requests(w)[1:]] == [
+            ("2", "launch", "unit/b", None, None), ("3", "drop", "unit/b", "2", None), ("4", "launch", "unit/b", None, ["1"])]
+        l, st = self.held(w)
+        assert (l.get("Request"), st) == ("4", ("waiting", ["unit/a"]))
+
+    def test_a_move_drops_only_an_after_naming_work_the_bolt_it_moves_to_lacks(self):
+        """b moves from y, where it came after c, into started x: its After on c goes, as a move always dropped it."""
+        w = launched("x", work=[unit("a"), unit("c", bolt="y"), unit("b", bolt="y", after=["c"])])
+        w.plan.insert(plan.Rec("Bolt", [("Bolt", "y"), ("Repo", CREW), ("Goal", "Goal of y.")]), before=w.plan.bolt("x"))
+        ops(w, "unit move b x")
+        assert w.plan.item("b").all("After") == []
+        assert requests(w)[1:] == [launch(2, "unit/b", "b")]
 
 
 def submitted(*states):
