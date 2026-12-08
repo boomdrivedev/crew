@@ -36,12 +36,21 @@
       # folder, ~/Code/<drive>.
       drive = "elm";
 
-      # The drive's GitHub repositories, each `owner/name`; the first is
-      # its blueprints repository, where its main level works.
+      # The drive's repositories, in one of two forms. On a Mac with no
+      # attach to Boomdrive Cloud: `repositories`, its GitHub repositories,
+      # each `owner/name`, the first its blueprints repository, where its
+      # main level works, with `cloud_id` and `blueprints` null. On a Mac
+      # attached to Boomdrive Cloud: `repositories` null, `cloud_id` the id
+      # of the drive in the cloud, and `blueprints` its blueprints
+      # repository, `owner/name`; the drive's other repositories are the
+      # ones picked on the cloud's page, which reach the Mac with no edit
+      # here.
       repositories = [
         "alice/notes"
         "alice/app"
       ];
+      cloud_id = null;
+      blueprints = null;
 
       # The drive's state repository, `owner/name`, private, which holds
       # its plan and run record.
@@ -99,6 +108,8 @@
                 inherit
                   drive
                   repositories
+                  cloud_id
+                  blueprints
                   state
                   accounts
                   link_host
