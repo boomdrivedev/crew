@@ -18,11 +18,11 @@
   inputs = {
     # Boomdrive's set at its release tag, whose module the host module
     # imports, and whose runner, `packages.<system>.boomdrive`, the runner's
-    # module runs: v0.50.3, the first release whose runner confirms in the
-    # host's feed order beside the Flume its set holds. Its set holds no
-    # crew, so the lock holds one crew, this flake's. Its inputs stay as
-    # Boomdrive locks them.
-    boomdrive.url = "github:boomdrivedev/boomdrive/v0.50.3";
+    # module runs: v0.52.0, whose runner takes each drive's cloud drive from
+    # the repositories host.toml registers and links none by its name. Its
+    # set holds no crew, so the lock holds one crew, this flake's. Its
+    # inputs stay as Boomdrive locks them.
+    boomdrive.url = "github:boomdrivedev/boomdrive/v0.52.0";
     # Boomdrive's nixpkgs, so crew's package is built from the same nixpkgs
     # as the set's, whose paths the family's cache holds (Boomdrive core.47).
     nixpkgs.follows = "boomdrive/nixpkgs";
