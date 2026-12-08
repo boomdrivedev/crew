@@ -2,7 +2,21 @@
 
 Verified on `change/crews-setup-connects-the-mac-and-takes-repositories-from-the-drive` at `594b1920`, 2026-12-08.
 
-**Verdict: archived.** Crew's checks pass, OpenSpec's checks pass, and the work meets every requirement and scenario of the four deltas.
+**Verdict: not archived. The change goes back to its code stage.** Crew's checks pass, the change validates, and the work meets every requirement and scenario of the four deltas. But the spec the archive makes of `crew-flake` fails `openspec validate --specs --strict`, which `t-specs` holds every spec to (see Archive, below).
+
+## Archive
+
+`openspec archive crews-setup-connects-the-mac-and-takes-repositories-from-the-drive --yes` applied the four deltas (`+ 10, ~ 6, - 0`) and archived the change, with only the proposal's warning "Consider splitting changes with more than 10 deltas". I committed that archive as `c2fd48b2`.
+
+Then `openspec validate --specs --strict` answered "Totals: 33 passed, 1 failed (34 items)". `openspec validate crew-flake --type spec --strict` said:
+
+> ⚠ [WARNING] requirements[23]: Requirement text is very long (>500 characters). Move examples and edge cases into scenarios, or split it into separate requirements that each state one behavior.
+
+Requirement 23 is the delta's MODIFIED requirement "The host module's settings are the host's choices, with no default". Its text above its first scenario is 528 characters. CLAUDE.md allows at most 500 (*Specs*). The change's own `validate --strict` does not count a modified requirement's length, so the change validates. But `t-specs` holds every spec under `openspec/specs/` to `openspec validate --specs --strict`, so the merge that archives it fails. Before the archive, every spec passed: the requirement's text on the branch was under 500.
+
+So I reverted the archive in `ba4ffa3f`, by commit, since `code.6` rules out `git reset`. The branch's tree is now as the report's first commit, `3cf85892`, left it, with this report amended.
+
+What the code stage must do: bring that requirement's text in the delta `specs/crew-flake/spec.md` to 500 characters or fewer. It can move the forms' detail into its scenarios or split the requirement. Then the archived `crew-flake` must pass `openspec validate --specs --strict`. The other five requirements of the delta are 243 to 442 characters.
 
 ## Crew's checks
 
