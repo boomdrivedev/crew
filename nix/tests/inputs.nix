@@ -1,7 +1,7 @@
 # The crew-flake spec's case on Boomdrive's release in the lock (Boom:
 # a-host-that-runs-crew-takes-the-boomdrive-crew-flake): read from
 # flake.lock, the `boomdrive` input is Boomdrive's flake at its release
-# tag v0.50.3, whose set holds no crew, so the lock gives it no `crew`
+# tag v0.52.0, whose set holds no crew, so the lock gives it no `crew`
 # input, and crew's `nixpkgs` and `nix-darwin` follow Boomdrive's.
 t:
 let
@@ -19,11 +19,11 @@ in
       && (original.repo or null) == "boomdrive"
     ) "the lock's boomdrive input is ${builtins.toJSON original}, not github:boomdrivedev/boomdrive"
     ++
-      t.expect ((original.ref or null) == "v0.50.3")
-        "the lock's boomdrive input is at ${toString (original.ref or "no ref")}, not the tag v0.50.3"
+      t.expect ((original.ref or null) == "v0.52.0")
+        "the lock's boomdrive input is at ${toString (original.ref or "no ref")}, not the tag v0.52.0"
     ++ t.expect (
       !(boomdrive.inputs or { } ? crew)
-    ) "the lock's boomdrive input takes an input crew, which Boomdrive v0.50.3's set does not"
+    ) "the lock's boomdrive input takes an input crew, which Boomdrive v0.52.0's set does not"
     ++ t.expect (
       root.inputs.nixpkgs == [
         "boomdrive"

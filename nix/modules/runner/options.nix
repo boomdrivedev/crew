@@ -146,7 +146,7 @@ let
           example = lib.literalExpression ''{ boomdrivedev = [ "flume" "sluice" ]; }'';
           description = "Each repository the drive keeps, by its owner, the names of the owner's repositories in the order kept; a repository belongs to one drive. Written as their addresses, `<owner>/<name>`, owner by owner in the order of the owners' names.";
         };
-        cloud_id = unset types.nonEmptyStr "The id of the drive's drive in the cloud, as `host.toml` names it: the runner's `cloud_id`, written into the drive's table where it is set. Each launch in one of the drive's repositories goes to that drive in the cloud where an attachment of the host names it, and to the host's own drive, `local`, otherwise; none where unset, and each of the drive's places stays on the host (a-launch-goes-to-the-cloud-drive-its-repositorys-drive-names).";
+        cloud_id = unset types.nonEmptyStr "The id of the drive's drive in the cloud, as `host.toml` names it: the runner's `cloud_id`, written into the drive's table where it is set. Where unset, the drive takes the drive in the cloud, among those the host's attachments name, that registers more of its repositories than every other, and none on a tie or where none registers one; the runner matches no drive by its name. Each launch in one of the drive's repositories goes to the drive in the cloud it names or takes where an attachment of the host names it, and to the host's own drive, `local`, otherwise (a-launch-goes-to-the-cloud-drive-its-repositorys-drive-names).";
       };
     }
   );
