@@ -1,41 +1,42 @@
 # Verify: crews-setup-connects-the-mac-and-takes-repositories-from-the-drive
 
-Verified on `change/crews-setup-connects-the-mac-and-takes-repositories-from-the-drive` at `594b1920`, 2026-12-08.
+Verified on `change/crews-setup-connects-the-mac-and-takes-repositories-from-the-drive` at `84283c3f`, 2026-12-08.
 
-**Verdict: not archived. The change goes back to its code stage.** Crew's checks pass, the change validates, and the work meets every requirement and scenario of the four deltas. But the spec the archive makes of `crew-flake` fails `openspec validate --specs --strict`, which `t-specs` holds every spec to (see Archive, below).
+**Verdict: archived.** Crew's checks pass. OpenSpec's checks pass. The work meets every requirement and scenario of the four deltas. With the deltas applied, every spec under `openspec/specs/` passes `openspec validate --specs --strict`.
+
+## Since the last verify
+
+The last verify was at `594b1920`. It archived the change and then took the archive back (`c2fd48b2`, `ba4ffa3f`). The reason: the archived `crew-flake` spec failed `openspec validate --specs --strict`, because its requirement "The host module's settings are the host's choices, with no default" was 528 characters above its first scenario.
+
+Since then, the code stage changed only that requirement's text in the delta `specs/crew-flake/spec.md` and added task 1.5 (`50e902d4`, `84283c3f`). `git diff 594b1920 HEAD` touches no file outside the change's directory.
+
+- The requirement's text is now 494 characters above its first scenario.
+- Its scenarios are unchanged.
+- It says the same as before. A setting or a form that is left out fails evaluation. Both forms fail. A value of another form fails. Half of the cloud form is a setting left out.
 
 ## Archive
 
-`openspec archive crews-setup-connects-the-mac-and-takes-repositories-from-the-drive --yes` applied the four deltas (`+ 10, ~ 6, - 0`) and archived the change, with only the proposal's warning "Consider splitting changes with more than 10 deltas". I committed that archive as `c2fd48b2`.
-
-Then `openspec validate --specs --strict` answered "Totals: 33 passed, 1 failed (34 items)". `openspec validate crew-flake --type spec --strict` said:
-
-> ⚠ [WARNING] requirements[23]: Requirement text is very long (>500 characters). Move examples and edge cases into scenarios, or split it into separate requirements that each state one behavior.
-
-Requirement 23 is the delta's MODIFIED requirement "The host module's settings are the host's choices, with no default". Its text above its first scenario is 528 characters. CLAUDE.md allows at most 500 (*Specs*). The change's own `validate --strict` does not count a modified requirement's length, so the change validates. But `t-specs` holds every spec under `openspec/specs/` to `openspec validate --specs --strict`, so the merge that archives it fails. Before the archive, every spec passed: the requirement's text on the branch was under 500.
-
-So I reverted the archive in `ba4ffa3f`, by commit, since `code.6` rules out `git reset`. The branch's tree is now as the report's first commit, `3cf85892`, left it, with this report amended.
-
-What the code stage must do: bring that requirement's text in the delta `specs/crew-flake/spec.md` to 500 characters or fewer. It can move the forms' detail into its scenarios or split the requirement. Then the archived `crew-flake` must pass `openspec validate --specs --strict`. The other five requirements of the delta are 243 to 442 characters.
+I copied the branch's tree at `84283c3f` to a scratch folder and ran `openspec archive crews-setup-connects-the-mac-and-takes-repositories-from-the-drive --yes` and then `openspec validate --specs --strict`, both through `devenv shell --`. The archive applied the four deltas (`+ 10, ~ 6, - 0`). The validation answered "Totals: 34 passed, 0 failed (34 items)". That is task 1.5's check. Then I archived the change on the branch with the same command (see the archive's commit).
 
 ## Crew's checks
 
-Run once, as `tests/suite nix:format nix:lint nix:typecheck nix:test logic contract docs drive-set teams help`, from the worktree's root:
+I ran them once, as `tests/suite nix:format nix:lint nix:typecheck nix:test logic contract docs drive-set teams help specs`, from the worktree's root:
 
 | Task | Outcome |
 |---|---|
-| `nix:format` | ok |
-| `nix:lint` | ok |
-| `nix:typecheck` | ok |
-| `nix:test` | ok |
-| `tests:logic` | ok |
-| `tests:contract` | ok |
+| `nix:format` | ok (replayed) |
+| `nix:lint` | ok (replayed) |
+| `nix:typecheck` | ok (replayed) |
+| `nix:test` | ok (replayed) |
+| `tests:logic` | ok (replayed) |
+| `tests:contract` | ok (replayed) |
 | `tests:t-docs` | ok (replayed) |
-| `tests:t-drive-set` | ok |
-| `tests:t-help` | ok |
-| `tests:t-teams` | ok |
+| `tests:t-drive-set` | ok (replayed) |
+| `tests:t-help` | ok (replayed) |
+| `tests:t-specs` | ok |
+| `tests:t-teams` | ok (replayed) |
 
-Summary line: `10 passed (1 replayed), 0 failed`. A replayed task is one whose inputs are identical to a run that passed on this host (`tests.9`).
+Summary line: `11 passed (10 replayed), 0 failed`. A replayed task is one whose inputs are the same as a run that passed on this host (`tests.9`). Since `594b1920`, only files under the change's directory changed, so the tasks that do not read them were replayed.
 
 What I ran:
 
@@ -44,17 +45,19 @@ What I ran:
 - the logic tier, which holds `tests/py/test_cloud_drives.py`, `test_drive_set.py`, `test_module_file.py` and `test_teams.py`
 - the contract tier
 - `t-docs`, which the tasks name, and `t-drive-set`, `t-help` and `t-teams`, the end-to-end tests of the commands and the usage this change touches
+- `t-specs`, which holds every spec under `openspec/specs/` to `openspec validate --specs --strict`
 
 I left out `tests/suite --affected` and the whole suite. CLAUDE.md forbids running them by hand (the user's word of 2026-12-03).
 
 ## OpenSpec
 
-- `openspec instructions apply --change crews-setup-connects-the-mac-and-takes-repositories-from-the-drive --json`: state `all_done`, 13 of 13 tasks ticked.
+- `openspec instructions apply --change crews-setup-connects-the-mac-and-takes-repositories-from-the-drive --json`: state `all_done`, 14 of 14 tasks ticked.
 - `openspec validate crews-setup-connects-the-mac-and-takes-repositories-from-the-drive --strict`: "Change 'crews-setup-connects-the-mac-and-takes-repositories-from-the-drive' is valid".
 
 Every tick holds:
 
 - **1.1 to 1.4:** `nix/modules/options.nix`, `host-options.nix`, `host.nix` and `nix/templates/darwin/flake.nix` hold the change, and `nix:test` passed with their cases.
+- **1.5:** In a scratch copy of the branch's tree, the archive followed by `openspec validate --specs --strict` passed (see Archive). The requirement is 494 characters.
 - **2.1 to 2.4:** `crew.py`'s `flume_accounts`, `host_tomls`, `registered`, `fleet_of` and `kept_at` hold the change, and `test_cloud_drives.py` passed in the logic tier.
 - **2.5:** `test_module_file.py`'s `test_crew_reads_the_file_the_attached_macs_module_writes` passed.
 - **3.1:** `drive_given` and the parser's three flags hold the change, and `test_drive_set.py` and `t-drive-set` passed.
