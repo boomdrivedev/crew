@@ -50,7 +50,7 @@ The module SHALL give no default for a key crew requires of a drive (`blueprints
 - **THEN** evaluation fails, naming both keys of the drive
 
 ### Requirement: The host module's settings are the host's choices, with no default
-`services.boomdrive-crew` SHALL declare, with no default for any, `drive`, a name crew accepts; `state`, an `<owner>/<name>`; `accounts`, the Claude account each of the five main-level roles runs under; and `link_host`, the host review links name. It SHALL take the drive's repositories in one of two forms: `repositories`, a list of at least one `<owner>/<name>`; or `cloud_id` with `blueprints`, an `<owner>/<name>`. A setting left out, a form given whole twice or not at all, or a value of another form SHALL fail evaluation.
+`services.boomdrive-crew` SHALL declare, with no default for any, `drive`, a name crew accepts; `state`, an `<owner>/<name>`; `accounts`, the Claude account each of the five main-level roles runs under; `link_host`, the host review links name; and the drive's repositories in one of two forms: `repositories`, a list of at least one `<owner>/<name>`, or `cloud_id` with `blueprints`, an `<owner>/<name>`. A setting or form left out, both forms, or a value of another form SHALL fail evaluation.
 
 #### Scenario: No state repository
 - **WHEN** a system enables `services.boomdrive-crew` with the made-up developer's settings but `state`

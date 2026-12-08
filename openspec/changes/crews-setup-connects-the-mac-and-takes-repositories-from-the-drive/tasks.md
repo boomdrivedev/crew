@@ -6,6 +6,7 @@
 - [x] 1.2 `services.boomdrive-crew` takes `repositories` or `cloud_id` with `blueprints`, and its assertion fails evaluation for both forms, neither, or half of the cloud form, naming the options (design, Decision 5; Task notes 1.2); verify `devenv shell -- moon run nix:test` prints no `nix:` failure line.
 - [x] 1.3 In the cloud form the runner's drive takes the `cloud_id` and keeps no repository, and crew's teams file is `nix/tests/files/developer-cloud.json` byte for byte (design, Decision 5; Task notes 1.3); verify `devenv shell -- moon run nix:test` prints no `nix:` failure line.
 - [x] 1.4 The template's `let` gives `repositories`, `cloud_id` and `blueprints`, the last two `null` as written, and passes all three to `services.boomdrive-crew` (design, Decision 4; Task notes 1.4); verify `devenv shell -- moon run nix:test` prints no `nix:` failure line.
+- [ ] 1.5 The crew-flake spec, with this change's deltas applied by its archive, holds to `openspec validate --specs --strict`, the requirement "The host module's settings are the host's choices, with no default" at most 500 characters above its first scenario; verify that, in a scratch copy of the branch's tree where `openspec archive crews-setup-connects-the-mac-and-takes-repositories-from-the-drive --yes` has run, `devenv shell -- openspec validate --specs --strict` passes.
 
 ## 2. crew reads a cloud drive's repositories at each load
 
