@@ -3,7 +3,12 @@
 # a-host-that-runs-crew-takes-the-boomdrive-crew-flake): what the host's
 # flake chooses, each with no default (flake.2's practice), so a setting
 # left out, or of another form, fails evaluation where the module is on.
-# The names are crew's teams file's, snake case, so `accounts` and
+# The drive's repositories come in one of two forms, each option of them
+# null where not given: `repositories`, the list the host keeps, or, on a
+# Mac attached to Boomdrive Cloud, `cloud_id` with `blueprints`, the
+# repositories then being the ones the cloud registers to the drive;
+# host.nix's assertion holds the host to one form, whole. The names are
+# crew's teams file's, snake case, so `accounts`, `cloud_id` and
 # `link_host` are written as the file names them. services.crew.host stays
 # crew's module's option, which the host gives (read.1).
 { lib, ... }:
@@ -35,12 +40,27 @@ in
     };
 
     repositories = mkOption {
-      type = types.nonEmptyListOf repository;
+      type = types.nullOr (types.nonEmptyListOf repository);
+      default = null;
       example = [
         "alice/notes"
         "alice/app"
       ];
-      description = "The drive's repositories, each `owner/name`, in the order given, which the runner keeps for the drive; the first is the drive's blueprints repository, where its main level works.";
+      description = "The drive's repositories, each `owner/name`, in the order given, which the runner keeps for the drive; the first is the drive's blueprints repository, where its main level works. One form of the drive's repositories: given with neither `cloud_id` nor `blueprints`, and null where the Mac takes them from its cloud drive.";
+    };
+
+    cloud_id = mkOption {
+      type = types.nullOr types.nonEmptyStr;
+      default = null;
+      example = "7c9e6679-7425-40de-944b-e07fc1f90ae7";
+      description = "The id of the drive's drive in Boomdrive Cloud, as the Mac's attach named it: the runner keeps each repository the cloud registers to it, and crew reads them at each load from flume's `host.toml`. The other form of the drive's repositories, given with `blueprints` and no `repositories`; null where not given.";
+    };
+
+    blueprints = mkOption {
+      type = types.nullOr repository;
+      default = null;
+      example = "alice/notes";
+      description = "The cloud drive's blueprints repository, `owner/name`, where its main level works: one of the repositories the cloud registers to `cloud_id`. Given with `cloud_id` and no `repositories`; null where not given.";
     };
 
     state = mkOption {

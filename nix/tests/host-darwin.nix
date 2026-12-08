@@ -74,6 +74,23 @@ let
   without = setting: t.hostDarwin (removeAttrs t.developer [ setting ]) { };
   given = setting: value: t.hostDarwin (t.developer // { ${setting} = value; }) { };
   undefined = evaluated: setting: !evaluated.options.services.boomdrive-crew.${setting}.isDefined;
+
+  # The developer's settings with `change` made to their repositories'
+  # form, and whether the system fails, naming each of `words`.
+  form = change: t.hostDarwin (change (removeAttrs t.developer [ "repositories" ])) { };
+  cloud = {
+    cloud_id = "drv-a";
+    blueprints = "alice/notes";
+  };
+  refused =
+    what: evaluated: words:
+    let
+      said = toString (t.failures evaluated);
+    in
+    t.expect (!evaluates evaluated) "the system evaluates with ${what}"
+    ++ lib.concatMap (
+      word: t.expect (lib.hasInfix word said) "with ${what}, the failure names no ${word}: ${said}"
+    ) words;
 in
 {
   "A developer's Mac" =
@@ -240,7 +257,30 @@ in
     in
     t.expect (!evaluates evaluated) "the system evaluates with no services.boomdrive-crew.${setting}"
     ++ t.expect (undefined evaluated setting) "services.boomdrive-crew.${setting} is defined where it was left out"
-  ) (builtins.attrNames settings.developer);
+  ) (lib.remove "repositories" (builtins.attrNames settings.developer));
+
+  "Both forms" =
+    refused "repositories and also cloud_id and blueprints"
+      (form (d: d // { inherit (t.developer) repositories; } // cloud))
+      [
+        "services.boomdrive-crew.repositories"
+        "services.boomdrive-crew.cloud_id"
+        "both forms"
+      ];
+
+  "Neither form" = refused "none of repositories, cloud_id and blueprints" (form (d: d)) [
+    "neither form"
+    "services.boomdrive-crew.repositories"
+    "services.boomdrive-crew.cloud_id with services.boomdrive-crew.blueprints"
+  ];
+
+  "A cloud drive with no blueprints repository" =
+    refused "cloud_id and no blueprints" (form (d: d // { inherit (cloud) cloud_id; })) [
+      "no services.boomdrive-crew.blueprints"
+    ]
+    ++ refused "blueprints and no cloud_id" (form (d: d // { inherit (cloud) blueprints; })) [
+      "no services.boomdrive-crew.cloud_id"
+    ];
 
   "A setting of another form" =
     t.expect (!evaluates (given "repositories" [ ])) "the system evaluates with no repository"

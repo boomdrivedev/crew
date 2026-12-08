@@ -112,6 +112,13 @@ let
   ownerOf = address: lib.head (lib.splitString "/" address);
   nameOf = address: lib.last (lib.splitString "/" address);
   byOwner = lib.mapAttrs (_: map nameOf) (lib.groupBy ownerOf cfg.repositories);
+
+  # The two forms of the drive's repositories (host-options.nix), and the
+  # options of each.
+  listed = cfg.repositories != null;
+  clouded = cfg.cloud_id != null || cfg.blueprints != null;
+  listForm = "services.boomdrive-crew.repositories";
+  cloudForm = "services.boomdrive-crew.cloud_id with services.boomdrive-crew.blueprints";
 in
 {
   imports = [ ./host-options.nix ];
@@ -129,6 +136,22 @@ in
   config = lib.mkIf cfg.enable {
     assertions = [
       {
+        assertion = !(listed && clouded);
+        message = "services.boomdrive-crew gives the drive's repositories in both forms, services.boomdrive-crew.repositories and services.boomdrive-crew.cloud_id: give ${listForm} alone, or, on a Mac attached to Boomdrive Cloud, ${cloudForm} alone.";
+      }
+      {
+        assertion = listed || clouded;
+        message = "services.boomdrive-crew gives the drive's repositories in neither form: give ${listForm}, or, on a Mac attached to Boomdrive Cloud, ${cloudForm}.";
+      }
+      {
+        assertion = listed || cfg.cloud_id == null || cfg.blueprints != null;
+        message = "services.boomdrive-crew gives services.boomdrive-crew.cloud_id and no services.boomdrive-crew.blueprints: a cloud drive names its blueprints repository, one of those the cloud registers to it.";
+      }
+      {
+        assertion = listed || cfg.blueprints == null || cfg.cloud_id != null;
+        message = "services.boomdrive-crew gives services.boomdrive-crew.blueprints and no services.boomdrive-crew.cloud_id: a cloud drive names its id in Boomdrive Cloud.";
+      }
+      {
         assertion = mixed == { };
         message = "services.boomdrive-crew: the drive ${drive}'s ${said}, and a herdr session runs under one Claude account: give the roles of another account a session of their own, services.crew.settings.drives.${drive}.roles.<role>.session (main-ops for ops), or one account in services.boomdrive-crew.accounts.";
       }
@@ -143,7 +166,7 @@ in
         accounts.${drive} = {
           control_plane = "crew";
           state_repository = cfg.state;
-          drives.${drive}.repositories = byOwner;
+          drives.${drive}.repositories = if listed then byOwner else { };
         };
         # The drive's views under a folder of its own, so they reach none
         # of the developer's own clones under ~/Code/<owner>/<name>.
