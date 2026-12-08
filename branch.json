@@ -1,0 +1,23 @@
+{
+  "schema": "sluice/branch@1",
+  "branch": "bolt/crews-flake-pins-boomdrive-v0-52-1",
+  "log": "sluice/log@1",
+  "base": "bdcb4e36a107550f79f76474cd4b575d53329686",
+  "verified": true,
+  "covered_by": {
+    "at": "bdcb4e36a107550f79f76474cd4b575d53329686",
+    "result": "passed",
+    "ran": 3,
+    "replayed": 3
+  },
+  "window": 4,
+  "next_place": 3,
+  "next_candidate": 2,
+  "candidates": [],
+  "landing": null,
+  "release": [],
+  "outbox": [],
+  "lead": "deneb",
+  "landed": "bdcb4e36a107550f79f76474cd4b575d53329686",
+  "kept": "2026-12-08T03:23:04Z"
+}

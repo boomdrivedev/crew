@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 5,
+  "branch": "bolt/crews-flake-pins-boomdrive-v0-52-1",
+  "head": "3874a4ce080cb980b140ad4018669231cfb33033",
+  "from": {
+    "agent": "chore/crews-flake-takes-boomdrive-v0-52-1",
+    "worktree": "chore/crews-flake-takes-boomdrive-v0-52-1",
+    "path": "/Users/chuck/.local/share/flume/places/4cc24a519e73/chore--crews-flake-takes-boomdrive-v0-52-1",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-08T03:18:12Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "76d80ec71e77edf33c1cfa1b81258f481e23d3f7",
+    "on": "788f175b791c963fd6a851db6fa5cdc2e50f29e6",
+    "submissions": [
+      5
+    ]
+  },
+  "result": "passed",
+  "landed_as": "bdcb4e36a107550f79f76474cd4b575d53329686",
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1",
+  "under_test_ms": 79000
+}

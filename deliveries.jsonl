@@ -1,0 +1,4 @@
+{"format": "weir-delivery/1", "key": "5:landed", "readers": ["chore/crews-flake-takes-boomdrive-v0-52-1"], "message": "[sluice] #5 landed on bolt/crews-flake-pins-boomdrive-v0-52-1 as bdcb4e3.", "recorded_at": "2026-12-08T03:19:56Z", "expires_at": "2026-12-15T03:19:56Z"}
+{"format": "weir-handover/1", "key": "5:landed", "reader": "chore/crews-flake-takes-boomdrive-v0-52-1", "by": "inbox", "at": "2026-12-08T03:22:55Z"}
+{"format": "weir-confirmation/1", "key": "5:landed", "reader": "chore/crews-flake-takes-boomdrive-v0-52-1", "at": "2026-12-08T03:23:04Z"}
+{"format": "weir-known/1", "reader": "chore/crews-flake-takes-boomdrive-v0-52-1", "known_at": "2026-12-08T03:23:04Z"}
