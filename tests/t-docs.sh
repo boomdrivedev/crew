@@ -7,7 +7,8 @@
 # crew-lands-each-bolt-through-flumes-base-place); a piece's end is the runner's report alone, the record Flume holds
 # for the runner among them, and no landing commit makes a piece merged or a bolt landed (record 0062's stopgap
 # retired); a drive's runs, standing or on-demand, and its review's after_changes and after_hours name crew drive set's
-# --runs and --review, and nothing names --flume or a drive's flume (record 0064 as amended 2026-11-09). A checkout
+# --runs and --review, and nothing names --flume or a drive's flume (record 0064 as amended 2026-11-09), and a cloud
+# drive's --cloud-id, --clones and --views, --repos required only without them (the drive-setup spec). A checkout
 # carries the .envrc a person's direnv enters the shell with, and ignores devenv's and direnv's working files and the
 # tests' .venv. No case here reads a Markdown file: what README, CLAUDE.md, the skills, the briefs and openspec's
 # configuration say is kept by those who write and review them (the family's principle 16, no check reads Markdown).
@@ -90,8 +91,9 @@ for want in "every role stands" "asks.rec" "roles.rec" "crew-<role>--<label>" "e
 ok "the usage says a drive's runs, a role that runs on demand, main status's in the file's own words, its asks in asks.rec and its record in roles.rec, crew role start, end, open and land, crew review delivered, the follower's notice of a card's change, and a standing agent of such a role ended at its stop"
 
 has "$usage" "--runs <role> standing|on-demand"; has "$usage" "--review <after_changes> <after_hours>"
+has "$usage" "[--cloud-id <id> --clones <path> --views <path>]"; has "$usage" "--repos only without --cloud-id"
 for gone in "--flume" 'its `flume`' 'names `flume` on every drive' '`every` changes' "<every> <hours>"; do lacks "$usage" "$gone"; done
-ok "the usage names crew drive set's --runs and --review <after_changes> <after_hours>, and no --flume or drive's flume"
+ok "the usage names crew drive set's --runs and --review <after_changes> <after_hours>, a cloud drive's --cloud-id, --clones and --views with --repos required only without them, and no --flume or drive's flume"
 
 for want in "piece's end is the runner's report alone" "the record Flume holds for the runner"; do has "$usage" "$want"; done
 for gone in "Sluice-From" "names its place's branch" "landed on its bolt at" "main holds its landing"; do lacks "$usage" "$gone"; done
