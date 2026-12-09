@@ -472,13 +472,16 @@ def test_an_update_pending_you_refuses_for_a_question_in_its_thread_posts_a_card
 
 def test_a_close_pending_you_refuses_for_a_question_in_its_thread_posts_the_new_version_following_it(capsys):
     """rail-cards "A replaced proposal's card and an offer after an answered deploy card": the ack of the card the user
-    answered, before its follow-on, is refused; the follow-on is posted all the same, opening with their answer."""
+    answered, before its follow-on, is refused, and refused again once crew has replied in its thread in words that ask
+    nothing; the follow-on is posted all the same, opening with their answer."""
     acts = Acts({"get_request": (ANSWERED, None), "ack_answer": (None, ASKED),
                  "match_area": (MATCHED, None), "post_request": (dict(POSTED, requestId="req_c2"), None)}, entries=HELD)
     assert plan.row_card_change(None, "wldn", "wldn-ops", cards.landing_card, FACTS, "Head is now abc1234", WHERE, acts,
                                 anew=MOVED) == "req_c2"
-    assert [t for t, _ in acts.calls] == ["get_request", "ack_answer", "match_area", "post_request", "get_request"]
-    sent = acts.calls[3][1]
+    assert [t for t, _ in acts.calls] == ["get_request", "ack_answer", "reply_in_thread", "get_request", "ack_answer",
+                                          "match_area", "post_request", "get_request"]
+    assert acts.calls[2][1] == {"requestId": "req_c1", "name": "wldn-ops", "body": cards.ASKS_NOTHING}
+    sent = acts.calls[6][1]
     assert (sent["idempotencyKey"], sent["follows"]) == ("land/b1@wldn:2", "req_c1")
     assert sent["summary"].startswith("You answered the card before this one, by ")
     assert "Its head moved since your approval, from 0123abc to abc1234" in sent["summary"]
@@ -486,6 +489,58 @@ def test_a_close_pending_you_refuses_for_a_question_in_its_thread_posts_the_new_
     assert [(e["Act"], e["Card"], e.get("State"), e.get("refused")) for e in acts.emitted] == [
         ("card.close", "req_c1", None, said), ("card.post", "req_c2", None, None)]
     assert cards.card_under(held_after(HELD, acts), "land/b1", "wldn-ops") == "req_c2"
+
+
+def test_a_close_refused_for_a_question_goes_through_once_crew_replies_in_words_that_ask_nothing(capsys):
+    """rail-cards "A close Pending You refuses for a question in its thread is sent again after a reply that asks
+    nothing": afterthought-planner's proposal/673 card and boomdrive-planner's batch/124 card each closed once a message
+    that asked nothing followed the one that asked (read on deneb 2026-12-09). The ack refused for the question is sent
+    again at the version Pending You gives after the reply, the card is closed with the change note, and the new
+    version posted following it, no card left open behind it."""
+    replied = []
+
+    def read(args):
+        return dict(ANSWERED, version=5 if replied else 3), None
+
+    def ack(args):
+        return ({"version": 6}, None) if replied else (None, ASKED)
+
+    def reply(args):
+        replied.append(args)
+        return {"ok": True}, None
+    acts = Acts({"get_request": read, "ack_answer": ack, "reply_in_thread": reply,
+                 "match_area": (MATCHED, None), "post_request": (dict(POSTED, requestId="req_c2"), None)}, entries=HELD)
+    assert plan.row_card_change(None, "wldn", "wldn-ops", cards.landing_card, FACTS, "Head is now abc1234", WHERE, acts,
+                                anew=MOVED) == "req_c2"
+    assert [t for t, _ in acts.calls] == ["get_request", "ack_answer", "reply_in_thread", "get_request", "ack_answer",
+                                          "match_area", "post_request"]
+    assert acts.calls[4][1] == {"requestId": "req_c1", "name": "wldn-ops", "expectedVersion": 5, "outcome": "Head is now abc1234"}
+    assert [(e["Act"], e["Card"], e.get("State"), e.get("Outcome"), "refused" in e) for e in acts.emitted] == [
+        ("card.close", "req_c1", "closed", plan.REVISED, False), ("card.post", "req_c2", None, None, False)]
+    assert [(c["card"], c["state"]) for c in cards.posted_cards(held_after(HELD, acts))] == [("req_c1", "closed"), ("req_c2", None)]
+
+
+def test_a_close_refused_after_crews_reply_is_not_replied_to_again():
+    """A thread whose owner's latest message is crew's reply that asks nothing already gets no second reply: the close
+    is sent once and recorded refused, so a refusal Pending You keeps giving never fills the thread."""
+    got = dict(ANSWERED, messages=[{"author": "agent", "body": "Will you approve it?"}, {"author": "user", "body": "ok"},
+                                   {"author": "agent", "body": cards.ASKS_NOTHING}])
+    acts = Acts({"get_request": (got, None), "ack_answer": (None, ASKED)}, entries=HELD)
+    assert plan.card_closed(acts, "wldn", "wldn-ops", "land/b1", "Landed", None) is False
+    assert [t for t, _ in acts.calls] == ["get_request", "ack_answer"]
+    assert [(e["Act"], e["Card"], e["refused"]) for e in acts.emitted] == [
+        ("card.close", "req_c1", f"Pending You refused the close: {ASKED}")]
+
+
+@pytest.mark.parametrize("got, words, due", [
+    (ANSWERED, ASKED, True),
+    (dict(ANSWERED, messages=[{"author": "agent", "body": "When the switch is ready, I\u2019ll come back with a single \"go?\""}]), ASKED, True),
+    (dict(ANSWERED, messages=[{"author": "agent", "body": cards.ASKS_NOTHING}, {"author": "user", "body": "why?"}]), ASKED, False),
+    (ANSWERED, "Too many requests.", False),
+    (ANSWERED, None, False)])
+def test_crew_replies_before_a_close_again_only_for_a_question_in_the_thread_it_has_not_answered_so(got, words, due):
+    assert cards.reply_due(got, words) is due
+    assert "?" not in cards.ASKS_NOTHING
 
 
 def test_a_refused_card_pending_you_resolves_once_its_follow_on_is_posted_is_recorded_closed_as_picked_up(capsys):

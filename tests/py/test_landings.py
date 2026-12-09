@@ -1633,8 +1633,9 @@ def test_a_send_with_rows_waiting_for_a_box_posts_the_card_that_follows_asking_f
 
 def test_a_send_whose_close_pending_you_refuses_for_a_question_in_its_thread_still_raises_the_card_that_follows(monkeypatch, capsys):
     """rail-cards "A landings card's close refused for a question in its thread": afterthought's landings card of
-    3 December, ended and never raised again. The close is recorded refused in Pending You's words, the card that
-    follows is posted following the card left open, with no close sent again, and once Pending You reports that card
+    3 December, ended and never raised again. The close, sent again once crew has replied in the card's thread in words
+    that ask nothing, is recorded refused in Pending You's words, the card that follows is posted following the card
+    left open, with no close sent again, and once Pending You reports that card
     picked up its close keeps the user's send, as every close of a landings card does."""
     asked = "You asked your person something in this thread; put it on a new card with follows instead of closing this one."
     eight = [f"b{i}" for i in range(1, 9)]
@@ -1653,7 +1654,8 @@ def test_a_send_whose_close_pending_you_refuses_for_a_question_in_its_thread_sti
         "%rec: Bolt\n\n" + "".join(f"Bolt: {b}\nRepo: crew\nPath: flume\nStays: yes\n\n" for b in eight) + "%rec: Unit\n\n"))
     acts = LandActs({b: row(b) for b in eight}, held, answers=answers)
     assert plan.raise_landings(FLEET, "swancloud", "crew", acts) == "req_k2"
-    assert [t for t, _ in acts.calls].count("ack_answer") == 1
+    assert [t for t, _ in acts.calls].count("ack_answer") == 2  # sent again once, after crew's reply that asks nothing
+    assert [t for t, _ in acts.calls].count("reply_in_thread") == 1
     closes = [e for e in acts.emitted if e["Act"] == "card.close"]
     assert closes[0]["refused"] == f"Pending You refused the close: {asked}" and closes[0]["Card"] == "req_k1"
     post = posted[0]

@@ -12496,6 +12496,46 @@ def row_gone(key, entries, kits=(), kit_of=None, rows=()):
                   "verify": "a verify report has no card, its findings fixed in one round"}.get(kind, "its row is gone")
 
 
+def superseded_cards(l, entries, here):
+    """The cards of crew's own a newer card took the place of, from a drive's run record (entries, oldest first): each
+    card under a row's or a decision record's key (cards.row_object) posted on this host (here), that no close the
+    record holds closes, while its owner's card under its key is another or none (cards.card_under): one left open when
+    Pending You refused its change or close for a question in its thread and crew posted the card that follows it
+    (row_card_change), which no event closes since every event closes the card its owner holds under the key, and
+    which the rail's open cards leave out as the older copy (record_reading_of), as afterthought-ops's
+    deploy/chuck-herdr-alpha card req_f55311fa240a4bee810b was left from 2026-12-04, when req_e75bad1d53b2437fb752
+    followed it, with Pending You holding it open before the user. Each {label, card, key, on, by, host, at,
+    superseded}, the card its owner holds under the key now, None when none. A decision of facts alone (code.7)."""
+    out = []
+    for c in cards.posted_cards(entries):
+        if c["state"] is not None or not cards.row_object(c["key"]):
+            continue
+        post = next(e for e in reversed(entries) if e.get("Act") == "card.post" and e.get("Card") == c["card"] and not e.get("Refused"))
+        now = cards.card_under(entries, c["key"], c["by"])
+        if post.get("Host") == here and now != c["card"] and not any(d["card"] == c["card"] for d in out):
+            out.append(dict(label=l, card=c["card"], key=c["key"], on=(post.get("On") or [None])[0], by=c["by"], host=post.get("Host"),
+                            at=utc(post["At"]), superseded=now))
+    return out
+
+
+def superseded_said(c, entries):
+    """What a card a newer card took the place of (superseded_cards) closes with, from the card (c) and the drive's run
+    record: for a deploy's, deploy/<env>, the newest head its environment's deploy ended done since the card was
+    posted, and the head the card last asked about, so the user reads what moved past it; else that a newer card took
+    its place. Each says nothing waits on the user, and asks nothing. A decision of facts alone (code.7)."""
+    import ops  # ops.py imports nothing of this module
+    kind, _, env = (c.get("key") or "").partition("/")
+    posted = c["at"].strftime("%Y-%m-%dT%H:%M:%SZ")
+    asked = next((e.get("Head") for e in reversed(entries) if e.get("Card") == c["card"] and e.get("Act") in ("card.post", "card.update")
+                  and e.get("Head") and not e.get("Refused")), None)
+    ended = next((e.get("Head") for e in reversed(entries) if kind == "deploy" and e.get("Act") == "ops.deploy" and e.get("Phase") == "end"
+                  and ops.env_of(e) == env and e.get("Outcome") in ops.CARRIED and e.get("Head") and (e.get("At") or "") >= posted), None)
+    if ended:
+        return (f"{env} has deployed {ended[:7]} since this card" + (f" asked about {asked[:7]}" if asked and asked != ended else "")
+                + ", so nothing waits on you here.")
+    return "A newer card took its place, so nothing waits on you here."
+
+
 def step_card_moved(c, row, entries):
     """The change note of a step's card whose row's heads it does not name as they stand (record 0070 Decision 7), from
     the card (c), its row and the drive's run record: "<env> waits on it too" for a host its row carries that the card
@@ -12659,7 +12699,7 @@ def proposals_held(found):
 
 
 def sweep_judged(here, rows, cards_, entries, owners, blind, proposed, now, planner=(None, None), design=(None, None), kits=(),
-                 kit_of=None, labels=None):
+                 kit_of=None, labels=None, superseded=()):
     """What the rail's read does with one drive's cards, of those posted on this host (here), the only ones its
     sign-in reaches: each row's card whose row is gone, to close with why (row_gone), but a land card whose row can't
     be told (blind, the bolts whose team's host did not answer) and a proposal's card on a plan read older than it
@@ -12699,6 +12739,9 @@ def sweep_judged(here, rows, cards_, entries, owners, blind, proposed, now, plan
     And each step's card with its row, unanswered, whose heads, the steps it names (ops.card_steps), differ from its
     row's, to change in place with a note naming the hosts that came and went (step_card_moved, record 0070 Decision
     7), a missed raise or a card from before record 0070 among them.
+    And each card of crew's own posted here that a newer card took the place of (superseded, superseded_cards), to
+    close by its own id with what moved past it (superseded_said), but one whose close was refused lately and a kit's
+    landings card whose send still waits to land.
     Returns {gone: [(card, outcome, reason)], questions: [card], held: [(card, row)], none: [row], again: [(row, older
     card)], settled: [(key, why)], unread: [(card, row)], left_fleet: [(card, words)], records: [card],
     waiting_on_owner: [(card, bolts)], moved: [(card, row, note)]}."""
@@ -12736,6 +12779,13 @@ def sweep_judged(here, rows, cards_, entries, owners, blind, proposed, now, plan
         elif (not (c["key"].startswith("land/") and c["key"].split("/")[1] in blind) and not refused_lately(entries, now, card=c["card"])
               and not ops.word_stands(c["key"], entries) and not older_than_card(c["key"], proposed)):
             out["gone"].append((c, *row_gone(c["key"], entries, kits, kit_of, rows)))
+    for c in superseded:  # a card a newer card took the place of, which no event closes (superseded_cards)
+        if c["host"] != here or refused_lately(entries, now, card=c["card"]):
+            continue
+        if (land_key(c["key"], kits) or (None,))[0] == "kit" and send_waits(entries, c["card"]):
+            continue  # its send still waits to land, as an answered landings card is left (waiting_on_owner)
+        words = superseded_said(c, entries)
+        out["gone"].append((c, words, words))
     carded = {c["key"] for c in cards_ if not left(c)}  # a card in a name that left the fleet cards no row
     mine = [r for r in rows if cards.row_object(r["key"]) and (owners.get(r["key"]) or (None, None))[1] == here
             and not refused_lately(entries, now, key=r["key"])
@@ -13243,7 +13293,7 @@ def crews_key(key):
     return kind if kind in CREWS else None
 
 
-def card_refusal(fleet, name, label, tool, key, kits=()):
+def card_refusal(fleet, name, label, tool, key, kits=(), held=True):
     """Whether a crew agent's Pending You call may go through (briefs.11, record 0031): None to let it, else the
     refusal's words. The user's own name is never checked. A card's post, change or close is a question's, the agent's
     own, only from the planner, main-level ops or the design agent (ASKERS), and never under crew's own
@@ -13258,8 +13308,13 @@ def card_refusal(fleet, name, label, tool, key, kits=()):
     withdrawal there is refused (signal 2026-10-19-crw-2-conductor-2bec975e/01). An area is made only under
     create-area:<owner>/<kit> for one of the asker's drive's kits (kits, drive_kits, the repositories its plan
     and its landings name, by name or forge address: a kit named in the plan by name alone takes any owner, since crew
-    keeps no registry of repositories). Everything else passes: a question's form, and its key but crew's, are its
-    asker's. A decision of the role, the call, the key and the drive's kits alone (code.7)."""
+    keeps no registry of repositories). A close of a card under crew's key that crew no longer holds as its key's card
+    passes too (held false, cards.held_as): one a newer card of its owner's took the place of, or one the run record
+    holds closed while Pending You holds it open, which no event of crew's closes, as afterthought-ops's ack of
+    deploy/chuck-herdr-alpha's card req_f55311fa240a4bee810b was refused on 2026-12-09 though crew's record held it
+    under no row; its post or change there is still refused. Everything else passes: a question's form, and its key
+    but crew's, are its asker's. A decision of the role, the call, the key, whether crew holds the card and the drive's
+    kits alone (code.7)."""
     kind, of = role(fleet, name)
     if kind == "user":
         return None
@@ -13278,7 +13333,8 @@ def card_refusal(fleet, name, label, tool, key, kits=()):
                 else f"no kit's area is {name}'s to make: {label}'s plan and landings name no kit."))
     crews = crews_key(key)
     old = (kind == "planner" and tool in ("cancel_request", "ack_answer") and old_batch(key)
-           or tool == "ack_answer" and old_verify(key))
+           or tool == "ack_answer" and old_verify(key)
+           or tool in ("cancel_request", "ack_answer") and not held)
     if crews and not old:
         verb = {"post_request": "post", "update_request": "change"}.get(tool, "close")
         return (f"crew refuses {name}'s {verb} of the card under {key}: {CREWS[crews]}. Ask a question of your own under "
@@ -15706,11 +15762,13 @@ def row_card_change(fleet, label, owner, build, facts, note, where, acts=None, k
     event gives none, and is not posted when since is given empty (card_posted); a card posted again, the older copy
     lost or one this host can't reach handed over as dead (built_copy), is the row's card and never withheld, opening
     with note when the event gives nothing changed. A refusal is said and recorded as the change refused, refusing
-    nothing of the event. But a change or close Pending You refuses asking that it go on a new card that follows the
+    nothing of the event. A close Pending You refuses for a question in the card's thread is sent again once crew has
+    replied in the thread in words that ask nothing (close_sent). But a change, or a close refused again, Pending You refuses asking that it go on a new card that follows the
     card (cards.follow_asked), as it refuses any to a card whose thread holds a question its owner asked the person, is
     recorded refused in its words, card.close or card.update, and the card built is posted following it under the key's
     next revision, as a follow-on of a card closed would be, the card left as Pending You holds it and read once that
-    card is posted (card_posted's followed); so is a card built to follow the card held under its key, whose last close
+    card is posted (card_posted's followed), for the rail's sweep to close as a card a newer one took the place of
+    (superseded_cards); so is a card built to follow the card held under its key, whose last close
     Pending You refused so (cards.follow_refused), with no close sent again. The card's id, the new card's when one was
     posted, or None."""
     acts = acts or CardActs(fleet)
@@ -15733,9 +15791,8 @@ def row_card_change(fleet, label, owner, build, facts, note, where, acts=None, k
                 how = cards.revision(got, kind_changed, "questions" in b["card"], anew is not None)
             if lost is None and refused and how != "ended":
                 how, state = "follow", "closed" if got.get("status") == "answered" else "withdrawn"
-            elif lost is None and how == "follow":
-                tool, args, state = cards.close_call(got, card, owner, outcome=cut(note, cards.NOTE))
-                _, lost = py.answer(tool, args)
+            elif lost is None and how == "follow":  # refused for a question in its thread, sent again after a reply
+                state, lost = close_sent(py, got, card, owner, cut(note, cards.NOTE))
             elif lost is None and how == "change":
                 change = dict(cards.change_args(b["card"], note), requestId=card, name=owner,
                               expectedVersion=cards.version_of(got, card))
@@ -15839,17 +15896,40 @@ def batch_previews_put_away(fleet, label, owner, key, acts):
         print(f"card {key}: its units' previews are not put away yet, the rail's read putting them away: {e}", file=sys.stderr)
 
 
-def card_closed(acts, label, owner, key, outcome, reason, said=None, here=False, more=None, offered=()):
+def close_sent(py, got, card, owner, words, reason=None, here=False):
+    """A card's close sent in Pending You (cards.close_call), from get_request's answer (got), with words, the outcome
+    an answered card is acked with, and reason, what a card still waiting is withdrawn with (cards.close_words); here
+    closes one still waiting as answered in a conversation. A close Pending You refuses for a question in the card's
+    thread, its owner's latest message there asking the person something, is sent again once crew has replied in the
+    thread in words that ask nothing (cards.ASKS_NOTHING), read again for its version, unless that reply is the owner's
+    latest message already (cards.reply_due): (state, None) once it is closed, the state the run record keeps, or
+    (state, Pending You's words) when it refused it."""
+    tool, args, state = cards.close_call(got, card, owner, words, reason, here)
+    _, lost = py.answer(tool, args)
+    if lost is None or not cards.reply_due(got, lost):
+        return state, lost
+    _, said = py.answer("reply_in_thread", {"requestId": card, "name": owner, "body": cards.ASKS_NOTHING})
+    again, said = (None, said) if said is not None else py.answer("get_request", {"requestId": card, "name": owner})
+    if said is not None:
+        return state, lost
+    tool, args, state = cards.close_call(again, card, owner, words, reason, here)
+    return state, py.answer(tool, args)[1]
+
+
+def card_closed(acts, label, owner, key, outcome, reason, said=None, here=False, more=None, offered=(), card=None):
     """row_card_close's close in Pending You: the card's id once closed, None when none was held or it was lost, and
     False when the close was refused, so the card stays open. said is sent in place of the outcome, and the outcome
     recorded; here closes a card still waiting as answered in a conversation. The close's entry carries what the user
     answered, as Answer, in crew's words (cards.answer_said, offered the ids of the boxes the card offered), or that
     they answered it in the owner's pane when it closed as answered there; a card withdrawn while it waits, none. A
     kit's landings card the user answered keeps their send as Heads on every close, the ended-in-Pending-You one among
-    them, unless more gives its own (close_kept)."""
+    them, unless more gives its own (close_kept). The card closed is the one the owner holds under the key, or card,
+    one the run record holds open in the owner's name under the key whether or not it is still the key's card, as a
+    card a newer one took the place of is (superseded_cards). A close refused for a question in the card's thread is
+    sent again after a reply that asks nothing (close_sent)."""
     obj = cards.row_object(key, acts.kits(label)) or f"agent/{owner}"
     entries = acts.entries(label)
-    card = cards.card_under(entries, key, owner)
+    card = (card if cards.posted_keys(entries, owner).get(card) == key else None) if card else cards.card_under(entries, key, owner)
     if not card:
         print(f"card {key}: {owner} holds none open on this host, so none is closed")
         return None
@@ -15861,8 +15941,7 @@ def card_closed(acts, label, owner, key, outcome, reason, said=None, here=False,
             if state:
                 outcome, reason = ENDED_ELSEWHERE, None
             elif lost is None:
-                tool, args, state = cards.close_call(got, card, owner, outcome if said is None else said, reason, here)
-                _, lost = py.answer(tool, args)
+                state, lost = close_sent(py, got, card, owner, outcome if said is None else said, reason, here)
             if lost is not None and not cards.lost(lost, owner):
                 fail(f"Pending You refused the close: {lost}")
     except Refusal as e:
@@ -16295,7 +16374,7 @@ def sweep_judgments(fleet, read, here, now):
         j = sweep_judged(here, rows, [c for c in read["cards"] if c["label"] == l], read["logs"].get(l, []), owners, blind,
                          read["proposed"].get(l), now, planner, design, read["kits"][l],
                          {x["bolt"]: r["key"].split("/", 1)[1] for r in rows if r["group"] == "land" for x in r.get("bolts", [])},
-                         labels=set(fleet["drives"]))
+                         labels=set(fleet["drives"]), superseded=superseded_cards(l, read["logs"].get(l, []), here))
         judged.append((l, dict(owners, **{r["key"]: design for r, _ in j["again"] if r["group"] == "records"}), planner, j))
     return judged, unswept
 
@@ -16407,7 +16486,8 @@ def offered_boxes(shown):
 def sweep_cards(fleet, read, acts=None, answers=None, listed=None):
     """The rail read's sweep of the cards on this host, under its sign-in (record 0031 §1, §2, read.4): for each
     drive whose plan was read, and whose run record was read from its branch, it closes each card of a row that
-    is gone with why (sweep_judged, row_gone), a proposal's only on the plan as this read holds it (read["proposed"],
+    is gone with why (sweep_judged, row_gone), and each card a newer card took the place of by its own id, saying what
+    moved past it (superseded_cards, superseded_said, card_closed's card), a proposal's only on the plan as this read holds it (read["proposed"],
     proposals_held), at or past the commit its card was raised at (older_than_card), and each decision record's card,
     under either key form, at the record's status
     (record_settled), withdraws each card of crew's whose owner left the fleet in its owner's name, saying so and how
@@ -16530,7 +16610,8 @@ def sweep_cards(fleet, read, acts=None, answers=None, listed=None):
                 card_lost(acts, l, c["by"], c["key"], c["card"], words)
                 did(l, c["key"], c["card"], c["by"], "lost", ("its row is gone" if card_kind(c["key"]) == "row" else "its record is settled")
                     + ", so nobody posts it again")
-            elif row_card_close(fleet, l, c["by"], c["key"], outcome, reason, acts):
+            elif ("superseded" in c and card_closed(acts, l, c["by"], c["key"], outcome, reason, card=c["card"])
+                  or "superseded" not in c and row_card_close(fleet, l, c["by"], c["key"], outcome, reason, acts)):
                 did(l, c["key"], c["card"], c["by"], "closed" if outcome else "withdrawn", outcome or reason)
             else:
                 did(l, c["key"], c["card"], c["by"], "left", "its close did not go through, as said above")

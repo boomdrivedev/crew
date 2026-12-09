@@ -1673,6 +1673,75 @@ class TestSweep:
         assert acts.calls[-1][1:] == ("cancel_request", {"requestId": "req_l1", "name": "swb-1-conductor", "reason": "its bolt was dropped"})
         assert [(d["did"], d["words"]) for d in out["done"]] == [("withdrawn", "its bolt was dropped")]
 
+    # afterthought-ops's deploy card req_f55311fa240a4bee810b on deneb: asked about 28fe95c on 2026-11-16, the user
+    # answering with a note and its owner replying in its thread with a question; every close Pending You refused for
+    # that question; req_e75bad1d53b2437fb752 posted following it on 2026-12-04, closed at its deploy's end; the box
+    # deploying itself since, 0547ac6 last; and the old card open in Pending You before the user, closed by no event.
+    LOST = [did("card.post", minutes=600, By="wldn-ops", Key="deploy/chuck-herdr-alpha", Card="req_f553", On=["env/chuck-herdr-alpha"],
+                Head="28fe95c" + "0" * 33),
+            did("card.answer", minutes=590, By="wldn-ops", Key="deploy/chuck-herdr-alpha", Card="req_f553", Answer="answered with a note"),
+            did("card.close", minutes=300, By="wldn-ops", Key="deploy/chuck-herdr-alpha", Card="req_f553",
+                Refused="Pending You refused the close: You asked your person something in this thread; put it on a new card with follows "
+                        "instead of closing this one."),
+            did("card.post", minutes=299, By="wldn-ops", Key="deploy/chuck-herdr-alpha", Card="req_e75b", On=["env/chuck-herdr-alpha"]),
+            did("card.close", minutes=200, By="wldn-ops", Key="deploy/chuck-herdr-alpha", Card="req_e75b", State="closed"),
+            did("ops.deploy", minutes=60, By="swancloud-deployer", On=["env/chuck-herdr-alpha"], Head="0547ac6" + "0" * 33, Phase="end",
+                Outcome="done")]
+    ASKS = "When the switch is ready, I\u2019ll come back with a single \"go?\""
+
+    def lost_swept(self, answers):
+        fleet = dict(FLEET, drives={"wldn": dict(FLEET["drives"]["wldn"], machine="mac-studio")})
+        found = [("wldn", "WilldanGroup/crew-state", "tip", the_plan())]
+        read = dict(found=found, sv=survey(), rows=[], cards=[], kits=kits_of(found), unread={}, logs={"wldn": list(self.LOST)},
+                    proposed={"wldn": {4, 5}})
+        acts = Acts(entries=list(self.LOST), answers=answers)
+        return plan.sweep_cards(fleet, read, acts), acts
+
+    def test_a_deploy_card_a_newer_card_took_the_place_of_is_closed_by_its_own_id_saying_what_its_host_deployed_since(self):
+        """rail-cards "A card a newer card of its owner's took the place of is closed by the rail's sweep": the old card
+        is asked after, its close refused for the question in its thread sent again once crew has replied in words that
+        ask nothing, and it closes saying what chuck-herdr-alpha has deployed since; the key's card is not touched."""
+        replied = []
+
+        def read(args):
+            messages = [{"author": "agent", "body": self.ASKS}] + ([{"author": "agent", "body": plan.cards.ASKS_NOTHING}] if replied else [])
+            return {"status": "answered", "turn": "agent", "version": 5 if replied else 4, "messages": messages}, None
+
+        def ack(args):
+            return ({"status": "resolved"}, None) if replied else (None, "You asked your person something in this thread; put it on "
+                                                                         "a new card with follows instead of closing this one.")
+        out, acts = self.lost_swept({"get_request": read, "ack_answer": ack, "reply_in_thread": lambda a: (replied.append(a) or ({}, None))})
+        words = "chuck-herdr-alpha has deployed 0547ac6 since this card asked about 28fe95c, so nothing waits on you here."
+        mine = [c for c in acts.calls if c[0] == "wldn-ops" and c[1] != "list_pending"]
+        assert [c[1] for c in mine][-5:] == ["get_request", "ack_answer", "reply_in_thread", "get_request", "ack_answer"]
+        assert mine[-3][2] == {"requestId": "req_f553", "name": "wldn-ops", "body": plan.cards.ASKS_NOTHING}
+        assert mine[-1][2] == {"requestId": "req_f553", "name": "wldn-ops", "expectedVersion": 5, "outcome": words}
+        assert {c[2].get("requestId") for c in acts.calls if c[1] in ("ack_answer", "cancel_request")} == {"req_f553"}
+        assert [(e["Act"], e["Card"], e["Key"], e["State"], e["Outcome"]) for e in acts.emitted if e["Act"] == "card.close"] == [
+            ("card.close", "req_f553", "deploy/chuck-herdr-alpha", "closed", words)]
+        assert dict(label="wldn", key="deploy/chuck-herdr-alpha", card="req_f553", by="wldn-ops", did="closed", words=words, new=None) in out["done"]
+
+    def test_a_card_a_newer_card_took_the_place_of_is_left_while_its_close_was_refused_lately(self):
+        lately = self.LOST + [did("card.close", minutes=2, By="wldn-ops", Key="deploy/chuck-herdr-alpha", Card="req_f553", Refused="Too many requests.")]
+        assert plan.sweep_judged("mac-studio", [], [], lately, {}, set(), set(), NOW,
+                                 superseded=plan.superseded_cards("wldn", lately, "mac-studio"))["gone"] == []
+
+    def test_the_cards_a_newer_card_took_the_place_of_are_those_posted_here_and_open_under_a_row_or_record_key(self):
+        theirs = [dict(e, Host="chuck-herdr-alpha") if e.get("Card") == "req_f553" else e for e in self.LOST]
+        question = [did("card.post", By="wldn-ops", Key="ask/wldn-ops/x", Card="req_q1"), did("card.post", By="wldn-ops", Key="ask/wldn-ops/x", Card="req_q2")]
+        assert [(c["card"], c["key"], c["superseded"]) for c in plan.superseded_cards("wldn", self.LOST + question, "mac-studio")] == [
+            ("req_f553", "deploy/chuck-herdr-alpha", None)]
+        assert plan.superseded_cards("wldn", theirs, "mac-studio") == []
+        assert plan.superseded_cards("wldn", self.LOST[:3], "mac-studio") == []  # still the key's card: its event closes it
+
+    def test_what_a_card_a_newer_card_took_the_place_of_closes_with(self):
+        c = plan.superseded_cards("wldn", self.LOST, "mac-studio")[0]
+        assert plan.superseded_said(c, self.LOST) == ("chuck-herdr-alpha has deployed 0547ac6 since this card asked about 28fe95c, so "
+                                                      "nothing waits on you here.")
+        assert plan.superseded_said(c, self.LOST[:-1]) == "A newer card took its place, so nothing waits on you here."
+        failed = self.LOST[:-1] + [dict(self.LOST[-1], Outcome="failed")]
+        assert plan.superseded_said(c, failed) == "A newer card took its place, so nothing waits on you here."
+
     def test_a_card_whose_drives_label_changed_is_withdrawn_in_its_owners_name_and_its_row_raised_in_the_name_now(self):
         """rail-cards "A drive's label changed under an open deploy card" and "The deploy row is carded in the
         standing ops's name": the drive was labelled willdan and the teams file labels it wldn, as swancloud's is

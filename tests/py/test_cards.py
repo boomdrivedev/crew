@@ -282,6 +282,7 @@ class TestNames:
         assert "a kit's landings card is crew's, raised in main-level ops's name" in cards.refusal(
             hooked("post_request", {"idempotencyKey": "land/tenant-environments", "name": "wldn-ops"}))
         monkeypatch.setattr(cards, "posted", lambda record, label, card: "land/tenant-environments" if card == "req_l1" else None)
+        monkeypatch.setattr(cards, "held", lambda record, label, card: True)
         assert "close of the card under land/tenant-environments" in cards.refusal(hooked("cancel_request", {"requestId": "req_l1", "reason": "x"}))
         assert cards.refusal(hooked("cancel_request", {"requestId": "req_q1", "reason": "x"})) is None
         assert cards.refusal(hooked("post_request", {"idempotencyKey": "ask/wldn-ops/hold", "kind": "text"})) is None
@@ -294,9 +295,39 @@ class TestNames:
         monkeypatch.setattr(plan.crew, "load", lambda: FLEET)
         k = "verify/a-card-lost-to-its-owner-is-posted-again/20261011-2238"
         monkeypatch.setattr(cards, "posted", lambda record, label, card: k if card == "req_v1" else None)
+        monkeypatch.setattr(cards, "held", lambda record, label, card: True)
         assert cards.refusal(hooked("ack_answer", {"requestId": "req_v1", "expectedVersion": 2, "outcome": "Fixed"})) is None
         assert f"close of the card under {k}: a verify report has no card" in cards.refusal(
             hooked("cancel_request", {"requestId": "req_v1", "reason": "x"}))
+
+    def test_the_hook_lets_an_owner_close_a_card_crew_no_longer_holds_under_its_key(self, monkeypatch):
+        """afterthought-ops's ack of req_f55311fa240a4bee810b on 2026-12-09, refused as deploy/chuck-herdr-alpha's
+        card though crew's record held req_e75bad1d53b2437fb752 as that key's card since 2026-12-04 and closed it,
+        so no event of crew's would close the older card Pending You still held open: its close passes, and its
+        change is still refused, as a close of the card crew holds under the key is."""
+        monkeypatch.setenv("CREW_LABEL", "wldn")
+        monkeypatch.setenv("CREW_AGENT", "wldn-ops")
+        monkeypatch.setattr(plan.crew, "load", lambda: FLEET)
+        monkeypatch.setattr(cards, "posted", lambda record, label, card: "deploy/chuck-herdr-alpha")
+        monkeypatch.setattr(cards, "held", lambda record, label, card: card == "req_now")
+        old = {"requestId": "req_old", "expectedVersion": 4, "outcome": "chuck-herdr-alpha has deployed 0547ac6 since"}
+        assert cards.refusal(hooked("ack_answer", old)) is None
+        assert cards.refusal(hooked("cancel_request", {"requestId": "req_old", "reason": "superseded"})) is None
+        assert "change of the card under deploy/chuck-herdr-alpha: a deploy's card is crew's" in cards.refusal(
+            hooked("update_request", {"requestId": "req_old", "title": "x"}))
+        assert "close of the card under deploy/chuck-herdr-alpha: a deploy's card is crew's" in cards.refusal(
+            hooked("ack_answer", dict(old, requestId="req_now")))
+
+    @pytest.mark.parametrize("entries, held", [
+        ([dict(Act="card.post", Key="deploy/a", By="o", Card="req_1")], ("deploy/a", True)),
+        ([dict(Act="card.post", Key="deploy/a", By="o", Card="req_1"), dict(Act="card.post", Key="deploy/a", By="o", Card="req_2")],
+         ("deploy/a", False)),
+        ([dict(Act="card.post", Key="deploy/a", By="o", Card="req_1"), dict(Act="card.close", Card="req_1")], ("deploy/a", False)),
+        ([dict(Act="card.post", Key="deploy/a", By="o", Card="req_1"), dict(Act="card.close", Card="req_1", Refused="no")],
+         ("deploy/a", True)),
+        ([dict(Act="card.post", Key="deploy/a", By="o", Card="req_2")], (None, False))])
+    def test_crew_holds_a_card_as_its_keys_card_until_a_newer_card_of_its_owners_takes_its_place_or_its_close_is_recorded(self, entries, held):
+        assert plan.cards.held_as(entries, "req_1") == held
 
     @pytest.mark.parametrize("agent, row, said", [
         ("wldn-planner", "batch/7", "a batch's card is crew's"), ("wldn-ops", "land/b1", "a kit's landings card is crew's"),
