@@ -33,8 +33,10 @@ named so is stopped on a question in its pane (blocked) once it has its name, as
 later under that name, untaken, as a prompt that lands before Claude is ready, or whose Enter is lost: each is added to
 the text left typed in its input (`typed` in the state) and nothing is written to its transcript, and with a status
 the agent then has that status, as one that went to work with no prompt received. A prompt taken while text is typed
-is received with that text before it, as Claude submits its whole input; `agent send-keys <agent> ctrl+c`, or
-`pane send-keys` of ctrl+c to its pane, clears the input, as Claude's first Ctrl+C on an idle input does.
+is received with that text before it, as Claude submits its whole input, `/exit` among them: typed after text left in
+the input, it is received after that text as one prompt and the agent goes to work, ending nothing, as deneb's reviewer
+took batch 152 on 2026-12-09; `agent send-keys <agent> ctrl+c`, or `pane send-keys` of ctrl+c to its pane, clears the
+input, as Claude's first Ctrl+C on an idle input does.
 `herdr --session S stub linger <pane|name> <n>` makes that agent slow to exit: its next `/exit` prompt, and Ctrl+C,
 leave it up and idle, and it is gone, as `/exit` removes it, after the next n `agent get` of it, the one past them
 answering it is not there; n 0 ends an agent already lingering at its next `agent get`.
@@ -326,7 +328,12 @@ elif group == "agent" and cmd == "rename":
     out({})
 elif group == "agent" and cmd == "prompt":
     p = agent_pane(rest[0]) or die(f"no agent {rest[0]}")
-    if rest[1] == "/exit" and lingering(p):  # slow to exit: up and idle until its reads are spent
+    if rest[1] == "/exit" and st["agents"][p].get("typed"):  # sent with what its input holds, as one prompt it works on
+        a = st["agents"][p]
+        a.setdefault("prompts", []).append(rest[1])
+        take(p, a.pop("typed") + rest[1])
+        a["status"] = "working"
+    elif rest[1] == "/exit" and lingering(p):  # slow to exit: up and idle until its reads are spent
         st["linger"][lingering(p)]["told"] = True
         st["agents"][p]["status"] = "idle"
     elif rest[1] == "/exit":

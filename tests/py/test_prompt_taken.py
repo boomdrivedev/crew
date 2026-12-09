@@ -93,6 +93,58 @@ def test_an_agent_that_went_to_work_with_no_record_of_its_prompt_is_neither_pres
     assert pane.did == "P"
 
 
+class Starting(Pane):
+    """A Claude still starting, its SessionStart hooks running, as deneb's boomdrive-reviewer was for 32 seconds before
+    batch 152 on 2026-12-09: herdr reads it idle, and a prompt sent then is held, unwritten and untouched by Ctrl+C, until
+    it is ready at `ready`, when it takes what it holds and works `works` seconds, then is done; a key pressed while it
+    works is kept in `at_work`."""
+
+    def __init__(self, ready, works):
+        super().__init__()
+        self.ready, self.works, self.held, self.at_work = ready, works, [], []
+
+    def tick(self):
+        if self.held and self.clock >= self.ready:
+            self.transcript.append(" ".join(self.held))
+            self.held, self.status = [], "working"
+        if self.status == "working" and self.clock >= self.ready + self.works:
+            self.status = "done"
+
+    def reading(self):
+        self.tick()
+        return super().reading()
+
+    def agent(self):
+        self.tick()
+        return super().agent()
+
+    def received(self, sid, size, text):
+        self.tick()
+        return super().received(sid, size, text)
+
+    def herdr(self, verb, name, arg):
+        self.tick()
+        if self.status == "working":
+            self.at_work.append(arg)
+        if verb == "prompt" and self.clock < self.ready:
+            self.did, self.held = self.did + "P", self.held + [arg]
+            return types.SimpleNamespace(returncode=0, stderr="")
+        if verb == "send-keys" and self.clock < self.ready:
+            self.did += "C"
+            return types.SimpleNamespace(returncode=0, stderr="")
+        return super().herdr(verb, name, arg)
+
+
+@pytest.mark.parametrize("works", [1, 600])
+def test_a_first_sending_taken_after_crews_read_of_it_is_taken_and_never_sent_again(works):
+    """Taken a second after crew's read of its first sending, the batch is the agent's: crew reads its transcript for
+    the first sending before it sends again, as it reads every sending, and types nothing more into it, whether it is
+    quickly done or still at work. Before, a quick agent got the batch twice and a busy one was read as never taking it."""
+    pane = Starting(ready=crew.taken_within() + 1, works=works)
+    assert send(pane, "Review batch 152 of boomdrive, 1 change") == ("taken", 1)
+    assert (pane.did, pane.transcript, pane.at_work) == ("PC", ["Review batch 152 of boomdrive, 1 change"], [])
+
+
 def test_a_limit_crew_cannot_read_is_refused_before_anything_is_typed(monkeypatch):
     monkeypatch.setenv("CREW_TAKEN_WITHIN", "0")
     crew.taken_within.cache_clear()

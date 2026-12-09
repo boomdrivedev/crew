@@ -4,6 +4,8 @@ nothing. Which changes are due, and when a batch is, are test_batches'; starting
 the tells themselves, the review journey's (t-journey-review). crew.agent_reading for the session a tell reads an
 agent's question mark of, herdr's or the one crew recorded in its pane, on herdr's answer and questions.py's as plain
 facts."""
+import types
+
 import pytest
 
 import crew
@@ -260,3 +262,164 @@ class TestAReviewerThatRunsAsItsKind:
         monkeypatch.setattr(plan, "show", lambda repo, tip, path: self.ASKS.replace("Began:", "Ended: 2026-10-31T10:30:00Z\nSaid: done\nBegan:"))
         with pytest.raises(crew.Refusal, match="wldn-reviewer has no open turn: crew role start takes the batches asked of it first"):
             self.delivered(self.fleet(reviewer="on-demand"))
+
+
+class AtWork:
+    """herdr's side of a Claude whose input still holds a batch crew read as not taken, told /exit: Claude takes the
+    text and the /exit typed after it as one message and goes to work, as boomdrive-reviewer took batch 152."""
+
+    def __init__(self):
+        self.state, self.acts = "idle", []
+
+    def status(self, pane, fresh=False):
+        return self.state
+
+    def run(self, *args):
+        self.acts.append(args)
+        if args[:2] == ("agent", "prompt") and args[3] == "/exit":
+            self.state = "working"
+        return types.SimpleNamespace(returncode=0, stdout="", stderr="")
+
+
+class Main:
+    """The main level's Agents as crew review reads and ends its reviewer, keeping what it was asked."""
+
+    def __init__(self):
+        self.stopped, self.closed, self.herdr, self.session = [], [], None, "boomdrive"
+
+    def ensure(self):
+        pass
+
+    def agent_of(self, role):
+        return f"boomdrive-{role}"
+
+    def stop(self, role):
+        self.stopped.append(role)
+
+    def close_pane(self, role):
+        self.closed.append(role)
+
+    def get(self, kind, key):
+        return None
+
+
+class TestAReviewersWrittenSummaryMovesItsBatchOn:
+    """deneb, 2026-12-09, crew v0.72.1, boomdrive's batch 152 (review-batches "A summary written to a batch's report path
+    is the reviewer's work" and "A start whose batch the reviewer does not take is refused"; teams.2, teams.15): crew
+    review started boomdrive-reviewer and sent it the batch twice while it was still starting, read neither sending as
+    taken and recorded the start refused, the batch's text still in its input. The planner's next crew review read it
+    idle having taken none and ended it: its /exit was typed after that text, and Claude took both as one message and
+    went to work on the batch. The stop pressed Ctrl+C into it thirty seconds on, a second after it wrote the batch's
+    whole summary, and refused; crew review then said the reviewer was still reviewing, and crew review --wait that the
+    batch was never started, each naming the other, so the batch's card was never raised and its bolt waited."""
+    REFUSED = "boomdrive-reviewer did not take batch 152, sent twice; nothing is left typed"
+    START = {"Act": "review.start", "Batch": "152", "At": "2026-12-09T07:22:14Z", "Refused": REFUSED,
+             "Units": "millpond-takes-a-sent-note-that-no-place-can-answer-as-a-signal:millpond-takes-sent-notes-no-place-answers@a7e442e"}
+    TAKEN = {k: v for k, v in START.items() if k != "Refused"}
+    STILL = ("refuse", "boomdrive-reviewer is still reviewing a batch: crew review boomdrive --wait waits for its summary")
+    AFRESH = ("afresh", "boomdrive-reviewer sat idle having taken no batch and written no summary: crew ends it and starts the "
+                        "batch's reviewer afresh")
+    QUESTION = ("refuse", "boomdrive-reviewer is waiting on a question in its pane: answer it there; crew ends no reviewer at a question")
+    UNREAD = ("refuse", "crew can't tell whether boomdrive-reviewer took a batch: crew found no session for it; it is left as it is")
+
+    def next(self, wait, start, recorded, written, up):
+        return plan.review_next("boomdrive", "boomdrive-reviewer", wait, start, recorded, written, up)
+
+    def test_an_agent_its_exit_set_to_work_is_left_at_work_with_nothing_pressed_into_it(self, tmp_path, monkeypatch):
+        """teams.2: a working agent is ended only with --force, so a stop whose /exit the agent took as a message, its
+        input holding text, presses nothing more into it, where it pressed Ctrl+C twice thirty seconds on."""
+        monkeypatch.setattr(crew, "nap", lambda seconds: None)
+        agents = crew.Agents(None, "main", "boomdrive", "boomdrive", "boomdrive", tmp_path, ("reviewer",), "/w", None)
+        agents.herdr = AtWork()
+        agents.ensure()
+        agents.put("panes", "reviewer", "w2:pB8")
+        assert agents.stop("reviewer") == ("boomdrive-reviewer went to work on what its input held, taking its /exit as a "
+                                           "message, so it did not exit; crew pressed nothing into it and left it running")
+        assert agents.herdr.acts == [("agent", "prompt", "w2:pB8", "/exit")] and agents.ended == []
+
+    def test_a_summary_written_after_a_refused_start_is_recorded_by_the_wait_while_crew_review_waits_on_it(self):
+        assert self.next(False, self.START, False, True, self.STILL) == self.STILL
+        assert self.next(True, self.START, False, True, self.STILL) == ("record", None)
+        assert self.next(True, self.START, False, True, None) == ("record", None)  # the reviewer gone, its summary stands
+
+    def test_a_refused_start_the_reviewer_took_after_all_is_waited_on(self):
+        """Read as its transcript and herdr read it, as any agent crew sends a prompt to, never by the refusal alone."""
+        assert self.next(True, self.START, False, False, self.STILL) == ("wait", None)
+        assert self.next(True, self.START, False, False, self.UNREAD) == ("wait", None)
+
+    def test_a_refused_start_no_reviewer_took_is_started_again_by_crew_review(self):
+        assert self.next(True, self.START, False, False, None) == (
+            "refuse", f"batch 152 of boomdrive was not started: {self.REFUSED}; crew review boomdrive starts it again")
+        assert self.next(False, self.START, False, False, None) == ("start", None)
+        assert self.next(True, self.START, False, False, self.AFRESH) == (
+            "refuse", "boomdrive-reviewer took no batch, so no summary is coming: crew review boomdrive ends it and starts the "
+                      "batch's reviewer afresh")
+        assert self.next(False, self.START, False, False, self.AFRESH) == self.AFRESH
+
+    def test_crew_review_starts_no_batch_over_a_summary_written_and_not_yet_recorded(self):
+        """Its next batch would review the same changes again, or a refused one's number write over the summary."""
+        for start in (self.START, self.TAKEN):
+            assert self.next(False, start, False, True, None) == (
+                "refuse", "batch 152's summary is written: crew review boomdrive --wait records it and raises its card")
+
+    def test_review_and_its_wait_never_refuse_each_other_from_any_state_of_a_batch(self):
+        """From any state of a started batch one of the two moves it on, but a question in the reviewer's pane, which
+        waits on the user; a reviewer reads afresh only with nothing of a batch written (reviewer_up_said)."""
+        for start in (self.START, self.TAKEN):
+            for recorded in (False, True):
+                for written in (False, True):
+                    for up in (None, self.STILL, self.UNREAD) + (() if written else (self.AFRESH,)):
+                        review, wait = self.next(False, start, recorded, written, up), self.next(True, start, recorded, written, up)
+                        assert "refuse" not in (review[0], wait[0]) or review[0] != wait[0], (start, recorded, written, up, review, wait)
+        assert self.next(False, None, False, False, None) == ("start", None)
+        assert self.next(True, None, False, False, None) == (
+            "refuse", "no batch of boomdrive has been started: crew review boomdrive starts one")
+
+    @pytest.fixture
+    def review(self, monkeypatch, tmp_path):
+        """boomdrive's main level on deneb, its last batch 152's start refused; the acts crew review takes kept."""
+        import os
+        got = {"emitted": [], "raised": [], "main": Main(), "up": self.STILL, "status": "working"}
+        monkeypatch.delenv("CLAUDE_PID", raising=False)
+        monkeypatch.setattr(plan, "arrived", lambda fleet, machine: None)
+        monkeypatch.setattr(plan, "not_held", lambda: None)
+        monkeypatch.setattr(plan.crew, "this_host", lambda: "deneb")
+        monkeypatch.setattr(plan.crew, "main_holding", lambda fleet, label, role: got["main"])
+        monkeypatch.setattr(plan.crew, "agent_status", lambda fleet, name: got["status"])
+        monkeypatch.setattr(plan, "reviewer_up", lambda fleet, label, m: got["up"])
+        monkeypatch.setattr(plan, "local_entries", lambda label, days=30: [self.START])
+        monkeypatch.setattr(plan, "batch_file", lambda label, n: tmp_path / f"batch-{label}-{n}.md")
+        monkeypatch.setattr(plan, "review_start", lambda fleet, a: pytest.fail("crew review started a batch"))
+        monkeypatch.setattr(plan.cards, "host_entries", lambda record, label, host: [])
+        monkeypatch.setattr(plan, "raise_batch", lambda fleet, row, acts=None, note=None: got["raised"].append(row["key"]))
+        monkeypatch.setattr(plan.record, "emit", lambda label, act, on=(), **f: got["emitted"].append((act, list(on), f.get("Batch"), f.get("Units"))))
+        got["summary"] = tmp_path / "batch-boomdrive-152.md"
+        got["write"] = lambda: (got["summary"].write_text("# Batch 152\n"),
+                                os.utime(got["summary"], (plan.utc(self.START["At"]).timestamp() + 48,) * 2))
+        return got
+
+    def run(self, wait):
+        import argparse
+        fleet = {"drives": {"boomdrive": {"label": "boomdrive", "machine": "deneb", "runs": dict.fromkeys(crew.KIND_ROLES, "standing")}},
+                 "hosts": {}}
+        plan.review_cmd(fleet, argparse.Namespace(label="boomdrive", wait=wait, timeout=0))
+
+    def test_the_wait_records_a_refused_starts_written_summary_and_raises_its_card(self, review, capsys):
+        review["write"]()
+        with pytest.raises(crew.Refusal, match="batch 152's summary is written: crew review boomdrive --wait records it"):
+            review["up"] = None
+            self.run(False)
+        review["up"] = self.STILL
+        with pytest.raises(crew.Refusal, match="boomdrive-reviewer is still reviewing a batch"):
+            self.run(False)
+        self.run(True)
+        assert review["emitted"] == [("review.batch", ["batch/152", "unit/millpond-takes-a-sent-note-that-no-place-can-answer-as-a-signal"],
+                                      152, self.START["Units"])]
+        assert review["raised"] == ["batch/152"]
+        assert review["main"].stopped == ["reviewer"] and review["main"].closed == ["reviewer"]
+        assert f"batch summary: {review['summary']}" in capsys.readouterr().out
+
+    def test_the_wait_waits_on_a_refused_start_its_reviewer_is_at_work_on(self, review):
+        with pytest.raises(plan.Stopped):
+            self.run(True)
+        assert review["emitted"] == [] and review["raised"] == [] and review["main"].stopped == []

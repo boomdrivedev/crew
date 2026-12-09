@@ -10210,7 +10210,9 @@ def review_cmd(fleet, a):
     recorded started, saying so. A reviewer up but idle that took no batch, with no summary written since its last
     start, is ended, the end recorded (review.end) and said, and the batch's reviewer started afresh; one at work, at a
     question or that took its batch is refused, since crew review takes no --force and a working agent is ended only
-    with one (teams.2); and --wait on a reviewer that took no batch refuses, naming crew review (reviewer_up_said)."""
+    with one (teams.2); and --wait on a reviewer that took no batch refuses, naming crew review (reviewer_up_said). What
+    the two do with the last batch is review_next's: a summary written to its report path is the reviewer's work, which
+    --wait records whatever crew read of its take, and crew review starts no batch over it."""
     p = crew.drive_of(fleet, a.label)
     arrived(fleet, p["machine"])
     if crew.role_runs(fleet, p["label"], "reviewer") == crew.RUNS_ON_DEMAND:
@@ -10219,11 +10221,7 @@ def review_cmd(fleet, a):
     m.ensure()
     label, agent = p["label"], m.agent_of("reviewer")
     if a.wait:
-        up = reviewer_up(fleet, label, m)
-        if up and up[0] == "afresh":
-            fail(f"{agent} took no batch, so no summary is coming: crew review {label} ends it and starts the batch's "
-                 "reviewer afresh")
-        summary = review_wait(fleet, argparse.Namespace(label=label, timeout=a.timeout))
+        summary = review_wait(fleet, argparse.Namespace(label=label, timeout=a.timeout), agent, reviewer_up(fleet, label, m))
         why = m.stop("reviewer")
         if why:
             print(why, file=sys.stderr)
@@ -10236,10 +10234,12 @@ def review_cmd(fleet, a):
         return
     not_held()
     up = reviewer_up(fleet, label, m)
-    not up or up[0] == "afresh" or fail(up[1])
+    start, recorded, written, _ = last_batch(label)
+    how, said = review_next(label, agent, False, start, recorded, written, up)
+    how != "refuse" or fail(said)
     m.get("layout", crew.ws_key(label)) or fail(f"{label}'s main level is not up in session {m.session}: crew main up {label}")
     b = review_start(fleet, argparse.Namespace(label=label))
-    if up:
+    if how == "afresh":
         why = m.stop("reviewer")
         not why or fail(f"{why}: crew starts no reviewer over it")
         m.record("review.end", f"review({label}): end {agent}, which took no batch", ["reviewer"])
@@ -10283,6 +10283,59 @@ def reviewer_up_said(label, agent, status, asking, took, written):
     return "afresh", f"{agent} sat {status} having taken no batch and written no summary: crew ends it and starts the batch's reviewer afresh"
 
 
+def review_next(label, agent, wait, start, recorded, written, up):
+    """What crew review does next with the drive's last batch, or with wait what crew review --wait does, from facts
+    alone (code.7): the batch's last start on this host (its review.start entry, refused or not; None when this host
+    recorded none), whether a review.batch records it, whether its summary is written to its report path since that
+    start (batch_written), and reviewer_up_said's (how, words) for the reviewer herdr reads up, None when it is not up.
+    A summary written is the reviewer's work whatever crew read of its take, and a refused start the reviewer took
+    after all, as its transcript and herdr read it, is waited on as any batch: so the two never refuse each other, and
+    from any state of a started batch one of them moves it on, a question in the reviewer's pane, the user's, aside.
+
+    crew review: ("start", None), the batch's reviewer started; ("afresh", words), the idle reviewer ended first; or
+    ("refuse", words), for a reviewer still reviewing, at a question or not read, and for a written summary no
+    review.batch records yet, which --wait records, since a batch started over it would review its changes again or,
+    numbered as a refused start's, write over it. --wait: ("recorded", None), the batch returned at once; ("record",
+    None); ("wait", None), for the summary of a batch started, or refused and taken; or ("refuse", words), for no
+    start, a reviewer idle having taken no batch, and a refused start no reviewer is up for, each naming crew review."""
+    n = start and start.get("Batch")
+    if not wait:
+        if up and up[0] == "refuse":
+            return up
+        if start and written and not recorded:
+            return "refuse", f"batch {n}'s summary is written: crew review {label} --wait records it and raises its card"
+        return ("afresh", up[1]) if up else ("start", None)
+    if not start:
+        return "refuse", f"no batch of {label} has been started: crew review {label} starts one"
+    if recorded:
+        return "recorded", None
+    if written:
+        return "record", None
+    if up and up[0] == "afresh":
+        return "refuse", (f"{agent} took no batch, so no summary is coming: crew review {label} ends it and starts the "
+                          "batch's reviewer afresh")
+    if start.get("Refused") and not up:
+        return "refuse", f"batch {n} of {label} was not started: {start['Refused']}; crew review {label} starts it again"
+    return "wait", None
+
+
+def last_batch(label):
+    """The drive's last batch on this host as crew review and its wait read it (review_next): its last start, refused
+    or not, None when this host recorded none in BATCH_DAYS; whether a review.batch records it; whether its summary is
+    written since that start (batch_written); and its summary's file, None with no start."""
+    entries = local_entries(label, BATCH_DAYS)
+    start = next((e for e in reversed(entries) if e.get("Act") == "review.start" and (e.get("Batch") or "").isdigit()), None)
+    if not start:
+        return None, False, False, None
+    f = batch_file(label, start["Batch"])
+    try:
+        mtime = f.stat().st_mtime
+    except OSError:
+        mtime = None
+    recorded = any(e.get("Act") == "review.batch" and e.get("Batch") == start["Batch"] for e in entries)
+    return start, recorded, batch_written(start, mtime), f
+
+
 # How every batch a standing reviewer is sent opens (review_prompt), which its transcript holds once it took one.
 REVIEW_OPENS = "Review batch"
 
@@ -10299,13 +10352,7 @@ def reviewer_up(fleet, label, m):
     got = unread or (pane.received(sid, 0, REVIEW_OPENS) if sid else "crew found no session for it")
     took = got if isinstance(got, str) else got.get("received") if isinstance(got.get("received"), bool) else (
         f"crew's reading of its transcript on {pane.host} gave no answer crew reads")
-    start = next((e for e in reversed(local_entries(label, BATCH_DAYS))
-                  if e.get("Act") == "review.start" and (e.get("Batch") or "").isdigit()), None)
-    try:
-        mtime = batch_file(label, start["Batch"]).stat().st_mtime if start else None
-    except OSError:
-        mtime = None
-    return reviewer_up_said(label, agent, status, asking, took, batch_written(start, mtime))
+    return reviewer_up_said(label, agent, status, asking, took, last_batch(label)[2])
 
 
 CONSOLE_TABS = ("shell", "flow", "rail", "board")
@@ -11352,23 +11399,21 @@ def review_prompt(fleet, label, n, f, due, crossed=()):
                        f"{reading_command(fleet, label, bolt, sha, u, u in crossed)}." for u, bolt, sha, _ in due))
 
 
-def review_wait(fleet, a):
+def review_wait(fleet, a, agent, up):
     """Wait, on the main level's host, for the summary of the batch the reviewer was last started for, written since it
-    started: once it is, the batch is recorded (`review.batch`, its number and each unit at the commit its change was
-    read at), its card raised with its reading session in the planner's name (raise_batch), and the file's path
-    returned. A batch already recorded is returned at once, its card raised if the planner holds none on this host,
-    so a batch's card is never changed in place. Stopped with exit 3 when the
-    timeout passes first or the session that started the wait has ended (session_ended), refused when the reviewer is
-    gone with no summary written."""
+    started, its start refused or not (review_next, from up, reviewer_up's reading of the reviewer, agent): once it is,
+    the batch is recorded (`review.batch`, its number and each unit at the commit its change was read at), its card
+    raised with its reading session in the planner's name (raise_batch), and the file's path returned. A batch already
+    recorded is returned at once, its card raised if the planner holds none on this host, so a batch's card is never
+    changed in place. Stopped with exit 3 when the timeout passes first or the session that started the wait has ended
+    (session_ended), refused when the reviewer is gone with no summary written, and as review_next refuses."""
     label = crew.drive_of(fleet, a.label)["label"]
     CONTEXT["label"] = label
-    entries = local_entries(label, BATCH_DAYS)
-    tried = [e for e in entries if e.get("Act") == "review.start" and (e.get("Batch") or "").isdigit()]
-    tried or fail(f"no batch of {label} has been started: crew review {label} starts one")
-    s = tried[-1]
-    not s.get("Refused") or fail(f"batch {s['Batch']} of {label} was not started: {s['Refused']}; crew review {label} starts it again")
-    n, f = int(s["Batch"]), batch_file(label, s["Batch"])
-    if any(e.get("Act") == "review.batch" and e.get("Batch") == s["Batch"] for e in entries):
+    s, recorded, written, f = last_batch(label)
+    how, said = review_next(label, agent, True, s, recorded, written, up)
+    how != "refuse" or fail(said)
+    n = int(s["Batch"])
+    if how == "recorded":
         if not cards.card_under(cards.host_entries(record, label, crew.this_host()), f"batch/{n}", f"{label}-planner"):
             raise_batch(fleet, {"label": label, "key": f"batch/{n}"})
         return f
