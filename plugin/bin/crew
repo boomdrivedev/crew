@@ -338,11 +338,15 @@
 #                                      review tab beside the planner, and sent the batch taken or sent again, the start
 #                                      refused, nothing left typed, when it takes it at neither sending; a reviewer up
 #                                      but idle that took no batch is ended and started afresh, and --wait on one is
-#                                      refused, while one at work is left; --wait waits for its summary, records the batch,
-#                                      raises its card with its reading session in the planner's name, and closes the
-#                                      tab; it ends sooner, recording nothing, when the Claude session that started it
-#                                      ends. A reviewer that runs as its kind is asked the batch instead, a batch ask
-#                                      with the batch's words, no tab opened, and --wait is refused
+#                                      refused, while one at work is left, one its ending /exit set to work among them;
+#                                      --wait waits for its summary, records the batch, raises its card with its reading
+#                                      session in the planner's name, and closes the tab; it ends sooner, recording
+#                                      nothing, when the Claude session that started it ends. A summary written to the
+#                                      batch's report path is the reviewer's work whatever crew read of its take: --wait
+#                                      records it, and waits on a refused start the reviewer took after all, and crew
+#                                      review starts no batch over one not yet recorded. A reviewer that runs as its
+#                                      kind is asked the batch instead, a batch ask with the batch's words, no tab
+#                                      opened, and --wait is refused
 #   crew review   delivered [--label L]
 #                                      run by a reviewer's run once a batch's summary is written: each batch its turn
 #                                      took delivered as --wait delivered it, recorded, its reading session started and

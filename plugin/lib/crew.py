@@ -1727,11 +1727,23 @@ def send_taken(fleet, name, text, ready_wait=READY_WAIT, pane=None):
     taken either, the input is cleared again. Returns ("taken", how many sendings), ("never", why) when the agent never
     took it, or was never ready and nothing was typed, or ("unread", what) when crew could not tell whether it took
     it: then nothing more is sent and nothing is pressed (read.1). herdr's own --wait gate is not used: it reads
-    whether the agent got busy, not whether the prompt landed, and herdr warns against sending again on it."""
+    whether the agent got busy, not whether the prompt landed, and herdr warns against sending again on it.
+
+    The first sending taken after crew's read of it is taken all the same, and never sent again: before the second
+    sending, and once more once the agent is ready for it, crew reads the transcript for the first past where it ended
+    then (taken_late), as deneb's boomdrive-reviewer, still starting when batch 152 was sent, would have taken a
+    sending it held past crew's fifteen seconds (2026-12-09)."""
     pane = pane or Pane(fleet, name)
     taken_within()  # a limit crew can't read refuses before anything is typed
+    first = None
     for sending in (1, 2):
+        late = first and taken_late(pane, first, text)
+        if late:
+            return late
         sid, not_ready = ready_for(pane, ready_wait)
+        late = first and taken_late(pane, first, text)
+        if late:
+            return late
         if not_ready:
             return not_ready
         end = pane.end(sid)
@@ -1739,6 +1751,7 @@ def send_taken(fleet, name, text, ready_wait=READY_WAIT, pane=None):
             return "unread", end
         if not isinstance(end.get("size"), int):
             return "unread", f"crew's reading of its transcript on {pane.host} gave no answer crew reads"
+        first = first or (sid, end["size"])
         r = pane.herdr("prompt", name, text)
         if r.returncode:
             # herdr's own check, at the moment of typing, refuses a question opened since crew read the agent, typing nothing.
@@ -1754,6 +1767,20 @@ def send_taken(fleet, name, text, ready_wait=READY_WAIT, pane=None):
         if sending == 1:
             pane.sleep(CLEARED)
     return "never", "sent twice"
+
+
+def taken_late(pane, first, text):
+    """Whether the agent's session received the text past where its transcript ended at the first sending, first, its
+    (session, size), read as read_back reads it: ("taken", 1) when it did, ("unread", what) when crew cannot tell, and
+    None when it did not."""
+    got = pane.received(first[0], first[1], text)
+    if isinstance(got, str):
+        return "unread", got
+    if got.get("received") is True:
+        return "taken", 1
+    if got.get("received") is not False:
+        return "unread", f"crew's reading of its transcript on {pane.host} gave no answer crew reads"
+    return None
 
 
 def ready_for(pane, wait):
@@ -3360,6 +3387,12 @@ def working_said(agent):
     return f"{agent} is working; add --force to end it anyway."
 
 
+def went_to_work_said(agent):
+    """What crew says of an agent its stop's /exit set to work rather than ending (Agents.stop, teams.2)."""
+    return (f"{agent} went to work on what its input held, taking its /exit as a message, so it did not exit; crew pressed "
+            "nothing into it and left it running")
+
+
 # Claude Code's question at /exit while background work of the session runs: its title, and its first option, which it
 # focuses, so Enter takes it. Read in Claude Code 2.1.307's bundle on 2026-10-22: "Background work is running", "The
 # following will stop when you exit:", then Exit and stop tasks, Move to background and exit when the session can be
@@ -3549,7 +3582,10 @@ class Agents:
         up; else what crew says, refused while the agent works unless forced, or failed when it did not exit. waits says
         the agent's only background work is crew's own waits (hold.renew_ready), which its exit then ends: Claude Code's
         question at the exit (exit_asks) answered with its first option, Exit and stop tasks, so the exit never stops
-        there (teams.19)."""
+        there (teams.19). An agent herdr reads working after its /exit took it as a message, after whatever its input
+        held, and went to work: unless forced, nothing more is pressed into it, and it is left running, saying so
+        (went_to_work_said), as deneb's boomdrive-reviewer went to work on batch 152's text left in its input and was
+        interrupted by this stop's Ctrl+C thirty seconds on, a second after it wrote the batch's summary (2026-12-09)."""
         pane = self.pane(role)
         st = self.herdr.status(pane)
         if st == "working" and not self.force:
@@ -3560,9 +3596,12 @@ class Agents:
             self.herdr.run("pane", "send-keys", pane, "ctrl+c", "ctrl+c")
         asked = False
         for _ in range(30):
-            if not self.herdr.status(pane, fresh=True):
+            now = self.herdr.status(pane, fresh=True)
+            if not now:
                 self.ended.append(role)
                 return None
+            if now == "working" and not self.force:
+                return went_to_work_said(self.agent_of(role))
             if waits and not asked:
                 r = self.herdr.run("pane", "read", pane, "--source", "visible", "--lines", "30")
                 if r.returncode == 0 and exit_asks(r.stdout):
