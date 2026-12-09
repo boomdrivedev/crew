@@ -4,7 +4,7 @@
 # a-host-that-runs-crew-takes-the-boomdrive-crew-flake): Boomdrive v0.49.2's
 # `link`, `keep`, `pendingyou` and `claude` steps of its
 # nix/modules/activate.sh, carried with their usage lines and nothing else,
-# since Boomdrive v0.54.0's set runs neither the runner nor the companions.
+# since Boomdrive v0.55.0's set runs neither the runner nor the companions.
 # crew's own nix/modules/activate.sh, which links crew's teams file, is
 # apart. Signing the runner's copy stays Boomdrive's step, which the
 # nix-darwin module calls.
