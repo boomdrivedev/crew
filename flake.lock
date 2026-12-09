@@ -34,6 +34,7 @@
       "inputs": {
         "boom": "boom",
         "flume": "flume",
+        "headwater": "headwater",
         "herdr": "herdr",
         "millpond": "millpond",
         "nix-darwin": "nix-darwin",
@@ -45,16 +46,16 @@
         "worktrunk": "worktrunk"
       },
       "locked": {
-        "lastModified": 1796745268,
-        "narHash": "sha256-eemNSwbkIWPcGkIYVB2E7+ZQ+J/ymj+qA4iyScR74YE=",
+        "lastModified": 1796834523,
+        "narHash": "sha256-no1yQQdBqXlqcc2PhS80srdUECRBSGEEwsRoF8wq8L0=",
         "owner": "boomdrivedev",
         "repo": "boomdrive",
-        "rev": "594bd22e2979fc8b7e5d7144390c487cfbd1a258",
+        "rev": "a84f12d087f57ebb3c746a1729ad2605f7b0d5c7",
         "type": "github"
       },
       "original": {
         "owner": "boomdrivedev",
-        "ref": "v0.54.0",
+        "ref": "v0.55.0",
         "repo": "boomdrive",
         "type": "github"
       }
@@ -185,17 +186,43 @@
         ]
       },
       "locked": {
-        "lastModified": 1796697061,
-        "narHash": "sha256-NjiVXuVdoOUKbGiseqWkIgUS7uONqL+rYUBhfjQ+qtE=",
+        "lastModified": 1796795435,
+        "narHash": "sha256-x5Gm1avzx/w2/ss7rFjXygE7IH5OfpCMSMWMVr4P9fs=",
         "owner": "boomdrivedev",
         "repo": "flume",
-        "rev": "204eafd137fe93f6aff02f505d865bc0a4aee0c8",
+        "rev": "f75dccc99bb537a29d7ea50455a82aca70032be5",
         "type": "github"
       },
       "original": {
         "owner": "boomdrivedev",
-        "ref": "v0.48.0",
+        "ref": "v0.49.0",
         "repo": "flume",
+        "type": "github"
+      }
+    },
+    "headwater": {
+      "inputs": {
+        "nixpkgs": [
+          "boomdrive",
+          "nixpkgs"
+        ],
+        "rust-overlay": [
+          "boomdrive",
+          "rust-overlay"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796755019,
+        "narHash": "sha256-nj+RTh9O+dhL6rkWd7qays/swr0bq0jqVuKSX4B81ak=",
+        "owner": "boomdrivedev",
+        "repo": "headwater",
+        "rev": "f18add3a059c34e3f61e8ffd87658ce753b8531d",
+        "type": "github"
+      },
+      "original": {
+        "owner": "boomdrivedev",
+        "ref": "v0.4.0",
+        "repo": "headwater",
         "type": "github"
       }
     },
