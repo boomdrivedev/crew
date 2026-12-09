@@ -218,6 +218,9 @@
 #                                      once, and each card Pending You has ended, closed or withdrawn, a card held in
 #                                      another assistant's name lost to its owner; closes a card whose row is gone,
 #                                      an answered one never withdrawn and a landings card keeping the user's send,
+#                                      and by its own id a card a newer card of its owner's took the place of, saying
+#                                      what moved past it, a close refused for a question in the card's thread sent
+#                                      again after a reply that asks nothing;
 #                                      leaving an answered landings card while a bolt it ticked waits to land;
 #                                      withdraws a question whose asker has ended, and
 #                                      posts again a row's card Pending You no longer finds and a row's card that

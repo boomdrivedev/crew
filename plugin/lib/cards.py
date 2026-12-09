@@ -1955,6 +1955,38 @@ def follow_asked(words):
     return isinstance(words, str) and bool(FOLLOW_ASKED.search(words))
 
 
+# What crew says in a card's thread, in its owner's name, before it sends again a close Pending You refused for a
+# question in that thread (reply_due): words that ask the person nothing, so the thread's latest message from its owner
+# no longer asks them anything. Pending You lets a card close once its owner's latest message asks nothing, as it let
+# afterthought-planner's proposal/673 card and boomdrive-planner's batch/124 card close on 2026-12-05 and 2026-12-08
+# after a reply that asked nothing, each refused before it as the deploy card req_f55311fa240a4bee810b was, whose
+# owner's last message ended `I'll come back with a single "go?"` (read on deneb 2026-12-09).
+ASKS_NOTHING = "Nothing on this card waits on you any more, so it closes now."
+
+
+def reply_due(got, words):
+    """Whether crew replies in a card's thread, ASKS_NOTHING, before it sends again a close Pending You refused (words): when
+    the refusal asks for a card that follows it (follow_asked), the card's thread holding a question its owner asked
+    the person, and the owner's latest message in the thread, as get_request gave it (got), is not ASKS_NOTHING already, so a
+    close refused again after the reply is recorded refused and never replied to twice."""
+    if not follow_asked(words):
+        return False
+    said = [m for m in (got.get("messages") if isinstance(got, dict) else None) or [] if isinstance(m, dict) and m.get("author") == "agent"]
+    return not said or said[-1].get("body") != ASKS_NOTHING
+
+
+def held_as(entries, card):
+    """The key a card's newest post the run record holds names, and whether crew holds the card open as that key's
+    card in the name it was posted in (card_under): (key, True) for a key's card, (key, False) for one a newer card of
+    its owner's under the key took the place of, or one the run record holds closed though Pending You may still hold
+    it open, and (None, False) for a card the record holds no post of. entries are in the order they were written."""
+    key, by = None, None
+    for e in entries:
+        if e.get("Act") == "card.post" and e.get("Card") == card and not e.get("Refused"):
+            key, by = e.get("Key"), e.get("By")
+    return key, bool(key) and card_under(entries, key, by) == card
+
+
 def follow_refused(entries, card):
     """The words of the refusal of a card's last close or change the run record holds, when Pending You refused it
     asking that the change go on a new card that follows it (follow_asked), so the card's next change is that card and

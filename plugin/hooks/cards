@@ -11,7 +11,8 @@ update_request, cancel_request, ack_answer) and on an area's making (create_area
 plan.card_refusal: a card is posted, changed or closed only by the planner, main-level ops or the design agent, and
 never under crew's own key, the post's idempotencyKey or, for a change or a close, the key this host's run
 record holds the card under, but for the close of an answered card under a key of a row form crew no longer raises,
-which no event of crew's closes; an area is made only under create-area:<owner>/<kit> for a kit of the agent's
+which no event of crew's closes, and the close of a card crew no longer holds as its key's card, a newer card of its
+owner's having taken its place there or its close being recorded (held); an area is made only under create-area:<owner>/<kit> for a kit of the agent's
 drive, one its plan or its landings name (plan.drive_kits).
 Everything else passes: a question's form is its asker's. A call crew could not check is refused, naming what failed,
 since a card let through can't be taken back (read.1). A refused call never reaches Pending You.
@@ -41,6 +42,8 @@ AREA_NAMED = ("create_area", "rename_area", "suggest_area_name")
 # The calls checked, after the caller's name, for who makes them and under which key: a card posted, changed or
 # closed, and an area made.
 KEYED = ("post_request", "update_request", "cancel_request", "ack_answer", "create_area")
+# The calls that close a card, which pass for a card crew no longer holds as its key's card (held).
+CLOSES = ("cancel_request", "ack_answer")
 ACTS = {"post_request": "card.post", "update_request": "card.update", "cancel_request": "card.close", "ack_answer": "card.close"}
 REQUEST_ID = re.compile(r"^req_[A-Za-z0-9-]{1,40}$")
 # How far back a change's or a close's card is looked for among this host's posts.
@@ -142,29 +145,42 @@ def name_refusal(agent, tool, given):
 def posted(record, label, card):
     """The Key of this host's card.post entry for a card, from the label's run record of the last DAYS days; None when
     it holds none."""
-    d = record.ROOT / label / "runs" / record.crew.this_host()
-    since = (datetime.datetime.now(datetime.timezone.utc).date() - datetime.timedelta(days=DAYS)).isoformat()
     found = None
-    for f in sorted(d.glob("*.rec")) if d.is_dir() else []:
-        if f.stem < since:
-            continue
-        for e in record.parse(f.read_text()):
-            if e.get("Act") == "card.post" and e.get("Card") == card:
-                found = e.get("Key")
+    for e in entries_of(record, label):
+        if e.get("Act") == "card.post" and e.get("Card") == card:
+            found = e.get("Key")
     return found
 
 
+def held(record, label, card):
+    """Whether crew holds a card as its key's card, from this host's run record of the last DAYS days (cards.held_as):
+    false for one a newer card of its owner's took the place of under its key, or one the record holds closed, which no
+    event of crew's closes now; true for its key's card, and for a card the record holds no post of."""
+    import cards
+    key, kept = cards.held_as(entries_of(record, label), card)
+    return kept or key is None
+
+
+def entries_of(record, label):
+    """This host's run record entries for the label, the last DAYS days', in the order they were written."""
+    d = record.ROOT / label / "runs" / record.crew.this_host()
+    since = (datetime.datetime.now(datetime.timezone.utc).date() - datetime.timedelta(days=DAYS)).isoformat()
+    return [e for f in (sorted(d.glob("*.rec")) if d.is_dir() else []) if f.stem >= since for e in record.parse(f.read_text())]
+
+
 def card_key(label, tool, given):
-    """The key a card call is under: a post's idempotencyKey or an area's, else the key this host's run record holds
-    the card it names under."""
+    """The key a card call is under, and whether crew holds the card as that key's card: a post's idempotencyKey or an
+    area's, judged by its form alone and so held; else the key this host's run record holds the card it names under,
+    and whether crew holds it so (held), a close of a card crew no longer holds passing (plan.card_refusal)."""
     if tool in ("post_request", "create_area"):
-        return given.get("idempotencyKey")
+        return given.get("idempotencyKey"), True
     card = given.get("requestId")
     if not (isinstance(card, str) and REQUEST_ID.match(card)):
-        return None
+        return None, True
     sys.path.insert(0, str(LIB))
     import record
-    return posted(record, label, card)
+    k = posted(record, label, card)
+    return k, tool not in CLOSES or not k or held(record, label, card)
 
 
 def key_refusal(hook, tool):
@@ -184,7 +200,8 @@ def key_refusal(hook, tool):
         import plan
         fleet = plan.crew.load()
         kits = plan.kits_read(fleet, label) if tool == "create_area" else ()  # an area's kit is one the drive names
-        return plan.card_refusal(fleet, agent, label, tool, card_key(label, tool, given), kits)
+        key, kept = card_key(label, tool, given)
+        return plan.card_refusal(fleet, agent, label, tool, key, kits, kept)
     except Exception as e:  # a card crew can't check is refused: one let through can't be taken back
         return f"crew could not check this {what}: {str(e).rstrip('.')}. Try it again later."
 
