@@ -18,21 +18,26 @@
   inputs = {
     # Boomdrive's set at its release tag, whose module the host module
     # imports, and whose runner, `packages.<system>.boomdrive`, the runner's
-    # module runs: v0.55.2, whose runner takes each drive's cloud drive from
+    # module runs: v0.55.3, whose runner takes each drive's cloud drive from
     # the repositories host.toml registers and links none by its name, and
     # whose set's Flume, v0.51.0, writes those repositories into host.toml
     # and is each place's one submitter, claiming its worktree in sluice
-    # host. Its set's boom is v0.37.0, and where a host turns boom on,
+    # host. Its set's boom is v0.39.0, and where a host turns boom on,
     # services.boom.enable, the set gives Flume's agents boom's drive
     # variable, `services.flume.settings.agents.drive_variables =
     # [ "BOOM_DRIVE" ]`, so each agent runs boom against its place's drive
     # (flumes-agents-take-booms-drive-variable-where-boom-is-on); a host's
     # own list, `[ ]` among them, replaces it. Its sluice is v0.122.0, which
     # takes a claimed worktree's submission only from its claimant, and its
-    # headwater v0.4.0.
+    # headwater v0.4.0. Its millpond, v0.2.0, keeps each drive's inbox in
+    # its store for the drive, and the set ticks each drive
+    # services.boomdrive.millpond.drives names, failing evaluation on
+    # millpond's settings.inbox; its timber, v0.12.0, keeps its records in
+    # its store for each drive, and fails evaluation on timber's
+    # settings.gate or settings.ledger.
     # Its set holds no crew, so the lock holds one crew, this flake's. Its
     # inputs stay as Boomdrive locks them.
-    boomdrive.url = "github:boomdrivedev/boomdrive/v0.55.2";
+    boomdrive.url = "github:boomdrivedev/boomdrive/v0.55.3";
     # Boomdrive's nixpkgs, so crew's package is built from the same nixpkgs
     # as the set's, whose paths the family's cache holds (Boomdrive core.47).
     nixpkgs.follows = "boomdrive/nixpkgs";

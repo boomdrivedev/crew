@@ -15,8 +15,9 @@
 # `boomdrive run --config` with the file rendered from `accounts` and
 # `settings` by Boomdrive's own renderer, nix/modules/toml.nix of the
 # input's tree, under the header line v0.49.2 wrote, so a host's file is
-# byte for byte what it was, and with no `inboxes`, which the set's own job
-# ticks; nix-darwin reloads the agent when the package or the file
+# byte for byte what it was, and with no `inboxes`: the set's own job ticks
+# each drive's inbox, and millpond refuses the runner's tick of an inbox
+# by its name; nix-darwin reloads the agent when the package or the file
 # changes, and leaves it running when neither does. Each activation runs,
 # as root and before nix-darwin loads its agents, Boomdrive's own signing
 # step, `activate.sh sign`, the one that signs Flume's copy, which keeps a

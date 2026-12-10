@@ -15,12 +15,13 @@
 # an entry for each drive of this host. The unit runs `boomdrive run
 # --config` with the file rendered from `accounts` and `settings` by
 # Boomdrive's own renderer, nix/modules/toml.nix of the input's tree, under
-# the header line v0.49.2 wrote, and with no `inboxes`, which the set's own
-# job ticks. NixOS restarts no changed user unit, so crew's user activation
-# script `boomdrive-crew`, after Boomdrive's own script `boomdrive` where
-# that is declared, links the file at the runner's own path first and
-# keeps the unit on its file and package last, by crew's host-activate.sh,
-# as the set's user alone. The module declares `dataDir`, the runner's data
+# the header line v0.49.2 wrote, and with no `inboxes`: the set's own job
+# ticks each drive's inbox, and millpond refuses the runner's tick of an
+# inbox by its name. NixOS restarts no changed user unit, so crew's user
+# activation script `boomdrive-crew`, after Boomdrive's own script
+# `boomdrive` where that is declared, links the file at the runner's own
+# path first and keeps the unit on its file and package last, by crew's
+# host-activate.sh, as the set's user alone. The module declares `dataDir`, the runner's data
 # folder by the runner's own rule (data-dir.nix) from the set's user's home
 # and the unit's own `XDG_DATA_HOME`, read-only, read wherever a host names
 # the folder or a clone's, and set by none. With crew's module on, it gives

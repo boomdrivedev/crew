@@ -12,8 +12,8 @@
 # owner and a name that make no address, a drive's name under two
 # accounts, an address kept twice, a drive of crew's no account names and
 # a crew table that would name no drive each fail evaluation; and a system
-# of boomdrive-crew with millpond's inboxes writes the file it renders,
-# holding no `inboxes`.
+# of boomdrive-crew whose millpond ticks two drives writes the file it
+# renders, holding no `inboxes`.
 t:
 let
   inherit (t) lib;
@@ -163,8 +163,9 @@ let
   ];
 
   # A system of boomdrive-crew, crew on with the crew value's drive set up,
-  # millpond on and naming two inboxes: the text its file is rendered from,
-  # and the file its agent runs.
+  # millpond on and naming two drives to tick, each drive's inbox being
+  # millpond's store for the drive (Boomdrive v0.55.3's millpond.nix): the
+  # text its file is rendered from, and the file its agent runs.
   inboxed = t.runnerDarwin [
     { services.boomdrive = values.crew; }
     {
@@ -175,15 +176,9 @@ let
           drives.home = (import ./settings.nix).own.alder;
         };
       };
-      services.boomdrive.millpond.settings.inbox = [
-        {
-          name = "first";
-          repository = "/Users/alice/inboxes/first";
-        }
-        {
-          name = "second";
-          repository = "/Users/alice/inboxes/second";
-        }
+      services.boomdrive.millpond.drives = [
+        "first"
+        "second"
       ];
     }
   ];
@@ -220,7 +215,7 @@ in
   "No inboxes" =
     t.expect (
       inboxed.config.services.boomdrive.millpond.text != null
-    ) "millpond's module names no inbox in the case's system"
+    ) "millpond's module writes no configuration in the case's system"
     ++ t.expect (
       !(inboxed.config.services.boomdrive.settings ? inboxes)
     ) "services.boomdrive.settings holds inboxes"
