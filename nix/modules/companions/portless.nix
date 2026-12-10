@@ -2,7 +2,7 @@
 # and whose routes crew's board reads, which boomdrive-crew installs on
 # both platforms (Boom: a-host-that-runs-crew-takes-the-boomdrive-crew-flake):
 # the switch and package of Boomdrive v0.49.2's nix/modules/apps.nix,
-# carried at the same paths and defaults, since Boomdrive v0.55.2's set
+# carried at the same paths and defaults, since Boomdrive v0.55.3's set
 # declares neither. `services.boomdrive.portless.enable` is on by default
 # where the set's switch, `services.boomdrive.enable`, is, a host's own
 # value winning, and portless's package, crew's flake's for the host's
