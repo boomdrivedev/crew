@@ -2,7 +2,7 @@
 # boomdrive-crew imports on both platforms (Boom:
 # a-host-that-runs-crew-takes-the-boomdrive-crew-flake): the drive entries
 # of Boomdrive v0.49.2's nix/modules/apps.nix, carried, since Boomdrive
-# v0.55.3's launcher is the set's own with `Default stream` alone, and a
+# v0.55.4's launcher is the set's own with `Default stream` alone, and a
 # drive gives Flume its stream only where the runner runs (drives.nix).
 # With the set's switch on and a drive of this host, the launcher is the
 # set's made for this host's drives, by its override: each drive of this
