@@ -164,7 +164,7 @@ let
 
   # A system of boomdrive-crew, crew on with the crew value's drive set up,
   # millpond on and naming two drives to tick, each drive's inbox being
-  # millpond's store for the drive (Boomdrive v0.55.3's millpond.nix): the
+  # millpond's store for the drive (Boomdrive v0.55.4's millpond.nix): the
   # text its file is rendered from, and the file its agent runs.
   inboxed = t.runnerDarwin [
     { services.boomdrive = values.crew; }
