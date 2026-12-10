@@ -2,7 +2,7 @@
 # (Boom: a-host-that-runs-crew-takes-the-boomdrive-crew-flake): Pending
 # You, Plannotator and plannotator-tui, none of which gives a nix-darwin or
 # NixOS module, at the option paths and defaults of Boomdrive v0.49.2's
-# nix/modules/companions.nix, carried, since Boomdrive v0.55.0's set
+# nix/modules/companions.nix, carried, since Boomdrive v0.55.1's set
 # declares none of them. Each package is crew's flake's for the host's
 # system by default, at the version Boomdrive v0.49.2's set gave; a host's
 # own replaces it, and `null` installs none. Each is turned on by a switch
