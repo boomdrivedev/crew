@@ -87,7 +87,7 @@ The module SHALL render the runner's file, TOML under the header line Boomdrive 
 - **THEN** the file holds, byte for byte, `nix/tests/files/runner/cloud.toml`
 
 #### Scenario: No inboxes
-- **WHEN** millpond's module is on and names two inboxes
+- **WHEN** millpond's module is on and names two drives to tick
 - **THEN** the runner's file holds no `inboxes`
 
 ### Requirement: The activation links the runner's file
