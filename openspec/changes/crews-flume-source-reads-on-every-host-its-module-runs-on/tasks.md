@@ -14,4 +14,4 @@
 
 - [x] 3.1 nix-darwin's activation runs `services.crew.package`'s `bin/crew _source` as the primary user after crew's link, going on whatever it exits (design, Decision 3; Task notes 3.1); verify `devenv shell -- moon run nix:test` passes.
 - [x] 3.2 NixOS's user activation runs `services.crew.package`'s `bin/crew _source` as `services.crew.user` after crew's link, with bash and `hostname` on its PATH, going on whatever it exits (design, Decision 3; Task notes 3.2); verify `devenv shell -- moon run nix:test` passes.
-- [ ] 3.3 README's module section says the activation runs `crew _source` after its link (design, Decision 4; Task notes 3.3); verify `tests/suite t-docs` ends with "0 failed".
+- [x] 3.3 README's module section says the activation runs `crew _source` after its link (design, Decision 4; Task notes 3.3); verify `tests/suite t-docs` ends with "0 failed".
