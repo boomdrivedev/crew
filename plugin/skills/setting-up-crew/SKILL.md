@@ -76,7 +76,7 @@ Where it prints `null`, run the install's `flume host` in the background and rea
 
 - **One repository**: that one. A new account's first run registers one.
 - **None**, `[]`: as a drive made on the account's page after its first run has none. Offer the person the repositories the Boomdrive App reaches, as A drive with no repository, below, says.
-- **Several**: stop: name the drive and what you read, and write no blueprints repository you guessed.
+- **Several**: the first of them the person picked in this run (A drive with no repository). Where they picked none of them in this run, as when the setup runs again after a pick of several, or the drive's were picked on the page, ask the person which one the drive's main level works in, as a choice among their names, and take the one they name.
 
 End the `flume host` you started, whatever you read, before the switch, whose own service holds the connection after.
 
