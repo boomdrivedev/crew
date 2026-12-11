@@ -154,11 +154,11 @@ Any other failure is one you cannot read through: stop and say it.
 
 Edit only the `let` at the top of `outputs` in `~/.config/nix-darwin/flake.nix`:
 
-- `host`: `hostname -s`, or the Mac's name chosen at step 6. Where the person chose one, also add `networking.hostName = host;` and `networking.localHostName = host;` beside `system.primaryUser`.
+- `host`: the Mac's name in crew's form: `hostname -s` where crew accepts it, else the new name step 6 told the person. Where it differs from `hostname -s`, also add `networking.hostName = host;` and `networking.localHostName = host;` beside `system.primaryUser`, so the switch makes it the name `hostname -s` gives, and leave `networking.computerName` unset, so the name in Sharing stays.
 - `user`: `id -un`.
 - `drive`, `state` and `link_host`: the choices, `drive` the label from step 3 on an attached Mac.
 - The drive's repositories, in one of the two forms the `let` names. On a Mac with no attach: `repositories`, the chosen repositories, the blueprints repository first, with `cloud_id = null;` and `blueprints = null;` as the template writes them. On a Mac attached at step 3: `repositories = null;`, `cloud_id` the drive's id and `blueprints` its blueprints repository, each a quoted string, and no list of repositories, which the cloud's page keeps.
-- `accounts`: every role on the Claude account's name.
+- `accounts`: every role on the name step 6 told the person crew gives their Claude sign-in.
 
 Then commit it: `git commit -q -am "The drive <drive> on <host>"`.
 
