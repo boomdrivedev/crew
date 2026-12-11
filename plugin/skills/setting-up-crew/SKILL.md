@@ -12,10 +12,13 @@ You set this Mac up to run one drive of crew's: its agents in herdr, its plan in
 Ask only for these, each as one action, and do everything else yourself:
 
 - **Their Mac password**, for each command that runs as root: the install, each switch, and moving a file under `/etc`. It is typed in macOS's own dialog (see The password, below), never to you.
-- **Their sign-ins**: GitHub (step 5), Pending You and Claude Code (step 11).
+- **Their sign-ins**: the cloud's MCP server (step 3), only on an attached Mac whose drive has no repository; GitHub (step 5); Pending You and Claude Code (step 11).
+  - Where your session has not loaded the cloud's MCP server once it is added, a restart of the session that keeps its conversation (step 3).
 - **A payment**: a Claude plan, where Claude Code is not signed in and they have none.
 - **A new attach code**, only where the cloud refuses the line's (step 3): the page's `New code` gives one.
-- **Their choices** (step 6): the repositories and the drive's name, only on a Mac with no attach (on an attached Mac both come from its account), the state repository, and the host the review links open on.
+- **Their choices**:
+  - At step 3, only on an attached Mac whose drive has no repository: which of the repositories the Boomdrive App reaches to add to the drive.
+  - At step 6: the repositories and the drive's name, only on a Mac with no attach (on an attached Mac both come from its account), the state repository, and the host the review links open on.
 
 Ask for no name that only crew's own form needs. You name their Claude sign-in yourself and, where its own name is not one crew accepts, the Mac, and tell the person both names in the message of choices (step 6).
 
