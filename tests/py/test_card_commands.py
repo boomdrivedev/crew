@@ -257,9 +257,10 @@ class Py:
 
 
 class Acts:
-    def __init__(self, answers=None, entries=(), caller="wldn-ops", opening=None, put=None):
+    def __init__(self, answers=None, entries=(), caller="wldn-ops", opening=None, put=None, whole=None):
         self.answers, self.held, self.who, self.opening, self.put_said = dict(answers or {}), list(entries), caller, opening, put
-        self.calls, self.emitted, self.told, self.puts, self.names = [], [], [], [], []
+        self.whole = None if whole is None else list(whole)  # the host's whole record, past the days entries holds
+        self.calls, self.emitted, self.told, self.puts, self.names, self.read_whole = [], [], [], [], [], 0
 
     def bridge(self, name, later, held=None):
         self.names.append(name)
@@ -270,6 +271,12 @@ class Acts:
 
     def entries(self, label):
         return self.held
+
+    def spent(self, label, key, by):  # the host's whole record of the key, read as record.key_entries reads it
+        self.read_whole += 1
+        written = [dict({k: v for k, v in e.items() if k not in ("by", "label", "refused")}, By=e["by"],
+                        **({"Refused": e["refused"]} if "refused" in e else {})) for e in self.emitted if "by" in e]
+        return cards.spent_revision((self.held if self.whole is None else self.whole) + written, key, by, label)
 
     def tell(self, name, text):
         self.told.append((name, text))
@@ -316,7 +323,7 @@ def test_a_card_is_posted_in_its_owners_name_under_its_rows_key_filed_in_its_kit
         "land/b1@wldn", "prj_kit", {"label": "wldn-ops", "machine": "chuck-herdr-alpha", "cwd": "/kit/main"})
     assert sent["approve"]["risk"] == "high"
     assert acts.emitted == [dict(Act="card.post", On=["bolt/b1"], by="wldn-ops", Card="req_c1", Key="land/b1", Head="abc1234",
-                                 label="wldn")]
+                                 Revision=1, label="wldn")]
     assert capsys.readouterr().out == ("card land/b1: req_c1 https://www.pendingyou.com/app/r/req_c1\n"
                                        "call get_request (requestId req_c1, name wldn-ops)\n")
     assert acts.told == []
@@ -878,7 +885,18 @@ POST, CLOSE = (lambda card, by="wldn-ops", key="land/b1": dict(Act="card.post", 
     ([POST("req_1"), dict(CLOSE("req_1"), Refused=ASKED), POST("req_2"), CLOSE("req_2")], "land/b1@wldn:3"),
     # a revision Pending You answered with no new card is spent, the card it gave back an earlier one or not
     ([POST("req_1"), CLOSE("req_1"), dict(POST("req_1"), Refused="x", State=cards.GIVEN)], "land/b1@wldn:3"),
-    ([POST("req_1"), CLOSE("req_1"), dict(POST("req_0"), Refused="x", State=cards.GIVEN)], "land/b1@wldn:3")])
+    ([POST("req_1"), CLOSE("req_1"), dict(POST("req_0"), Refused="x", State=cards.GIVEN)], "land/b1@wldn:3"),
+    # each post keeps the revision it asked, so the newest carries the key's revision past the cards gone from the days
+    ([dict(POST("req_9"), Revision="9"), CLOSE("req_9")], "land/b1@wldn:10"),
+    ([dict(POST("req_9"), Revision="9")], "land/b1@wldn:9"),
+    ([dict(POST("req_9"), Revision="9"), CLOSE("req_9"), dict(POST("req_8"), Refused="x", State=cards.GIVEN, Revision="12")], "land/b1@wldn:13"),
+    # a given back recorded before posts kept their revision: the revision its words name is spent
+    ([dict(POST("req_7"), State=cards.GIVEN, Refused="Pending You gave back req_7, ended already, for land/b1@wldn:7: it is no new card, "
+       "so crew asks under the key's next revision")], "land/b1@wldn:8"),
+    ([dict(POST("req_1"), State=cards.GIVEN, Refused="Pending You gave back req_1, ended already, for land/b1@wldn: it is no new card, "
+       "so crew asks under the key's next revision")], "land/b1@wldn:2"),
+    ([dict(POST("req_7"), State=cards.GIVEN, Refused="Pending You gave back req_7, ended already, for land/b10@wldn:7: it is no new card, "
+       "so crew asks under the key's next revision")], "land/b1@wldn:2")])
 def test_a_card_is_posted_under_its_rows_key_and_after_a_closed_one_under_the_key_with_its_revision(entries, asked):
     assert cards.post_key(entries, "land/b1", "wldn-ops", "wldn") == asked
 
@@ -907,9 +925,9 @@ def test_a_post_pending_you_answers_with_an_ended_card_is_never_the_rows_card_an
     assert act_post(acts) == "req_new2"
     asked = [a["idempotencyKey"] for t, a in acts.calls if t == "post_request"]
     assert asked == ["land/b1@wldn:3", "land/b1@wldn:4"]
-    said = "Pending You gave back req_0, ended already, for land/b1@wldn:3: it is no new card, so crew asks under the key's next revision"
-    assert [(e["Act"], e["Card"], e.get("State"), e.get("refused")) for e in acts.emitted] == [
-        ("card.post", "req_0", cards.GIVEN, said), ("card.post", "req_new2", None, None)]
+    said = "Pending You gave back req_0, ended already, for land/b1@wldn:3: it is no new card, so crew asks past every revision of the key it knows spent"
+    assert [(e["Act"], e["Card"], e.get("State"), e.get("refused"), e["Revision"]) for e in acts.emitted] == [
+        ("card.post", "req_0", cards.GIVEN, said, 3), ("card.post", "req_new2", None, None, 4)]
     after = held_after(entries, acts)
     assert cards.card_under(after, "land/b1", "wldn-ops") == "req_new2" and cards.post_key(after, "land/b1", "wldn-ops", "wldn") == "land/b1@wldn:4"
     assert said in capsys.readouterr().err
@@ -927,6 +945,47 @@ def test_a_post_given_back_an_earlier_card_of_its_key_for_every_revision_it_asks
     assert cards.card_under(after, "land/b1", "wldn-ops") is None
     assert plan.last_refusal(after, "land/b1").startswith("Pending You gave back req_1, an earlier card of its key, for land/b1@wldn:4")
     assert cards.post_key(after, "land/b1", "wldn-ops", "wldn") == "land/b1@wldn:5"
+
+
+def closed_cards(cards_):
+    """A key's cards each posted and closed in the run record, as written before a post kept its revision."""
+    return [e for c in cards_ for e in (POST(c), CLOSE(c))]
+
+
+def test_a_key_whose_stored_revision_is_behind_several_spent_ones_lands_a_new_card_on_the_first_ask_after_one_refusal(capsys):
+    """rail-cards "A card's key is never asked at a revision crew knows spent". crew counted a key's revision from the
+    cards the last cards.DAYS days of the host's run record hold, so each day that left those days took its cards with
+    it and the count fell behind revisions Pending You had spent: afterthought-ops's land/swancloud on deneb asked :113
+    again at 01:40Z on 2026-12-10, once 2026-11-09's seven posts had left, and :116 at 01:02Z on 2026-12-11, once
+    2026-11-10's six had, each given back ended and asked one revision on, three per raise, so the card the user needed
+    to send fix main--boomdrive-stream-runs-eight-agents came only as req_695ad171, at :122, raises later. Here the
+    record holds five cards of the key, the days its reader keeps only the last two: the first ask, :3, is given back
+    req_3, ended, and crew records :3 spent and asks past every revision the host's whole record of the key shows
+    spent, :6, in one step, which gives the new card, the row's."""
+    whole = closed_cards(["req_1", "req_2", "req_3", "req_4", "req_5"])
+    given = {cards.post_key(closed_cards([f"req_{m}" for m in range(1, n)]), "land/b1", "wldn-ops", "wldn"): (f"req_{n}", "resolved")
+             for n in range(1, 6)}
+    acts = Acts({"match_area": (MATCHED, None), "post_request": keyed(given)}, entries=whole[6:], whole=whole)
+    assert act_post(acts) == "req_new6"
+    assert [a["idempotencyKey"] for t, a in acts.calls if t == "post_request"] == ["land/b1@wldn:3", "land/b1@wldn:6"]
+    said = "Pending You gave back req_3, ended already, for land/b1@wldn:3: it is no new card, so crew asks past every revision of the key it knows spent"
+    assert [(e["Act"], e["Card"], e.get("State"), e.get("refused"), e["Revision"]) for e in acts.emitted] == [
+        ("card.post", "req_3", cards.GIVEN, said, 3), ("card.post", "req_new6", None, None, 6)]
+    assert acts.read_whole == 1 and said in capsys.readouterr().err
+    after = held_after(whole[6:], acts)  # the days the reader keeps, which the new post's revision carries forward
+    assert cards.post_key(after, "land/b1", "wldn-ops", "wldn") == "land/b1@wldn:6"
+    assert cards.post_key(after + [CLOSE("req_new6")], "land/b1", "wldn-ops", "wldn") == "land/b1@wldn:7"
+
+
+def test_a_key_none_of_whose_posts_the_days_hold_is_asked_past_its_whole_record_with_no_refusal():
+    """A key idle past the days a card's reader keeps (cards.DAYS), or new, has its whole record on the host read
+    before its first ask, so its cards gone from the days are never asked again."""
+    whole = closed_cards(["req_1", "req_2", "req_3"])
+    given = {"land/b1@wldn": ("req_1", "resolved"), "land/b1@wldn:2": ("req_2", "resolved"), "land/b1@wldn:3": ("req_3", "resolved")}
+    acts = Acts({"match_area": (MATCHED, None), "post_request": keyed(given)}, entries=[], whole=whole)
+    assert act_post(acts) == "req_new4"
+    assert [a["idempotencyKey"] for t, a in acts.calls if t == "post_request"] == ["land/b1@wldn:4"]
+    assert [(e["Card"], e["Revision"]) for e in acts.emitted] == [("req_new4", 4)] and acts.read_whole == 1
 
 
 def test_a_post_given_back_the_card_open_under_its_key_adopts_it_ended_or_not():

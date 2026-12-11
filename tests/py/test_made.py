@@ -118,6 +118,9 @@ class Acts:
     def entries(self, label):
         return self.held
 
+    def spent(self, label, key, by):  # the host's whole record of the key: here, the days entries holds
+        return cards.spent_revision(self.held, key, by, label)
+
     def put(self, url, data, kind):
         return None
 

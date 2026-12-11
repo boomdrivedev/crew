@@ -68,6 +68,21 @@ class TestEmit:
         assert (e["Outcome"], e["Request"], e["Card"], e["Head"]) == ("asked", "57", "req_1", "a" * 7)
         assert "Request" in text.split("%allowed:", 1)[1].splitlines()[0].split()
 
+    def test_a_card_posts_revision_is_kept_on_its_entry_and_its_keys_entries_are_read_from_every_day(self, here):
+        """rail-cards "A card's key is never asked at a revision crew knows spent": a card.post keeps the revision of
+        its key it asked, and the host's whole record of one key is read past the days a card's reader keeps
+        (cards.DAYS), oldest first, every other key's entries left out, land/b10's among them."""
+        here.mkdir(parents=True)
+        (here / "2026-09-01.rec").write_text(record.DESCRIPTOR + "\n\n".join([
+            "Id: 1\nAt: 2026-09-01T00:00:00Z\nHost: mac-studio\nBy: wldn-ops\nAct: card.post\nKey: land/b1\nCard: req_1",
+            "Id: 2\nAt: 2026-09-01T00:01:00Z\nHost: mac-studio\nBy: wldn-ops\nAct: card.post\nKey: land/b10\nCard: req_x",
+            "Id: 3\nAt: 2026-09-01T00:02:00Z\nHost: mac-studio\nBy: wldn-ops\nAct: card.close\nCard: req_1\nKey: land/b1\n"]))
+        record.emit("wldn", "card.post", ["bolt/b1"], by="wldn-ops", Card="req_2", Key="land/b1", Revision=2)
+        assert [(e["Act"], e["Card"], e.get("Revision")) for e in record.key_entries("wldn", "mac-studio", "land/b1")] == [
+            ("card.post", "req_1", None), ("card.close", "req_1", None), ("card.post", "req_2", "2")]
+        assert "Revision" in next(here.glob("2026-1*.rec")).read_text().split("%allowed:", 1)[1].splitlines()[0].split()
+        assert record.key_entries("wldn", "deneb", "land/b1") == []
+
     def test_a_failed_deploys_words_of_what_the_user_does_are_kept_on_its_entry_and_read_back(self, here):
         record.emit("wldn", "ops.deploy", ["env/srv"], Head="a" * 40, Phase="end", Outcome="failed", Does="read the log; ask ops to offer it again")
         text = next(here.glob("*.rec")).read_text()

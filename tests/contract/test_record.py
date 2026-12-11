@@ -67,6 +67,26 @@ def test_an_older_days_file_takes_a_lands_request_and_is_pushed_under_the_descri
     assert subprocess.run(["recsel", "-t", "Entry", "-P", "Request", str(f)], capture_output=True, text=True).stdout.strip() == "57"
 
 
+def test_an_older_days_file_takes_a_card_posts_revision_and_is_pushed_under_the_descriptor_that_allows_it(runs, tmp_path):
+    """run-record "A card's post keeps the revision of its key it asked"
+    (a-cards-key-never-asks-under-a-spent-revision): the host's day file began under a descriptor allowing no Revision,
+    as deneb's of 2026-12-11 did, and crew records a card.post with Revision 122 in it, which recsel reads, and the day
+    pushed carries the descriptor that allows it and passes recfix --check (record.emit, record.unpushed,
+    plan.card_posted)."""
+    day = record.path_for("wldn", "mac-studio", datetime.datetime.now(datetime.timezone.utc).date().isoformat())
+    day.write_text(record.DESCRIPTOR.replace(" Revision", ""))
+    assert "Revision" not in day.read_text()
+    assert record.emit("wldn", "card.post", ["kit/swancloud"], Card="req_695ad17170294667acc2", Key="land/swancloud", Revision=122)
+    got = subprocess.run(["recsel", "-t", "Entry", "-e", "Act = 'card.post'", "-P", "Revision", str(day)], capture_output=True, text=True)
+    assert got.stdout.strip() == "122"
+    (*_, text), = record.unpushed("wldn", lambda path: None)[0]
+    f = tmp_path / "pushed.rec"
+    f.write_text(text)
+    assert re.search(r"^%allowed:.* Revision\b", text, re.M)
+    assert subprocess.run(["recfix", "--check", str(f)], capture_output=True).returncode == 0
+    assert subprocess.run(["recsel", "-t", "Entry", "-P", "Revision", str(f)], capture_output=True, text=True).stdout.strip() == "122"
+
+
 def test_a_days_file_begun_now_allows_them(runs):
     assert record.emit("wldn", "card.post", ["unit/y"], Card="req_new-1", Key="verify/y/20261007-1500")
     day, = runs.glob("*.rec")

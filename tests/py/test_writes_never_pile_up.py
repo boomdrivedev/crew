@@ -71,8 +71,8 @@ class TestWhatAWriteChecks:
         assert all("%rec: Entry" in p[0] for p in parts)
 
     def test_a_descriptor_that_allows_a_field_more_keeps_the_records_it_passed(self):
-        was = day(1, 2).replace(" Does\n", "\n")
-        assert " Does" not in was
+        was = day(1, 2).replace(" Revision\n", "\n")
+        assert " Revision" not in was
         now = day(1, 2, 3)
         (text, _), = plan.file_check("runs/h/d.rec", now, was)[1]
         assert text.count("Id: ") == 1 and "Id: e00003" in text
