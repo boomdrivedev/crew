@@ -1,0 +1,17 @@
+{"schema":"sluice/log@1","at":"2026-12-11T20:52:36Z","event":"carried","to":"origin","numbers":{"8":8}}
+{"schema":"sluice/log@1","at":"2026-12-11T20:52:43Z","event":"took","by":"deneb"}
+{"schema":"sluice/log@1","at":"2026-12-11T20:52:47Z","event":"opened","combination":"e1eaf7b4ff38f0a79e50500790a816e893390ccc","run":0}
+{"schema":"sluice/log@1","at":"2026-12-11T20:52:47Z","event":"claimed","combination":"e1eaf7b4ff38f0a79e50500790a816e893390ccc","host":"deneb"}
+{"schema":"sluice/log@1","at":"2026-12-11T20:52:47Z","event":"testing","combination":"e1eaf7b4ff38f0a79e50500790a816e893390ccc","submissions":[8],"place":"sluice/try/bolt/crews-word-check-is-green/1"}
+{"schema":"sluice/log@1","at":"2026-12-11T20:53:12Z","event":"running","combination":"e1eaf7b4ff38f0a79e50500790a816e893390ccc","run":0}
+{"schema":"sluice/log@1","at":"2026-12-11T20:53:37Z","event":"ran","combination":"e1eaf7b4ff38f0a79e50500790a816e893390ccc","task":"nix:format","hash":"f48dc3f24781c975a3643c9942121b26c75478d645931173697f899b09bd0104","outcome":"pass","host":"deneb"}
+{"schema":"sluice/log@1","at":"2026-12-11T20:53:37Z","event":"ran","combination":"e1eaf7b4ff38f0a79e50500790a816e893390ccc","task":"nix:lint","hash":"2d9c43ee7f33b521e50c416a05823c88e899a429f9a69a59e0c345337d6577db","outcome":"pass","host":"deneb"}
+{"schema":"sluice/log@1","at":"2026-12-11T20:53:37Z","event":"ran","combination":"e1eaf7b4ff38f0a79e50500790a816e893390ccc","task":"nix:typecheck","hash":"39b4072223a71a324acfb2d1ad8c29946ac7aaf265ee026398aff00396ea47cf","outcome":"pass","host":"deneb"}
+{"schema":"sluice/log@1","at":"2026-12-11T20:53:37Z","event":"detail","combination":"e1eaf7b4ff38f0a79e50500790a816e893390ccc","detail":{"took_ms":18414,"estimate_ms":16431,"changed":["tests/t-word.sh","nix/modules/runner/nixos.nix","nix/modules/runner/options.nix"]}}
+{"schema":"sluice/log@1","at":"2026-12-11T20:53:37Z","event":"ended","combination":"e1eaf7b4ff38f0a79e50500790a816e893390ccc","run":0}
+{"schema":"sluice/log@1","at":"2026-12-11T20:53:37Z","event":"result","combination":"e1eaf7b4ff38f0a79e50500790a816e893390ccc","result":"passed"}
+{"schema":"sluice/log@1","at":"2026-12-11T20:53:37Z","event":"landing","ids":[8],"from":"75fa243ed847e2261ac7e1b981f00778a9a691ae","to":"338215527e68a23608d3136db8ddaf3c03a29fbc"}
+{"schema":"sluice/log@1","at":"2026-12-11T20:53:44Z","event":"released","place":"sluice/try/bolt/crews-word-check-is-green/1"}
+{"schema":"sluice/log@1","at":"2026-12-11T20:53:44Z","event":"closed","combination":"e1eaf7b4ff38f0a79e50500790a816e893390ccc","run":0}
+{"schema":"sluice/log@1","at":"2026-12-11T20:53:48Z","event":"landed","ids":[8],"to":"338215527e68a23608d3136db8ddaf3c03a29fbc"}
+{"schema":"sluice/log@1","at":"2026-12-11T20:53:50Z","event":"pending","id":8,"notification":"8:landed","why":"no session recorded"}

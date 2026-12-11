@@ -1,0 +1,29 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 8,
+  "branch": "bolt/crews-word-check-is-green",
+  "head": "3ba119ee7a9ebf01b7b37f10b2294fd94cfecfa1",
+  "from": {
+    "agent": "chore/crews-word-check-passes-on-the-runners-own-key",
+    "worktree": "chore/crews-word-check-passes-on-the-runners-own-key",
+    "path": "/Users/chuck/.local/share/flume/places/4cc24a519e73/chore--crews-word-check-passes-on-the-runners-own-key",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-11T20:52:33Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "e1eaf7b4ff38f0a79e50500790a816e893390ccc",
+    "on": "75fa243ed847e2261ac7e1b981f00778a9a691ae",
+    "submissions": [
+      8
+    ]
+  },
+  "result": "passed",
+  "landed_as": "338215527e68a23608d3136db8ddaf3c03a29fbc",
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1",
+  "under_test_ms": 52000,
+  "span": "00-84fb8b59e343229398b7222dd53b76b0-2a1ef057229fae4b-01"
+}

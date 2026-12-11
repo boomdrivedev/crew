@@ -1,0 +1,23 @@
+{
+  "schema": "sluice/branch@1",
+  "branch": "bolt/crews-word-check-is-green",
+  "log": "sluice/log@1",
+  "base": "338215527e68a23608d3136db8ddaf3c03a29fbc",
+  "verified": true,
+  "covered_by": {
+    "at": "338215527e68a23608d3136db8ddaf3c03a29fbc",
+    "result": "passed",
+    "ran": 3,
+    "replayed": 0
+  },
+  "window": 4,
+  "next_place": 2,
+  "next_candidate": 2,
+  "candidates": [],
+  "landing": null,
+  "release": [],
+  "outbox": [],
+  "lead": "deneb",
+  "landed": "338215527e68a23608d3136db8ddaf3c03a29fbc",
+  "kept": "2026-12-11T20:53:50Z"
+}
