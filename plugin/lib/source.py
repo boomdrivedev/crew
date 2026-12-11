@@ -55,9 +55,10 @@ def text(entries, host):
     """The roles file's text: comment lines saying whose it is and that an edit by hand is lost, then one table per
     entry, `[roles."<address>"]`, its keys in the order entries gives them. No clock: the same entries give the same
     bytes. With no entry it gives `roles` none, which Flume reads as declaring nothing."""
-    lines = [f"# crew's roles for Flume on {host}, written whole from crew's teams file by crew's follower and each start",
-             "# of a main-level role, and renamed over the old one: an edit by hand is lost at the next write. Each role",
-             "# that stands, of each drive whose main level runs on this host, at <label>/<role> (crew record 0057)."]
+    lines = [f"# crew's roles for Flume on {host}, written whole from crew's teams file by crew's follower, each start",
+             "# of a main-level role and crew _source, and renamed over the old one: an edit by hand is lost at the next",
+             "# write. Each role that stands, of each drive whose main level runs on this host, at <label>/<role>, and",
+             "# none where no drive's does (crew record 0057)."]
     for address, entry in entries:
         lines += ["", f"[roles.{quoted(address)}]"] + [f"{k} = {quoted(v)}" for k, v in entry.items()]
     return "\n".join(lines) + "\n"

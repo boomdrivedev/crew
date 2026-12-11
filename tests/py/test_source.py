@@ -219,3 +219,35 @@ class TestCrewsKindsFolderHoldsItsBoltKind:
         roles, kinds = tmp_path / "state/roles.toml", tmp_path / "kinds/crew"
         assert source.keep(f, host, crew.ASKS, roles=roles, kinds=kinds) == [kinds / "bolt@1/kind.toml", roles]
         assert source.keep(f, host, crew.ASKS, roles=roles, kinds=kinds) == []
+
+
+class TestCrewSourceKeepsCrewsSourceOnThisHost:
+    """`crew _source` as crew.main runs it over the fixture's teams file, on mac-studio, no drive's machine, with the
+    roles file and kinds folder under the case's own folder and `hostname` not run."""
+
+    @pytest.fixture
+    def here(self, tmp_path, monkeypatch, fleet):
+        fleet()
+        crew.load.cache_clear()
+        roles, kinds = tmp_path / "state/roles.toml", tmp_path / "kinds/crew"
+        monkeypatch.setattr(source, "ROLES_FILE", roles)
+        monkeypatch.setattr(source, "KINDS_DIR", kinds)
+        monkeypatch.setattr(crew, "this_host", lambda: "mac-studio")
+        yield roles, kinds
+        crew.load.cache_clear()
+
+    def test_names_each_file_it_wrote_and_nothing_when_nothing_moved(self, here, capsys):
+        roles, kinds = here
+        crew.main(["_source"])
+        assert capsys.readouterr().out == f"crew: kept {kinds / 'bolt@1/kind.toml'}\ncrew: kept {roles}\n"
+        assert tomllib.loads(roles.read_text()) == {} and (kinds / "bolt@1/kind.toml").read_bytes() == BOLT_KIND
+        crew.main(["_source"])
+        assert capsys.readouterr() == ("", "")
+
+    def test_a_roles_file_it_cannot_write_is_named_and_exits_1(self, here, capsys):
+        roles, _ = here
+        roles.parent.write_text("a file where the roles file's folder should be\n")
+        with pytest.raises(SystemExit) as out:
+            crew.main(["_source"])
+        assert out.value.code == 1
+        assert str(roles) in capsys.readouterr().err
