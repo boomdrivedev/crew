@@ -2,7 +2,7 @@
 
 ## 1. The setup skill names darwin-rebuild by its full path
 
-- [ ] 1.1 In `plugin/skills/setting-up-crew/SKILL.md`, the first switch in "A Mac with its own nix-darwin flake" runs `SUDO_ASKPASS="$askpass" sudo -A /run/current-system/sw/bin/darwin-rebuild switch --flake <folder>#<host>` with its two `--option` lines as they stand, and Keeping the flake's "Undo a change" gives `git revert` and a switch, or `SUDO_ASKPASS="$askpass" sudo -A /run/current-system/sw/bin/darwin-rebuild --rollback`. Step 9's two switches stay as they stand, and no line of the skill names a bare `darwin-rebuild` command (design, Decisions 1 and 2; spec, "Setup names darwin-rebuild by its full path"). Verify `devenv shell -- moon run nix:test` ends with "nix: test: every case holds", its case "The package holds the skill" finding the skill's file.
+- [x] 1.1 In `plugin/skills/setting-up-crew/SKILL.md`, the first switch in "A Mac with its own nix-darwin flake" runs `SUDO_ASKPASS="$askpass" sudo -A /run/current-system/sw/bin/darwin-rebuild switch --flake <folder>#<host>` with its two `--option` lines as they stand, and Keeping the flake's "Undo a change" gives `git revert` and a switch, or `SUDO_ASKPASS="$askpass" sudo -A /run/current-system/sw/bin/darwin-rebuild --rollback`. Step 9's two switches stay as they stand, and no line of the skill names a bare `darwin-rebuild` command (design, Decisions 1 and 2; spec, "Setup names darwin-rebuild by its full path"). Verify `devenv shell -- moon run nix:test` ends with "nix: test: every case holds", its case "The package holds the skill" finding the skill's file.
 
 ## 2. The template's comment gives the same switch
 
