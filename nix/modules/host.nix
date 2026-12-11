@@ -184,9 +184,10 @@ in
                 inherit (cfg) cloud_id;
               };
         };
-        # The drive's views under a folder of its own, so they reach none
-        # of the developer's own clones under ~/Code/<owner>/<name>.
-        settings.repository_root = lib.mkDefault "${home}/Code/${drive}";
+        # The drive's checkouts in the Boomdrive folder, a folder of the
+        # drive's own under it, apart from the person's own code under
+        # ~/Code.
+        settings.repository_root = lib.mkDefault "${home}/Boomdrive/${drive}";
         # The companions' and portless's switches, which the set's switch
         # and crew turn on by default (nix/modules/companions); set here so
         # the module's list holds whatever those defaults become.
