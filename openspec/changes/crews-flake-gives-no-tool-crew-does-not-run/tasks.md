@@ -5,7 +5,7 @@ Each check runs as written from the worktree's root. `nix:format`, `nix:lint`, `
 ## 1. crew's module and marketplace give no Plannotator
 
 - [x] 1.1 The companions' module declares and installs Pending You alone, herdr's plugins add Pending You for Herdr alone, the host module turns on Pending You and portless, and crew's marketplace lists crew's and Pending You's plugins and moves off Boomdrive's marketplace the plugins it lists, committed with the Migration plan's `Host-move:` footers (design, Decisions 1, 3, 4 and 7; Task notes 1.1): verify `devenv shell -- moon run nix:test` ends with "nix: test: every case holds".
-- [ ] 1.2 The activation uninstalls from each Claude Code home every plugin of `boomdrive-crew` the home holds that the marketplace does not list, and names no plugin of another marketplace (design, Decision 2; Task notes 1.2): verify `devenv shell -- sh nix/tests/host-activate.sh` exits 0 and prints no line starting with `nix:`.
+- [x] 1.2 The activation uninstalls from each Claude Code home every plugin of `boomdrive-crew` the home holds that the marketplace does not list, and names no plugin of another marketplace (design, Decision 2; Task notes 1.2): verify `devenv shell -- sh nix/tests/host-activate.sh` exits 0 and prints no line starting with `nix:`.
 
 ## 2. crew's flake builds and locks no Plannotator
 
