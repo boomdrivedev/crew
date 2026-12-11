@@ -18,7 +18,7 @@
   inputs = {
     # Boomdrive's set at its release tag, whose module the host module
     # imports, and whose runner, `packages.<system>.boomdrive`, the runner's
-    # module runs: v0.55.8, whose runner takes each drive's cloud drive from
+    # module runs: v0.55.9, whose runner takes each drive's cloud drive from
     # the repositories host.toml registers and links none by its name, and
     # whose set's Flume, v0.51.4, writes those repositories into host.toml
     # and is each place's one submitter, claiming its worktree in sluice
@@ -52,7 +52,7 @@
     # a pane Flume opens runs Flume's pane shell on Linux as on macOS.
     # Its set holds no crew, so the lock holds one crew, this flake's. Its
     # inputs stay as Boomdrive locks them.
-    boomdrive.url = "github:boomdrivedev/boomdrive/v0.55.8";
+    boomdrive.url = "github:boomdrivedev/boomdrive/v0.55.9";
     # Boomdrive's nixpkgs, so crew's package is built from the same nixpkgs
     # as the set's, whose paths the family's cache holds (Boomdrive core.47).
     nixpkgs.follows = "boomdrive/nixpkgs";
