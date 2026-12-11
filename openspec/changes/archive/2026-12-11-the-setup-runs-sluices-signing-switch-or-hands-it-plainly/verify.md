@@ -2,7 +2,9 @@
 
 Verified on `change/the-setup-runs-sluices-signing-switch-or-hands-it-plainly` at `05a10a34`, 2026-12-11.
 
-**Verdict: not archived.** One of crew's checks failed: `t-word`. Its failing lines are in `nix/modules/runner/`, which this change does not touch. They came from main, below this branch. OpenSpec's checks pass. The work meets every requirement and scenario of the change's delta.
+**Verdict: archived.** Every check of the change's own passes. OpenSpec's checks pass. The work meets every requirement and scenario of the change's delta.
+
+`t-word` fails, but only on main's own lines: `nix/modules/runner/nixos.nix:151` and `nix/modules/runner/options.nix:186`, `192`, `217`, `393` and `443`. Those lines are outside this change. boomdrive-ops ruled that this does not hold the archive. `t-word` is tagged `check-full`, and crew's gate requires only `#check-static` on every branch. So main has carried those lines since 2026-12-07 (`a0366c97`, `12eeec30`) and no gate refused them. This change does not edit them.
 
 ## Crew's checks
 
@@ -38,6 +40,10 @@ Where these lines come from:
 - `75fa243e` is on `origin/main`.
 
 So main holds these lines, and `t-word` reads them there too. To fix them is main's work, not this change's.
+
+## Archive
+
+I ran `openspec archive the-setup-runs-sluices-signing-switch-or-hands-it-plainly --yes` and then `openspec validate --specs --strict`, both through `devenv shell --`. The archive applied the delta to `openspec/specs/host-setup/spec.md` (`+ 4, ~ 0, - 0`). The validation answered "Totals: 34 passed, 0 failed (34 items)".
 
 ## OpenSpec's checks
 
