@@ -66,13 +66,38 @@ It answers `{"attached":{"host":…,"account":…,"cloud":…,"drives":[{"id":�
 
 **The drive** is the one the attach names. Where it names several, ask the person which one this Mac runs, as a choice among their names; where it names none, stop and say so. Its id is the flake's `cloud_id`. Its label, the flake's `drive`, is its name as the runner reads it: the name in lower case, each space and each `_` read as `-`, where that is a name crew accepts (lower-case letters, digits and hyphens, starting with a letter or a digit); otherwise `drive-` followed by the first eight letters and digits of its id, in lower case. So `Elm Garden` is `elm-garden`, and a name that reads as none, with the id `7c9e6679-7425-40de-944b-e07fc1f90ae7`, is `drive-7c9e6679`. Ask the person for neither.
 
-**Its blueprints repository** is the one repository the cloud registers to the drive. The attach writes no repositories: `flume host`, the resident, writes them into the account's `host.toml` once it holds the account's connection, under `registered_repositories`, keyed by the drive's id. Read them with Nix:
+**Its blueprints repository** is one of the repositories the cloud registers to the drive. The attach writes no repositories: `flume host`, the resident, writes them into the account's `host.toml` once it holds the account's connection, under `registered_repositories`, keyed by the drive's id. Read them with Nix:
 
 ```sh
 nix eval --impure --json --expr '(builtins.fromTOML (builtins.readFile "<file>")).registered_repositories."<id>" or null'
 ```
 
-Where it prints `null`, run the install's `flume host` in the background, read the file again every few seconds for at most five minutes, then end that `flume host`, whatever you read, before the switch, whose own service holds the connection after. Where the list holds exactly one repository, that is the drive's blueprints repository, the flake's `blueprints`: a new account's first run registers one. Where it holds none or several, or is still `null` after five minutes, stop: name the drive and what you read, and write no blueprints repository you guessed.
+Where it prints `null`, run the install's `flume host` in the background and read the file again every few seconds, for at most five minutes. Where it is still `null` after five minutes, stop: the cloud never answered, so name the drive and what you read, and write no blueprints repository you guessed. Otherwise the list gives the drive's blueprints repository, the flake's `blueprints`:
+
+- **One repository**: that one. A new account's first run registers one.
+- **None**, `[]`: as a drive made on the account's page after its first run has none. Offer the person the repositories the Boomdrive App reaches, as A drive with no repository, below, says.
+- **Several**: stop: name the drive and what you read, and write no blueprints repository you guessed.
+
+End the `flume host` you started, whatever you read, before the switch, whose own service holds the connection after.
+
+### A drive with no repository
+
+Offer the person the repositories the Boomdrive App reaches for the drive, and add the ones they pick, through the cloud's MCP server, as the person: its `pick` and `add` are the account page's own pick, served to the person's own client. Use none of the person's own GitHub tools for this, no `gh` and no request to GitHub under their token: what the App reaches is what the drive can hold, and GitHub's sign-in comes only at step 5.
+
+**The server.** Its address is `host.toml`'s `cloud_origin` with `/mcp`, so `https://app.boomdrive.dev` gives `https://app.boomdrive.dev/mcp`. Reach it through Claude Code, the coding agent you run in, as the person's own MCP client. Write none of Claude Code's files by hand: its own commands write them.
+
+- Where `claude mcp list` names a server at that address, use it, by its name there.
+- Otherwise add it for every session of the person's, under the server's own name:
+
+  ```sh
+  claude mcp add --transport http --scope user boomdrive-cloud <address>/mcp
+  ```
+
+- Where `claude mcp get <name>` does not read the server as connected, sign the person in: run `claude mcp login <name>` in the background, and tell the person to sign in in their browser, choosing the account this Mac is attached to. Over ssh, `SSH_CONNECTION` set, add `--no-browser`, give the person the address it prints, and where it then asks for the address their browser ends on, ask the person for it and give it to the command. Wait for the sign-in to end.
+
+Then read whether this session can call the server: its `pick` among your tools. Where it cannot, the session loaded its servers before the add, and you cannot restart it yourself. Ask the person, at once, to quit Claude Code and run `claude --continue` in the folder you run in, naming it: that starts a session that loads the server and continues this conversation, this step among it. Ask before they run Claude Code anywhere else in that folder, since `claude --continue` continues the folder's last conversation. In the session that continues, the `flume host` you started has ended with the old one: start the install's `flume host` in the background again where none runs, then go on here.
+
+Another coding agent does the same by its own commands: it adds the server at that address, signs the person in, and is restarted where its session cannot call the server.
 
 ## 4. The Mac's flake
 
