@@ -3,8 +3,8 @@
 # madswan's and swancloud's ten standing entries on mac-studio and none of wldn's, the box's, makes the kinds folder
 # beside it holding crew's bolt kind byte for byte and nothing else, runs no flume command and leaves the teams file as it was; a second read with nothing moved writes nothing;
 # a teams file rewritten has the file renamed over, the old file left whole for a link that holds it; a teams file crew
-# refuses leaves the file as it was and is named; and a host whose main level moved away keeps no entry, making no file
-# where it had none; and a main-level start leaves the bolt kind's package in its host's kinds folder, running no flume
+# refuses leaves the file as it was and is named; and a host whose main level moved away keeps no entry, making a file
+# with no entry where it had none and the kinds folder with crew's bolt kind; and a main-level start leaves the bolt kind's package in its host's kinds folder, running no flume
 # command but its read of the host's Flume configuration, `flume status --json`, for its roles' instructions
 # (host-configuration; record 0071). What each entry says, and the package's bytes, are logic cases
 # (tests/py/test_source.py).
@@ -85,12 +85,14 @@ eq "$(inode "$(roles_file mac-studio)")" "$was"
 cmp -s "$T/roles.before" "$(roles_file mac-studio)" || fail "a refused teams file changed the roles file"
 ok "a teams file crew refuses leaves the roles file as it was, naming the teams file"
 
-# The box: wldn's main level moved to mac-studio's wldn-5 makes no file where there was none; back on the box, its five
-# entries; moved again, a file with no entry
+# The box: wldn's main level moved to mac-studio's wldn-5 makes a file with no entry where there was none, and the kinds
+# folder with crew's bolt kind; back on the box, its five entries; moved again, a file with no entry
 moved='s/"machine": "chuck-herdr-alpha", "session": "wldn-3"/"machine": "mac-studio", "session": "wldn-5"/'
 rewrite "$(teams_file $box)" "$moved"
 HOST=$box expect_ok crew _follow --once
-[ ! -e "$(roles_file $box)" ] || fail "a host with no main level was given a roles file"
+[ -e "$(roles_file $box)" ] || fail "a host with no main level was given no roles file"
+eq "$(entries $box)" ""
+package $box
 fixtures
 HOST=$box expect_ok crew _follow --once
 got=$(entries $box)
@@ -101,7 +103,7 @@ HOST=$box expect_ok crew _follow --once
 [ -e "$(roles_file $box)" ] || fail "the roles file of a host whose main level moved away was removed"
 eq "$(entries $box)" ""
 lacks "$(calls)" " flume "
-ok "a host whose main level moved away keeps a roles file with no entry, and makes none where it had none"
+ok "a host whose main level moved away keeps a roles file with no entry, made where it had none, and the kinds folder with crew's bolt kind"
 
 # A main-level start: crew main up wldn on the box, whose kinds folder is gone, leaves the bolt kind's package there
 fixtures

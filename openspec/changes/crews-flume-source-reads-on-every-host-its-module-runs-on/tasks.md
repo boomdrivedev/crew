@@ -1,7 +1,7 @@
 ## 1. crew keeps its source on every host it keeps it on
 
 - [x] 1.1 `source.keep` keeps the roles file, with no entry where the host is no drive's machine, and the kinds folder with crew's packages on every call, returning the files it wrote (design, Decision 1; Task notes 1.1); verify `devenv shell -- moon run tests:test-files -- tests/py/test_source.py` passes.
-- [ ] 1.2 The follower on a host whose main level moved away makes a roles file with no entry and the kinds folder with its package (design, Decision 1; Task notes 1.2); verify `tests/suite t-flume-source` ends with "0 failed".
+- [x] 1.2 The follower on a host whose main level moved away makes a roles file with no entry and the kinds folder with its package (design, Decision 1; Task notes 1.2); verify `tests/suite t-flume-source` ends with "0 failed".
 
 ## 2. crew _source
 
