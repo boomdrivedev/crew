@@ -6,7 +6,7 @@
 
 ## 2. The template's comment gives the same switch
 
-- [ ] 2.1 The opening comment of `nix/templates/darwin/flake.nix` gives the switch as `sudo /run/current-system/sw/bin/darwin-rebuild switch --flake ~/.config/nix-darwin#<host>`, with no other line of the template changed (design, Decision 3; spec, scenario "The template's comment"). Verify `devenv shell -- sh -c 'nixfmt --check nix/templates/darwin/flake.nix && statix check nix/templates/darwin/flake.nix && deadnix --fail nix/templates/darwin/flake.nix'` exits 0.
+- [x] 2.1 The opening comment of `nix/templates/darwin/flake.nix` gives the switch as `sudo /run/current-system/sw/bin/darwin-rebuild switch --flake ~/.config/nix-darwin#<host>`, with no other line of the template changed (design, Decision 3; spec, scenario "The template's comment"). Verify `devenv shell -- sh -c 'nixfmt --check nix/templates/darwin/flake.nix && statix check nix/templates/darwin/flake.nix && deadnix --fail nix/templates/darwin/flake.nix'` exits 0.
 
 ## Workflow follow-up
 
