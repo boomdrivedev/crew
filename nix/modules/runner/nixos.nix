@@ -148,7 +148,7 @@ in
       assertions = [
         {
           assertion = !hosted || lib.versionAtLeast systemd "256";
-          message = "services.boomdrive.settings names a hosted control plane, whose partition's key systemd-creds of systemd 256 or later keeps for the user, and this system's systemd is ${systemd}.";
+          message = "services.boomdrive.settings names a hosted control plane, whose drive's key systemd-creds of systemd 256 or later keeps for the user, and this system's systemd is ${systemd}.";
         }
       ];
 
