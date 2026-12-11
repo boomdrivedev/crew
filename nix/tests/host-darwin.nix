@@ -4,9 +4,10 @@
 # `developer`): its teams file pinned byte for byte as
 # nix/tests/files/developer.json, and the same developer's attached Mac
 # (`developerCloud`), its teams file nix/tests/files/developer-cloud.json
-# and its runner's drive the cloud drive's; one crew, the runner's account, the
-# four companions' switches, the profile, the two agents, the module off and imported
-# twice, a host's own values, the one-account check, each setting left
+# and its runner's drive the cloud drive's; one crew, the runner's account,
+# Pending You's and portless's switches, no option of Plannotator's, a
+# host's own Plannotator, the profile, the two agents, the module off and
+# imported twice, a host's own values, the one-account check, each setting left
 # out, and the drive's repositories in both forms, neither or half the
 # cloud form.
 t:
@@ -37,6 +38,18 @@ let
   # The system profile's packages by name.
   profile = config.environment.systemPackages;
   named = name: lib.filter (p: lib.getName p == name) profile;
+
+  # The developer's Mac with a Plannotator of the host's own in its
+  # profile.
+  ownPlannotator = t.developerDarwin (
+    { pkgs, ... }:
+    {
+      environment.systemPackages = [ (pkgs.writeShellScriptBin "plannotator" "") ];
+    }
+  );
+  ownPlannotators = lib.filter (
+    p: lib.getName p == "plannotator"
+  ) ownPlannotator.config.environment.systemPackages;
 
   # A launchd user agent's line, its settings and its environment.
   agent = name: config.launchd.user.agents.${name}.serviceConfig;
@@ -177,11 +190,24 @@ in
 
   "Crew's companions on nix-darwin" =
     t.expect config.services.boomdrive.pendingyou.enable "services.boomdrive.pendingyou.enable is false"
-    ++ t.expect config.services.boomdrive.plannotator.enable "services.boomdrive.plannotator.enable is false"
-    ++ t.expect config.services.boomdrive.plannotator-tui.enable "services.boomdrive.plannotator-tui.enable is false"
     ++ t.expect config.services.boomdrive.portless.enable "services.boomdrive.portless.enable is false"
     ++ t.expect config.services.flume.enable "services.flume.enable is false"
     ++ t.expect config.services.sluice.enable "services.sluice.enable is false";
+
+  "No option of Plannotator's on nix-darwin" =
+    t.expect (!(base.options.services.boomdrive ? plannotator)) "services.boomdrive declares plannotator"
+    ++ t.expect (
+      !(base.options.services.boomdrive ? plannotator-tui)
+    ) "services.boomdrive declares plannotator-tui";
+
+  "A host's own Plannotator on nix-darwin" =
+    t.expect (
+      t.failures ownPlannotator == [ ]
+    ) "the system with its own Plannotator fails: ${toString (t.failures ownPlannotator)}"
+    ++ t.expect (evaluates ownPlannotator) "the system with its own Plannotator does not evaluate"
+    ++ t.expect (
+      builtins.length ownPlannotators == 1
+    ) "the system profile holds ${toString (builtins.length ownPlannotators)} packages named plannotator, not the host's own alone";
 
   "The profile on nix-darwin" =
     t.expect (named "recutils" != [ ]) "the system profile holds no recutils, whose recsel agents run"

@@ -339,8 +339,8 @@ in
         packages.plannotator-tui.version
   );
 
-  # crew's plugin and its companions', Pending You's and Plannotator's,
-  # each at its package's version, crew's at its manifest's in this tree,
+  # crew's plugin and its companion's, Pending You's, each at its
+  # package's version, crew's at its manifest's in this tree,
   # its package's at a release's tag and 0.0.0 on main, under crew's own
   # marketplace name, which Boomdrive's step leaves alone.
   "The marketplace's plugins" = each (
@@ -357,7 +357,6 @@ in
       manifest = (lib.importJSON ../../plugin/.claude-plugin/plugin.json).version;
       expected = [
         (at "pendingyou" packages.pendingyou.version)
-        (at "plannotator" packages.plannotator.version)
         (at "crew" manifest)
       ];
       released = builtins.match "[0-9]+\\.[0-9]+\\.[0-9]+" packages.crew.version != null;
@@ -475,21 +474,6 @@ in
     ) "packages.${system}.boomdrive-crew-claude-plugins' build writes a .mcp.json"
   );
 
-  "Plannotator's plugin from its command's source" = each (
-    system: packages:
-    let
-      market = packages.boomdrive-crew-claude-plugins;
-      source = "${packages.plannotator.src}/apps/hook";
-    in
-    t.expect
-      (
-        builtins.unsafeDiscardStringContext market.sources.plannotator
-        == builtins.unsafeDiscardStringContext source
-      )
-      "packages.${system}.boomdrive-crew-claude-plugins' plannotator plugin is of ${market.sources.plannotator}, not ${source}"
-    ++ t.expect (has "cp -RL ${source} \"$out/plugins/plannotator\"" market.buildCommand) "packages.${system}.boomdrive-crew-claude-plugins does not copy ${source} whole"
-  );
-
   "No link into the store" = each (
     system: packages:
     let
@@ -520,11 +504,10 @@ in
 # The host-companions spec's module cases (Boom:
 # a-host-that-runs-crew-takes-the-boomdrive-crew-flake), carried from
 # Boomdrive v0.49.2's nix/tests/apps.nix and sessions.nix: in systems of
-# boomdrive-crew, the companions' switches with the set's switch and crew,
-# their packages in the profile, pendingyou-signin, Pending You's folder
-# written on each platform, a crew session's stop check, the herdr plugins
-# after the set's, Annotate with the profile's plannotator-tui, and crew's
-# marketplace's installs.
+# boomdrive-crew, Pending You's switch with the set's switch and crew, its
+# package in the profile, pendingyou-signin, Pending You's folder written
+# on each platform, a crew session's stop check, Pending You for Herdr
+# after the set's herdr plugins, and crew's marketplace's installs.
 // (
   let
     inherit (t) lib;
@@ -567,11 +550,7 @@ in
     signinsOf =
       evaluated:
       lib.filter (p: (p.name or "") == "pendingyou-signin") evaluated.config.environment.systemPackages;
-    companions = [
-      "pendingyou"
-      "plannotator"
-      "plannotator-tui"
-    ];
+    companions = [ "pendingyou" ];
 
     # The claude step's words in an activation, after host-activate.sh
     # claude, or null where it runs none.
@@ -654,29 +633,29 @@ in
         evaluated = of [
           {
             services.boomdrive.enable = lib.mkForce false;
-            services.boomdrive.plannotator.enable = true;
+            services.boomdrive.pendingyou.enable = true;
           }
         ];
       in
-      t.expect (holding evaluated (flakeOf system).plannotator) "the ${platform} system profile with Plannotator turned on holds no Plannotator"
+      t.expect (holding evaluated (flakeOf system).pendingyou) "the ${platform} system profile with Pending You turned on holds no Pending You"
       ++ t.expect (
-        !holding evaluated (flakeOf system).pendingyou
-      ) "the ${platform} system profile with Plannotator alone turned on holds Pending You"
+        builtins.length (signinsOf evaluated) == 1
+      ) "the ${platform} system profile with Pending You turned on holds no pendingyou-signin"
     );
 
-    "A host's own Plannotator" = onEach (
+    "A host's own Pending You" = onEach (
       platform:
       { of, system, ... }:
       let
         evaluated = of [
           crewOn
-          ({ pkgs, ... }: { services.boomdrive.plannotator.package = ownOf pkgs "plannotator"; })
+          ({ pkgs, ... }: { services.boomdrive.pendingyou.package = ownOf pkgs "pendingyou"; })
         ];
       in
-      t.expect (holding evaluated evaluated.config.services.boomdrive.plannotator.package) "the ${platform} system profile holds no host's own Plannotator"
+      t.expect (holding evaluated evaluated.config.services.boomdrive.pendingyou.package) "the ${platform} system profile holds no host's own Pending You"
       ++ t.expect (
-        !holding evaluated (flakeOf system).plannotator
-      ) "the ${platform} system profile holds the flake's Plannotator beside the host's own"
+        !holding evaluated (flakeOf system).pendingyou
+      ) "the ${platform} system profile holds the flake's Pending You beside the host's own"
     );
 
     "No package" = onEach (
@@ -789,25 +768,11 @@ in
           set.sluice-herdr-plugin
           set.timber-herdr-plugin
           (flakeOf system).pendingyou-herdr-plugin
-          (flakeOf system).plannotator-herdr-plugin
         ];
       in
       t.expect (given == expected)
-        "the ${platform} system's herdr plugins are ${toString given}, not the set's, then Pending You for Herdr, then Annotate"
+        "the ${platform} system's herdr plugins are ${toString given}, not the set's, then Pending You for Herdr alone"
     );
-
-    "Annotate holds the profile's plannotator-tui" =
-      let
-        evaluated = t.runnerDarwin [
-          crewOn
-          ({ pkgs, ... }: { services.boomdrive.plannotator-tui.package = ownOf pkgs "plannotator-tui"; })
-        ];
-        annotate = lib.last evaluated.config.services.boomdrive.herdr.plugins;
-      in
-      t.expect (
-        (annotate.tui.drvPath or null)
-        == evaluated.config.services.boomdrive.plannotator-tui.package.drvPath
-      ) "Annotate holds a plannotator-tui other than the host's own";
 
     "Every plugin with the set's switch and crew" = onEach (
       platform:
@@ -827,11 +792,10 @@ in
             (
               plugins.install == [
                 "pendingyou"
-                "plannotator"
                 "crew"
               ]
             )
-            "the ${platform} claude step installs ${toString plugins.install}, not pendingyou, plannotator and crew"
+            "the ${platform} claude step installs ${toString plugins.install}, not pendingyou and crew"
         ++ t.expect (
           plugins.remove == [ ]
         ) "the ${platform} claude step uninstalls ${toString plugins.remove}"
@@ -839,12 +803,11 @@ in
           t.expect
             (
               plugins.old == [
-                "crew"
                 "pendingyou"
-                "plannotator"
+                "crew"
               ]
             )
-            "the ${platform} claude step moves ${toString plugins.old} off Boomdrive's marketplace, not crew, pendingyou and plannotator"
+            "the ${platform} claude step moves ${toString plugins.old} off Boomdrive's marketplace, not pendingyou and crew"
     );
 
     "A companion turned off" = onEach (
@@ -854,7 +817,7 @@ in
         words = claudeOf (
           activationOf (of [
             crewOn
-            { services.boomdrive.plannotator.enable = false; }
+            { services.boomdrive.pendingyou.enable = false; }
           ])
         );
         plugins = if words == null then null else split words;
@@ -862,15 +825,9 @@ in
       if words == null then
         [ "the ${platform} activation runs no claude step" ]
       else
-        t.expect
-          (
-            plugins.install == [
-              "pendingyou"
-              "crew"
-            ]
-            && plugins.remove == [ "plannotator" ]
-          )
-          "the ${platform} claude step installs ${toString plugins.install} and uninstalls ${toString plugins.remove}, not pendingyou and crew, and plannotator"
+        t.expect (
+          plugins.install == [ "crew" ] && plugins.remove == [ "pendingyou" ]
+        ) "the ${platform} claude step installs ${toString plugins.install} and uninstalls ${toString plugins.remove}, not crew, and pendingyou"
     );
 
     "Each companion's default package is the flake's" = onEach (

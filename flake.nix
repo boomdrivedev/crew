@@ -159,12 +159,12 @@
             src = inputs.herdr-annotate;
             inherit (companions) plannotator-tui;
           };
-          # crew's marketplace, boomdrive-crew, of crew's, Pending You's and
-          # Plannotator's Claude Code plugins, which boomdrive-crew installs
-          # by Claude Code's own commands.
+          # crew's marketplace, boomdrive-crew, of crew's and Pending You's
+          # Claude Code plugins, which boomdrive-crew installs by Claude
+          # Code's own commands.
           boomdrive-crew-claude-plugins = pkgs.callPackage ./nix/packages/claude-plugins.nix {
             inherit crew;
-            inherit (companions) pendingyou plannotator;
+            inherit (companions) pendingyou;
             skill = ./nix/packages/pendingyou-skill.md;
           };
         }
