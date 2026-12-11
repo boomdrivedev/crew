@@ -1,0 +1,33 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 41,
+  "branch": "bolt/the-mac-setup-says-each-step-plainly",
+  "head": "5fa1baa644db09183945d1f389f78535f81ab690",
+  "from": {
+    "agent": "change/the-setup-asks-only-for-names-the-person-knows",
+    "worktree": "change/the-setup-asks-only-for-names-the-person-knows",
+    "path": "/Users/chuck/.local/share/flume/places/4cc24a519e73/change--the-setup-asks-only-for-names-the-person-knows",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-11T19:37:46Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "withdrawn",
+  "conflict": {
+    "paths": [
+      "openspec/specs/host-setup/spec.md"
+    ],
+    "with": []
+  },
+  "withdrawn": {
+    "by": "resubmission",
+    "at": "2026-12-11T19:55:53Z"
+  },
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1",
+  "span": "00-88865d779d870f82bf8e04d975ce9416-c68cc164d2b0166c-01",
+  "sent_back": {
+    "name": "conflicting",
+    "at": "2026-12-11T19:37:51Z"
+  }
+}

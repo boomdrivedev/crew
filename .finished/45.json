@@ -1,0 +1,29 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 45,
+  "branch": "bolt/the-mac-setup-says-each-step-plainly",
+  "head": "efc6d9c95f2a523a601efff80b8852a961482db3",
+  "from": {
+    "agent": "change/the-setup-runs-sluices-signing-switch-or-hands-it-plainly",
+    "worktree": "change/the-setup-runs-sluices-signing-switch-or-hands-it-plainly",
+    "path": "/Users/chuck/.local/share/flume/places/4cc24a519e73/change--the-setup-runs-sluices-signing-switch-or-hands-it-plainly",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-11T20:44:47Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 2,
+  "state": "landed",
+  "tested": {
+    "combination": "8f9eb1d6fcc499e253afb03a1831fcdfa4994e91",
+    "on": "53a7e5fe3d7686f87a8c8531d2158d1ed074e1b9",
+    "submissions": [
+      45
+    ]
+  },
+  "result": "passed",
+  "landed_as": "0127c92ba81f6a38d115c607971c1272b653447b",
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1",
+  "under_test_ms": 42000,
+  "span": "00-05fa70916a0d0e0ca099726c8cc923ec-fe3e93fa33742fdc-01"
+}

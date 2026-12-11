@@ -1,0 +1,23 @@
+{
+  "schema": "sluice/branch@1",
+  "branch": "bolt/the-mac-setup-says-each-step-plainly",
+  "log": "sluice/log@1",
+  "base": "285cc2315622dd6eb0e48f15934d8a2b6415679b",
+  "verified": true,
+  "covered_by": {
+    "at": "285cc2315622dd6eb0e48f15934d8a2b6415679b",
+    "result": "passed",
+    "ran": 3,
+    "replayed": 3
+  },
+  "window": 4,
+  "next_place": 7,
+  "next_candidate": 5,
+  "candidates": [],
+  "landing": null,
+  "release": [],
+  "outbox": [],
+  "lead": "deneb",
+  "landed": "285cc2315622dd6eb0e48f15934d8a2b6415679b",
+  "kept": "2026-12-11T21:32:56Z"
+}

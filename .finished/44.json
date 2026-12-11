@@ -1,0 +1,33 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 44,
+  "branch": "bolt/the-mac-setup-says-each-step-plainly",
+  "head": "ccb18c84d99a5649e5850177eec6d98606b855a7",
+  "from": {
+    "agent": "change/a-drives-checkouts-live-in-the-boomdrive-folder",
+    "worktree": "change/a-drives-checkouts-live-in-the-boomdrive-folder",
+    "path": "/Users/chuck/.local/share/flume/places/4cc24a519e73/change--a-drives-checkouts-live-in-the-boomdrive-folder",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-11T20:20:00Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "withdrawn",
+  "conflict": {
+    "paths": [
+      "openspec/specs/host-setup/spec.md"
+    ],
+    "with": []
+  },
+  "withdrawn": {
+    "by": "resubmission",
+    "at": "2026-12-11T21:30:45Z"
+  },
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1",
+  "span": "00-cd8f2aff23829a10916dc9b9c07e1b2d-bca2aa7e801a33bb-01",
+  "sent_back": {
+    "name": "conflicting",
+    "at": "2026-12-11T20:20:05Z"
+  }
+}

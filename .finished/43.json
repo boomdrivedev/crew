@@ -1,0 +1,29 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 43,
+  "branch": "bolt/the-mac-setup-says-each-step-plainly",
+  "head": "7ef285b87ed44df408f735ff2dd6ac9ae1eb7d4b",
+  "from": {
+    "agent": "change/the-setup-asks-only-for-names-the-person-knows",
+    "worktree": "change/the-setup-asks-only-for-names-the-person-knows",
+    "path": "/Users/chuck/.local/share/flume/places/4cc24a519e73/change--the-setup-asks-only-for-names-the-person-knows",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-11T19:55:53Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 2,
+  "state": "landed",
+  "tested": {
+    "combination": "51e4ff88a31c6feddf7a258d3df821401eedaed0",
+    "on": "822b9ce82fff43d2240637e615a0f5c37c3e244f",
+    "submissions": [
+      43
+    ]
+  },
+  "result": "passed",
+  "landed_as": "53a7e5fe3d7686f87a8c8531d2158d1ed074e1b9",
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1",
+  "under_test_ms": 101000,
+  "span": "00-d86c133cc30304cb1f1c184be67acecd-fcfcf3b055772eb7-01"
+}
