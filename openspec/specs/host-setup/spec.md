@@ -95,3 +95,122 @@ The template's `let` SHALL give `repositories`, `cloud_id` and `blueprints`, and
 #### Scenario: The template as written
 - **WHEN** the template's `flake.nix` is evaluated with crew's flake as its `crew`
 - **THEN** its system's `services.boomdrive-crew` gives `repositories` `alice/notes` and `alice/app`, `cloud_id` `null` and `blueprints` `null`, and its teams file is `nix/tests/files/developer.json` byte for byte
+
+### Requirement: Setup names darwin-rebuild by its full path
+Every `darwin-rebuild` command that crew's setup skill runs or gives the person, and the switch that the template's opening comment gives, SHALL name `darwin-rebuild` by its full path, so that it runs as written in a shell opened before the Mac's first switch: `/run/current-system/sw/bin/darwin-rebuild` on a Mac that runs nix-darwin, and on a Mac that does not yet, nix-darwin's own from the flake's lock, run by `/nix/var/nix/profiles/default/bin/nix`.
+
+#### Scenario: A later switch in a shell opened before the first
+- **WHEN** the Mac has switched to its flake once, and the agent's shell or the person's terminal was opened before that switch, with no `/run/current-system/sw/bin` on its path
+- **THEN** each later switch that the skill runs or gives the person names `/run/current-system/sw/bin/darwin-rebuild`, and runs as written with no change to that shell's path
+
+#### Scenario: The first switch of a Mac with no nix-darwin
+- **WHEN** the skill switches a Mac that runs no nix-darwin yet to the flake at `~/.config/nix-darwin`
+- **THEN** it runs `nix-darwin#darwin-rebuild` from that flake's lock with `/nix/var/nix/profiles/default/bin/nix`, and names no `darwin-rebuild` that the path must find
+
+#### Scenario: A Mac with its own nix-darwin flake
+- **WHEN** the skill switches a Mac that runs nix-darwin from the person's own flake, its first switch with the family's cache among them
+- **THEN** each switch names `/run/current-system/sw/bin/darwin-rebuild`
+
+#### Scenario: Undoing a change by a rollback
+- **WHEN** the person asks the skill to undo a change by rolling the Mac's system back
+- **THEN** the skill runs `/run/current-system/sw/bin/darwin-rebuild --rollback` as root, with the password helper
+
+#### Scenario: A line the person runs in their own terminal
+- **WHEN** no dialog can show the password helper, and the skill gives the person a switch or a rollback to run in their own terminal with plain `sudo`
+- **THEN** the line names `darwin-rebuild` by the same full path as the command the skill would run
+
+#### Scenario: The template's comment
+- **WHEN** a person reads the opening comment of the template's `flake.nix`
+- **THEN** the switch it gives is `sudo /run/current-system/sw/bin/darwin-rebuild switch --flake ~/.config/nix-darwin#<host>`
+
+### Requirement: The setup's choices are the person's own
+crew's setup skill SHALL ask its choices in one message, each with its proposal, and SHALL ask there only for: on a Mac it did not attach, the drive's repositories and its name; the state repository; and the host its review links open on. It SHALL ask for no name that only crew's own form needs.
+
+#### Scenario: A Mac with no attach
+- **WHEN** the setup reaches its choices on a Mac it did not attach
+- **THEN** its one message asks for the drive's repositories, the drive's name, the state repository and the review links' host, each with a proposal, and for nothing else
+
+#### Scenario: An attached Mac
+- **WHEN** the setup reaches its choices on a Mac it attached
+- **THEN** its one message asks for the state repository and the review links' host, each with a proposal, and for nothing else
+
+### Requirement: The setup names the Claude sign-in itself
+The setup SHALL ask the person for no name of the Claude sign-in the drive's roles run under. It SHALL name that sign-in the person's GitHub login in lower case, write that name for every role in the flake's `accounts`, and tell the person the name in its message of choices.
+
+#### Scenario: A GitHub login with capitals
+- **WHEN** the person's GitHub login is `Alice-W`
+- **THEN** every role in the flake's `accounts` is `alice-w`, and the message of choices tells the person that crew names their Claude sign-in `alice-w`, asking them for no account's name
+
+### Requirement: The setup gives the Mac a name crew accepts and says why
+Where `hostname -s` gives a name crew does not accept, the setup SHALL ask for no Mac's name. It SHALL read the name as a drive's label is read, in lower case with each space and `_` read as `-`, set that as the flake's host and the Mac's host names, and tell the person in its message of choices that crew finds the Mac by that name and takes only lower-case letters, digits and hyphens, with the old name and the new.
+
+#### Scenario: A Mac named with capitals
+- **WHEN** `hostname -s` gives `Alices-MacBook-Pro`
+- **THEN** the flake's `host` is `alices-macbook-pro`, the flake sets `networking.hostName` and `networking.localHostName` to it, and the message of choices names `Alices-MacBook-Pro` and `alices-macbook-pro` and says why, asking the person for no name
+
+#### Scenario: A Mac whose name crew accepts
+- **WHEN** `hostname -s` gives `alices-mbp`
+- **THEN** the flake's `host` is `alices-mbp`, the flake sets no host name of the Mac's, and the message of choices says nothing of the Mac's name
+
+#### Scenario: A Mac with its own flake
+- **WHEN** the Mac runs its own nix-darwin flake and `hostname -s` gives `Alices-MacBook-Pro`
+- **THEN** that flake's `services.crew.host`, `networking.hostName` and `networking.localHostName` are `alices-macbook-pro`, a host name it already set changed in place, and the person is told why with both names
+
+#### Scenario: A name that reads as none
+- **WHEN** `hostname -s` gives `Mac+1`, which read so is still no name crew accepts
+- **THEN** the setup stops before it edits the flake, names `Mac+1` and says it reads as no name crew accepts, and writes no name it guessed
+
+### Requirement: Setup runs each switch of the Mac's flake itself
+crew's setup skill SHALL run each switch of the Mac's flake itself, the person typing their password only in macOS's own dialog. It SHALL hand a switch to the person only where they alone can run it: where no dialog can reach them, or where macOS refuses to let the app the agent runs in update the Mac's apps.
+
+#### Scenario: A switch on the Mac at hand
+- **WHEN** the agent switches the Mac's flake in a session on the Mac itself, and its password helper shows macOS's dialog
+- **THEN** the agent runs the switch, asks the person only to type their password in the dialog, and asks them to run nothing
+
+### Requirement: Setup gives sluice the Mac's signing key through the flake
+On a Mac it set up, crew's setup skill SHALL give sluice the Mac's signing key through the Mac's flake: the key made as sluice's peers guide makes it, `services.sluice.settings.signing` set in the flake, a commit, and a switch the agent runs itself. It SHALL write no sluice file by hand.
+
+#### Scenario: A repository's policy is to count this Mac's runs
+- **WHEN** a drive's repository's sluice policy is to count this Mac's runs as the signer `sessions`, and the Mac has no sluice signing key
+- **THEN** the agent makes `~/.config/sluice/signing` as sluice's peers guide says, sets `services.sluice.settings.signing` to the signer `sessions` and the key `~/.config/sluice/signing` in the flake, commits, runs the switch itself, and gives the key's allowed-signers line for the repository's policy
+
+#### Scenario: The Mac already has its key
+- **WHEN** `~/.config/sluice/signing` stands and the flake already sets `services.sluice.settings.signing` to it
+- **THEN** the agent makes no key, changes nothing in the flake and runs no switch
+
+### Requirement: A switch only the person can run is handed over plainly
+Where only the person can run a switch, crew's setup skill SHALL say plainly that the step is theirs and why, and give the one command whole, with the host filled in, ready to paste into a terminal on the Mac. Once the person says it ended, it SHALL read the switch's outcome as it would after its own run.
+
+#### Scenario: Over ssh
+- **WHEN** the agent would switch the flake of the Mac `host-a`, which has switched before, and `SSH_CONNECTION` is set
+- **THEN** the agent says the step is the person's, since macOS's password dialog cannot reach them over ssh, and gives `sudo /run/current-system/sw/bin/darwin-rebuild switch --flake ~/.config/nix-darwin#host-a` whole, to run in a terminal on the Mac
+
+#### Scenario: The password helper fails at once
+- **WHEN** the password helper fails at once, before any dialog shows
+- **THEN** the agent says the step is the person's, since no password dialog can show from its session, and gives the switch's one command whole, as over ssh
+
+#### Scenario: macOS will not let the agent's app update apps
+- **WHEN** a switch the agent runs ends with nix-darwin's words `permission denied when trying to update apps`
+- **THEN** the agent says the step is the person's, since macOS will not let the app it runs in update the Mac's apps, gives the switch's one command whole to run in Terminal, and says to allow Terminal to manage apps where macOS asks, then run the line again
+
+#### Scenario: The person says the switch ended
+- **WHEN** the person says the switch they ran has ended
+- **THEN** the agent reads whether the system's generation moved and whether what the switch was to change now holds, such as sluice's host file holding the Mac's `[signing]`, and says what it read
+
+### Requirement: The template's system takes sluice's signing key
+The template's system SHALL take sluice's signing settings, `services.sluice.settings.signing` with a signer and a key under `~/`, beside crew's own settings, and render them into sluice's host file, so the setup's one edit of the flake gives sluice the Mac's key.
+
+#### Scenario: The template with sluice's signing key
+- **WHEN** the template's system is evaluated with crew's flake as its `crew`, its system module also setting `services.sluice.settings.signing` to the signer `sessions` and the key `~/.config/sluice/signing`
+- **THEN** it evaluates with no assertion failing, sluice's host file holds a `[signing]` table with that signer and key, and crew's teams file is `nix/tests/files/developer.json` byte for byte
+
+### Requirement: Setup tells the person where the drive's code is
+At its end, crew's setup skill SHALL tell the person, in one line, where the drive's code is: the runner's repository root as the Mac's flake evaluates it, each repository at `<owner>/<name>` under it. The line SHALL say that this code is the drive's, which the runner keeps current, and that the person's own work stays in their own clones.
+
+#### Scenario: A Mac set up from the template
+- **WHEN** the setup ends on a Mac whose flake gives `drive` `elm` and no repository root of its own
+- **THEN** the agent tells the person, in one line, that the drive's code is in `~/Boomdrive/elm`, each repository at `~/Boomdrive/elm/<owner>/<name>`, kept current by the runner, and that their own work stays in their own clones
+
+#### Scenario: A flake that gives its own repository root
+- **WHEN** the setup ends on a Mac whose own flake gives `services.boomdrive.settings.repository_root` `/Users/alice/src/elm`
+- **THEN** the line names the folder the flake's evaluation gives, `/Users/alice/src/elm`, written `~/src/elm` with the person's home as `~`, and not `~/Boomdrive/elm`
