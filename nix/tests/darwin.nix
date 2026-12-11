@@ -23,6 +23,14 @@ let
   link = builtins.unsafeDiscardStringContext ''
     sudo --user=alice -- /usr/bin/env HOME=/Users/alice /bin/sh ${../modules/activate.sh} link ${file} host-a || true
   '';
+  # Then crew's source kept, as the same user, by the given crew's
+  # `crew _source`, with nixpkgs' bash first on its PATH.
+  sourceOf =
+    crew:
+    builtins.unsafeDiscardStringContext ''
+      sudo --user=alice -- /usr/bin/env HOME=/Users/alice PATH=${lib.makeBinPath [ pkgs.bash ]}:/usr/bin:/bin ${crew}/bin/crew _source || true
+    '';
+  source = sourceOf set.crew.outPath;
 
   noHome = t.darwinSystem { users.users.alice.home = lib.mkForce null; };
   saysNoHome = words: lib.hasInfix words (toString (t.failures noHome));
@@ -60,7 +68,8 @@ in
 {
   "On nix-darwin" =
     t.expect (t.failures base == [ ]) "the system fails: ${toString (t.failures base)}"
-    ++ t.expect (lib.hasInfix link (activationOf base)) "the activation runs no `${link}`";
+    ++ t.expect (lib.hasInfix link (activationOf base)) "the activation runs no `${link}`"
+    ++ t.expect (lib.hasInfix (link + source) (activationOf base)) "the activation runs no `${source}` after crew's link";
 
   "A primary user with no home" =
     t.expect (t.failures noHome != [ ]) "the module evaluates for a primary user with no home"
@@ -82,7 +91,9 @@ in
     ++ t.expect (
       !holds own set.crew.outPath
     ) "the system profile holds the flake's crew beside the host's own"
-    ++ t.expect (lib.hasInfix link (activationOf own)) "the activation links another file beside a host's own crew";
+    ++ t.expect (lib.hasInfix link (activationOf own)) "the activation links another file beside a host's own crew"
+    ++ t.expect (lib.hasInfix (link + sourceOf ownPackage) (activationOf own)) "the activation runs no `crew _source` of the host's own crew after crew's link"
+    ++ t.expect (!lib.hasInfix source (activationOf own)) "the activation runs the flake's crew's `crew _source` beside the host's own crew";
 
   "Nothing else on the host" =
     same "environment.etc's files" (c: c.environment.etc)
@@ -91,9 +102,10 @@ in
     ++ same "launchd.user.agents" (c: c.launchd.user.agents)
     ++ same "users.users" (c: c.users.users)
     ++ t.expect (lib.hasInfix link (activationOf base)) "the activation holds no crew's link"
+    ++ t.expect (lib.hasInfix source (activationOf base)) "the activation holds no crew's `crew _source`"
     ++ t.expect (
-      builtins.replaceStrings [ link ] [ "" ] (activationOf base) == activationOf off
-    ) "the activation, crew's link removed, is not the system's without crew";
+      builtins.replaceStrings [ link source ] [ "" "" ] (activationOf base) == activationOf off
+    ) "the activation, crew's link and its `crew _source` removed, is not the system's without crew";
 
   "The module imported twice on nix-darwin" =
     let
