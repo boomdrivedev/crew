@@ -365,7 +365,7 @@ A system that imports the host module and does not enable `services.boomdrive-cr
 - **THEN** `services.boomdrive.enable` and `services.crew.enable` are false, and the system declares no launchd agent `crew-follow` or `crew-revive`
 
 ### Requirement: The host module turns on the runner with one account for the drive
-With `services.boomdrive-crew` enabled, the module SHALL turn on the runner, and SHALL give it one account named by `drive`, whose control plane is crew and whose state repository is `state`. The account SHALL hold one drive named by `drive` that keeps each of `repositories`, written by owner in the order given, or, in the cloud form, takes `cloud_id` and keeps none. It SHALL turn on Pending You, Plannotator, plannotator-tui and portless.
+With `services.boomdrive-crew` enabled, the module SHALL turn on the runner, and SHALL give it one account named by `drive`, whose control plane is crew and whose state repository is `state`. The account SHALL hold one drive named by `drive` that keeps each of `repositories`, written by owner in the order given, or, in the cloud form, takes `cloud_id` and keeps none. It SHALL turn on Pending You and portless.
 
 #### Scenario: The runner's account
 - **WHEN** a system enables `services.boomdrive-crew` with `drive` `elm`, `repositories` `alice/notes` and `alice/app`, and `state` `alice/crew-state`
@@ -377,7 +377,7 @@ With `services.boomdrive-crew` enabled, the module SHALL turn on the runner, and
 
 #### Scenario: Crew's companions
 - **WHEN** a system of either platform enables `services.boomdrive-crew`
-- **THEN** `services.boomdrive.pendingyou.enable`, `services.boomdrive.plannotator.enable`, `services.boomdrive.plannotator-tui.enable` and `services.boomdrive.portless.enable` are true, and so are Flume's and sluice's modules
+- **THEN** `services.boomdrive.pendingyou.enable` and `services.boomdrive.portless.enable` are true, and so are Flume's and sluice's modules
 
 ### Requirement: The host module installs recutils and crit
 With `services.boomdrive-crew` enabled, the system profile SHALL hold recutils and crit, beside crew. Its crit SHALL be the version crew's reviews are built and tested against, the one `tests/stubs/crit` says it behaves as, from crit's own flake at that release tag.
@@ -522,3 +522,22 @@ Where `services.boomdrive-crew` gives `cloud_id` and `blueprints`, the runner's 
 #### Scenario: crew reads the file the attached Mac's module writes
 - **WHEN** crew loads `nix/tests/files/developer-cloud.json` as its teams file on `host-a`, and `acct-1/host.toml` names `drv-a` and registers `alice/notes` and `alice/app` to it
 - **THEN** it loads the drive `elm` with the repositories `alice/app` and `alice/notes`, its checkout `/Users/alice/Code/elm/alice/notes`
+
+### Requirement: The flake gives no tool crew does not run
+crew's flake SHALL give no package of Plannotator, plannotator-tui or Annotate, and its lock SHALL take no input for them. The host module SHALL declare no option for them and SHALL install none of them, nor Plannotator's Claude Code plugin. A host that wants one of them takes it from its own configuration.
+
+#### Scenario: The flake's packages
+- **WHEN** the flake's packages for each system are read
+- **THEN** they are `crew`, `default`, `pendingyou`, `pendingyou-herdr-plugin`, `portless` and `boomdrive-crew-claude-plugins`, and no other
+
+#### Scenario: The lock
+- **WHEN** `flake.lock` is read
+- **THEN** its root takes no `llm-agents` or `herdr-annotate` input, and each of its nodes is reached from its root
+
+#### Scenario: No option of theirs
+- **WHEN** a system of either platform imports `boomdrive-crew` and enables `services.boomdrive-crew`
+- **THEN** `services.boomdrive` declares no `plannotator` or `plannotator-tui` option
+
+#### Scenario: A host's own Plannotator
+- **WHEN** a system of either platform enables `services.boomdrive-crew`, and its own configuration adds a package named `plannotator` to `environment.systemPackages`
+- **THEN** the system evaluates with no assertion failing, and its system profile holds that package
