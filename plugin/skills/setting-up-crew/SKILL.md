@@ -212,7 +212,7 @@ crew console up <drive>
 Where `/run/current-system/darwin-version` stands, the Mac already has a flake, the person's. Ask where it is (a choice). Add to it, with the template as your model (`nix flake init -t "github:boomdrivedev/crew/$tag#darwin"` in a scratch folder, read and then removed): crew's input at the tag, following its `nix-darwin` and `nixpkgs` only where the person agrees, `crew.darwinModules.boomdrive-crew` among its modules, `services.crew.host`, and `services.boomdrive-crew` with its settings, `repositories` or, on an attached Mac, `cloud_id` and `blueprints` among them. Make no second flake: the person's flake is the one place this host's choices live. Skip steps 2, 4 and 10, but where the line carries an attach and no `flume` is on the path, take step 2's install for step 3's attach, and step 10 after the switch. Its first switch, run as root, passes the cache, which Nix takes from root:
 
 ```sh
-SUDO_ASKPASS="$askpass" sudo -A darwin-rebuild switch --flake <folder>#<host> \
+SUDO_ASKPASS="$askpass" sudo -A /run/current-system/sw/bin/darwin-rebuild switch --flake <folder>#<host> \
   --option extra-substituters https://boomdrive.cachix.org \
   --option extra-trusted-public-keys boomdrive.cachix.org-1:vHLgmasPg2jKqkvPXWOOrYzspoGL2xxsW4fAuHBtiag=
 ```
@@ -246,7 +246,7 @@ On a Mac this skill set up, the flake at `~/.config/nix-darwin` is where every c
 - **Change the review links' host**: edit `link_host`.
 - **Change a role's Claude account**: edit `accounts`. Roles in one herdr session share one account, and the switch refuses otherwise, naming them.
 - **Take a new release of crew**: read its notes on GitHub (`https://github.com/boomdrivedev/crew/releases`), set the crew input's tag in `inputs` to it, run `nix flake update crew`, commit and switch. Where the notes say a release of flume or sluice starts with no state, drain the drive first, as the notes say.
-- **Undo a change**: `git revert` its commit and switch, or `darwin-rebuild --rollback` as root.
+- **Undo a change**: `git revert` its commit and switch, or roll back as root: `SUDO_ASKPASS="$askpass" sudo -A /run/current-system/sw/bin/darwin-rebuild --rollback`.
 
 ## Never
 
