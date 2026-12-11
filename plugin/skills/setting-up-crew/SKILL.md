@@ -110,6 +110,18 @@ Offer them to the person in one message, by `<owner>/<name>`, one to a line, und
 - **The person's role picks no repository**: stop and give the cloud's words. A member whose role adds repositories adds one on the account's page, and the setup runs again.
 - **The cloud could not check, or GitHub cannot be reached**: call `pick` once more; where it answers so again, stop and give the cloud's words.
 
+**The adds.** Tell the person that Claude Code will ask them to confirm each repository they picked, in a form of its own. Then, in the order they picked, call `add` with the drive's id and the repository's and its installation's ids from `pick`. Never answer a form for the person: their yes in it is theirs. Each answer:
+
+- **Added**: the cloud registered it to the drive.
+- **The drive has it already**: count it as added.
+- **Declined**: nothing was added; leave that repository out.
+- **The link to the account's Repositories page**: Claude Code showed no form, so nothing is added from it. Give the person the link with the repositories they picked, in their order, to add there, and wait for their word that they are added. Call no more `add`, and count as added the ones they say they added.
+- **Any other error**: give the person the cloud's words. Where they say to try again, call `add` once more for that repository; otherwise stop.
+
+Where nothing was added, stop: name the drive, say that no repository was added to it, and write no blueprints repository.
+
+**The wait.** With `flume host` running in the background, started as above where none runs, read `registered_repositories."<id>"` again every few seconds, for at most five minutes, until it holds each repository added. The drive's blueprints repository is the first of them in the order the person picked. Where one has not arrived after the five minutes, stop: name the drive and that repository, and write no blueprints repository. End the `flume host` you started before the switch, as above.
+
 ## 4. The Mac's flake
 
 Where `~/.config/nix-darwin/flake.nix` stands and its git log has a commit, skip this step.
