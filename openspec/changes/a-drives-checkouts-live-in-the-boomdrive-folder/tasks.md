@@ -9,4 +9,4 @@
 
 ## 2. The setup says where the drive's code is
 
-- [ ] 2.1 crew's setup skill ends by reading the runner's repository root from the Mac's flake and telling the person, in one line, that the drive's code is there, each repository at `<owner>/<name>`, kept current by the runner, with their own work in their own clones, naming no folder where the read fails (design, Decision 3; Task notes 2.1); verify `devenv shell -- moon run nix:test` prints no `nix:` failure line, its case "The package holds the skill" finding the skill's file.
+- [x] 2.1 crew's setup skill ends by reading the runner's repository root from the Mac's flake and telling the person, in one line, that the drive's code is there, each repository at `<owner>/<name>`, kept current by the runner, with their own work in their own clones, naming no folder where the read fails (design, Decision 3; Task notes 2.1); verify `devenv shell -- moon run nix:test` prints no `nix:` failure line, its case "The package holds the skill" finding the skill's file.

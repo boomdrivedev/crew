@@ -9,4 +9,4 @@ At its end, crew's setup skill SHALL tell the person, in one line, where the dri
 
 #### Scenario: A flake that gives its own repository root
 - **WHEN** the setup ends on a Mac whose own flake gives `services.boomdrive.settings.repository_root` `/Users/alice/src/elm`
-- **THEN** the line names `/Users/alice/src/elm`, as the flake's evaluation gives it, and not `~/Boomdrive/elm`
+- **THEN** the line names the folder the flake's evaluation gives, `/Users/alice/src/elm`, written `~/src/elm` with the person's home as `~`, and not `~/Boomdrive/elm`

@@ -205,7 +205,15 @@ crew main up <drive>
 crew console up <drive>
 ```
 
-`crew state init` makes the drive's branch in the state repository, and leaves one that stands. End by telling the person, in two or three lines, where the console is (the herdr session named for the drive, its `console` workspace) and what the drive's agents do: the operator is their one door, the planner plans the work, the design agent keeps the design, and ops lands what they approve.
+`crew state init` makes the drive's branch in the state repository, and leaves one that stands. Then read where the drive's code is, the runner's repository root, from the flake the switch used:
+
+```sh
+nix eval --raw ~/.config/nix-darwin#darwinConfigurations.<host>.config.services.boomdrive.settings.repository_root
+```
+
+On a Mac with its own flake, that flake's folder takes the place of `~/.config/nix-darwin`. It prints a folder, `~/Boomdrive/<drive>` where the flake gives no root of its own; write the person's home in it as `~`.
+
+End by telling the person, in three or four lines, where the console is (the herdr session named for the drive, its `console` workspace), what the drive's agents do (the operator is their one door, the planner plans the work, the design agent keeps the design, and ops lands what they approve), and, in one line, where the drive's code is: that folder, each repository at `<owner>/<name>` under it, copies the runner keeps current for them to read, while their own work stays in their own clones. Where the evaluation fails, say what you could not read, in Nix's words, and name no folder.
 
 ## A Mac with its own nix-darwin flake
 
