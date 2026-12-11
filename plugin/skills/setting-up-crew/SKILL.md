@@ -99,6 +99,17 @@ Then read whether this session can call the server: its `pick` among your tools.
 
 Another coding agent does the same by its own commands: it adds the server at that address, signs the person in, and is restarted where its session cannot call the server.
 
+**The offer.** Call `pick` with the drive's id. It answers each installation of the Boomdrive App on the account, with its login, its id, its total and the first page of its repositories, fifty to a page, each by its id and its name; its structured content also gives the account's id. For each installation whose total is more than its repositories you have read, call `pick` again with the drive's id, the installation's id and the next page, 2 and then on, until you have read every repository. Keep each name's repository id and installation id as `pick` gave them, and use no id `pick` did not give.
+
+Offer them to the person in one message, by `<owner>/<name>`, one to a line, under each installation's login, and name any installation that GitHub no longer answers for. Say that the first one they pick is the drive's blueprints repository, where its main level works, and that they may pick several.
+
+`pick`'s other answers end the offer:
+
+- **No installation, or none that reaches a repository**: the App reaches nothing yet. Give the person the account's Repositories page, `<address>/a/<account>/repositories`, `account` the account's id from `pick`'s answer, to install the Boomdrive App on the GitHub account or organisation where their repositories are, and call `pick` again once they say it is done.
+- **No such drive**: the person signed in to another account. Ask them to sign in again, choosing the account this Mac is attached to: run `claude mcp logout <name>`, then `claude mcp login <name>` as above, and call `pick` again.
+- **The person's role picks no repository**: stop and give the cloud's words. A member whose role adds repositories adds one on the account's page, and the setup runs again.
+- **The cloud could not check, or GitHub cannot be reached**: call `pick` once more; where it answers so again, stop and give the cloud's words.
+
 ## 4. The Mac's flake
 
 Where `~/.config/nix-darwin/flake.nix` stands and its git log has a commit, skip this step.
