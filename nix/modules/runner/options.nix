@@ -183,7 +183,7 @@ let
   # lists
   # them, by its name as its label and its account's state repository
   # alone, since crew's implementation refuses any other key and reads each
-  # partition by its label. The runner's own key stays `partitions`. None
+  # drive by its label. The runner's own key stays `partitions`. None
   # where crew's module is off.
   written =
     if crew.enable then
@@ -214,7 +214,7 @@ let
         defaultText = lib.literalMD "Where an account names crew, with crew's module on, `host` from `services.crew.host` and, for each drive of `services.boomdrive.accounts` naming no `machine` or that host that `services.crew.settings.drives` sets up, under an account that names crew and its `state_repository`, the drive's name as `label` and its account's `state_repository`, accounts and each account's drives in the order of their names; else `null`.";
         description = "`[control_plane.crew]`, handed whole to crew's implementation, whose keys are its own. Where an account names crew, with crew's module on, the module writes it from the drives on this host that crew's settings set up, under an account that names crew and its `state_repository`; a table written out wins, whole.";
       };
-      hosted = unset (types.attrsOf toml) "`[control_plane.hosted]`, handed whole to the hosted implementation, whose keys are its own. It holds no token or key: a partition's key is made on the host by `boomdrive enroll`.";
+      hosted = unset (types.attrsOf toml) "`[control_plane.hosted]`, handed whole to the hosted implementation, whose keys are its own. It holds no token or key: a drive's key is made on the host by `boomdrive enroll`.";
     };
   });
 
@@ -390,7 +390,7 @@ in
     assertions = [
       {
         assertion = found == [ ];
-        message = "services.boomdrive.settings names a credential at ${lib.concatStringsSep ", " found}: the runner's file is in the store, which every user reads, so it holds no token or key. A partition's key is made on the host by `boomdrive enroll <label>`, its token on standard input.";
+        message = "services.boomdrive.settings names a credential at ${lib.concatStringsSep ", " found}: the runner's file is in the store, which every user reads, so it holds no token or key. A drive's key is made on the host by `boomdrive enroll --drive <name>`, its token on standard input.";
       }
       {
         assertion = !(inStore keyFile);
