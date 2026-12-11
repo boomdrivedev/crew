@@ -171,7 +171,7 @@ It can take many minutes on a first switch: run it in the background and wait fo
 SUDO_ASKPASS="$askpass" sudo -A mv /etc/<file> /etc/<file>.before-nix-darwin
 ```
 
-Any other failure: report nix-darwin's words and change nothing else. Every later switch runs the system's own `darwin-rebuild`:
+Where it ends with `permission denied when trying to update apps`, the switch is the person's: hand it over as A switch that is the person's (under The password) says, switching no more yourself and moving no file. Any other failure: report nix-darwin's words and change nothing else. Every later switch runs the system's own `darwin-rebuild`:
 
 ```sh
 SUDO_ASKPASS="$askpass" sudo -A /run/current-system/sw/bin/darwin-rebuild switch --flake ~/.config/nix-darwin#<host>
@@ -234,7 +234,23 @@ chmod 700 "$askpass"
 
 `sudo -A` uses it; a script that runs `sudo` itself uses it only where `DISPLAY` is set too, hence `DISPLAY=:0`. The dialog may ask more than once in one command. Remove the folder, `rm -rf "$askdir"`, once the setup or change is done. Never write, log or repeat a password.
 
-Where no dialog can show, as over ssh (`SSH_CONNECTION` is set) or where the helper fails at once, give the person the one line to run in their own terminal, with plain `sudo`, and read its outcome after.
+### A switch that is the person's
+
+You run every switch, the person typing only their password in the dialog. A switch is the person's in three cases alone:
+
+- **Over ssh**: `SSH_CONNECTION` is set. The dialog shows on the Mac's screen, not to the person, and nix-darwin's update of the Mac's apps needs Full Disk Access there.
+- **The helper fails at once**, before any dialog shows: no dialog can show from your session.
+- **macOS refuses your app**: a switch you ran ended with nix-darwin's `permission denied when trying to update apps`. macOS will not let the app you run in update the Mac's apps. The person runs the switch in Terminal, macOS's own terminal, which asks once to manage apps. Do not ask them to let your app manage apps and switch again: that grant outlasts the setup and may need the app reopened, which ends your session.
+
+Before you hand a switch over, read the system's generation, `readlink /run/current-system`. Then tell the person, in your own short words:
+
+- that this step is theirs, and why: which of the three cases it is;
+- what the switch does, such as "so sluice signs this Mac's results with its new key";
+- the one command, whole, with the host filled in, to paste into a terminal on the Mac, Terminal where macOS refused your app. It runs plain `sudo`. Before the Mac's first switch it is `sudo /nix/var/nix/profiles/default/bin/nix run --inputs-from ~/.config/nix-darwin nix-darwin#darwin-rebuild -- switch --flake ~/.config/nix-darwin#<host>`; after it, `sudo /run/current-system/sw/bin/darwin-rebuild switch --flake ~/.config/nix-darwin#<host>`. On a Mac with its own flake, its folder stands for `~/.config/nix-darwin`, and its first switch with crew carries that section's two `--option`s;
+- that where macOS asks to let Terminal manage apps, they allow it and run the line again;
+- to tell you when it has ended.
+
+Once they say it ended, read `readlink /run/current-system` again, then what the switch was to change, such as `~/.config/sluice/config.toml` holding the Mac's `[signing]`, and say what you read. Where the generation did not move, or the change does not hold, say which and ask for the switch's last lines; guess nothing.
 
 ## Keeping the flake
 
