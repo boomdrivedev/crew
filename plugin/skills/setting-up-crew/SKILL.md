@@ -253,7 +253,7 @@ Before you hand a switch over, read the system's generation, `readlink /run/curr
 
 - that this step is theirs, and why: which of the three cases it is;
 - what the switch does, such as "so sluice signs this Mac's results with its new key";
-- the one command, whole, with the host filled in, to paste into a terminal on the Mac, Terminal where macOS refused your app. It runs plain `sudo`. Before the Mac's first switch it is `sudo /nix/var/nix/profiles/default/bin/nix run --inputs-from ~/.config/nix-darwin nix-darwin#darwin-rebuild -- switch --flake ~/.config/nix-darwin#<host>`; after it, `sudo /run/current-system/sw/bin/darwin-rebuild switch --flake ~/.config/nix-darwin#<host>`. On a Mac with its own flake, its folder stands for `~/.config/nix-darwin`, and its first switch with crew carries that section's two `--option`s;
+- the one command, whole, with the host filled in, to paste into a terminal on the Mac, Terminal where macOS refused your app. It runs plain `sudo`. Before the Mac's first switch it is `sudo /nix/var/nix/profiles/default/bin/nix run --inputs-from ~/.config/nix-darwin nix-darwin#darwin-rebuild -- switch --flake ~/.config/nix-darwin#<host>`; after it, `sudo /run/current-system/sw/bin/darwin-rebuild switch --flake ~/.config/nix-darwin#<host>`. On a Mac with its own flake, its folder stands for `~/.config/nix-darwin`, and its first switch with crew carries that section's two `--option`s. A rollback handed over in the same cases is `sudo /run/current-system/sw/bin/darwin-rebuild --rollback`;
 - that where macOS asks to let Terminal manage apps, they allow it and run the line again;
 - to tell you when it has ended.
 
