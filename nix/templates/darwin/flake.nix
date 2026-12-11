@@ -33,7 +33,8 @@
 
       # The drive's label: lower-case letters, digits and hyphens, starting
       # with a letter or digit. It names the drive's herdr session and its
-      # folder, ~/Code/<drive>.
+      # folder, ~/Boomdrive/<drive>, where each of its repositories has its
+      # checkout, at ~/Boomdrive/<drive>/<owner>/<name>.
       drive = "elm";
 
       # The drive's repositories, in one of two forms. On a Mac with no
