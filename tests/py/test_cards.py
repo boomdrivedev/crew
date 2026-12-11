@@ -830,6 +830,9 @@ class ReadingActs:
     def entries(self, label):
         return self.held
 
+    def spent(self, label, key, by):  # the host's whole record of the key: here, the days entries holds
+        return plan.cards.spent_revision(self.held, key, by, label)
+
     def host(self):
         return "mac-studio"
 

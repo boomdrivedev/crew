@@ -76,7 +76,7 @@ DESCRIPTOR = """\
 %rec: Entry
 %key: Id
 %mandatory: Id At Host By Act
-%allowed: Id At Host By Session Act On From Commit Why Refused Result Tasks Head Ended Delivered Observed Chars Amended Took Heads Paths Reached Forecast Batch Units Count Card Key Unread Base Phase Step Outcome Log Rows State Doer Agent When Text Changes Note Repo After Lifted Settle Form Answer Age Split Submission Request Does
+%allowed: Id At Host By Session Act On From Commit Why Refused Result Tasks Head Ended Delivered Observed Chars Amended Took Heads Paths Reached Forecast Batch Units Count Card Key Unread Base Phase Step Outcome Log Rows State Doer Agent When Text Changes Note Repo After Lifted Settle Form Answer Age Split Submission Request Does Revision
 
 """
 # Fields beyond the common ones: a stage.end's Result, Tasks, Head, Ended (delivered, short or stopped), Delivered (what
@@ -89,7 +89,8 @@ DESCRIPTOR = """\
 # Batch (its number) and Units (each unit as <unit>:<team>@<the commit its change was read at>), a batch due's Count, a
 # kit.rename's Repo (the repository's new name, its On kit/<name> and its From the kit/<old> it had) and Count (every
 # record it renamed, the plan's sources, requests.rec's and the run record's together), a
-# card act's Card (the Pending You card's id), Key (the rail row's card key) and Unread (why its reading could not open,
+# card act's Card (the Pending You card's id), Key (the rail row's card key), a card.post's Revision (the revision of
+# its key it asked, given back or not, cards.key_revision) and Unread (why its reading could not open,
 # crew's own message, on a card's post or change raised without it), a card's close's and a card.answer's Answer (what the
 # user answered on it, in crew's words made from names alone, cards.answer_said), a card.answer's Heads (the bolts the
 # user ticked on a kit's landings card, <bolt>@<the head it showed>), a landing's Repo (the kit it landed on),
@@ -121,7 +122,7 @@ DESCRIPTOR = """\
 # work and the name stays taken while that branch stands, crew's words made from names alone (runner.drop_kept_said).
 EXTRA = ("Result", "Tasks", "Head", "Ended", "Delivered", "Observed", "Chars", "Amended", "Took", "Heads", "Paths", "Reached",
          "Forecast", "Batch", "Units", "Count", "Card", "Key", "Unread", "Base", "Phase", "Step", "Outcome", "Log", "Rows", "State", "Doer", "Agent",
-         "When", "Text", "Changes", "Note", "Repo", "After", "Lifted", "Settle", "Form", "Answer", "Age", "Split", "Submission", "Request", "Does")
+         "When", "Text", "Changes", "Note", "Repo", "After", "Lifted", "Settle", "Form", "Answer", "Age", "Split", "Submission", "Request", "Does", "Revision")
 LISTS = ("On", "From", "Commit")
 # Objects a trace prints but never follows: following them would pull in everything a team or a kit ever did.
 UNFOLLOWED = ("agent/", "team/", "queue/", "plan/")
@@ -538,6 +539,27 @@ def host_days(label, host, since):
         return held[1]
     out = Gathered(e for f in files for e in day_entries(f))
     HOST_DAYS[(str(d), since)] = (stats, out)
+    return out
+
+
+def key_entries(label, host, key):
+    """This host's run record entries of the label that name a card's key, every day's file read, oldest first, past
+    the days a card's reader keeps (cards.DAYS): each file searched for the key's line before any record of it is parsed,
+    as acts_in finds an act's, since a drive's record is megabytes and one key's entries a few of it."""
+    d, line, out = ROOT / label / "runs" / host, f"\nKey: {key}\n".encode(), []
+    for f in sorted(d.glob("*.rec")) if d.is_dir() else []:
+        try:
+            data = f.read_bytes()
+        except FileNotFoundError:
+            continue
+        i = 0
+        while (i := data.find(line, i)) >= 0:
+            start, end = data.rfind(b"\n\n", 0, i), data.find(b"\n\n", i)
+            end = len(data) if end < 0 else end
+            e = entry_of(data[start + 2 if start >= 0 else 0:end].decode(errors="replace").strip("\n"))
+            if e is not None and e.get("Key") == key:
+                out.append(e)
+            i = end
     return out
 
 

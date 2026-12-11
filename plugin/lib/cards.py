@@ -2031,16 +2031,12 @@ def head_anew(entries, card, head):
     return None if asked == head else {"approved": asked or ""}
 
 
-def post_key(entries, key, by, label):
+def post_key(entries, key, by, label, spent=0):
     """The idempotency key crew posts its card under a row's key with, from the drive's own run record's entries:
     the row's key qualified by the drive's label, <key>@<label>, for its first card, and for each card after one of
     `by`'s under it (answered and followed, declined, withdrawn or lost), that key with the card's revision,
-    <key>@<label>:<n>, since Pending You gives a key's card back as long as it keeps it and takes one key per question.
-    The revision counts every card posted under the key in `by`'s name but the one still open under it, closed or not,
-    and each revision Pending You answered with no new card (GIVEN, given_back), so no revision is asked twice. A card
-    whose close Pending You refused asking for a card that follows it stays open in the run record and still counts: afterthought's deploy/chuck-herdr-alpha card req_e75bad1d53b2437fb752 followed req_f55311fa240a4bee810b,
-    whose ack was refused so, and once req_e75bad1d closed at its deploy's end, counting closed cards alone asked its
-    revision again, and Pending You gave it back for every offer after (2026-12-04, bafb266).
+    <key>@<label>:<n> (key_revision), since Pending You gives a key's card back as long as it keeps it and takes one key
+    per question.
     The label is in the key because every drive's main level posts under the host's one sign-in (record 0031 §6)
     and a row's key is its drive's alone: one drive's batch 16 was given another drive's batch 16 card, closed four days
     before, when both were sent as batch/16 (briefs.16, 2026-10-26). The run record keeps the row's key, and the key's
@@ -2048,17 +2044,76 @@ def post_key(entries, key, by, label):
     gives it back. A key shorter than Pending You takes is filled out to KEY_LEAST at its end with FILL, the same on
     every post (batch 7's card on 2026-10-19, refused "idempotencyKey: Too small: expected string to have >=8
     characters")."""
-    posted, back = given_under(entries, key, by)
-    n = len(posted - {card_under(entries, key, by)}) + len(back)
+    return sent_key(key, label, key_revision(entries, key, by, label, spent))
+
+
+def sent_key(key, label, revision):
+    """A row's key as crew sends it at a revision (post_key): <key>@<label> for the first, <key>@<label>:<n> after,
+    filled out to KEY_LEAST with FILL."""
     sent = f"{key}@{label}"
-    return (f"{sent}:{n + 1}" if n else sent).ljust(KEY_LEAST, FILL)
+    return (f"{sent}:{revision}" if revision > 1 else sent).ljust(KEY_LEAST, FILL)
+
+
+def key_revision(entries, key, by, label, spent=0):
+    """The revision of a row's key crew asks for `by`'s card under it, from the run record's entries: the revision of the
+    card `by` holds open under the key, where its post recorded one, so posting it again gives it back; else the one
+    after every revision the entries show spent (spent_revision, the open card left out of its count) and after spent,
+    the highest a fuller read of the key's record found spent, so no revision is asked twice. Each post records the
+    revision it asked (Revision), so the newest post the entries hold carries the key's revision forward however many
+    of its cards have left the days they hold: counting them alone fell back as each day left, and land/swancloud on
+    deneb asked :113 on 2026-12-10 and :116 on 2026-12-11, revisions Pending You had spent, each given back (cards.DAYS).
+    The count stands where no post recorded its revision: every card posted under the key in `by`'s name, closed or not,
+    a card whose close Pending You refused asking for a card that follows it still counting (afterthought's
+    deploy/chuck-herdr-alpha card req_e75bad1d53b2437fb752 followed req_f55311fa240a4bee810b, and once req_e75bad1d closed,
+    counting closed cards alone asked its revision again, 2026-12-04, bafb266)."""
+    held = card_under(entries, key, by)
+    if held:
+        own = [revision_of(e, key, label) for e in posts_under(entries, key, by) if e["Card"] == held and not e.get("Refused")]
+        if own and own[-1] is not None:
+            return own[-1]
+    return max(spent_revision(entries, key, by, label, held), spent) + 1
+
+
+def spent_revision(entries, key, by, label, held=None):
+    """The highest revision of a row's key the run record's entries show spent in `by`'s name, 0 for none: the highest a
+    post under it asked (revision_of), Pending You's giving a card back among them, since a key it answers with a card is
+    spent; and, for posts recorded before crew recorded a post's revision, as many as the cards posted under it, held
+    left out, and the posts given back whose revision is not recorded, each of which spent a revision."""
+    mine = posts_under(entries, key, by)
+    posted, _ = given_under(entries, key, by)
+    unread = sum(1 for e in mine if e.get("Refused") and e.get("State") == GIVEN and revision_of(e, key, label) is None)
+    asked = [r for r in (revision_of(e, key, label) for e in mine if e["Card"] != held) if r is not None]
+    return max([len(posted - {held}) + unread] + asked)
+
+
+def posts_under(entries, key, by):
+    """`by`'s posts under a row's key that name a card, done or given back, in written order."""
+    return [e for e in entries if e.get("Act") == "card.post" and e.get("Key") == key and e.get("By") == by and e.get("Card")]
+
+
+def key_posted(entries, key, by):
+    """Whether the run record's entries hold a card posted under a row's key in `by`'s name, done or given back: where
+    they hold none, the key is new or its last post is older than the days they hold, and only a read of the key's
+    whole record tells its revision (key_revision's spent)."""
+    return bool(posts_under(entries, key, by))
+
+
+def revision_of(e, key, label):
+    """The revision of a row's key a post of crew's under it asked, as its run record entry holds it: its Revision, or,
+    for a post given back recorded before crew recorded a post's revision, the one its words name (given_said); None for
+    any other post, whose revision only the count of the key's cards tells (spent_revision)."""
+    r = e.get("Revision")
+    if isinstance(r, int) or isinstance(r, str) and r.isdigit():
+        return int(r)
+    m = e.get("State") == GIVEN and re.search(rf"\bfor {re.escape(f'{key}@{label}')}(?::(\d+))?: it is no new card", e.get("Refused") or "")
+    return (int(m.group(1)) if m.group(1) else 1) if m else None
 
 
 def given_under(entries, key, by):
     """What the run record shows a row's key was given in `by`'s name: each card posted under it, done, as a set; and
     each post Pending You answered with no new card, refused as given back (GIVEN), the card it named, one a post,
     in written order, since each spends the revision it asked. entries are in written order."""
-    mine = [e for e in entries if e.get("Act") == "card.post" and e.get("Key") == key and e.get("By") == by and e.get("Card")]
+    mine = posts_under(entries, key, by)
     return {e["Card"] for e in mine if not e.get("Refused")}, [e["Card"] for e in mine if e.get("Refused") and e.get("State") == GIVEN]
 
 
@@ -2074,9 +2129,9 @@ def given_back(entries, key, by, card, got):
 
 def given_said(card, asked, got):
     """What crew records and says of a post Pending You answered with a card it gave back (given_back): the card, the
-    key asked, and that crew asks under the key's next revision."""
+    key asked, which names the revision spent (revision_of), and that crew asks past every revision it knows spent."""
     how = "ended already" if ended(got) else "an earlier card of its key"
-    return f"Pending You gave back {card}, {how}, for {asked.rstrip(FILL)}: it is no new card, so crew asks under the key's next revision"
+    return f"Pending You gave back {card}, {how}, for {asked.rstrip(FILL)}: it is no new card, so crew asks past every revision of the key it knows spent"
 
 
 def posted_again(card):

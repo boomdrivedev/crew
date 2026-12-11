@@ -15261,6 +15261,12 @@ class CardActs:
     def entries(self, label):
         return cards.host_entries(record, label, crew.this_host())
 
+    def spent(self, label, key, by):
+        """The highest revision of a row's key this host's whole run record of the drive shows spent in by's name
+        (cards.spent_revision), every day's file read for the key's entries (record.key_entries), past the days entries
+        reads."""
+        return cards.spent_revision(record.key_entries(label, crew.this_host(), key), key, by, label)
+
     def tell(self, name, text):
         return crew.tell(self.fleet, name, text)
 
@@ -15508,17 +15514,20 @@ def card_posted(acts, label, owner, b, where, entries=None, since=None, followed
     """A built card posted, recorded, printed and heard; or said and recorded refused, refusing nothing else. It is
     posted under the row's key qualified by the drive's label, or that key with its revision once a card of the
     owner's under it closed, either filled out to Pending You's eight characters when shorter (post_key, from entries,
-    this host's run record of the drive unless given), and recorded under the row's key, with why its reading could not open when it did not (built_fields) and the head it
-    asks about (asked_of). A post Pending
+    this host's run record of the drive unless given, and, where they hold no post of the key, the host's whole record of
+    it, acts.spent), and recorded under the row's key with the revision it asked (Revision), why its reading could not
+    open when it did not (built_fields) and the head it asks about (asked_of). A post Pending
     You answers
     with the card this host's record holds open under the key already, another command's post of it recorded while
     this one was asked, as two rail reads at once ask (record 0031 §1: two readers of one event make one card), is
     that card, printed with the line that adopts it and recorded once, by the command that recorded it first. A post
     Pending You answers with no new card, one it reports ended or one the key was given before that the owner no longer
     holds open under it (cards.given_back), is never the row's open card: it is recorded as a post refused in crew's
-    words naming that card, its State given back (cards.given_said), and posted again under the key's next revision,
-    which counts it (cards.post_key), up to GIVEN_BACK posts in all, the last refusal standing on the row when Pending
-    You gives no new card for any, and the next act's post going on from the revision after it. A post
+    words naming that card, its State given back and the revision it asked, which is spent (cards.given_said), and
+    posted again past every revision crew knows spent under the key, in one step: the host's whole record of the key
+    read once, as the days entries hold can have lost the cards that spent them (cards.key_revision), up to GIVEN_BACK
+    posts in all, the last refusal standing on the row when Pending You gives no new card for any, and the next act's
+    post going on from the revision after it. A post
     that follows a card of the owner's those entries still hold open reads that card once it is made, and records it
     closed when Pending You has ended it, as it picks up an answered card a new card follows (followed_closed); one
     given back as recorded already reads nothing, the command that recorded it having read it. With followed, the card
@@ -15547,7 +15556,10 @@ def card_posted(acts, label, owner, b, where, entries=None, since=None, followed
             print(f"card {key}: {words}", file=sys.stderr)
             return None
         b = dict(b, card=cards.opened(b["card"], opening, earlier["card"])) if opening else b
-    asked = cards.post_key(known, key, owner, label)
+    whole = not cards.key_posted(known, key, owner)  # a key new, or idle past the days known holds: its whole record read
+    spent = acts.spent(label, key, owner) if whole else 0
+    revision = cards.key_revision(known, key, owner, label, spent)
+    asked = cards.sent_key(key, label, revision)
     follows = b["card"].get("follows")
     held = cards.followed_open(acts.entries(label) if followed else known, follows, owner) if follows else None
     try:
@@ -15562,10 +15574,13 @@ def card_posted(acts, label, owner, b, where, entries=None, since=None, followed
                     break
                 # no new card: one Pending You ended or the key was given before, never the row's open card
                 words = cards.given_said(card, asked, got)
-                acts.emit(label, "card.post", [obj], by=owner, refused=words, Card=card, Key=key, State=cards.GIVEN)
+                acts.emit(label, "card.post", [obj], by=owner, refused=words, Card=card, Key=key, State=cards.GIVEN, Revision=revision)
                 print(f"card {key}: {words}", file=sys.stderr)
-                known = known + [dict(Act="card.post", Key=key, By=owner, Card=card, Refused=words, State=cards.GIVEN)]
-                asked = cards.post_key(known, key, owner, label)
+                known = known + [dict(Act="card.post", Key=key, By=owner, Card=card, Refused=words, State=cards.GIVEN, Revision=revision)]
+                if not whole:  # past every revision the host's whole record of the key shows spent, in one step
+                    spent, whole = acts.spent(label, key, owner), True
+                revision = cards.key_revision(known, key, owner, label, spent)
+                asked = cards.sent_key(key, label, revision)
             else:
                 return None
             card_uploaded(acts, key, b, got)
@@ -15580,7 +15595,7 @@ def card_posted(acts, label, owner, b, where, entries=None, since=None, followed
         print(f"card {key}: {card}{url}, its post recorded already")
         print(cards.adopt_line(card, owner))
         return card
-    acts.emit(label, "card.post", [obj], by=owner, Card=card, Key=key, **built_fields(b), **asked_of(b))
+    acts.emit(label, "card.post", [obj], by=owner, Card=card, Key=key, Revision=revision, **built_fields(b), **asked_of(b))
     print(f"card {key}: {card}{url}")
     card_heard(acts, key, card, owner)
     if held:

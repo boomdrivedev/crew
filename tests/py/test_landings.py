@@ -1498,6 +1498,9 @@ class LandActs:
     def entries(self, label):
         return self.held
 
+    def spent(self, label, key, by):  # the host's whole record of the key: here, the days entries holds
+        return cards.spent_revision(self.held, key, by, label)
+
     def drive(self, label):
         return self.whole
 
@@ -1567,7 +1570,7 @@ def test_two_proven_bolts_post_one_card_in_ops_name_with_two_boxes(monkeypatch, 
         "land/crew@swancloud", "swancloud-ops", "multi", True)
     assert [o["label"] for o in post["options"]] == ["1. y", "2. z"]
     assert acts.emitted == [dict(Act="card.post", On=["kit/crew"], by="swancloud-ops", Card="req_k1", Key="land/crew",
-                                 Heads="y@abc1234 z@abc1234")]
+                                 Heads="y@abc1234 z@abc1234", Revision=1)]
     assert acts.told == [("swancloud-ops", "Your card land/crew is up for the user: call get_request (requestId req_k1, "
                                            "name swancloud-ops), to hear their answer.")]
 
