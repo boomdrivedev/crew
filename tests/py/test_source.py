@@ -199,13 +199,23 @@ class TestCrewsKindsFolderHoldsItsBoltKind:
         self.kept(tmp_path, f)
         assert kind.read_bytes() == BOLT_KIND and held.read_bytes() == b"[kinds.bolt]\nversion = 1\n"
 
-    def test_not_written_with_no_entry(self, tmp_path, fleet):
-        roles, kinds, _ = self.kept(tmp_path, fleet(), host="mac-studio")
-        assert not kinds.exists() and not roles.exists()
+    def test_a_host_that_is_no_drives_machine_makes_the_file_with_no_entry_and_the_folder(self, tmp_path, fleet):
+        roles, kinds, kind = self.kept(tmp_path, fleet(), host="mac-studio")
+        assert tomllib.loads(roles.read_text()) == {}
+        assert kind.read_bytes() == BOLT_KIND
+        assert sorted(p.relative_to(kinds).as_posix() for p in kinds.rglob("*")) == ["bolt@1", "bolt@1/kind.toml"]
 
-    def test_no_package_where_the_roles_file_is_written_with_no_entry(self, tmp_path, fleet):
+    def test_an_old_file_is_written_with_no_entry_and_the_package_kept(self, tmp_path, fleet):
         roles, kinds = tmp_path / "state/roles.toml", tmp_path / "kinds/crew"
         roles.parent.mkdir(parents=True)
-        roles.write_text("# old\n")
+        roles.write_text('# old\n[roles."wldn/ops"]\nagent = "wldn-ops"\nsession = "wldn-2"\n')
         source.keep(fleet(), "mac-studio", crew.ASKS, roles=roles, kinds=kinds)
-        assert not kinds.exists() and "roles" not in tomllib.loads(roles.read_text())
+        assert tomllib.loads(roles.read_text()) == {}
+        assert (kinds / "bolt@1/kind.toml").read_bytes() == BOLT_KIND
+
+    @pytest.mark.parametrize("host", [DENEB, "mac-studio"])
+    def test_the_paths_written_the_package_first_and_none_where_nothing_moved(self, tmp_path, fleet, host):
+        f = fleet()
+        roles, kinds = tmp_path / "state/roles.toml", tmp_path / "kinds/crew"
+        assert source.keep(f, host, crew.ASKS, roles=roles, kinds=kinds) == [kinds / "bolt@1/kind.toml", roles]
+        assert source.keep(f, host, crew.ASKS, roles=roles, kinds=kinds) == []
