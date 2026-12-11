@@ -3,7 +3,7 @@
 # template, `nix flake init -t github:boomdrivedev/crew/<tag>#darwin`, and
 # it is the one place this host's choices live: change the `let` below,
 # commit, and switch with
-# `sudo darwin-rebuild switch --flake ~/.config/nix-darwin#<host>`.
+# `sudo /run/current-system/sw/bin/darwin-rebuild switch --flake ~/.config/nix-darwin#<host>`.
 # Keep it in its own git repository; it names your repositories and
 # accounts, so push it nowhere you have not chosen to.
 {
