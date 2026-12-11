@@ -50,9 +50,9 @@ Not taken:
 
 **4. The release names the move for hosts that have one.** The commit that changes the module carries a `Host-move:` footer, so the release's notes list it under *Moving a host* (`cliff.toml`; `code.10`). The footer says that a host running `boomdrive-crew` with no root of its own keeps its drive's checkouts under `~/Boomdrive/<drive>` from the switch that takes this release. The views under `~/Code/<drive>` are left where they stand, for the person to remove once nothing of theirs is in them. A host that would rather keep the old folder sets `services.boomdrive.settings.repository_root = "~/Code/<drive>";` in its flake. Not taken: a `feat!` commit. That marks a breaking change, not a host's step, and the notes read *Moving a host* for steps.
 
-**5. Where the scenarios are proved.** The crew-flake scenarios are proved by the nix project's `test` (`flake.3`): the pinned files, and a case on the root itself for each platform. They are also proved by the logic tier's `tests/py/test_module_file.py`, which loads the pinned files. The host-setup scenarios are proved by no check, since no check reads the skill (host-setup's first requirement; principle 16). This departs from `openspec/config.yaml`'s rule that every scenario is a check's, as the setup changes of 2026-12-04 and 2026-12-08 did. The skill's task names the case that finds the skill's file. No task runs `tests/suite --affected`, which `openspec/config.yaml` asks of a last task: CLAUDE.md, on the user's word of 2026-12-03, has no agent run it by hand, and the verify stage runs the whole checks once.
+**5. Where the scenarios are proved.** The crew-flake scenarios are proved by the nix project's `test` (`flake.3`): the pinned files, and a case on the root itself for each platform. They are also proved by the logic tier's `tests/py/test_module_file.py`, which loads the pinned files, and `tests/py/test_cloud_drives.py`, which loads `developer-cloud.json`. The host-setup scenarios are proved by no check, since no check reads the skill (host-setup's first requirement; principle 16). This departs from `openspec/config.yaml`'s rule that every scenario is a check's, as the setup changes of 2026-12-04 and 2026-12-08 did. The skill's task names the case that finds the skill's file. No task runs `tests/suite --affected`, which `openspec/config.yaml` asks of a last task: CLAUDE.md, on the user's word of 2026-12-03, has no agent run it by hand, and the verify stage runs the whole checks once.
 
-The cloud-drives spec's examples of `views` `/Users/alice/Code/elm`, and `tests/py/test_cloud_drives.py`'s constants, are inputs crew reads. They are not the module's default, so they stay as written.
+The cloud-drives spec's examples of `views` `/Users/alice/Code/elm` are inputs crew reads. They are not the module's default, so they stay as written. `tests/py/test_cloud_drives.py` loads the pinned `developer-cloud.json`, so its `VIEWS` is the folder that file names, `/Users/alice/Boomdrive/elm`. Its cases prove the cloud-drives rule, a checkout at `<views>/<owner>/<name>`, with that folder.
 
 ## Risks / Trade-offs
 
@@ -97,6 +97,8 @@ The commit carries the footer of Decision 4, `Host-move: <the step>`.
 - `test_crew_reads_the_file_the_host_module_writes`: `folder = "/Users/alice/Boomdrive/elm"`.
 - `test_crew_reads_the_file_the_attached_macs_module_writes`: its checkout and `kit_kept`'s `main` are under `/Users/alice/Boomdrive/elm`.
 - Each docstring's scenario words follow the crew-flake delta.
+
+`tests/py/test_cloud_drives.py`: `VIEWS`, the `views` of the pinned `developer-cloud.json`, is `/Users/alice/Boomdrive/elm`.
 
 **1.4** `nix/templates/darwin/flake.nix`: the `drive` comment names its folder as `~/Boomdrive/<drive>`, where each of its repositories has its checkout.
 

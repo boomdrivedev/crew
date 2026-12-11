@@ -27,7 +27,7 @@ None.
 - `nix/modules/host.nix`: the default of `services.boomdrive.settings.repository_root`, and its comment.
 - `nix/templates/darwin/flake.nix`: the `drive` comment.
 - `nix/tests/files/developer.json`, `nix/tests/files/developer-cloud.json`, `nix/tests/host-darwin.nix` and `nix/tests/host-nixos.nix`.
-- `tests/py/test_module_file.py`, which loads both pinned files.
+- `tests/py/test_module_file.py`, which loads both pinned files, and `tests/py/test_cloud_drives.py`, which loads `developer-cloud.json`.
 - `plugin/skills/setting-up-crew/SKILL.md`, step 12.
 - `README.md`, the host module's paragraph.
 - Hosts: a Mac set up from the template, or any host running `boomdrive-crew` with no root of its own, moves its views at its next switch onto this release. Fleet hosts keep `services.boomdrive-crew` off and set their own root, so they do not move. Boomdrive's runner and its own default of `~/Code` do not change.
