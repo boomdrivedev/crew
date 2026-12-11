@@ -8,4 +8,4 @@
 
 ## 2. The template says what the setup writes
 
-- [ ] 2.1 The template's comments on `host` and `accounts` say that the Mac's name is in crew's form, set as its host names where the setup renames it, and that the account is the name crew gives the Claude sign-in, taken from the GitHub login, with no value changed (design, Decision 7; Task notes 2.1); verify `devenv shell -- nixfmt --check nix/templates/darwin/flake.nix` exits 0.
+- [x] 2.1 The template's comments on `host` and `accounts` say that the Mac's name is in crew's form, set as its host names where the setup renames it, and that the account is the name crew gives the Claude sign-in, taken from the GitHub login, with no value changed (design, Decision 7; Task notes 2.1); verify `devenv shell -- nixfmt --check nix/templates/darwin/flake.nix` exits 0.
