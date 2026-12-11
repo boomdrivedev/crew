@@ -195,7 +195,9 @@ in
     ++ t.expect config.services.sluice.enable "services.sluice.enable is false";
 
   "No option of Plannotator's on nix-darwin" =
-    t.expect (!(base.options.services.boomdrive ? plannotator)) "services.boomdrive declares plannotator"
+    t.expect (
+      !(base.options.services.boomdrive ? plannotator)
+    ) "services.boomdrive declares plannotator"
     ++ t.expect (
       !(base.options.services.boomdrive ? plannotator-tui)
     ) "services.boomdrive declares plannotator-tui";
@@ -205,9 +207,9 @@ in
       t.failures ownPlannotator == [ ]
     ) "the system with its own Plannotator fails: ${toString (t.failures ownPlannotator)}"
     ++ t.expect (evaluates ownPlannotator) "the system with its own Plannotator does not evaluate"
-    ++ t.expect (
-      builtins.length ownPlannotators == 1
-    ) "the system profile holds ${toString (builtins.length ownPlannotators)} packages named plannotator, not the host's own alone";
+    ++
+      t.expect (builtins.length ownPlannotators == 1)
+        "the system profile holds ${toString (builtins.length ownPlannotators)} packages named plannotator, not the host's own alone";
 
   "The profile on nix-darwin" =
     t.expect (named "recutils" != [ ]) "the system profile holds no recutils, whose recsel agents run"

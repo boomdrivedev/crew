@@ -32,21 +32,18 @@ let
           startSet = [ { key = given.root; } ];
           operator =
             item:
-            map (spec: { key = resolve spec; }) (
-              builtins.attrValues (given.nodes.${item.key}.inputs or { })
-            );
+            map (spec: { key = resolve spec; }) (builtins.attrValues (given.nodes.${item.key}.inputs or { }));
         }
       );
       taken = given.nodes.${given.root}.inputs or { };
     in
-    t.lib.concatMap (
-      input: t.expect (!(taken ? ${input})) "the lock's root takes the input ${input}"
-    ) [
+    t.lib.concatMap (input: t.expect (!(taken ? ${input})) "the lock's root takes the input ${input}") [
       "llm-agents"
       "herdr-annotate"
     ]
     ++ t.lib.concatMap (
-      name: t.expect (builtins.elem name reached) "the lock holds the node ${name}, which its root does not reach"
+      name:
+      t.expect (builtins.elem name reached) "the lock holds the node ${name}, which its root does not reach"
     ) (builtins.attrNames given.nodes);
 in
 {
@@ -77,22 +74,19 @@ in
 
   "The lock takes no input crew does not run" =
     strays lock
-    ++
-      t.expect
-        (
-          strays {
-            root = "root";
-            nodes = {
-              root.inputs = {
-                a = "a";
-                b = [ "a" ];
-              };
-              a = { };
-              llm-agents = { };
-            };
-          } == [ "the lock holds the node llm-agents, which its root does not reach" ]
-        )
-        "a lock holding a node its root does not reach passes"
+    ++ t.expect (
+      strays {
+        root = "root";
+        nodes = {
+          root.inputs = {
+            a = "a";
+            b = [ "a" ];
+          };
+          a = { };
+          llm-agents = { };
+        };
+      } == [ "the lock holds the node llm-agents, which its root does not reach" ]
+    ) "a lock holding a node its root does not reach passes"
     ++ t.expect (
       strays {
         root = "root";

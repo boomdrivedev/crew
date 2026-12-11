@@ -670,15 +670,12 @@ in
         t.expect (
           builtins.elemAt words 2 == "boomdrive-crew"
         ) "the ${platform} claude step names the marketplace ${builtins.elemAt words 2}, not boomdrive-crew"
-        ++
-          t.expect
-            (
-              plugins.install == [
-                "pendingyou"
-                "crew"
-              ]
-            )
-            "the ${platform} claude step installs ${toString plugins.install}, not pendingyou and crew"
+        ++ t.expect (
+          plugins.install == [
+            "pendingyou"
+            "crew"
+          ]
+        ) "the ${platform} claude step installs ${toString plugins.install}, not pendingyou and crew"
         ++ t.expect (
           plugins.remove == [ ]
         ) "the ${platform} claude step uninstalls ${toString plugins.remove}"
@@ -708,9 +705,8 @@ in
       if words == null then
         [ "the ${platform} activation runs no claude step" ]
       else
-        t.expect (
-          plugins.install == [ "crew" ] && plugins.remove == [ "pendingyou" ]
-        ) "the ${platform} claude step installs ${toString plugins.install} and uninstalls ${toString plugins.remove}, not crew, and pendingyou"
+        t.expect (plugins.install == [ "crew" ] && plugins.remove == [ "pendingyou" ])
+          "the ${platform} claude step installs ${toString plugins.install} and uninstalls ${toString plugins.remove}, not crew, and pendingyou"
     );
 
     "Each companion's default package is the flake's" = onEach (
