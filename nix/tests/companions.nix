@@ -3,11 +3,10 @@
 # each system the flake gives, carried from Boomdrive v0.49.2's
 # nix/tests/companions.nix (its record 0044, point 6; its change
 # crews-companions-come-with-the-flake): Pending You as it publishes it on
-# npm, held to the version its address names; Plannotator and
-# plannotator-tui through numtide/llm-agents.nix, held to their release
-# tags; their herdr plugins, each held to the version of the flake's
-# companion it runs; and crew's marketplace, boomdrive-crew, of crew's,
-# Pending You's and Plannotator's Claude Code plugins.
+# npm, held to the version its address names; Pending You for Herdr, held
+# to the version of the flake's Pending You it runs; and crew's
+# marketplace, boomdrive-crew, of crew's and Pending You's Claude Code
+# plugins.
 t:
 let
   inherit (t) inputs lib outputs;
@@ -38,39 +37,6 @@ let
     t.expect (version == address)
       "packages.${system}.pendingyou says ${version}, not ${toString address}, the version its address names";
 
-  # The releases the flake names of Plannotator and plannotator-tui, which
-  # move with llm-agents.nix's commit in the lock, in the change that
-  # moves it.
-  releases = {
-    plannotator = {
-      version = "0.28.61";
-      owner = "backnotprop";
-      repo = "plannotator";
-    };
-    plannotator-tui = {
-      version = "0.9.9";
-      owner = "plannotator";
-      repo = "plannotator-tui";
-    };
-  };
-
-  # A package of llm-agents.nix's against its release: its version and its
-  # source's tag.
-  releaseHeld =
-    system: name: package:
-    let
-      release = releases.${name};
-      tag = package.src.tag or "no tag";
-    in
-    t.expect (package.version == release.version)
-      "packages.${system}.${name} is ${name} ${package.version}, not ${release.version}, the release the flake names"
-    ++ t.expect (
-      tag == "v${package.version}"
-    ) "packages.${system}.${name}'s source is at ${tag}, not v${package.version}"
-    ++ t.expect (
-      (package.src.owner or null) == release.owner && (package.src.repo or null) == release.repo
-    ) "packages.${system}.${name}'s source is not ${release.owner}/${release.repo}";
-
   # Every version of Pending You a plugin's `bin/run.sh` names, as
   # `pendingyou@<version>`.
   namedIn =
@@ -98,13 +64,6 @@ let
         t.expect (given == version)
           "packages.${system}.pendingyou-herdr-plugin's bin/run.sh names pendingyou@${given}, not the flake's Pending You ${version}"
       ) named;
-
-  # Annotate against the flake's plannotator-tui: `pinned` is its
-  # plannotator-tui.version and `version` the flake's.
-  annotateHeld =
-    system: pinned: version:
-    t.expect (pinned == version)
-      "packages.${system}.plannotator-herdr-plugin pins plannotator-tui ${pinned}, not the flake's ${version}";
 
   # `needle` in `text`, as text: a regular expression may not hold a
   # store path.
@@ -203,7 +162,6 @@ let
 
   marketplaceOf = system: outputs.packages.${system}.boomdrive-crew-claude-plugins;
 
-  readTrimmed = path: lib.trim (builtins.readFile path);
   nixpkgsOf = system: inputs.nixpkgs.legacyPackages.${system};
 in
 {
@@ -248,37 +206,6 @@ in
     ++ t.expect (has "--add-flags $out/lib/node_modules/pendingyou/dist/cli.js" pendingyou.installPhase) "packages.${system}.pendingyou's program does not run dist/cli.js"
   );
 
-  "Plannotator and plannotator-tui through llm-agents.nix" = each (
-    system: packages:
-    lib.concatMap (
-      name:
-      let
-        package = packages.${name};
-        own = inputs.llm-agents.packages.${system}.${name};
-      in
-      t.expect (
-        package.drvPath == own.drvPath
-      ) "packages.${system}.${name} is not llm-agents.nix's packages.${system}.${name}"
-      ++ releaseHeld system name package
-    ) (builtins.attrNames releases)
-  );
-
-  "Plannotator other than its tag" =
-    failsNaming "a Plannotator 0.28.62 at v0.28.62"
-      (releaseHeld "x86_64-linux" "plannotator" {
-        version = "0.28.62";
-        src = {
-          tag = "v0.28.62";
-          owner = "backnotprop";
-          repo = "plannotator";
-        };
-      })
-      [
-        "plannotator"
-        "0.28.62"
-        "0.28.61"
-      ];
-
   "Pending You for Herdr names the flake's Pending You" = each (
     system: packages:
     let
@@ -304,40 +231,6 @@ in
         "0.40.0"
         "0.41.0"
       ];
-
-  "Annotate holds its runtime and the flake's plannotator-tui" = each (
-    system: packages:
-    let
-      plugin = packages.plannotator-herdr-plugin;
-      inherit (plugin) runtime tui;
-      source = inputs.herdr-annotate.outPath;
-      name = "packages.${system}.plannotator-herdr-plugin";
-      manifest = builtins.fromTOML (builtins.readFile "${source}/herdr-plugin.toml");
-      installs = plugin.installPhase;
-    in
-    t.expect (toString plugin.src == source) "${name} is of ${toString plugin.src}, not ${source}"
-    ++ t.expect (
-      plugin.version == manifest.version
-    ) "${name} says ${plugin.version}, not its manifest's ${manifest.version}"
-    ++ t.expect (
-      toString runtime.src == "${source}/rust"
-    ) "${name}'s runtime is built from ${toString runtime.src}, not ${source}/rust"
-    ++
-      t.expect (toString (runtime.cargoDeps.lockFile or "none") == "${source}/rust/Cargo.lock")
-        "${name}'s runtime is locked by ${
-          toString (runtime.cargoDeps.lockFile or "none")
-        }, not ${source}/rust/Cargo.lock"
-    ++ t.expect (
-      tui.drvPath == packages.plannotator-tui.drvPath
-    ) "${name} holds a plannotator-tui other than the flake's"
-    ++ t.expect (has "cp ${lib.getExe runtime} \"$out/bin/herdr-annotate.exe\"" installs) "${name}'s bin holds no runtime"
-    ++ t.expect (has "cp ${lib.getExe tui} \"$out/bin/plannotator-tui.exe\"" installs) "${name}'s bin holds no flake's plannotator-tui"
-    ++ t.expect (has "\"$out/bin/herdr-annotate.version\"" installs) "${name}'s bin holds no herdr-annotate.version"
-    ++ t.expect (has "\"$out/bin/plannotator-tui.version\"" installs) "${name}'s bin holds no plannotator-tui.version"
-    ++
-      annotateHeld system (readTrimmed "${source}/plannotator-tui.version")
-        packages.plannotator-tui.version
-  );
 
   # crew's plugin and its companion's, Pending You's, each at its
   # package's version, crew's at its manifest's in this tree,
@@ -388,8 +281,6 @@ in
         )
         {
           pendingyou = "0.41.0";
-          plannotator = "0.28.61";
-          plannotator-tui = "0.9.9";
           portless = "0.17.0";
         }
     )
@@ -491,14 +382,6 @@ in
       has "links=$(find \"$out\" -type l)" buildCommand && has "exit 1" buildCommand
     ) "packages.${system}.boomdrive-crew-claude-plugins' build does not fail on a link"
   );
-
-  "Annotate other than the flake's plannotator-tui" =
-    failsNaming "an Annotate pinning plannotator-tui 0.9.8 beside a flake's 0.9.9"
-      (annotateHeld "x86_64-linux" "0.9.8" "0.9.9")
-      [
-        "0.9.8"
-        "0.9.9"
-      ];
 }
 
 # The host-companions spec's module cases (Boom:

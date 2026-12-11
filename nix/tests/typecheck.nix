@@ -1,5 +1,5 @@
 # nix:typecheck: everything the flake gives evaluates (record 0058,
-# flake.1, flake.3), crew's companions, portless, their herdr plugins and
+# flake.1, flake.3), Pending You, portless, Pending You for Herdr and
 # crew's marketplace among its packages, and the host module,
 # boomdrive-crew, among its modules.
 t:
@@ -18,17 +18,14 @@ let
     else
       t.expect drvPath.success "packages.${system}.${name} does not evaluate to a derivation";
 
-  # The packages each system gives: crew and default, crew's companions,
-  # portless, the companions' herdr plugins and crew's marketplace.
+  # The packages each system gives: crew and default, Pending You,
+  # portless, Pending You for Herdr and crew's marketplace.
   expected = lib.sort lib.lessThan [
     "boomdrive-crew-claude-plugins"
     "crew"
     "default"
     "pendingyou"
     "pendingyou-herdr-plugin"
-    "plannotator"
-    "plannotator-herdr-plugin"
-    "plannotator-tui"
     "portless"
   ];
 
