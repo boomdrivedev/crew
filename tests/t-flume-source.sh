@@ -6,7 +6,10 @@
 # refuses leaves the file as it was and is named; and a host whose main level moved away keeps no entry, making a file
 # with no entry where it had none and the kinds folder with crew's bolt kind; and a main-level start leaves the bolt kind's package in its host's kinds folder, running no flume
 # command but its read of the host's Flume configuration, `flume status --json`, for its roles' instructions
-# (host-configuration; record 0071). What each entry says, and the package's bytes, are logic cases
+# (host-configuration; record 0071); and crew _source, the step crew's module runs at each activation, on the box with
+# no main level and no source, makes the roles file with no entry and the kinds folder with crew's bolt kind, naming
+# both, running no flume and leaving the teams file as it was, and says nothing when run again with nothing moved. What
+# each entry says, the package's bytes and what crew _source says when it cannot read or write are logic cases
 # (tests/py/test_source.py).
 # Reads: plugin/flume/kinds/ plugin/hooks/ plugin/lib/board.py
 . "${TESTS:?run crew tests through tests/run, which puts stub herdr, ssh and claude first}/lib.sh" || exit 2
@@ -115,3 +118,22 @@ HOST=$box expect_ok crew main up wldn
 package $box
 eq "$(calls | grep ' flume ' | cut -d' ' -f2- | sort -u)" "flume status --json"
 ok "a main-level start leaves crew's bolt kind in its host's kinds folder, running no flume but its status read"
+
+# crew _source on the box, wldn's main level moved away and no source there: the roles file with no entry and the kinds
+# folder with crew's bolt kind, both named, no flume run, the teams file as it was
+rewrite "$(teams_file $box)" "$moved"
+rm -rf "$(roles_file $box)" "$(kinds_dir $box)"
+cp "$(teams_file $box)" "$T/teams.before"
+: > "$CREW_TEST_LOG"
+HOST=$box expect_ok crew _source
+eq "$out" "crew: kept $(kinds_dir $box)/bolt@1/kind.toml"$'\n'"crew: kept $(roles_file $box)"
+eq "$(entries $box)" ""
+package $box
+cmp -s "$T/teams.before" "$(teams_file $box)" || fail "crew _source changed the teams file"
+lacks "$(calls)" " flume "
+ok "crew _source on a host with no main level makes the roles file with no entry and the kinds folder, naming both and running no flume"
+
+# Nothing moved: crew _source again says nothing
+HOST=$box expect_ok crew _source
+eq "$out" ""
+ok "crew _source with nothing moved writes nothing and says nothing"

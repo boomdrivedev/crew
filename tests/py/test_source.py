@@ -244,6 +244,28 @@ class TestCrewSourceKeepsCrewsSourceOnThisHost:
         crew.main(["_source"])
         assert capsys.readouterr() == ("", "")
 
+    def test_a_main_levels_host_keeps_its_drives_entries(self, here, monkeypatch, capsys):
+        roles, kinds = here
+        monkeypatch.setattr(crew, "this_host", lambda: DENEB)
+        crew.main(["_source"])
+        assert list(tomllib.loads(roles.read_text())["roles"]) == [
+            f"{label}/{role}" for label in ("agentplot", "madswan", "swancloud") for role in source.ROLES]
+        assert (kinds / "bolt@1/kind.toml").read_bytes() == BOLT_KIND
+
+    def test_a_teams_file_it_refuses_leaves_the_source_as_it_was_naming_the_file(self, here, tmp_path, capsys):
+        roles, kinds = here
+        crew.main(["_source"])
+        capsys.readouterr()
+        was = {p: (p.stat().st_ino, p.stat().st_mtime_ns, p.read_bytes()) for p in (roles, kinds / "bolt@1/kind.toml")}
+        teams_file = tmp_path / "teams.json"
+        teams_file.write_text(json.dumps(dict(teams(), version=4)))
+        crew.load.cache_clear()
+        with pytest.raises(crew.Refusal) as refused:
+            crew.main(["_source"])
+        assert str(teams_file) in str(refused.value)
+        assert {p: (p.stat().st_ino, p.stat().st_mtime_ns, p.read_bytes()) for p in was} == was
+        assert capsys.readouterr().out == ""
+
     def test_a_roles_file_it_cannot_write_is_named_and_exits_1(self, here, capsys):
         roles, _ = here
         roles.parent.write_text("a file where the roles file's folder should be\n")
