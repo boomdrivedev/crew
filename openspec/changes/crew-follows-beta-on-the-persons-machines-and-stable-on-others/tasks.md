@@ -14,7 +14,7 @@
 
 ## 3. README says which crew each host takes
 
-- [ ] 3.1 README's The flake ends with a paragraph saying the person's machines take crew's beta through their own repository, another person's Mac takes crew's stable through GitHub's latest release, and no host key may move stable (design, Decisions 1 to 3; Task notes 3.1): verify `tests/suite t-docs` ends with "0 failed".
+- [x] 3.1 README's The flake ends with a paragraph saying the person's machines take crew's beta through their own repository, another person's Mac takes crew's stable through GitHub's latest release, and no host key may move stable (design, Decisions 1 to 3; Task notes 3.1): verify `tests/suite t-docs` ends with "0 failed".
 
 ## Workflow follow-up
 
