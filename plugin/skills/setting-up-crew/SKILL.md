@@ -1,6 +1,6 @@
 ---
 name: setting-up-crew
-description: Set crew up on an Apple silicon Mac from the quick start's one line or the cloud's first run's line, and keep that Mac's flake after. It installs Nix, attaches the Mac to the person's Boomdrive Cloud account with the line's code as soon as flume is installed, taking the drive and its blueprints repository from the account, starts the Mac's own nix-darwin flake from crew's template at crew's newest release, fills in the person's choices, makes the drive's state repository, switches the Mac to the flake and starts the drive's agents. Use when a person asks to set up crew or Boomdrive on their Mac, gives the quick start's line, or, on a Mac this skill set up, asks to add or remove a repository, move the drive's main level to another repository, change a role's Claude account or the review links' host, give sluice the Mac's signing key, take a new release of crew, or undo such a change.
+description: Set crew up on an Apple silicon Mac from the quick start's one line or the cloud's first run's line, and keep that Mac's flake after. It installs Nix, attaches the Mac to the person's Boomdrive Cloud account with the line's code as soon as flume is installed, taking the drive and its blueprints repository from the account, starts the Mac's own nix-darwin flake from crew's template at crew's stable, fills in the person's choices, makes the drive's state repository, switches the Mac to the flake and starts the drive's agents. Use when a person asks to set up crew or Boomdrive on their Mac, gives the quick start's line, or, on a Mac this skill set up, asks to add or remove a repository, move the drive's main level to another repository, change a role's Claude account or the review links' host, give sluice the Mac's signing key, take a new release of crew, or undo such a change.
 ---
 
 # Setting up crew on a Mac
@@ -126,7 +126,7 @@ Where nothing was added, stop: name the drive, say that no repository was added 
 
 Where `~/.config/nix-darwin/flake.nix` stands and its git log has a commit, skip this step.
 
-crew's newest release is GitHub's latest release of `boomdrivedev/crew`:
+A Mac takes crew's stable: GitHub's latest release of `boomdrivedev/crew`, which follows crew's stable and moves only on the person's approval:
 
 ```sh
 tag=$(curl -fsSL https://api.github.com/repos/boomdrivedev/crew/releases/latest \
@@ -337,7 +337,7 @@ On a Mac this skill set up, the flake at `~/.config/nix-darwin` is where every c
   - **The edit**: `services.sluice.settings.signing = { signer = "<signer>"; key = "~/.config/sluice/signing"; };` in the flake's system module, beside `services.boomdrive-crew`; then commit, and run the switch yourself (step 9). A flake that already sets it to that signer and key gets no edit and no switch. On a Mac with its own nix-darwin flake, the same edit goes in the person's flake, beside its `services.boomdrive-crew`.
   - **The check**: `~/.config/sluice/config.toml` now holds `[signing]` with that signer and key.
   - **The line**: give the key's allowed-signers line, as that profile's step 3 gives it, for the repository's policy, whose landing is that profile's step 4.
-- **Take a new release of crew**: read its notes, which timber's publish renders for each version it tags, set the crew input's tag in `inputs` to it, `github:boomdrivedev/crew/v<x.y.z>`, since the flake names its crew's tag itself and no release writes it, run `nix flake update crew`, commit and switch. Where the notes say a release of flume or sluice starts with no state, drain the drive first, as the notes say.
+- **Take a new release of crew**: crew's stable is the one release a Mac takes. Read the tag of GitHub's latest release with step 4's `curl` and `sed`, and stop if `tag` is empty. Where the crew input in `inputs` already names that tag, `github:boomdrivedev/crew/<tag>`, tell the person the Mac runs crew's stable, and change nothing. Otherwise read that release's notes at `https://github.com/boomdrivedev/crew/releases/tag/<tag>`, which timber's publish renders for each version it tags, set the crew input's tag in `inputs` to it, since the flake names its crew's tag itself and no release writes it, run `nix flake update crew`, commit and switch. Where the notes say a release of flume or sluice starts with no state, drain the drive first, as the notes say. Never take main, a branch, or a tag that GitHub's latest release is not, even one newer: a later tag may be a version only crew's beta has held.
 - **Undo a change**: `git revert` its commit and switch, or roll back as root: `SUDO_ASKPASS="$askpass" sudo -A /run/current-system/sw/bin/darwin-rebuild --rollback`.
 
 ## Never
