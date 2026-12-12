@@ -75,11 +75,15 @@ crew's follower SHALL write the roles file each time it reads the teams file, an
 - **THEN** chuck-herdr-alpha's roles file holds wldn's five entries
 
 ### Requirement: A host with no main level declares nothing
-On a host that is no drive's machine, crew SHALL make no roles file, and SHALL write one already there with no entry.
+On a host that is no drive's machine, crew SHALL keep the roles file with no entry: it SHALL write one already there with no entry, and make one with no entry where none is, so the source the host declares reads and declares no role (record 0057 as amended 2026-12-11, `teams.25`).
 
 #### Scenario: A main level moved away
 - **WHEN** the teams file moves wldn's main level from chuck-herdr-alpha to mac-studio's session `wldn-5`, and the follower runs on chuck-herdr-alpha
-- **THEN** chuck-herdr-alpha's roles file, where its follower wrote wldn's entries before, holds no entry; and where it had none, none is made
+- **THEN** chuck-herdr-alpha's roles file, where its follower wrote wldn's entries before, holds no entry; and where it had none, one is made that holds no entry
+
+#### Scenario: Read as Flume reads it with no entry
+- **WHEN** crew keeps the roles file on a host that is no drive's machine
+- **THEN** the file parses as TOML holding no key, its lines comments alone, and declares no address
 
 ### Requirement: A teams file crew refuses leaves the file as it is
 When crew cannot read the teams file, it SHALL leave the roles file as it is and say why, naming the teams file.
@@ -89,7 +93,7 @@ When crew cannot read the teams file, it SHALL leave the roles file as it is and
 - **THEN** the roles file is left as it was, and the follower says why it could not read the teams file, naming it
 
 ### Requirement: crew's kinds folder holds its bolt kind
-Wherever crew writes a roles file with an entry, it SHALL make the folder `~/.local/share/flume/kinds/crew` when it is missing, and keep in it crew's one kind package, `bolt@1/kind.toml`, byte for byte as crew ships it in `plugin/flume/kinds/bolt@1/kind.toml`, and nothing else (record 0056). Where it writes the roles file with no entry, it SHALL make no folder and write no package.
+Wherever crew keeps the roles file, with an entry or with none, it SHALL make the folder `~/.local/share/flume/kinds/crew` when it is missing, and keep in it crew's one kind package, `bolt@1/kind.toml`, byte for byte as crew ships it in `plugin/flume/kinds/bolt@1/kind.toml`, and nothing else (record 0056; record 0057 as amended 2026-12-11).
 
 #### Scenario: The package beside the file
 - **WHEN** crew's follower first writes the roles file on mac-studio
@@ -100,8 +104,8 @@ Wherever crew writes a roles file with an entry, it SHALL make the folder `~/.lo
 - **THEN** chuck-herdr-alpha's kinds folder holds `bolt@1/kind.toml`
 
 #### Scenario: A host with no main level
-- **WHEN** crew writes the roles file on a host that is no drive's machine, where no kinds folder is
-- **THEN** no kinds folder is made and no package is written
+- **WHEN** crew keeps the roles file on a host that is no drive's machine, where no kinds folder is
+- **THEN** the kinds folder is made and holds `bolt@1/kind.toml` byte for byte, and nothing else
 
 ### Requirement: The package is written whole and renamed over the old one, only when it differs
 crew SHALL write the package whole to a new file beside it and rename it over the old one, never editing it in place, and only when its bytes differ from the file's. It SHALL run no `flume` command for it and lock no kind: the lock of `crew/bolt@1` is the host's.
@@ -132,3 +136,29 @@ The package SHALL name its landing fix, the kind Flume runs when the merge queue
 #### Scenario: The landing fix is named by identity
 - **WHEN** the package's `landing_fix` is read
 - **THEN** it names a source, a kind and a version, `flume`, `fix` and `1`, and `max_landing_fixes` is a positive count
+
+### Requirement: crew _source keeps crew's source on this host
+`crew _source` SHALL keep the roles file and the kinds folder on this host from its teams file, as the follower keeps them, on a host with or without a main level. It SHALL name each file it wrote, one line each, and say nothing where it wrote none. It SHALL run no `flume` command, lock no kind, change nothing in the teams file, and act on this host alone, never forwarded to another.
+
+#### Scenario: A host with no main level and no source yet
+- **WHEN** `crew _source` runs on a host that is no drive's machine, with no roles file and no kinds folder
+- **THEN** the roles file is made with no entry, the kinds folder holds `bolt@1/kind.toml`, both are named, the teams file is unchanged, and no `flume` command ran
+
+#### Scenario: A main level's host
+- **WHEN** `crew _source` runs on mac-studio, the machine of madswan and swancloud, with no roles file there
+- **THEN** the roles file holds madswan's and swancloud's ten entries, and the kinds folder holds `bolt@1/kind.toml`
+
+#### Scenario: Nothing moved
+- **WHEN** `crew _source` runs again with the teams file and crew's package unchanged
+- **THEN** it writes nothing, says nothing and exits 0
+
+### Requirement: crew _source fails naming what it could not read or write
+Where crew refuses the teams file, `crew _source` SHALL leave the roles file and the kinds folder as they are, say why naming the teams file, and exit non-zero. Where it cannot write a file, it SHALL say so naming that file, and exit non-zero.
+
+#### Scenario: A teams file at another version
+- **WHEN** the teams file is rewritten at version 4, and `crew _source` runs
+- **THEN** the roles file and the kinds folder are as they were, it names the teams file, and it exits non-zero
+
+#### Scenario: A roles file it cannot write
+- **WHEN** the folder of the roles file cannot be written, and `crew _source` runs
+- **THEN** it names the roles file and exits non-zero

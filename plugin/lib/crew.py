@@ -21,6 +21,9 @@
                                       teams file and reading nothing else (crew _release)
   crew.py run-name                    the name and drive of the role's run FLUME_PLACE is, as shell assignments of
                                       CREW_AGENT and CREW_LABEL; nothing for a place that is no run
+  crew.py _source                     crew's Flume roles file and kinds folder kept on this host from its teams file,
+                                      each file written named, nothing said where nothing differed, no flume command
+                                      run (crew _source, which crew's module runs at each activation)
 
 The agents themselves, a main level's, are started, greeted and ended by plan.py's commands, through Agents here.
 
@@ -2118,16 +2121,28 @@ ASKS = {"design": "the design", "planner": "the plan", "ops": "a live system, a 
 
 
 def keep_roles(fleet):
-    """crew's Flume roles file kept on this host from the teams file as crew read it (record 0057, teams.25;
-    source.keep), by the follower at each read and by each start of a main-level role: written whole and renamed over
-    the old one only when it differs. A file crew cannot write is said on standard error, naming it, and stops nothing.
-    Returns whether it wrote."""
+    """crew's Flume roles file and kinds folder kept on this host from the teams file as crew read it (record 0057 as
+    amended 2026-12-11, teams.25; source.keep), by the follower at each read, by each start of a main-level role and by
+    `crew _source`, which crew's module runs at each activation: each written whole and renamed over the old one only
+    when it differs. A file crew cannot write is said on standard error, naming it, and stops nothing. Returns the
+    paths source.keep wrote, or None where it could not write."""
     try:
         return source.keep(fleet, this_host(), ASKS)
     except OSError as e:
-        print(f"crew could not keep its Flume roles file, {source.ROLES_FILE}: {e.strerror or e}"
-              + (f" ({e.filename})" if e.filename else ""), file=sys.stderr)
-        return False
+        print(f"crew could not keep its Flume roles file, {source.ROLES_FILE}, and kinds folder, {source.KINDS_DIR}: "
+              f"{e.strerror or e}" + (f" ({e.filename})" if e.filename else ""), file=sys.stderr)
+        return None
+
+
+def source_cmd(fleet):
+    """`crew _source`: crew's Flume source kept on this host from its teams file (keep_roles), each file written named
+    on its own line, nothing said where nothing differed; exits 1 where a file could not be written, keep_roles having
+    named it. Runs no flume command and locks no kind; this host's alone, never forwarded."""
+    wrote = keep_roles(fleet)
+    if wrote is None:
+        sys.exit(1)
+    for path in wrote:
+        print(f"crew: kept {path}")
 
 
 # How an agent asks the user a question of its own, the same in the brief of each of the three that ask: the planner's,
@@ -3817,6 +3832,8 @@ def main(a):
         print(json.dumps(found_here(fleet, a[1])))
     elif a == ["run-name"]:
         print(run_exports(run_of(fleet, os.environ.get("FLUME_PLACE"))))
+    elif a == ["_source"]:
+        source_cmd(fleet)
     else:
         sys.exit(__doc__)
 

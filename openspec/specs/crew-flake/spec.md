@@ -77,11 +77,11 @@ The module SHALL install `services.crew.package` in the system profile, the flak
 - **THEN** the system profile holds that crew and not the flake's, and the module's file is unchanged
 
 ### Requirement: The module writes no other tool's file
-The module SHALL write crew's teams file alone, and run no service: it SHALL add no file under `/etc`, no launchd agent or daemon, and no systemd unit, and its activation SHALL link only `~/.config/crew/teams.json`.
+The module SHALL write crew's teams file alone, and run no service: it SHALL add no file under `/etc`, no launchd agent or daemon, and no systemd unit, and its activation SHALL link only `~/.config/crew/teams.json` and run only `crew _source`, which writes crew's own roles file and kinds folder (record 0057).
 
 #### Scenario: Nothing else on the host
 - **WHEN** a system of either platform enables `services.crew`, beside the same system with it not enabled
-- **THEN** both have the same files under `environment.etc`, the same launchd agents and daemons or the same systemd units, and the same users, and the enabled system's activation adds only crew's link
+- **THEN** both have the same files under `environment.etc`, the same launchd agents and daemons or the same systemd units, and the same users, and the enabled system's activation adds only crew's link and its `crew _source`
 
 ### Requirement: A kept repository is named by its address with its folder and checkout
 The module SHALL declare `services.crew.settings.repositories` as an attribute set keyed by each repository's address, `<owner>/<name>`, each giving exactly `dir` and `checkout`, each an absolute path, with no default for either. It SHALL fail evaluation for a key that is no `<owner>/<name>`, an entry that lacks `dir` or `checkout` or gives another key, and a path that is not absolute. Where a host gives no `repositories`, the file SHALL have no such key.
@@ -533,3 +533,18 @@ With `services.boomdrive-crew` enabled and no repository root of the host's own,
 #### Scenario: On NixOS
 - **WHEN** the made-up developer's NixOS machine, alice at `/home/alice`, enables `services.boomdrive-crew` with `drive` `elm` and gives no `services.boomdrive.settings.repository_root`
 - **THEN** `services.boomdrive.settings.repository_root` is `/home/alice/Boomdrive/elm`, the drive `elm`'s folder and console are `/home/alice/Boomdrive/elm`, and each kept repository's checkout is under `/home/alice/Boomdrive/elm/`
+
+### Requirement: The activation keeps crew's Flume source
+After its link, the module's activation SHALL run `crew _source` of `services.crew.package` as the user who runs crew, with that user's home and a PATH giving it bash and `hostname`, so every host the module runs on keeps crew's roles file and kinds folder at each activation, with or without a follower or a main level (`teams.25`). Whatever it exits, the activation SHALL go on.
+
+#### Scenario: On nix-darwin
+- **WHEN** a nix-darwin system whose primary user is alice, at `/Users/alice`, enables `services.crew`
+- **THEN** its activation runs the crew package's `bin/crew _source` as alice with `HOME=/Users/alice`, after crew's link, and goes on whatever it exits
+
+#### Scenario: On NixOS
+- **WHEN** a NixOS system whose normal users are alice and bob enables `services.crew` with `user = "alice"`
+- **THEN** its user activation runs the crew package's `bin/crew _source` only when the user running it is alice, after crew's link, with bash and `hostname` on its PATH, and goes on whatever it exits
+
+#### Scenario: A host's own crew
+- **WHEN** a system gives `services.crew.package` a crew of its own
+- **THEN** its activation runs that crew's `bin/crew _source`, and no other crew's
