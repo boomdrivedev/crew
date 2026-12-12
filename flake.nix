@@ -18,27 +18,35 @@
   inputs = {
     # Boomdrive's set at its release tag, whose module the host module
     # imports, and whose runner, `packages.<system>.boomdrive`, the runner's
-    # module runs: v0.55.9, whose runner takes each drive's cloud drive from
-    # the repositories host.toml registers and links none by its name, and
-    # whose set's Flume, v0.51.4, writes those repositories into host.toml
-    # and is each place's one submitter, claiming its worktree in sluice
-    # host; a submit reads its base's records first, so a landed place is
-    # never submitted again; its held start on Linux begins, under the PATH
-    # a start with no hold has; `flume confirm` takes every key
-    # `flume inbox` gives; and flume host's service PATH ends with the
-    # user's ~/.local/bin, where Claude Code's own installer puts `claude`.
+    # module runs: v0.55.11, whose runner takes each drive's cloud drive
+    # from the repositories host.toml registers and links none by its name,
+    # and passes a crew part that a change of Flume's status wakes once in
+    # each 15 seconds at most; and whose set's Flume, v0.52.0, writes those
+    # repositories into host.toml and is each place's one submitter,
+    # claiming its worktree in sluice host; a submit reads its base's
+    # records first, so a landed place is never submitted again; its held
+    # start on Linux begins, under the PATH a start with no hold has;
+    # `flume confirm` takes every key `flume inbox` gives; flume host's
+    # service PATH ends with the user's ~/.local/bin, where Claude Code's
+    # own installer puts `claude`; its status, settles, wakes and binding
+    # read the host's copy of each repository and give its age; and flume
+    # host takes the work the cloud offers under a lease, its `[host]
+    # clones` unset unless a host sets it.
     # Its set's boom is v0.39.0, and where a host turns boom on,
     # services.boom.enable, the set gives Flume's agents boom's drive
     # variable, `services.flume.settings.agents.drive_variables =
     # [ "BOOM_DRIVE" ]`, so each agent runs boom against its place's drive
     # (flumes-agents-take-booms-drive-variable-where-boom-is-on); a host's
-    # own list, `[ ]` among them, replaces it. Its sluice is v0.125.0, which
+    # own list, `[ ]` among them, replaces it. Its sluice is v0.126.0, which
     # takes a claimed worktree's submission only from its claimant, and,
     # until its host answers a change, sends its client a `stderr` line
     # every ten seconds, which Flume's submit passes over, so a slow submit
     # reaches its answer; on a host attached to the cloud whose settings
     # name no `[forge]`, it pushes as the cloud's app, asking the cloud for
-    # each repository's token, a `[forge]` winning. Its headwater is
+    # each repository's token, a `[forge]` winning; its host fetches a
+    # repository only when an act asks, its overview giving the age of
+    # each copy; and on nix-darwin its agent waits at a Mac's first switch
+    # until the switch has put sluice in place. Its headwater is
     # v0.4.0. Its millpond, v0.2.0, keeps each drive's inbox in its store
     # for the drive, and the set ticks each drive
     # services.boomdrive.millpond.drives names, failing evaluation on
@@ -52,7 +60,7 @@
     # a pane Flume opens runs Flume's pane shell on Linux as on macOS.
     # Its set holds no crew, so the lock holds one crew, this flake's. Its
     # inputs stay as Boomdrive locks them.
-    boomdrive.url = "github:boomdrivedev/boomdrive/v0.55.9";
+    boomdrive.url = "github:boomdrivedev/boomdrive/v0.55.11";
     # Boomdrive's nixpkgs, so crew's package is built from the same nixpkgs
     # as the set's, whose paths the family's cache holds (Boomdrive core.47).
     nixpkgs.follows = "boomdrive/nixpkgs";
