@@ -12,10 +12,13 @@ You set this Mac up to run one drive of crew's: its agents in herdr, its plan in
 Ask only for these, each as one action, and do everything else yourself:
 
 - **Their Mac password**, for each command that runs as root: the install, each switch, and moving a file under `/etc`. It is typed in macOS's own dialog (see The password, below), never to you.
-- **Their sign-ins**: GitHub (step 5), Pending You and Claude Code (step 11).
+- **Their sign-ins**: the cloud's MCP server (step 3), only on an attached Mac whose drive has no repository; GitHub (step 5); Pending You and Claude Code (step 11).
+  - Where your session has not loaded the cloud's MCP server once it is added, a restart of the session that keeps its conversation (step 3).
 - **A payment**: a Claude plan, where Claude Code is not signed in and they have none.
 - **A new attach code**, only where the cloud refuses the line's (step 3): the page's `New code` gives one.
-- **Their choices** (step 6): the repositories and the drive's name, only on a Mac with no attach (on an attached Mac both come from its account), the state repository, and the host the review links open on.
+- **Their choices**:
+  - At step 3, only on an attached Mac whose drive has no repository: which of the repositories the Boomdrive App reaches to add to the drive.
+  - At step 6: the repositories and the drive's name, only on a Mac with no attach (on an attached Mac both come from its account), the state repository, and the host the review links open on.
 
 Ask for no name that only crew's own form needs. You name their Claude sign-in yourself and, where its own name is not one crew accepts, the Mac, and tell the person both names in the message of choices (step 6).
 
@@ -63,13 +66,61 @@ It answers `{"attached":{"host":…,"account":…,"cloud":…,"drives":[{"id":�
 
 **The drive** is the one the attach names. Where it names several, ask the person which one this Mac runs, as a choice among their names; where it names none, stop and say so. Its id is the flake's `cloud_id`. Its label, the flake's `drive`, is its name as the runner reads it: the name in lower case, each space and each `_` read as `-`, where that is a name crew accepts (lower-case letters, digits and hyphens, starting with a letter or a digit); otherwise `drive-` followed by the first eight letters and digits of its id, in lower case. So `Elm Garden` is `elm-garden`, and a name that reads as none, with the id `7c9e6679-7425-40de-944b-e07fc1f90ae7`, is `drive-7c9e6679`. Ask the person for neither.
 
-**Its blueprints repository** is the one repository the cloud registers to the drive. The attach writes no repositories: `flume host`, the resident, writes them into the account's `host.toml` once it holds the account's connection, under `registered_repositories`, keyed by the drive's id. Read them with Nix:
+**Its blueprints repository** is one of the repositories the cloud registers to the drive. The attach writes no repositories: `flume host`, the resident, writes them into the account's `host.toml` once it holds the account's connection, under `registered_repositories`, keyed by the drive's id. Read them with Nix:
 
 ```sh
 nix eval --impure --json --expr '(builtins.fromTOML (builtins.readFile "<file>")).registered_repositories."<id>" or null'
 ```
 
-Where it prints `null`, run the install's `flume host` in the background, read the file again every few seconds for at most five minutes, then end that `flume host`, whatever you read, before the switch, whose own service holds the connection after. Where the list holds exactly one repository, that is the drive's blueprints repository, the flake's `blueprints`: a new account's first run registers one. Where it holds none or several, or is still `null` after five minutes, stop: name the drive and what you read, and write no blueprints repository you guessed.
+Where it prints `null`, run the install's `flume host` in the background and read the file again every few seconds, for at most five minutes. Where it is still `null` after five minutes, stop: the cloud never answered, so name the drive and what you read, and write no blueprints repository you guessed. Otherwise the list gives the drive's blueprints repository, the flake's `blueprints`:
+
+- **One repository**: that one. A new account's first run registers one.
+- **None**, `[]`: as a drive made on the account's page after its first run has none. Offer the person the repositories the Boomdrive App reaches, as A drive with no repository, below, says.
+- **Several**: the first of them the person picked in this run (A drive with no repository). Where they picked none of them in this run, as when the setup runs again after a pick of several, or the drive's were picked on the page, ask the person which one the drive's main level works in, as a choice among their names, and take the one they name.
+
+End the `flume host` you started, whatever you read, before the switch, whose own service holds the connection after.
+
+### A drive with no repository
+
+Offer the person the repositories the Boomdrive App reaches for the drive, and add the ones they pick, through the cloud's MCP server, as the person: its `pick` and `add` are the account page's own pick, served to the person's own client. Use none of the person's own GitHub tools for this, no `gh` and no request to GitHub under their token: what the App reaches is what the drive can hold, and GitHub's sign-in comes only at step 5.
+
+**The server.** Its address is `host.toml`'s `cloud_origin` with `/mcp`, so `https://app.boomdrive.dev` gives `https://app.boomdrive.dev/mcp`. Reach it through Claude Code, the coding agent you run in, as the person's own MCP client. Write none of Claude Code's files by hand: its own commands write them.
+
+- Where `claude mcp list` names a server at that address, use it, by its name there.
+- Otherwise add it for every session of the person's, under the server's own name:
+
+  ```sh
+  claude mcp add --transport http --scope user boomdrive-cloud <address>/mcp
+  ```
+
+- Where `claude mcp get <name>` does not read the server as connected, sign the person in: run `claude mcp login <name>` in the background, and tell the person to sign in in their browser, choosing the account this Mac is attached to. Over ssh, `SSH_CONNECTION` set, add `--no-browser`, give the person the address it prints, and where it then asks for the address their browser ends on, ask the person for it and give it to the command. Wait for the sign-in to end.
+
+Then read whether this session can call the server: its `pick` among your tools. Where it cannot, the session loaded its servers before the add, and you cannot restart it yourself. Ask the person, at once, to quit Claude Code and run `claude --continue` in the folder you run in, naming it: that starts a session that loads the server and continues this conversation, this step among it. Ask before they run Claude Code anywhere else in that folder, since `claude --continue` continues the folder's last conversation. In the session that continues, the `flume host` you started has ended with the old one: start the install's `flume host` in the background again where none runs, then go on here.
+
+Another coding agent does the same by its own commands: it adds the server at that address, signs the person in, and is restarted where its session cannot call the server.
+
+**The offer.** Call `pick` with the drive's id. It answers each installation of the Boomdrive App on the account, with its login, its id, its total and the first page of its repositories, fifty to a page, each by its id and its name; its structured content also gives the account's id. For each installation whose total is more than its repositories you have read, call `pick` again with the drive's id, the installation's id and the next page, 2 and then on, until you have read every repository. Keep each name's repository id and installation id as `pick` gave them, and use no id `pick` did not give.
+
+Offer them to the person in one message, by `<owner>/<name>`, one to a line, under each installation's login, and name any installation that GitHub no longer answers for. Say that the first one they pick is the drive's blueprints repository, where its main level works, and that they may pick several.
+
+`pick`'s other answers end the offer:
+
+- **No installation, or none that reaches a repository**: the App reaches nothing yet. Give the person the account's Repositories page, `<address>/a/<account>/repositories`, `account` the account's id from `pick`'s answer, to install the Boomdrive App on the GitHub account or organisation where their repositories are, and call `pick` again once they say it is done.
+- **No such drive**: the person signed in to another account. Ask them to sign in again, choosing the account this Mac is attached to: run `claude mcp logout <name>`, then `claude mcp login <name>` as above, and call `pick` again.
+- **The person's role picks no repository**: stop and give the cloud's words. A member whose role adds repositories adds one on the account's page, and the setup runs again.
+- **The cloud could not check, or GitHub cannot be reached**: call `pick` once more; where it answers so again, stop and give the cloud's words.
+
+**The adds.** Tell the person that Claude Code will ask them to confirm each repository they picked, in a form of its own. Then, in the order they picked, call `add` with the drive's id and the repository's and its installation's ids from `pick`. Never answer a form for the person: their yes in it is theirs. Each answer:
+
+- **Added**: the cloud registered it to the drive.
+- **The drive has it already**: count it as added.
+- **Declined**: nothing was added; leave that repository out.
+- **The link to the account's Repositories page**: Claude Code showed no form, so nothing is added from it. Give the person the link with the repositories they picked, in their order, to add there, and wait for their word that they are added. Call no more `add`, and count as added the ones they say they added.
+- **Any other error**: give the person the cloud's words. Where they say to try again, call `add` once more for that repository; otherwise stop.
+
+Where nothing was added, stop: name the drive, say that no repository was added to it, and write no blueprints repository.
+
+**The wait.** With `flume host` running in the background, started as above where none runs, read `registered_repositories."<id>"` again every few seconds, for at most five minutes, until it holds each repository added. The drive's blueprints repository is the first of them in the order the person picked. Where one has not arrived after the five minutes, stop: name the drive and that repository, and write no blueprints repository. End the `flume host` you started before the switch, as above.
 
 ## 4. The Mac's flake
 
