@@ -1,0 +1,66 @@
+"""What crew's timber policy, .config/timber.toml, holds of crew's channels and installations: the `crew-channels`
+spec (`the-persons-machines-take-beta-and-other-peoples-take-stable`). crew's GitHub release follows crew's stable and
+is the one installation whose target is a GitHub release, so another person's Mac, which takes crew from GitHub's
+latest release, takes only what stable held. timber reads the policy only at a landed revision
+(`the-policy-is-read-from-a-landed-revision`), so this reads the file as TOML, as the tree holds it: `findings` names
+each break, and the cases run it on crew's file and on copies each case changes."""
+import copy
+import pathlib
+import tomllib
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+
+
+def policy():
+    return tomllib.loads((ROOT / ".config/timber.toml").read_text())
+
+
+def installations(table, path=("installations",)):
+    """Every table under `installations`, at any depth, that names a target or a channel, with its dotted path."""
+    for key, value in table.items():
+        if isinstance(value, dict):
+            here = (*path, key)
+            if "target" in value or "channel" in value:
+                yield ".".join(here), value
+            yield from installations(value, here)
+
+
+def findings(policy):
+    """A line for each break of what `crew-channels` asks of crew's policy, each naming its table."""
+    found = []
+    github = policy.get("installations", {}).get("crew", {}).get("github")
+    if not isinstance(github, dict):
+        found.append("installations.crew.github: crew's GitHub release is no installation of crew's")
+    else:
+        if github.get("channel") != "stable":
+            found.append(f"installations.crew.github follows {github.get('channel')!r}, and crew's GitHub release "
+                         "follows stable")
+        if github.get("runs") != {"ci": "github-actions"}:
+            found.append(f"installations.crew.github runs {github.get('runs')!r}, not {{ci = \"github-actions\"}}")
+        target = github.get("target")
+        if target != {"github_release": {"credential": "crew-releases", "assets": []}}:
+            found.append(f"installations.crew.github gives the target {target!r}, not a github_release with the "
+                         "credential crew-releases and no assets")
+    for name, table in installations(policy.get("installations", {})):
+        target = table.get("target")
+        if name != "installations.crew.github" and isinstance(target, dict) and "github_release" in target:
+            found.append(f"{name} gives a target github_release, which only installations.crew.github gives")
+    return found
+
+
+def test_github_release_crews_policy_has_none_wrong():
+    wrong = [f for f in findings(policy()) if "github_release" in f or "target" in f or "github" in f]
+    assert not wrong, wrong
+
+
+def test_github_release_a_second_of_beta_is_named():
+    changed = copy.deepcopy(policy())
+    changed["installations"]["crew"]["preview"] = {"channel": "beta", "target": {"github_release": {
+        "credential": "crew-releases", "assets": []}}}
+    assert any("preview" in f for f in findings(changed)), findings(changed)
+
+
+def test_github_release_following_beta_is_named():
+    changed = copy.deepcopy(policy())
+    changed["installations"]["crew"]["github"]["channel"] = "beta"
+    assert any("github" in f and "stable" in f for f in findings(changed)), findings(changed)
