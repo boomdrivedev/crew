@@ -1,7 +1,7 @@
 # Verify: crew-is-versioned-by-timbers-publish
 
-Read on `change/crew-is-versioned-by-timbers-publish` at 957799aa, cut from `bolt/crew-is-released-by-timbers-publish`
-at f88fc2ee, on 2026-12-12.
+Read on `change/crew-is-versioned-by-timbers-publish` at c289b03d, which holds `bolt/crew-is-released-by-timbers-publish`
+at fb62a4f0 by a merge, on 2026-12-12.
 
 **Outcome: archived.** sluice's checks pass, OpenSpec validates the change with every task done, the change's own
 proofs pass, and the work meets every requirement and scenario of its specs.
@@ -11,21 +11,22 @@ proofs pass, and the work meets every requirement and scenario of its specs.
 `sluice exec bolt/crew-is-released-by-timbers-publish`, run once, with no command after it:
 
 ```
-Would conflict: .config/timber.toml, plugin/skills/setting-up-crew/SKILL.md, tests/moon-tasks, tests/moon.yml with bolt/crew-is-released-by-timbers-publish
-running the checks the worktree's own changes affect since f88fc2e on bolt/crew-is-released-by-timbers-publish, now at fb62a4f
-passed: 3 tasks
-recorded 3 results under their keys for 957799a
+running the checks the worktree's own changes affect since fb62a4f on bolt/crew-is-released-by-timbers-publish
+passed: 3 tasks (3 replayed)
+recorded already under their keys for c289b03
 ```
 
-Exit 0: `nix:format`, `nix:lint` and `nix:typecheck` ("every case holds").
+Exit 0: `nix:format`, `nix:lint` and `nix:typecheck` ("every case holds"). sluice names no conflict with the bolt.
 
-The conflict sluice names is with the bolt's other unit, `crew-follows-beta-on-the-persons-machines-and-stable-on-others`,
-which landed on the bolt as fb62a4f0 after this place was cut. Both changes create `.config/timber.toml` (this one its
-component, bump, signer and acceptance; that one `[installations.crew.github]`), both edit the setup skill's lines on a
-Mac's crew tag, and both regenerate `tests/moon-tasks` and `tests/moon.yml`. The two policies hold no key in common and
-read as complementary: the merged file keeps one component, and its one signer, `main`, is named by `workflow`, which
-crew-channels' "No host key moves crew's stable" allows. The place's submission to the bolt will meet the conflict,
-which is its merge's to settle, not a fault of this change's work: nothing here is the apply stage's to do again.
+The bolt's other unit, `crew-follows-beta-on-the-persons-machines-and-stable-on-others`, landed on the bolt as fb62a4f0,
+and this place takes it by a merge, 17554c1c, as task 3.5 gives it. `.config/timber.toml` holds both units' tables:
+this change's component, bump, signer and acceptance, and below them that unit's `installations.crew.github` and its
+`github_release` target. The two hold no key in common. The one signer that may promote, `main`, is named by
+`workflow`, which crew-channels' "No host key moves crew's stable" allows, and the policy's one installation follows
+`stable`. `tests/moon-tasks` gives the contract tier `/.config/timber.toml` among its inputs and no `/release.sh`, and
+`tests/moon.yml` is what it writes. The setup skill's "Take a new release of crew" takes crew's stable alone, reads the
+notes timber's publish renders, and sets the crew input's tag itself; its step 4 sets the template's untagged crew
+input to the release's tag after `nix flake init`.
 
 ## The change's proof
 
@@ -36,14 +37,15 @@ Each check its tasks name, run once:
 | 1.1 | `devenv shell -- moon run tests:test-files -- tests/py/test_release.py` | 52 passed |
 | 1.2, 3.3 | `devenv shell -- moon run tests:test-files -- tests/contract/test_release.py` | 11 passed |
 | 1.3 | `tests/run session-hook` | 1 passed, 0 failed |
-| 2.1, 2.2 | `devenv shell -- moon run nix:test` | "nix: test: every case holds" |
+| 2.1, 2.2 | `devenv shell -- moon run nix:test` | passed |
 | 2.3 | `nix:typecheck` | passed under sluice exec above |
 | 3.1, 3.2, 3.4 | `tests/run release` | 1 passed, 0 failed |
+| 3.5 | `devenv shell -- moon run tests:test-files -- tests/contract/test_release_policy.py`; `tests/run release` | 10 passed; 1 passed, 0 failed |
 | 4.1 | `git grep -n -E 'set-version\|release\.sh\|0-unstable\|"version": "0\.0\.0"' -- README.md CLAUDE.md plugin/skills/setting-up-crew/SKILL.md` | prints nothing |
 
 ## OpenSpec
 
-- `openspec instructions apply --change crew-is-versioned-by-timbers-publish --json`: state `all_done`, 11 of 11 tasks
+- `openspec instructions apply --change crew-is-versioned-by-timbers-publish --json`: state `all_done`, 12 of 12 tasks
   complete.
 - `openspec validate crew-is-versioned-by-timbers-publish --strict`: "Change 'crew-is-versioned-by-timbers-publish' is
   valid".
@@ -59,7 +61,7 @@ Each check its tasks name, run once:
 | No file of crew's tree carries a version | The tree as it lands | `plugin/release.json`, `set-version.sh` gone; `plugin/.claude-plugin/plugin.json` has no `version`; `nix/templates/darwin/flake.nix` gives `crew.url = "github:boomdrivedev/crew"`; `tests/t-release.sh` |
 | crew's CI makes no version, tag or release of its own | The workflow as it lands | `.github/workflows/release.yml` holds `conventional` and `publish` alone, no line tags, pushes, commits or runs `gh release`; `release.sh` gone; `tests/t-release.sh` |
 | The conventional check covers the commits each push brings | The conventional job | `convco check -c .versionrc "$BEFORE..HEAD"`, `BEFORE: ${{ github.event.before }}`, no tag read; `tests/t-release.sh` |
-| crew is one component of timber's policy | The component | `.config/timber.toml`'s one `[[component]]` `crew`, `outputs = []`, `prefix = "v"`, paths `plugin/**`, `flake.nix`, `flake.lock`, `nix/**`; `tests/t-release.sh` |
+| crew is one component of timber's policy | The component | `.config/timber.toml`'s one `[[component]]` `crew`, `outputs = []`, `prefix = "v"`, paths `plugin/**`, `flake.nix`, `flake.lock`, `nix/**`, read in the file both units' tables share; `tests/t-release.sh` |
 | timber's policy keeps crew's bump | The bump | `[version]` `features_always_bump_minor = true`, `breaking_always_bump_major = false`; `cliff.toml` has no `[bump]`; `tests/t-release.sh` |
 | A version of crew counts on main's provenance | The signer and the acceptance | `[signers.main]` names release.yml's workflow on `refs/heads/main`, kinds `provenance`, `promotion`; `[acceptance]` requires `provenance` by `main`; `tests/t-release.sh` |
 | Main's publish job publishes and follows each landing | The publish job | `publish` reads the `Sluice-Tested` trailer, runs `timber publish "$GITHUB_SHA" --json` then `timber follow "$version"`, granted `contents: write` and `id-token: write` (the only job with an ID token), concurrency `timber-publish` with `cancel-in-progress: false`; `tests/t-release.sh`. The version read, `.value.components[].value.version`, is the field timber's publish answers (timber main 75d7c033, `crates/timber-conformance/src/core/surfaces.rs`), bare of its prefix as `timber follow [VERSION]` takes it |
