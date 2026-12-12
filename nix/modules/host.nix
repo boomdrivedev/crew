@@ -11,10 +11,10 @@
 # `drives` gives. A label crew does not accept (code.4) reaches neither
 # the runner nor crew's module, so its failure is this module's own
 # assertion. Each part keeps its owner (roles.5): the set's tools are
-# Boomdrive's module's; the runner's module, the companions, Pending You,
-# Plannotator and plannotator-tui, and portless are this flake's
-# (nix/modules/runner, nix/modules/companions), each turned on by its own
-# switch, the runner by the set's, and the runner's module then gives crew
+# Boomdrive's module's; the runner's module, the companions, Pending You
+# and portless, are this flake's (nix/modules/runner,
+# nix/modules/companions), each turned on by its own switch, the runner
+# by the set's, and the runner's module then gives crew
 # each drive's `machine`, `state` and kept `repositories`, and Flume each
 # drive's stream; crew's module is crew's own. A drive's repositories come
 # in one of two forms (host-options.nix): its `repositories`, which the
@@ -275,12 +275,10 @@ in
         # <owner>/<name>, since the runner keeps one root for a host, apart
         # from the person's own code under ~/Code.
         settings.repository_root = lib.mkDefault "${home}/Boomdrive";
-        # The companions' and portless's switches, which the set's switch
+        # Pending You's and portless's switches, which the set's switch
         # and crew turn on by default (nix/modules/companions); set here so
         # the module's list holds whatever those defaults become.
         pendingyou.enable = lib.mkDefault true;
-        plannotator.enable = lib.mkDefault true;
-        plannotator-tui.enable = lib.mkDefault true;
         portless.enable = lib.mkDefault true;
       };
 

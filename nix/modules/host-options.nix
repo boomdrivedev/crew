@@ -66,7 +66,7 @@ let
 in
 {
   options.services.boomdrive-crew = {
-    enable = lib.mkEnableOption "a crew host: Boomdrive's set, the runner with one account for each drive, Pending You, Plannotator, plannotator-tui, portless and crew, with recutils, crit, crew's follower and its revive";
+    enable = lib.mkEnableOption "a crew host: Boomdrive's set, the runner with one account for each drive, Pending You, portless and crew, with recutils, crit, crew's follower and its revive";
 
     drives = mkOption {
       type = types.attrsOf (types.submodule { options = forms "the drive's" ""; });
