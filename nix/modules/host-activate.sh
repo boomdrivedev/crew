@@ -4,7 +4,7 @@
 # a-host-that-runs-crew-takes-the-boomdrive-crew-flake): Boomdrive v0.49.2's
 # `link`, `keep`, `pendingyou` and `claude` steps of its
 # nix/modules/activate.sh, carried with their usage lines and nothing else,
-# since Boomdrive v0.55.8's set runs neither the runner nor the companions.
+# since Boomdrive v0.55.12's set runs neither the runner nor the companions.
 # crew's own nix/modules/activate.sh, which links crew's teams file, is
 # apart. Signing the runner's copy stays Boomdrive's step, which the
 # nix-darwin module calls.
@@ -66,8 +66,12 @@
 # Boomdrive's marketplace, so no home loads one of them twice; and, each
 # naming `<plugin>@<name>`, `install` for each plugin before `--` the list
 # lacks, `update --scope user` for each the list holds at another version
-# than the marketplace's, and `uninstall` for each after `--` the list
-# holds. Where <server> is a file, not `-`, and the home's own
+# than the marketplace's, `uninstall` for each after `--` the list holds,
+# and `uninstall` for each plugin the list holds from <name> that
+# <marketplace>'s own list, its .claude-plugin/marketplace.json, does not
+# name, so a home drops a plugin crew's marketplace no longer lists; where
+# that list cannot be read, it uninstalls none of them (read.1). Where
+# <server> is a file, not `-`, and the home's own
 # .claude.json, `$CLAUDE_CONFIG_DIR/.claude.json` or else
 # `$HOME/.claude.json`, names no `mcpServers.pendingyou`, it then runs
 # `claude mcp add-json --scope user pendingyou` with the file's JSON. It
@@ -297,6 +301,15 @@ inHome() {
       ask plugin uninstall "$plugin@$name" --json || true
     fi
   done
+  if [ -n "$offered" ]; then
+    while read -r plugin _; do
+      if [ -n "$plugin" ] && ! holding "$plugin" "$offered"; then
+        ask plugin uninstall "$plugin@$name" --json || true
+      fi
+    done <<HELD
+$held
+HELD
+  fi
   if [ "$server" != - ] &&
     ! "$jq" -e '.mcpServers.pendingyou' "${home:-$HOME}/.claude.json" >/dev/null 2>&1; then
     ask mcp add-json --scope user pendingyou "$(cat "$server")" || true

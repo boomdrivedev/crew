@@ -10,14 +10,14 @@
 #   with a package, on.
 # - `pluginsOf`: the marketplace's plugins split into those the step
 #   installs, each whose tool the host installs with a package, and those
-#   it removes, the rest: `crew` by crew's module, `pendingyou` and
-#   `plannotator` by their switches.
+#   it removes, the rest: `crew` by crew's module, `pendingyou` by its
+#   switch.
 # - `argumentsOf`: the step's arguments after `claude`: the host's
 #   `flume`, the system's `jq`, the marketplace's name and build, Pending
 #   You's server's file where the modules write its folder and `-`
 #   elsewhere, the plugins to install, then `--` and those to remove, then
-#   `--old` and the three plugins Boomdrive's marketplace listed before,
-#   which each home drops from there.
+#   `--old` and the marketplace's plugins, each of which Boomdrive's
+#   marketplace listed before and each home drops from there.
 #
 # This file writes nothing, and runs no `claude`.
 { lib, packages }:
@@ -37,7 +37,6 @@ rec {
       on = {
         crew = installs services.crew;
         pendingyou = installs services.boomdrive.pendingyou;
-        plannotator = installs services.boomdrive.plannotator;
       };
       names = map (plugin: plugin.name) market.plugins;
     in
@@ -72,10 +71,6 @@ rec {
     ++ plugins.install
     ++ [ "--" ]
     ++ plugins.remove
-    ++ [
-      "--old"
-      "crew"
-      "pendingyou"
-      "plannotator"
-    ];
+    ++ [ "--old" ]
+    ++ map (plugin: plugin.name) market.plugins;
 }

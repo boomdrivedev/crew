@@ -1,9 +1,11 @@
-"""crew as a source of its host's Flume (record 0057, teams.25; Flume record 0039): the roles file crew writes from the
-teams file, one standing entry at `<label>/<role>` for each role that stands of each drive whose main level runs on
-the host, and the kinds folder the host's `sources/crew.toml` names beside it, holding crew's one kind package, its bolt
-kind `crew/bolt@1` (record 0056). The entries and their text are decided here on plain facts (code.7), from the fleet
-crew.load gives, and keep is the one act that writes them and the package; this module imports nothing of crew's but
-crew.on_demand, how a drive runs a role, imported where it is asked since crew imports this module (code.1)."""
+"""crew as a source of its host's Flume (record 0057 as amended 2026-12-11, teams.25; Flume record 0039): the roles
+file crew writes from the teams file, one standing entry at `<label>/<role>` for each role that stands of each drive
+whose main level runs on the host, and none on a host that is no drive's machine, and the kinds folder the host's
+`sources/crew.toml` names beside it, holding crew's one kind package, its bolt kind `crew/bolt@1` (record 0056), both
+kept on every host crew keeps its source on, with an entry or with none. The entries and their text are decided here on
+plain facts (code.7), from the fleet crew.load gives, and keep is the one act that writes them and the package; this
+module imports nothing of crew's but crew.on_demand, how a drive runs a role, imported where it is asked since crew
+imports this module (code.1)."""
 import json, os
 from pathlib import Path
 
@@ -53,9 +55,10 @@ def text(entries, host):
     """The roles file's text: comment lines saying whose it is and that an edit by hand is lost, then one table per
     entry, `[roles."<address>"]`, its keys in the order entries gives them. No clock: the same entries give the same
     bytes. With no entry it gives `roles` none, which Flume reads as declaring nothing."""
-    lines = [f"# crew's roles for Flume on {host}, written whole from crew's teams file by crew's follower and each start",
-             "# of a main-level role, and renamed over the old one: an edit by hand is lost at the next write. Each role",
-             "# that stands, of each drive whose main level runs on this host, at <label>/<role> (crew record 0057)."]
+    lines = [f"# crew's roles for Flume on {host}, written whole from crew's teams file by crew's follower, each start",
+             "# of a main-level role and crew _source, and renamed over the old one: an edit by hand is lost at the next",
+             "# write. Each role that stands, of each drive whose main level runs on this host, at <label>/<role>, and",
+             "# none where no drive's does (crew record 0057)."]
     for address, entry in entries:
         lines += ["", f"[roles.{quoted(address)}]"] + [f"{k} = {quoted(v)}" for k, v in entry.items()]
     return "\n".join(lines) + "\n"
@@ -80,19 +83,19 @@ def replace(path, new):
 
 
 def keep(fleet, host, asks, roles=None, kinds=None, packages=None):
-    """The roles file kept on host (Decisions 5 and 6): its text written whole to a new file beside it and renamed over
-    it, only when it differs from the file's bytes; with no entry and no file, nothing made, and a file already there
-    written with no entry, so a host whose main levels moved away declares nothing for them. With an entry, the kinds
-    folder made when missing, and each of crew's kind packages written into it whole the same way, read from crew's
-    plugin and renamed over only when its bytes differ; with no entry, no folder and no package. Runs no flume command,
-    locks no kind and writes nothing else. Returns whether it wrote the roles file; an OSError is the caller's to say."""
+    """crew's source kept on host, on every call, with an entry or with none (Decisions 5 and 6; teams.25 as amended
+    2026-12-11): the kinds folder made when missing, and each of crew's kind packages written into it whole, read from
+    crew's plugin and renamed over only when its bytes differ; then the roles file's text written whole to a new file
+    beside it and renamed over it, only when it differs from the file's bytes, so a host that is no drive's machine
+    keeps a file with no entry, made where none was, and a host whose main levels moved away declares nothing for them.
+    Runs no flume command, locks no kind and writes nothing else. Returns the paths it wrote, the packages first and
+    then the roles file, so the folder is made before the file that names it, and none where nothing differed; an
+    OSError is the caller's to say."""
     roles, kinds = roles or ROLES_FILE, kinds or KINDS_DIR
     packages = KIND_PACKAGES if packages is None else packages
     found = entries(fleet, host, asks)
-    if found:
-        kinds.mkdir(parents=True, exist_ok=True)
-        for package, under in packages:
-            replace(kinds / under, package.read_bytes())
-    elif not roles.exists():
-        return False
-    return replace(roles, text(found, host).encode())
+    kinds.mkdir(parents=True, exist_ok=True)
+    wrote = [kinds / under for package, under in packages if replace(kinds / under, package.read_bytes())]
+    if replace(roles, text(found, host).encode()):
+        wrote.append(roles)
+    return wrote

@@ -199,13 +199,77 @@ class TestCrewsKindsFolderHoldsItsBoltKind:
         self.kept(tmp_path, f)
         assert kind.read_bytes() == BOLT_KIND and held.read_bytes() == b"[kinds.bolt]\nversion = 1\n"
 
-    def test_not_written_with_no_entry(self, tmp_path, fleet):
-        roles, kinds, _ = self.kept(tmp_path, fleet(), host="mac-studio")
-        assert not kinds.exists() and not roles.exists()
+    def test_a_host_that_is_no_drives_machine_makes_the_file_with_no_entry_and_the_folder(self, tmp_path, fleet):
+        roles, kinds, kind = self.kept(tmp_path, fleet(), host="mac-studio")
+        assert tomllib.loads(roles.read_text()) == {}
+        assert kind.read_bytes() == BOLT_KIND
+        assert sorted(p.relative_to(kinds).as_posix() for p in kinds.rglob("*")) == ["bolt@1", "bolt@1/kind.toml"]
 
-    def test_no_package_where_the_roles_file_is_written_with_no_entry(self, tmp_path, fleet):
+    def test_an_old_file_is_written_with_no_entry_and_the_package_kept(self, tmp_path, fleet):
         roles, kinds = tmp_path / "state/roles.toml", tmp_path / "kinds/crew"
         roles.parent.mkdir(parents=True)
-        roles.write_text("# old\n")
+        roles.write_text('# old\n[roles."wldn/ops"]\nagent = "wldn-ops"\nsession = "wldn-2"\n')
         source.keep(fleet(), "mac-studio", crew.ASKS, roles=roles, kinds=kinds)
-        assert not kinds.exists() and "roles" not in tomllib.loads(roles.read_text())
+        assert tomllib.loads(roles.read_text()) == {}
+        assert (kinds / "bolt@1/kind.toml").read_bytes() == BOLT_KIND
+
+    @pytest.mark.parametrize("host", [DENEB, "mac-studio"])
+    def test_the_paths_written_the_package_first_and_none_where_nothing_moved(self, tmp_path, fleet, host):
+        f = fleet()
+        roles, kinds = tmp_path / "state/roles.toml", tmp_path / "kinds/crew"
+        assert source.keep(f, host, crew.ASKS, roles=roles, kinds=kinds) == [kinds / "bolt@1/kind.toml", roles]
+        assert source.keep(f, host, crew.ASKS, roles=roles, kinds=kinds) == []
+
+
+class TestCrewSourceKeepsCrewsSourceOnThisHost:
+    """`crew _source` as crew.main runs it over the fixture's teams file, on mac-studio, no drive's machine, with the
+    roles file and kinds folder under the case's own folder and `hostname` not run."""
+
+    @pytest.fixture
+    def here(self, tmp_path, monkeypatch, fleet):
+        fleet()
+        crew.load.cache_clear()
+        roles, kinds = tmp_path / "state/roles.toml", tmp_path / "kinds/crew"
+        monkeypatch.setattr(source, "ROLES_FILE", roles)
+        monkeypatch.setattr(source, "KINDS_DIR", kinds)
+        monkeypatch.setattr(crew, "this_host", lambda: "mac-studio")
+        yield roles, kinds
+        crew.load.cache_clear()
+
+    def test_names_each_file_it_wrote_and_nothing_when_nothing_moved(self, here, capsys):
+        roles, kinds = here
+        crew.main(["_source"])
+        assert capsys.readouterr().out == f"crew: kept {kinds / 'bolt@1/kind.toml'}\ncrew: kept {roles}\n"
+        assert tomllib.loads(roles.read_text()) == {} and (kinds / "bolt@1/kind.toml").read_bytes() == BOLT_KIND
+        crew.main(["_source"])
+        assert capsys.readouterr() == ("", "")
+
+    def test_a_main_levels_host_keeps_its_drives_entries(self, here, monkeypatch, capsys):
+        roles, kinds = here
+        monkeypatch.setattr(crew, "this_host", lambda: DENEB)
+        crew.main(["_source"])
+        assert list(tomllib.loads(roles.read_text())["roles"]) == [
+            f"{label}/{role}" for label in ("agentplot", "madswan", "swancloud") for role in source.ROLES]
+        assert (kinds / "bolt@1/kind.toml").read_bytes() == BOLT_KIND
+
+    def test_a_teams_file_it_refuses_leaves_the_source_as_it_was_naming_the_file(self, here, tmp_path, capsys):
+        roles, kinds = here
+        crew.main(["_source"])
+        capsys.readouterr()
+        was = {p: (p.stat().st_ino, p.stat().st_mtime_ns, p.read_bytes()) for p in (roles, kinds / "bolt@1/kind.toml")}
+        teams_file = tmp_path / "teams.json"
+        teams_file.write_text(json.dumps(dict(teams(), version=4)))
+        crew.load.cache_clear()
+        with pytest.raises(crew.Refusal) as refused:
+            crew.main(["_source"])
+        assert str(teams_file) in str(refused.value)
+        assert {p: (p.stat().st_ino, p.stat().st_mtime_ns, p.read_bytes()) for p in was} == was
+        assert capsys.readouterr().out == ""
+
+    def test_a_roles_file_it_cannot_write_is_named_and_exits_1(self, here, capsys):
+        roles, _ = here
+        roles.parent.write_text("a file where the roles file's folder should be\n")
+        with pytest.raises(SystemExit) as out:
+            crew.main(["_source"])
+        assert out.value.code == 1
+        assert str(roles) in capsys.readouterr().err

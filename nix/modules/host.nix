@@ -5,9 +5,9 @@
 # crew's file, and `userOf`, the platform's user who runs crew from the
 # system's configuration. Each part keeps its owner (roles.5): the set's
 # tools are Boomdrive's module's; the runner's module, the companions,
-# Pending You, Plannotator and plannotator-tui, and portless are this
-# flake's (nix/modules/runner, nix/modules/companions), each turned on by
-# its own switch, the runner by the set's, and the runner's module then
+# Pending You and portless, are this flake's (nix/modules/runner,
+# nix/modules/companions), each turned on by its own switch, the runner by
+# the set's, and the runner's module then
 # gives crew the drive's `machine`, `state` and kept `repositories`, and
 # Flume the drive's stream; crew's module is crew's own. The drive's
 # repositories come in one of two forms (host-options.nix): its
@@ -188,12 +188,10 @@ in
         # drive's own under it, apart from the person's own code under
         # ~/Code.
         settings.repository_root = lib.mkDefault "${home}/Boomdrive/${drive}";
-        # The companions' and portless's switches, which the set's switch
+        # Pending You's and portless's switches, which the set's switch
         # and crew turn on by default (nix/modules/companions); set here so
         # the module's list holds whatever those defaults become.
         pendingyou.enable = lib.mkDefault true;
-        plannotator.enable = lib.mkDefault true;
-        plannotator-tui.enable = lib.mkDefault true;
         portless.enable = lib.mkDefault true;
       };
 
