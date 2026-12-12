@@ -1,10 +1,11 @@
-# crew on GitHub: each push to main that git-cliff finds a new version in is released, tagged v<x.y.z> with its notes
-# (cliff.toml, code.10). The tag names a release commit cut from the pushed commit, which writes the release's version
-# into every file that carries crew's (set-version.sh), so any build of the tag reports it; main keeps 0.0.0
-# (crew-release). crew's own gate is sluice (.config/sluice.toml), which runs its suite on the host before anything
-# reaches main, so nothing here builds or tests. git-cliff and convco come from the nixpkgs crew's devenv.lock pins
-# under devenv's own (its nixpkgs-src), the builds crew's shell runs. One run at a time: a push waits for the release
-# before it, so it never reckons the version from a tag that is still being made.
+# crew on GitHub: each push to main is checked for Conventional Commits and, once sluice has landed it, published by
+# timber (crew-versioning). crew's CI makes no version, tag or release of its own: timber's publish names each version
+# of crew under its policy, .config/timber.toml, renders its notes under cliff.toml, tags the landed commit v<x.y.z>
+# and records it in the drive's store (Boom: a-versions-tag-names-the-commit-that-main-landed,
+# a-version-is-timbers-name-for-a-landing-and-beta-and-stable-share-it), and then follows it, moving each channel that
+# follows each publish (Boom: mains-ci-job-runs-timber-follow-after-its-publish). crew's own gate is sluice
+# (.config/sluice.toml), which runs its checks on the host before anything reaches main, so nothing here builds or
+# tests.
 name: release
 
 on:
@@ -14,17 +15,11 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: release
-  cancel-in-progress: false
-
 jobs:
-  # The commits since the last release are conventional (.versionrc, code.6): a commit can skip the commit-msg hook,
-  # and git-cliff releases from them. The last release is the newest release of the branch's line by version
-  # (release.sh newest), since a release's tag names a release commit off main's history, which git describe never
-  # reaches; its parent is the commit it was cut from, so the range from the tag is the commits main took since. Before
-  # the first release, the commits this push brought, since older history holds commits of a type crew no longer
-  # writes. Merge commits are not checked.
+  # The commits this push brought are conventional (.versionrc, code.6): a commit can skip the commit-msg hook, and
+  # git-cliff in timber's publish reads them. The range is from the commit main stood at before the push to the pushed
+  # commit; merge commits are not checked. convco comes from the nixpkgs crew's devenv.lock pins under devenv's own (its
+  # nixpkgs-src), the build crew's shell runs.
   conventional:
     runs-on: ubuntu-latest
     steps:
@@ -33,66 +28,67 @@ jobs:
           fetch-depth: 0
       - uses: cachix/install-nix-action@v31
       - run: |
-          last="$(sh release.sh newest "$GITHUB_REF_NAME")"
           nixpkgs="github:NixOS/nixpkgs/$(jq -r '.nodes."nixpkgs-src".locked.rev' devenv.lock)"
-          nix shell "$nixpkgs#convco" -c convco check -c .versionrc "${last:-$BEFORE}..HEAD"
+          nix shell "$nixpkgs#convco" -c convco check -c .versionrc "$BEFORE..HEAD"
         env:
           BEFORE: ${{ github.event.before }}
 
-  # The next version, crew's newest release's bumped by the conventional commits on main since that release's commit
-  # (release.sh version, given the branch, whose line the release follows): a version at or below the line's newest
-  # release is never cut, and the job's tag is then empty.
-  version:
-    runs-on: ubuntu-latest
-    outputs:
-      tag: ${{ steps.next.outputs.tag }}
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          fetch-depth: 0
-      - uses: cachix/install-nix-action@v31
-      - id: next
-        run: |
-          nixpkgs="github:NixOS/nixpkgs/$(jq -r '.nodes."nixpkgs-src".locked.rev' devenv.lock)"
-          nix shell "$nixpkgs#git-cliff" -c sh release.sh version "$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
-
-  # Makes the release commit, cut from the pushed commit: set-version.sh writes the release's version into the release
-  # file and crew's manifest and its tag into the host template's crew input, the three committed by path as
-  # chore(release): <tag> (code.6), which git-cliff's notes leave out.
-  # The tag names that commit and is pushed alone, with no branch and no force (state.5), and the release is published
-  # at it with git-cliff's notes for the commits since the newest release (release.sh notes). Nothing is committed back
-  # to main, and no tag is moved. GitHub takes a release body of at most 125,000 characters: notes longer than that
-  # (the first release's, over all of crew's history) are cut at the last whole line under 120,000 bytes, end with a
-  # line saying how many more lines there are, and go whole as notes.md attached to the release.
-  release:
-    if: needs.version.outputs.tag != ''
-    needs: [version, conventional]
+  # timber's publish of the pushed commit, where sluice landed it: a head with no Sluice-Tested trailer is no landing,
+  # and the job ends with nothing done. timber signs as `main`, this job's workflow identity, through its ID token
+  # (Boom: timber-signs-in-a-ci-job-by-its-workflow-identity), the only job granted one, and reaches the drive's store by
+  # the repository's variables TIMBER_DRIVE and TIMBER_REGISTRY (Boom:
+  # a-ci-job-reaches-its-drives-timber-store-by-its-forge-identity). The publish names the version, if the landing
+  # changed what a host takes of crew, and tags it; `timber follow` then moves each channel that follows each publish
+  # to it. timber is the one crew's flake.lock pins through Boomdrive, with the family's cache as the Boomdrive flake's
+  # nixConfig names it. One run at a time, none cancelled, so each version is derived from the one before it.
+  publish:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      id-token: write
+    concurrency:
+      group: timber-publish
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
+          fetch-tags: true
       - uses: cachix/install-nix-action@v31
-      - run: |
-          nixpkgs="github:NixOS/nixpkgs/$(jq -r '.nodes."nixpkgs-src".locked.rev' devenv.lock)"
-          nix shell "$nixpkgs#git-cliff" -c sh release.sh notes "$GITHUB_REF_NAME" "$TAG" > notes.md
-          attach=()
-          if [ "$(wc -c < notes.md)" -le 120000 ]; then
-            cp notes.md body.md
-          else
-            head -c 120000 notes.md | sed '$d' > body.md
-            more=$(( $(wc -l < notes.md) - $(wc -l < body.md) ))
-            printf '\n…and %s more lines: the whole notes are notes.md, attached to this release.\n' "$more" >> body.md
-            attach=(notes.md)
+        with:
+          extra_nix_config: |
+            extra-substituters = https://boomdrive.cachix.org
+            extra-trusted-public-keys = boomdrive.cachix.org-1:vHLgmasPg2jKqkvPXWOOrYzspoGL2xxsW4fAuHBtiag=
+      - id: landed
+        run: |
+          tested="$(git log -1 --format='%(trailers:key=Sluice-Tested,valueonly)' "$GITHUB_SHA" | sed '/^$/d')"
+          if [ -z "$tested" ]; then
+            echo "$GITHUB_SHA has no Sluice-Tested trailer: no landing of sluice's, so nothing is published"
           fi
-          sh set-version.sh "${TAG#v}"
-          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-            commit -q -m "chore(release): $TAG" -- plugin/release.json plugin/.claude-plugin/plugin.json nix/templates/darwin/flake.nix
-          git tag "$TAG"
-          git push origin "refs/tags/$TAG"
-          gh release create "$TAG" --verify-tag --title "$TAG" --notes-file body.md "${attach[@]}"
+          echo "tested=$tested" >> "$GITHUB_OUTPUT"
+      - if: steps.landed.outputs.tested != ''
+        run: |
+          mkdir -p "$HOME/.config/timber"
+          cat > "$HOME/.config/timber/config.toml" <<EOF
+          [store]
+          registry = "$TIMBER_REGISTRY"
+
+          [landing]
+          branch = { remote = "origin" }
+
+          [signing]
+          signer = "main"
+          workflow = "github-actions"
+          EOF
+          timber() { nix run --inputs-from . boomdrive#timber -- "$@"; }
+          timber publish "$GITHUB_SHA" --json > published.json
+          version="$(jq -r '[.value.components[]?.value.version // empty] | first // empty' published.json)"
+          if [ -z "$version" ]; then
+            echo "timber's publish of $GITHUB_SHA named no version of crew"
+            exit 0
+          fi
+          timber follow "$version"
         env:
-          TAG: ${{ needs.version.outputs.tag }}
+          TIMBER_DRIVE: ${{ vars.TIMBER_DRIVE }}
+          TIMBER_REGISTRY: ${{ vars.TIMBER_REGISTRY }}
           GH_TOKEN: ${{ github.token }}

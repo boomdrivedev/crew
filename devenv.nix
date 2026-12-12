@@ -86,14 +86,15 @@ in
   # paths, which nix/check.sh reads with no network and no nix daemon (flake.3, nix/inputs.nix).
   env.CREW_FLAKE_INPUTS = builtins.toJSON (import ./nix/inputs.nix { }).paths;
 
-  # What CI would release from here: the next version and its notes (code.10).
+  # The notes of what main took since its newest release, under cliff.toml, whose tag_pattern passes over a
+  # prerelease's tag; timber's publish names the version (crew-versioning).
   scripts.release-preview = {
-    description = "The next release's version and notes, as CI reckons them on main: release.sh version and notes";
+    description = "The notes of what main took since its newest release; timber's publish names the version";
     exec = ''
       set -euo pipefail
       cd "$(git rev-parse --show-toplevel)"
-      tag="$(sh release.sh version main | sed -n 's/^tag=//p')"
-      if [ -n "$tag" ]; then sh release.sh notes main "$tag"; fi
+      git-cliff --config cliff.toml --unreleased --strip all
+      echo "timber's publish names the version of these notes when main lands them (.config/timber.toml)."
     '';
   };
 
