@@ -90,6 +90,28 @@ def test_a_checkout_with_no_release_tag_reads_its_commit_and_no_version(repo):
     assert crew.git_version(str(repo.path)) == (head, None)
 
 
+def test_a_prerelease_tag_is_passed_over(repo):
+    """crew.git_version: RELEASE_TAG takes no prerelease's tag, so v0.78.1-pre.2 on HEAD, which timber's publish makes
+    of a landing that is no feature or fix, reads as v0.78.0, two commits before it, with the commits past it."""
+    m = repo.commit("feat: m")
+    repo.git("tag", "v0.78.0", m)
+    repo.commit("chore: one past m")
+    head = repo.commit("chore: two past m")
+    repo.git("tag", "v0.78.1-pre.2", head)
+    assert crew.git_version(str(repo.path)) == (head, "v0.78.0+2")
+
+
+def test_a_tag_timber_made_on_main_past_an_older_release_commit(repo, history):
+    """crew.git_version: once main takes R, an older release commit off its history, by a merge that keeps main's tree,
+    a tag timber's publish makes on a commit of main past it is its own source, its subject no release commit's, and
+    rev-list counts the commits past it."""
+    repo.git("merge", "-q", "-s", "ours", "--no-edit", history["R"])
+    tagged = repo.commit("feat: q")
+    repo.git("tag", "v0.57.0", tagged)
+    head = repo.commit("fix: one past q")
+    assert crew.git_version(str(repo.path)) == (head, "v0.57.0+1")
+
+
 # The release workflow's version step (crew-release "CI reckons the next release from the newest tag by version"):
 # release.sh, run in a checkout of main as the version and release jobs run it, or of maint/crew-0.41 as that line's
 # release is cut, with crew's own cliff.toml beside it. What it assumes: git tag --sort=-v:refname lists the release
