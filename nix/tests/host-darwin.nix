@@ -4,12 +4,13 @@
 # `developer`): its teams file pinned byte for byte as
 # nix/tests/files/developer.json, and the same developer's attached Mac
 # (`developerCloud`), its teams file nix/tests/files/developer-cloud.json
-# and its runner's drive the cloud drive's; one crew, the runner's account,
-# Pending You's and portless's switches, no option of Plannotator's, a
-# host's own Plannotator, the profile, the two agents, the module off and
-# imported twice, a host's own values, the one-account check, each setting left
-# out, and the drive's repositories in both forms, neither or half the
-# cloud form.
+# and its runner's drive the cloud drive's; the drive's checkouts in the
+# Boomdrive folder, /Users/alice/Boomdrive/elm; one crew, the runner's
+# account, Pending You's and portless's switches, no option of
+# Plannotator's, a host's own Plannotator, the profile, the two agents, the
+# module off and imported twice, a host's own values, the one-account check,
+# each setting left out, and the drive's repositories in both forms, neither
+# or half the cloud form.
 t:
 let
   inherit (t) lib;
@@ -146,6 +147,22 @@ in
         "the attached Mac's runner's drive elm keeps ${
           builtins.toJSON (attachedDrive.repositories or null)
         }, not no repository";
+
+  "The host module keeps the drive's checkouts in the Boomdrive folder" =
+    let
+      teams = teamsOf base;
+      folder = "/Users/alice/Boomdrive/elm";
+      notes = teams.repositories."alice/notes".checkout or null;
+    in
+    t.expect (config.services.boomdrive.settings.repository_root == folder)
+      "the runner's repository root is ${toString config.services.boomdrive.settings.repository_root}, not ${folder}"
+    ++ t.expect (
+      (lib.head teams.drives).folder == folder
+    ) "the drive elm's folder is ${(lib.head teams.drives).folder}, not ${folder}"
+    ++ t.expect (teams.consoles == { elm = folder; }) "the console of elm is not ${folder}"
+    ++ t.expect (
+      notes == "${folder}/alice/notes"
+    ) "alice/notes's checkout is ${toString notes}, not ${folder}/alice/notes";
 
   "One crew on nix-darwin" =
     t.expect (

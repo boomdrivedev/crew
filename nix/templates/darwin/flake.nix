@@ -3,7 +3,7 @@
 # template, `nix flake init -t github:boomdrivedev/crew/<tag>#darwin`, and
 # it is the one place this host's choices live: change the `let` below,
 # commit, and switch with
-# `sudo darwin-rebuild switch --flake ~/.config/nix-darwin#<host>`.
+# `sudo /run/current-system/sw/bin/darwin-rebuild switch --flake ~/.config/nix-darwin#<host>`.
 # Keep it in its own git repository; it names your repositories and
 # accounts, so push it nowhere you have not chosen to.
 {
@@ -23,8 +23,11 @@
   outputs =
     { crew, nix-darwin, ... }:
     let
-      # This Mac's name, as `hostname -s` gives it: crew reads its host
-      # from that name, and it keys the system below.
+      # This Mac's name, as `hostname -s` gives it, in crew's form:
+      # lower-case letters, digits and hyphens. crew reads its host from
+      # that name, and it keys the system below. Where the Mac's own name
+      # is not in that form, the setup gives it one and sets
+      # `networking.hostName` and `networking.localHostName` to it.
       host = "host-a";
 
       # The Mac's user who runs the drive, as `id -un` gives it; their home
@@ -33,7 +36,8 @@
 
       # The drive's label: lower-case letters, digits and hyphens, starting
       # with a letter or digit. It names the drive's herdr session and its
-      # folder, ~/Code/<drive>.
+      # folder, ~/Boomdrive/<drive>, where each of its repositories has its
+      # checkout, at ~/Boomdrive/<drive>/<owner>/<name>.
       drive = "elm";
 
       # The drive's repositories, in one of two forms. On a Mac with no
@@ -57,7 +61,9 @@
       state = "alice/crew-state";
 
       # The Claude account each of the drive's five roles runs under, by
-      # the name it is signed in as; roles in one herdr session share one.
+      # the name crew gives the Claude sign-in, which the setup takes from
+      # the GitHub login in lower case; roles in one herdr session share
+      # one.
       accounts = {
         design = "alice-work";
         planner = "alice-work";

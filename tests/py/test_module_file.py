@@ -93,7 +93,7 @@ def test_crew_reads_the_file_the_host_module_writes(tmp_path, monkeypatch):
     assert set(elm["sessions"].values()) == {"elm"}, f"elm's roles run in {elm['sessions']}"
     assert elm["accounts"] == {role: "alice-work" for role in crew.KIND_ROLES}
     assert fleet["hosts"] == {MAC: {"ssh": MAC, "kind": "darwin"}}
-    folder = "/Users/alice/Code/elm"
+    folder = "/Users/alice/Boomdrive/elm"
     assert fleet["consoles"] == {"elm": folder}
     assert crew.operator_session(fleet, "elm", MAC) == folder
     r = "/Users/alice/.local/share/boomdrive/repositories"
@@ -106,7 +106,7 @@ def test_crew_reads_the_file_the_host_module_writes(tmp_path, monkeypatch):
 def test_crew_reads_the_file_the_attached_macs_module_writes(tmp_path, monkeypatch):
     """crew-flake, crew reads the file the attached Mac's module writes: on host-a, with acct-1/host.toml naming drv-a
     and registering alice/notes and alice/app to it, the drive elm loads with alice/app and alice/notes, its checkout
-    the runner's view of alice/notes."""
+    /Users/alice/Boomdrive/elm/alice/notes, the runner's view of alice/notes in the Boomdrive folder."""
     monkeypatch.setattr(crew, "this_host", lambda: MAC)
     accounts = tmp_path / "flume" / "accounts"
     (accounts / "acct-1").mkdir(parents=True)
@@ -117,7 +117,7 @@ def test_crew_reads_the_file_the_attached_macs_module_writes(tmp_path, monkeypat
     assert list(fleet["drives"]) == ["elm"]
     elm = fleet["drives"]["elm"]
     assert elm["repos"] == ["alice/app", "alice/notes"]
-    assert elm["checkout"] == "/Users/alice/Code/elm/alice/notes"
+    assert elm["checkout"] == "/Users/alice/Boomdrive/elm/alice/notes"
     r = "/Users/alice/.local/share/boomdrive/repositories"
     assert crew.kit_kept(fleet, MAC, "app") == {"name": "app", "repo": "alice/app", "dir": f"{r}/alice/app",
-                                                "main": "/Users/alice/Code/elm/alice/app"}
+                                                "main": "/Users/alice/Boomdrive/elm/alice/app"}

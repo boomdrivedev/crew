@@ -1,6 +1,6 @@
 # The crew-flake spec's cases on flake.lock (Boom:
 # a-host-that-runs-crew-takes-the-boomdrive-crew-flake): the `boomdrive`
-# input is Boomdrive's flake at its release tag v0.55.5, whose set holds no
+# input is Boomdrive's flake at its release tag v0.55.9, whose set holds no
 # crew, so the lock gives it no `crew` input, and crew's `nixpkgs` and
 # `nix-darwin` follow Boomdrive's; and the lock takes no input of a tool
 # crew does not run, `llm-agents` or `herdr-annotate`, and holds no node
@@ -54,11 +54,11 @@ in
       && (original.repo or null) == "boomdrive"
     ) "the lock's boomdrive input is ${builtins.toJSON original}, not github:boomdrivedev/boomdrive"
     ++
-      t.expect ((original.ref or null) == "v0.55.5")
-        "the lock's boomdrive input is at ${toString (original.ref or "no ref")}, not the tag v0.55.5"
+      t.expect ((original.ref or null) == "v0.55.9")
+        "the lock's boomdrive input is at ${toString (original.ref or "no ref")}, not the tag v0.55.9"
     ++ t.expect (
       !(boomdrive.inputs or { } ? crew)
-    ) "the lock's boomdrive input takes an input crew, which Boomdrive v0.55.5's set does not"
+    ) "the lock's boomdrive input takes an input crew, which Boomdrive v0.55.9's set does not"
     ++ t.expect (
       root.inputs.nixpkgs == [
         "boomdrive"

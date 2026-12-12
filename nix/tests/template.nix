@@ -6,7 +6,10 @@
 # example's repositories with `cloud_id` and `blueprints` null, whose teams
 # file is nix/tests/files/developer.json byte for byte, with flakes on and the
 # family's cache trusted as the Boomdrive flake's nixConfig names it, and
-# git and gh installed.
+# git and gh installed; and the same system taking sluice's signing key,
+# services.sluice.settings.signing with the signer `sessions` and the key
+# ~/.config/sluice/signing, which it renders as sluice's [signing] into
+# sluice's host file, its teams file still developer.json.
 t:
 let
   inherit (t) lib;
@@ -28,6 +31,21 @@ let
   host = systems.host-a or null;
   evaluates = (builtins.tryEval host.system.drvPath).success;
   inherit (host) config;
+
+  # The template's system with sluice's signing key set in its system
+  # module, the one edit crew's setup skill makes to give sluice the Mac's
+  # key.
+  signed = host.extendModules {
+    modules = [
+      {
+        services.sluice.settings.signing = {
+          signer = "sessions";
+          key = "~/.config/sluice/signing";
+        };
+      }
+    ];
+  };
+  sluiceText = signed.config.services.sluice.text;
 
   # The Boomdrive flake crew's lock holds, imported as Nix for its
   # nixConfig, the family's cache.
@@ -118,6 +136,24 @@ in
         t.expect (render config.services.crew.settings == builtins.readFile ./files/developer.json)
           "the template's teams file is not nix/tests/files/developer.json: ${render config.services.crew.settings}"
     );
+
+  "The template with sluice's signing key" = lib.optionals (host != null) (
+    t.expect (builtins.tryEval signed.system.drvPath).success "the template's system with sluice's signing key does not evaluate"
+    ++ t.expect (
+      t.failures signed == [ ]
+    ) "the template's system with sluice's signing key fails: ${toString (t.failures signed)}"
+    ++
+      lib.concatMap
+        (line: t.expect (lib.hasInfix line sluiceText) "sluice's host file holds no ${line}: ${sluiceText}")
+        [
+          "[signing]"
+          ''key = "~/.config/sluice/signing"''
+          ''signer = "sessions"''
+        ]
+    ++
+      t.expect (render signed.config.services.crew.settings == builtins.readFile ./files/developer.json)
+        "with sluice's signing key, the template's teams file is not nix/tests/files/developer.json: ${render signed.config.services.crew.settings}"
+  );
 
   "The cache and flakes" = lib.optionals (host != null) (
     lib.concatMap
