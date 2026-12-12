@@ -1,0 +1,15 @@
+{
+  "schema": "sluice/branch@1",
+  "branch": "bolt/crew-is-released-by-timbers-publish",
+  "log": "sluice/log@1",
+  "base": null,
+  "verified": false,
+  "window": 0,
+  "next_place": 1,
+  "next_candidate": 1,
+  "candidates": [],
+  "landing": null,
+  "release": [],
+  "outbox": [],
+  "landed": "f88fc2eec6b953c83571c863719c2171bd43a9f3"
+}
