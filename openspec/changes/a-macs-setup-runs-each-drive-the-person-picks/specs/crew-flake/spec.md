@@ -84,7 +84,7 @@
 - **THEN** the drives `elm` and `oak` in crew's teams file each name the state repository `alice/crew-state`
 
 ### Requirement: The host module turns on the runner with one account for the drive
-With `services.boomdrive-crew` enabled, the module SHALL turn on the runner, and SHALL give it one account for each drive, named by its label, whose control plane is crew and whose state repository is `state`. Each account SHALL hold one drive of that label that keeps each of its `repositories`, written by owner in the order given, or, in the cloud form, takes its `cloud_id` and keeps none. It SHALL turn on Pending You, Plannotator, plannotator-tui and portless.
+With `services.boomdrive-crew` enabled, the module SHALL turn on the runner, and SHALL give it one account for each drive, named by its label, whose control plane is crew and whose state repository is `state`. Each account SHALL hold one drive of that label that keeps each of its `repositories`, written by owner in the order given, or, in the cloud form, takes its `cloud_id` and keeps none. It SHALL turn on Pending You and portless.
 
 #### Scenario: The runner's account
 - **WHEN** a system enables `services.boomdrive-crew` with `drive` `elm`, `repositories` `alice/notes` and `alice/app`, and `state` `alice/crew-state`
@@ -100,7 +100,7 @@ With `services.boomdrive-crew` enabled, the module SHALL turn on the runner, and
 
 #### Scenario: Crew's companions
 - **WHEN** a system of either platform enables `services.boomdrive-crew`
-- **THEN** `services.boomdrive.pendingyou.enable`, `services.boomdrive.plannotator.enable`, `services.boomdrive.plannotator-tui.enable` and `services.boomdrive.portless.enable` are true, and so are Flume's and sluice's modules
+- **THEN** `services.boomdrive.pendingyou.enable` and `services.boomdrive.portless.enable` are true, and so are Flume's and sluice's modules
 
 ### Requirement: The host module writes the drive into crew's teams file
 With `services.boomdrive-crew` enabled, the module SHALL enable crew's module and write each drive into crew's teams file: its blueprints repository the first of its `repositories`, its `repos` all of them, where it gives `repositories`; its `accounts`, its session named by its label, its folder and console the runner's repository root, every role standing and a batch setting of 5 changes or 4 hours; this host with its kind; and `link_host`.
