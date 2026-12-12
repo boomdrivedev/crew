@@ -210,6 +210,13 @@ require = [{ kind = "provenance", signers = ["main"] }]
   A version counts only with a provenance it signed.
 - `beta` and `stable` are timber's givens. Who follows them is the
   other unit's.
+- **One file for both units.** The other unit,
+  `crew-follows-beta-on-the-persons-machines-and-stable-on-others`,
+  writes its installation, `installations.crew.github`, which follows
+  `stable` to the GitHub release, into the same file. The file holds the
+  tables of both: these four first, the installation below them, as that
+  unit's design gives it. Its signer `main`, a workflow's identity, is a
+  signer that unit lets claim a promotion.
 
 ### 7. CI: conventional and publish
 
@@ -429,6 +436,19 @@ the publish job reads `Sluice-Tested`, runs `timber publish
 `contents: write`, and has `cancel-in-progress: false`; no other job is
 granted `id-token`. Its `# Reads:` drops `set-version.sh` and
 `plugin/release.json`; run `tests/moon-tasks`.
+
+**3.5** Take the bolt at the revision its merge queue tested against, by
+a merge, and resolve the files both units wrote as decision 6's "One
+file for both units" gives: `.config/timber.toml` holds this change's
+component, bump, signer and acceptance and, below them, the other
+unit's `installations.crew.github` and its target; `tests/moon-tasks`
+gives the contract tier `/.config/timber.toml` among its inputs and no
+`/release.sh`, and `tests/moon.yml` is what it writes; the setup skill's
+"Take a new release of crew" is the other unit's, taking crew's stable
+alone, and says too that timber's publish renders the notes and that
+the flake names its crew's tag itself. The other unit's
+`tests/contract/test_release_policy.py` and this change's
+`tests/t-release.sh` both read the merged policy.
 
 **4.1** README (the paragraph on what a crew is, near "A checkout's
 commit and version are read from git"; the flake's package; the

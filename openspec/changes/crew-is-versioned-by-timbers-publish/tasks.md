@@ -24,6 +24,7 @@ worktree's root; `tests/run <name>` runs one end-to-end test, and
 - [x] 3.2 `.config/timber.toml` declares crew as one component with crew's bump, `main`'s workflow as its signer and a provenance as its acceptance, and `cliff.toml` holds no `[bump]` and names no output (design, Decision 6; Task notes 3.2); verify `tests/run release` ends with "0 failed".
 - [x] 3.3 git-cliff's notes under `cliff.toml` name each step a host takes by hand and end with no `### Boomdrive` (design, Decision 8; Task notes 3.3); verify `devenv shell -- moon run tests:test-files -- tests/contract/test_release.py` passes.
 - [x] 3.4 `release.yml` holds only the `conventional` job, over the commits each push brings, and the `publish` job, which runs `timber publish` and then `timber follow` on each landing, `release.sh` is gone, and `release-preview` shows git-cliff's notes (design, Decisions 7 and 9; Task notes 3.4); verify `tests/run release` ends with "0 failed".
+- [x] 3.5 `.config/timber.toml` holds the tables of both of the bolt's units, crew's component, bump, signer and acceptance and below them the other unit's `installations.crew.github`, the contract tier takes the policy among its inputs, and the setup skill takes crew's stable alone with the notes timber's publish renders (design, Decision 6; Task notes 3.5); verify `devenv shell -- moon run tests:test-files -- tests/contract/test_release_policy.py` passes and `tests/run release` ends with "0 failed".
 
 ## 4. The pages say what holds
 
