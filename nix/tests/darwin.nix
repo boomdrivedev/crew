@@ -69,7 +69,9 @@ in
   "On nix-darwin" =
     t.expect (t.failures base == [ ]) "the system fails: ${toString (t.failures base)}"
     ++ t.expect (lib.hasInfix link (activationOf base)) "the activation runs no `${link}`"
-    ++ t.expect (lib.hasInfix (link + source) (activationOf base)) "the activation runs no `${source}` after crew's link";
+    ++ t.expect (lib.hasInfix (link + source) (
+      activationOf base
+    )) "the activation runs no `${source}` after crew's link";
 
   "A primary user with no home" =
     t.expect (t.failures noHome != [ ]) "the module evaluates for a primary user with no home"
@@ -92,8 +94,12 @@ in
       !holds own set.crew.outPath
     ) "the system profile holds the flake's crew beside the host's own"
     ++ t.expect (lib.hasInfix link (activationOf own)) "the activation links another file beside a host's own crew"
-    ++ t.expect (lib.hasInfix (link + sourceOf ownPackage) (activationOf own)) "the activation runs no `crew _source` of the host's own crew after crew's link"
-    ++ t.expect (!lib.hasInfix source (activationOf own)) "the activation runs the flake's crew's `crew _source` beside the host's own crew";
+    ++ t.expect (lib.hasInfix (link + sourceOf ownPackage) (
+      activationOf own
+    )) "the activation runs no `crew _source` of the host's own crew after crew's link"
+    ++ t.expect (
+      !lib.hasInfix source (activationOf own)
+    ) "the activation runs the flake's crew's `crew _source` beside the host's own crew";
 
   "Nothing else on the host" =
     same "environment.etc's files" (c: c.environment.etc)

@@ -126,7 +126,9 @@ in
       !holds own set.crew.outPath
     ) "the system profile holds the flake's crew beside the host's own"
     ++ t.expect (lib.hasInfix (linkOf ownPackage) (activationOf own)) "the user activation links another file, or runs no `crew _source` of the host's own crew after its link"
-    ++ t.expect (!lib.hasInfix source (activationOf own)) "the user activation runs the flake's crew's `crew _source` beside the host's own crew";
+    ++ t.expect (
+      !lib.hasInfix source (activationOf own)
+    ) "the user activation runs the flake's crew's `crew _source` beside the host's own crew";
 
   "Nothing else on the host on NixOS" =
     same "environment.etc's files" (c: c.environment.etc)
