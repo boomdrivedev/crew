@@ -1,0 +1,29 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 9,
+  "branch": "bolt/crew-ships-only-the-tools-it-runs",
+  "head": "1932226cff0ddf080d866fc4962efbc6a71c36d1",
+  "from": {
+    "agent": "chore/cards-docstring-names-no-fleets-kit",
+    "worktree": "chore/cards-docstring-names-no-fleets-kit",
+    "path": "/Users/chuck/.local/share/flume/places/4cc24a519e73/chore--cards-docstring-names-no-fleets-kit",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-11T23:01:43Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "dde7ddafe315922578dd6f1b5dd5f5a27fcc0fb8",
+    "on": "f80e91fc0cab4a7b002c09b078ab82c4c0477ed0",
+    "submissions": [
+      9
+    ]
+  },
+  "result": "passed",
+  "landed_as": "be565b153bd2dd41124c1d130af75070e2c71a31",
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1",
+  "under_test_ms": 31000,
+  "span": "00-ed046c1f507228de112cc946959c4ffd-c5022418c04e875f-01"
+}
