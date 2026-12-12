@@ -9,7 +9,7 @@
 
 ## 2. The setup skill pins crew at crew's stable
 
-- [ ] 2.1 The setup skill's step 4 and its description call the release a Mac starts from crew's stable, GitHub's latest release of crew, which moves only on the person's approval (design, Decision 5; Task notes 2.1): verify `devenv shell -- moon run nix:test` prints `nix: test: every case holds`.
+- [x] 2.1 The setup skill's step 4 and its description call the release a Mac starts from crew's stable, GitHub's latest release of crew, which moves only on the person's approval (design, Decision 5; Task notes 2.1): verify `devenv shell -- moon run nix:test` prints `nix: test: every case holds`.
 - [ ] 2.2 The skill's "Take a new release of crew" takes only the tag of GitHub's latest release, changes nothing where the crew input already names it, and never takes main, a branch or another tag (design, Decision 5; Task notes 2.2): verify `devenv shell -- moon run nix:test` prints `nix: test: every case holds`.
 
 ## 3. README says which crew each host takes

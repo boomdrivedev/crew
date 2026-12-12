@@ -1,6 +1,6 @@
 ---
 name: setting-up-crew
-description: Set crew up on an Apple silicon Mac from the quick start's one line or the cloud's first run's line, and keep that Mac's flake after. It installs Nix, attaches the Mac to the person's Boomdrive Cloud account with the line's code as soon as flume is installed, taking the drive and its blueprints repository from the account, starts the Mac's own nix-darwin flake from crew's template at crew's newest release, fills in the person's choices, makes the drive's state repository, switches the Mac to the flake and starts the drive's agents. Use when a person asks to set up crew or Boomdrive on their Mac, gives the quick start's line, or, on a Mac this skill set up, asks to add or remove a repository, move the drive's main level to another repository, change a role's Claude account or the review links' host, give sluice the Mac's signing key, take a new release of crew, or undo such a change.
+description: Set crew up on an Apple silicon Mac from the quick start's one line or the cloud's first run's line, and keep that Mac's flake after. It installs Nix, attaches the Mac to the person's Boomdrive Cloud account with the line's code as soon as flume is installed, taking the drive and its blueprints repository from the account, starts the Mac's own nix-darwin flake from crew's template at crew's stable, fills in the person's choices, makes the drive's state repository, switches the Mac to the flake and starts the drive's agents. Use when a person asks to set up crew or Boomdrive on their Mac, gives the quick start's line, or, on a Mac this skill set up, asks to add or remove a repository, move the drive's main level to another repository, change a role's Claude account or the review links' host, give sluice the Mac's signing key, take a new release of crew, or undo such a change.
 ---
 
 # Setting up crew on a Mac
@@ -126,7 +126,7 @@ Where nothing was added, stop: name the drive, say that no repository was added 
 
 Where `~/.config/nix-darwin/flake.nix` stands and its git log has a commit, skip this step.
 
-crew's newest release is GitHub's latest release of `boomdrivedev/crew`:
+A Mac takes crew's stable: GitHub's latest release of `boomdrivedev/crew`, which follows crew's stable and moves only on the person's approval:
 
 ```sh
 tag=$(curl -fsSL https://api.github.com/repos/boomdrivedev/crew/releases/latest \
