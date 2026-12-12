@@ -2,7 +2,8 @@
 # evaluated in the made-up developer's system of x86_64-linux, alice a
 # normal user and the set's user, as host-b, with the drive elm
 # (nix/tests/settings.nix `developer`): it evaluates, its teams file names
-# this host and alice's folder, one crew, the companions, no option of
+# this host and alice's folder, the Boomdrive folder /home/alice/Boomdrive/elm,
+# the runner's repository root, one crew, the companions, no option of
 # Plannotator's, a host's own Plannotator, the profile, and the two user
 # services, run for crew's user, the set's user as the runner's module
 # gives it.
@@ -69,16 +70,19 @@ in
         };
       }
     ) "the file's hosts are not host-b of kind nixos alone"
+    ++
+      t.expect (config.services.boomdrive.settings.repository_root == "/home/alice/Boomdrive/elm")
+        "the runner's repository root is ${toString config.services.boomdrive.settings.repository_root}, not /home/alice/Boomdrive/elm"
     ++ t.expect (
-      drive.folder == "/home/alice/Code/elm"
-    ) "the drive elm's folder is ${drive.folder}, not /home/alice/Code/elm"
+      drive.folder == "/home/alice/Boomdrive/elm"
+    ) "the drive elm's folder is ${drive.folder}, not /home/alice/Boomdrive/elm"
     ++ t.expect (
-      teams.consoles == { elm = "/home/alice/Code/elm"; }
-    ) "the console of elm is not /home/alice/Code/elm"
+      teams.consoles == { elm = "/home/alice/Boomdrive/elm"; }
+    ) "the console of elm is not /home/alice/Boomdrive/elm"
     ++ t.expect (drive.machine == "host-b") "the drive elm runs on ${drive.machine}, not host-b"
-    ++ t.expect (lib.all (kept: lib.hasPrefix "/home/alice/Code/elm/" kept.checkout) (
+    ++ t.expect (lib.all (kept: lib.hasPrefix "/home/alice/Boomdrive/elm/" kept.checkout) (
       builtins.attrValues teams.repositories
-    )) "a kept repository's checkout is not under /home/alice/Code/elm";
+    )) "a kept repository's checkout is not under /home/alice/Boomdrive/elm";
 
   "One crew on NixOS" =
     t.expect (

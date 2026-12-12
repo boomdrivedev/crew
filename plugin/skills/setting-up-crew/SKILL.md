@@ -1,6 +1,6 @@
 ---
 name: setting-up-crew
-description: Set crew up on an Apple silicon Mac from the quick start's one line or the cloud's first run's line, and keep that Mac's flake after. It installs Nix, attaches the Mac to the person's Boomdrive Cloud account with the line's code as soon as flume is installed, taking the drive and its blueprints repository from the account, starts the Mac's own nix-darwin flake from crew's template at crew's newest release, fills in the person's choices, makes the drive's state repository, switches the Mac to the flake and starts the drive's agents. Use when a person asks to set up crew or Boomdrive on their Mac, gives the quick start's line, or, on a Mac this skill set up, asks to add or remove a repository, move the drive's main level to another repository, change a role's Claude account or the review links' host, take a new release of crew, or undo such a change.
+description: Set crew up on an Apple silicon Mac from the quick start's one line or the cloud's first run's line, and keep that Mac's flake after. It installs Nix, attaches the Mac to the person's Boomdrive Cloud account with the line's code as soon as flume is installed, taking the drive and its blueprints repository from the account, starts the Mac's own nix-darwin flake from crew's template at crew's newest release, fills in the person's choices, makes the drive's state repository, switches the Mac to the flake and starts the drive's agents. Use when a person asks to set up crew or Boomdrive on their Mac, gives the quick start's line, or, on a Mac this skill set up, asks to add or remove a repository, move the drive's main level to another repository, change a role's Claude account or the review links' host, give sluice the Mac's signing key, take a new release of crew, or undo such a change.
 ---
 
 # Setting up crew on a Mac
@@ -15,7 +15,9 @@ Ask only for these, each as one action, and do everything else yourself:
 - **Their sign-ins**: GitHub (step 5), Pending You and Claude Code (step 11).
 - **A payment**: a Claude plan, where Claude Code is not signed in and they have none.
 - **A new attach code**, only where the cloud refuses the line's (step 3): the page's `New code` gives one.
-- **Their choices** (step 6): the repositories and the drive's name, only on a Mac with no attach (on an attached Mac both come from its account), the state repository, the Claude account's name, the host the review links open on, and the Mac's name where it is not one crew accepts.
+- **Their choices** (step 6): the repositories and the drive's name, only on a Mac with no attach (on an attached Mac both come from its account), the state repository, and the host the review links open on.
+
+Ask for no name that only crew's own form needs. You name their Claude sign-in yourself and, where its own name is not one crew accepts, the Mac, and tell the person both names in the message of choices (step 6).
 
 ## 1. The Mac
 
@@ -125,9 +127,14 @@ Ask once, in one message, with your proposal for each, and take the person's ans
 - **The repositories**, only on a Mac with no attach, from `gh repo list --limit 100 --json nameWithOwner,updatedAt`, newest first: the first one they choose is the drive's blueprints repository, where its main level works.
 - **The drive's name**, only on a Mac with no attach: lower-case letters, digits and hyphens, starting with a letter or a digit. Propose the first repository's name in that form.
 - **The state repository**, which holds the drive's plan and run record: propose `<login>/crew-state`, private, where `<login>` is `gh api user --jq .login`.
-- **The Claude account's name**, the name crew gives the Claude sign-in every role runs under: propose the GitHub login in the drive's name's form.
 - **The review links' host**: `localhost`, or this Mac's Tailscale name where Tailscale runs, its `Self.DNSName` in `tailscale status --json` without the final dot.
-- **The Mac's name**, only where `hostname -s` is not in the drive's name's form, as `Alices-MacBook-Pro` is not: propose it in that form. The flake then sets it, and the switch makes it the Mac's name.
+
+Ask for nothing else. The same message tells the person, and asks for neither:
+
+- **The name crew gives their Claude sign-in**, the one every role runs under: the GitHub login in lower case, so `Alice-W` is `alice-w`. A GitHub login holds only letters, digits and hyphens, so this is always a name crew accepts.
+- **The Mac's new name**, only where `hostname -s` is not a name crew accepts, as `Alices-MacBook-Pro` is not: read it as step 3 reads a drive's name, in lower case with each space and each `_` read as `-`, so `Alices-MacBook-Pro` is `alices-macbook-pro`. Say why in one sentence: crew finds this Mac by its name and takes only lower-case letters, digits and hyphens. Name the old name and the new one, and say that the Mac's name in System Settings' Sharing stays as it is. Where `hostname -s` is already a name crew accepts, say nothing of it.
+
+Where that reading still gives no name crew accepts, as `Mac+1` gives none, stop before step 7: name what `hostname -s` gave, say it reads as no name crew accepts, and write no name you guessed. Where the person answers with a name of their own for either, take it, read the same way, and stop as above where it reads as none.
 
 ## 7. The state repository
 
@@ -147,11 +154,11 @@ Any other failure is one you cannot read through: stop and say it.
 
 Edit only the `let` at the top of `outputs` in `~/.config/nix-darwin/flake.nix`:
 
-- `host`: `hostname -s`, or the Mac's name chosen at step 6. Where the person chose one, also add `networking.hostName = host;` and `networking.localHostName = host;` beside `system.primaryUser`.
+- `host`: the Mac's name in crew's form: `hostname -s` where crew accepts it, else the new name step 6 told the person. Where it differs from `hostname -s`, also add `networking.hostName = host;` and `networking.localHostName = host;` beside `system.primaryUser`, so the switch makes it the name `hostname -s` gives, and leave `networking.computerName` unset, so the name in Sharing stays.
 - `user`: `id -un`.
 - `drive`, `state` and `link_host`: the choices, `drive` the label from step 3 on an attached Mac.
 - The drive's repositories, in one of the two forms the `let` names. On a Mac with no attach: `repositories`, the chosen repositories, the blueprints repository first, with `cloud_id = null;` and `blueprints = null;` as the template writes them. On a Mac attached at step 3: `repositories = null;`, `cloud_id` the drive's id and `blueprints` its blueprints repository, each a quoted string, and no list of repositories, which the cloud's page keeps.
-- `accounts`: every role on the Claude account's name.
+- `accounts`: every role on the name step 6 told the person crew gives their Claude sign-in.
 
 Then commit it: `git commit -q -am "The drive <drive> on <host>"`.
 
@@ -171,7 +178,7 @@ It can take many minutes on a first switch: run it in the background and wait fo
 SUDO_ASKPASS="$askpass" sudo -A mv /etc/<file> /etc/<file>.before-nix-darwin
 ```
 
-Any other failure: report nix-darwin's words and change nothing else. Every later switch runs the system's own `darwin-rebuild`:
+Where it ends with `permission denied when trying to update apps`, the switch is the person's: hand it over as A switch that is the person's (under The password) says, switching no more yourself and moving no file. Any other failure: report nix-darwin's words and change nothing else. Every later switch runs the system's own `darwin-rebuild`:
 
 ```sh
 SUDO_ASKPASS="$askpass" sudo -A /run/current-system/sw/bin/darwin-rebuild switch --flake ~/.config/nix-darwin#<host>
@@ -205,14 +212,22 @@ crew main up <drive>
 crew console up <drive>
 ```
 
-`crew state init` makes the drive's branch in the state repository, and leaves one that stands. End by telling the person, in two or three lines, where the console is (the herdr session named for the drive, its `console` workspace) and what the drive's agents do: the operator is their one door, the planner plans the work, the design agent keeps the design, and ops lands what they approve.
+`crew state init` makes the drive's branch in the state repository, and leaves one that stands. Then read where the drive's code is, the runner's repository root, from the flake the switch used:
+
+```sh
+nix eval --raw ~/.config/nix-darwin#darwinConfigurations.<host>.config.services.boomdrive.settings.repository_root
+```
+
+On a Mac with its own flake, that flake's folder takes the place of `~/.config/nix-darwin`. It prints a folder, `~/Boomdrive/<drive>` where the flake gives no root of its own; write the person's home in it as `~`.
+
+End by telling the person, in three or four lines, where the console is (the herdr session named for the drive, its `console` workspace), what the drive's agents do (the operator is their one door, the planner plans the work, the design agent keeps the design, and ops lands what they approve), and, in one line, where the drive's code is: that folder, each repository at `<owner>/<name>` under it, copies the runner keeps current for them to read, while their own work stays in their own clones. Where the evaluation fails, say what you could not read, in Nix's words, and name no folder.
 
 ## A Mac with its own nix-darwin flake
 
-Where `/run/current-system/darwin-version` stands, the Mac already has a flake, the person's. Ask where it is (a choice). Add to it, with the template as your model (`nix flake init -t "github:boomdrivedev/crew/$tag#darwin"` in a scratch folder, read and then removed): crew's input at the tag, following its `nix-darwin` and `nixpkgs` only where the person agrees, `crew.darwinModules.boomdrive-crew` among its modules, `services.crew.host`, and `services.boomdrive-crew` with its settings, `repositories` or, on an attached Mac, `cloud_id` and `blueprints` among them. Make no second flake: the person's flake is the one place this host's choices live. Skip steps 2, 4 and 10, but where the line carries an attach and no `flume` is on the path, take step 2's install for step 3's attach, and step 10 after the switch. Its first switch, run as root, passes the cache, which Nix takes from root:
+Where `/run/current-system/darwin-version` stands, the Mac already has a flake, the person's. Ask where it is (a choice). Add to it, with the template as your model (`nix flake init -t "github:boomdrivedev/crew/$tag#darwin"` in a scratch folder, read and then removed): crew's input at the tag, following its `nix-darwin` and `nixpkgs` only where the person agrees, `crew.darwinModules.boomdrive-crew` among its modules, `services.crew.host`, and `services.boomdrive-crew` with its settings, `repositories` or, on an attached Mac, `cloud_id` and `blueprints` among them. `services.crew.host` is the Mac's name as step 8 gives `host`, in crew's form, told to the person as step 6 tells it. Where it differs from `hostname -s`, set `networking.hostName` and `networking.localHostName` to it in the person's flake; where that flake already sets either, change that line in place, since Nix refuses a second definition. Make no second flake: the person's flake is the one place this host's choices live. Skip steps 2, 4 and 10, but where the line carries an attach and no `flume` is on the path, take step 2's install for step 3's attach, and step 10 after the switch. Its first switch, run as root, passes the cache, which Nix takes from root:
 
 ```sh
-SUDO_ASKPASS="$askpass" sudo -A darwin-rebuild switch --flake <folder>#<host> \
+SUDO_ASKPASS="$askpass" sudo -A /run/current-system/sw/bin/darwin-rebuild switch --flake <folder>#<host> \
   --option extra-substituters https://boomdrive.cachix.org \
   --option extra-trusted-public-keys boomdrive.cachix.org-1:vHLgmasPg2jKqkvPXWOOrYzspoGL2xxsW4fAuHBtiag=
 ```
@@ -234,23 +249,45 @@ chmod 700 "$askpass"
 
 `sudo -A` uses it; a script that runs `sudo` itself uses it only where `DISPLAY` is set too, hence `DISPLAY=:0`. The dialog may ask more than once in one command. Remove the folder, `rm -rf "$askdir"`, once the setup or change is done. Never write, log or repeat a password.
 
-Where no dialog can show, as over ssh (`SSH_CONNECTION` is set) or where the helper fails at once, give the person the one line to run in their own terminal, with plain `sudo`, and read its outcome after.
+### A switch that is the person's
+
+You run every switch, the person typing only their password in the dialog. A switch is the person's in three cases alone:
+
+- **Over ssh**: `SSH_CONNECTION` is set. The dialog shows on the Mac's screen, not to the person, and nix-darwin's update of the Mac's apps needs Full Disk Access there.
+- **The helper fails at once**, before any dialog shows: no dialog can show from your session.
+- **macOS refuses your app**: a switch you ran ended with nix-darwin's `permission denied when trying to update apps`. macOS will not let the app you run in update the Mac's apps. The person runs the switch in Terminal, macOS's own terminal, which asks once to manage apps. Do not ask them to let your app manage apps and switch again: that grant outlasts the setup and may need the app reopened, which ends your session.
+
+Before you hand a switch over, read the system's generation, `readlink /run/current-system`. Then tell the person, in your own short words:
+
+- that this step is theirs, and why: which of the three cases it is;
+- what the switch does, such as "so sluice signs this Mac's results with its new key";
+- the one command, whole, with the host filled in, to paste into a terminal on the Mac, Terminal where macOS refused your app. It runs plain `sudo`. Before the Mac's first switch it is `sudo /nix/var/nix/profiles/default/bin/nix run --inputs-from ~/.config/nix-darwin nix-darwin#darwin-rebuild -- switch --flake ~/.config/nix-darwin#<host>`; after it, `sudo /run/current-system/sw/bin/darwin-rebuild switch --flake ~/.config/nix-darwin#<host>`. On a Mac with its own flake, its folder stands for `~/.config/nix-darwin`, and its first switch with crew carries that section's two `--option`s. A rollback handed over in the same cases is `sudo /run/current-system/sw/bin/darwin-rebuild --rollback`;
+- that where macOS asks to let Terminal manage apps, they allow it and run the line again;
+- to tell you when it has ended.
+
+Once they say it ended, read `readlink /run/current-system` again, then what the switch was to change, such as `~/.config/sluice/config.toml` holding the Mac's `[signing]`, and say what you read. Where the generation did not move, or the change does not hold, say which and ask for the switch's last lines; guess nothing.
 
 ## Keeping the flake
 
-On a Mac this skill set up, the flake at `~/.config/nix-darwin` is where every change to its crew is made. No tool's file is written by hand: crew's teams file is a link the switch makes. Each change is an edit of the `let`, a commit, and a switch (step 9), each switch the person's password:
+On a Mac this skill set up, the flake at `~/.config/nix-darwin` is where every change to its crew is made. No tool's file is written by hand: crew's teams file and sluice's host file are links the switch makes. Each change is an edit of the `let`, or of the system module where its entry says so, a commit, and a switch (step 9) you run, each switch the person's password:
 
 - **Add or remove a repository**: on an attached Mac, pick it or remove it on the cloud's page, with no edit and no switch; the runner keeps it and crew reads it at its next load. On a Mac with no attach, edit `repositories`.
 - **Move the main level to another of the drive's repositories**, on an attached Mac: edit `blueprints`, the one edit of its repositories. It must be one the page registers to the drive: crew refuses the drive while it is not, naming it, as it does when the blueprints repository is removed on the page.
 - **Attach a Mac set up with no attach**: attach it with a line's code as step 3 does, then set `repositories = null;`, `cloud_id` and `blueprints` as step 8 does on an attached Mac.
 - **Change the review links' host**: edit `link_host`.
 - **Change a role's Claude account**: edit `accounts`. Roles in one herdr session share one account, and the switch refuses otherwise, naming them.
+- **Give sluice this Mac's signing key**, when a drive repository's sluice policy is to count this Mac's runs. The key and the policy are sluice's: its `setting-up-sluice` skill, peers profile (`plugins/sluice/skills/setting-up-sluice/references/profiles/peers.md` in `boomdrivedev/sluice`), says how each is made. Its step 2 is done here in the flake, by its own way. Each part reads what stands and skips what it would make:
+  - **The signer**: the name the repository's policy, its `.config/sluice.toml`, gives this Mac's kind of host; where it names none yet, `sessions`, sluice's name for the hosts agents work on.
+  - **The key**: where `~/.config/sluice/signing` does not stand, make it as that profile's step 1 says. A key that stands is kept.
+  - **The edit**: `services.sluice.settings.signing = { signer = "<signer>"; key = "~/.config/sluice/signing"; };` in the flake's system module, beside `services.boomdrive-crew`; then commit, and run the switch yourself (step 9). A flake that already sets it to that signer and key gets no edit and no switch. On a Mac with its own nix-darwin flake, the same edit goes in the person's flake, beside its `services.boomdrive-crew`.
+  - **The check**: `~/.config/sluice/config.toml` now holds `[signing]` with that signer and key.
+  - **The line**: give the key's allowed-signers line, as that profile's step 3 gives it, for the repository's policy, whose landing is that profile's step 4.
 - **Take a new release of crew**: read its notes on GitHub (`https://github.com/boomdrivedev/crew/releases`), set the crew input's tag in `inputs` to it, run `nix flake update crew`, commit and switch. Where the notes say a release of flume or sluice starts with no state, drain the drive first, as the notes say.
-- **Undo a change**: `git revert` its commit and switch, or `darwin-rebuild --rollback` as root.
+- **Undo a change**: `git revert` its commit and switch, or roll back as root: `SUDO_ASKPASS="$askpass" sudo -A /run/current-system/sw/bin/darwin-rebuild --rollback`.
 
 ## Never
 
-- Write a tool's file by hand, crew's teams file among them.
+- Write a tool's file by hand, crew's teams file and sluice's host file among them. sluice's signing key is no tool's file: sluice's own guide makes it (Keeping the flake).
 - Run `crew drive set` or `boomdrive setup` on this Mac: its flake sets the drive up.
 - Push the Mac's flake anywhere the person has not asked.
 - Ask the person to run what you can run yourself.
