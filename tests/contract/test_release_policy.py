@@ -1,9 +1,9 @@
-"""What crew's timber policy, .config/timber.toml, holds of crew's channels and installations: the `crew-channels`
-spec (`the-persons-machines-take-beta-and-other-peoples-take-stable`). crew's GitHub release follows crew's stable and
-is the one installation whose target is a GitHub release, so another person's Mac, which takes crew from GitHub's
-latest release, takes only what stable held; no host key may claim a promotion, and stable stays timber's given, bound
-to beta and moved by a promotion alone, so no agent on a host moves it; and crew names none of the person's machines, which take its beta through the
-repository that keeps them. timber reads the policy only at a landed revision
+"""What crew's timber policy, .config/timber.toml, holds of crew's channels and installations: the `crew-channels` spec
+(`the-persons-machines-take-beta-and-other-peoples-take-stable`). crew's GitHub release follows crew's stable and is
+the one installation whose target is a GitHub release, so another person's Mac, which takes crew from GitHub's latest
+release, takes only what stable held; no host key may claim a promotion, and stable stays timber's given, bound to
+beta and moved by a promotion alone, so no agent on a host moves it; and crew names none of the person's machines,
+which take its beta through the repository that keeps them. timber reads the policy only at a landed revision
 (`the-policy-is-read-from-a-landed-revision`), so this reads the file as TOML, as the tree holds it: `findings` names
 each break, and the cases run it on crew's file and on copies each case changes."""
 import copy

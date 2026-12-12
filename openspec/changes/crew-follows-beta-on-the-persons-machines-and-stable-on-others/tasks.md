@@ -5,7 +5,7 @@
 - [x] 1.1 crew's `.config/timber.toml` declares the installation `github` of the component `crew`, following `stable` and applied by the repository's CI, with the target `github_release`, the credential `crew-releases` and no assets, the one installation whose target is a GitHub release, and `tests/contract/test_release_policy.py` holds it (design, Decision 2; Task notes 1.1): verify `devenv shell -- moon run tests:test-files -- tests/contract/test_release_policy.py -k github` passes.
 - [x] 1.2 The release policy's check names each signer that may claim a promotion and is no GitHub workflow's identity or member's passkey, and a stable that moves on each publish or is bound to another channel than beta, and crew's policy has none (design, Decision 3; Task notes 1.2): verify `devenv shell -- moon run tests:test-files -- tests/contract/test_release_policy.py -k stable` passes.
 - [x] 1.3 The release policy's check names each installation of crew that follows beta or comes after another, and crew's policy has none and no finding at all (design, Decision 1; Task notes 1.3): verify `devenv shell -- moon run tests:test-files -- tests/contract/test_release_policy.py -k "machines or no_finding"` passes.
-- [ ] 1.4 The contract tier's moon task takes `/.config/timber.toml` as an input, written by `tests/moon-tasks` into `tests/moon.yml` (design, Decision 4; Task notes 1.4): verify `devenv shell -- tests/moon-tasks --check` exits 0.
+- [x] 1.4 The contract tier's moon task takes `/.config/timber.toml` as an input, written by `tests/moon-tasks` into `tests/moon.yml` (design, Decision 4; Task notes 1.4): verify `devenv shell -- tests/moon-tasks --check` exits 0.
 
 ## 2. The setup skill pins crew at crew's stable
 
