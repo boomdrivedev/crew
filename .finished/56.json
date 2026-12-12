@@ -1,0 +1,29 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 56,
+  "branch": "bolt/crew-sets-flume-up-on-every-machine",
+  "head": "543a3ff640510eb89e8bc8e7b82ce6bc4a9273f3",
+  "from": {
+    "agent": "fix/crew-sets-flume-up-on-every-machine-1",
+    "worktree": "fix/crew-sets-flume-up-on-every-machine-1",
+    "path": "/Users/chuck/.local/share/flume/places/4cc24a519e73/fix--crew-sets-flume-up-on-every-machine-1",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-12T00:48:43Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "118eed69a3bf0d5356f023304a693110d312dc84",
+    "on": "97f34e18a31be625f4e844b84d3aadca678213b4",
+    "submissions": [
+      56
+    ]
+  },
+  "result": "passed",
+  "landed_as": "00e63a2eeb0666b2364e2f86fe212244618807e8",
+  "drive": "local",
+  "under_test_ms": 41000,
+  "span": "00-cc77cbbb2639210c2f2ac5695b188ccd-d5d026efecfef068-01"
+}

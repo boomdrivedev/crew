@@ -1,0 +1,23 @@
+{
+  "schema": "sluice/branch@1",
+  "branch": "bolt/crew-sets-flume-up-on-every-machine",
+  "log": "sluice/log@1",
+  "base": "00e63a2eeb0666b2364e2f86fe212244618807e8",
+  "verified": true,
+  "covered_by": {
+    "at": "00e63a2eeb0666b2364e2f86fe212244618807e8",
+    "result": "passed",
+    "ran": 3,
+    "replayed": 0
+  },
+  "window": 4,
+  "next_place": 4,
+  "next_candidate": 3,
+  "candidates": [],
+  "landing": null,
+  "release": [],
+  "outbox": [],
+  "lead": "deneb",
+  "landed": "00e63a2eeb0666b2364e2f86fe212244618807e8",
+  "kept": "2026-12-12T00:49:56Z"
+}

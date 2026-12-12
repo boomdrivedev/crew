@@ -1,0 +1,29 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 11,
+  "branch": "bolt/crew-sets-flume-up-on-every-machine",
+  "head": "60d17c1eee4812317174d66eb317d13fa0551a51",
+  "from": {
+    "agent": "change/crews-flume-source-reads-on-every-host-its-module-runs-on",
+    "worktree": "change/crews-flume-source-reads-on-every-host-its-module-runs-on",
+    "path": "/Users/chuck/.local/share/flume/places/4cc24a519e73/change--crews-flume-source-reads-on-every-host-its-module-runs-on",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-12T00:33:36Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "23d0968de361afcbca6959f4b8b2f1a7e45a88a2",
+    "on": "7396d701f2a8ae32a4927818c7b9f38f20fa2d7b",
+    "submissions": [
+      11
+    ]
+  },
+  "result": "passed",
+  "landed_as": "97f34e18a31be625f4e844b84d3aadca678213b4",
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1",
+  "under_test_ms": 84000,
+  "span": "00-ed9818888074ef21250173222c0a1694-a72e830442fba930-01"
+}
