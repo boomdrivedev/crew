@@ -390,12 +390,12 @@ in
     ++ t.expect (evaluates twoDrives) "the Mac of two drives does not evaluate";
 
   "A drive of both forms" =
-    refused "drives.oak in both forms" (withOak (
-      t.developerDrives.drives.oak // { repositories = [ "acme/api" ]; }
-    )) [
-      "services.boomdrive-crew.drives.oak.repositories"
-      "services.boomdrive-crew.drives.oak.cloud_id"
-    ];
+    refused "drives.oak in both forms"
+      (withOak (t.developerDrives.drives.oak // { repositories = [ "acme/api" ]; }))
+      [
+        "services.boomdrive-crew.drives.oak.repositories"
+        "services.boomdrive-crew.drives.oak.cloud_id"
+      ];
 
   "A drive of neither form" = refused "drives.oak in neither form" (withOak { }) [
     "services.boomdrive-crew.drives.oak gives the drive's repositories in neither form"
@@ -432,9 +432,9 @@ in
     ++ t.expect (
       fileOf base == pinned
     ) "the one drive elm's teams file is not nix/tests/files/developer.json: ${fileOf base}"
-    ++ t.expect (
-      fileOf underDrives == pinned
-    ) "the drive elm under drives writes a teams file that is not nix/tests/files/developer.json: ${fileOf underDrives}"
+    ++
+      t.expect (fileOf underDrives == pinned)
+        "the drive elm under drives writes a teams file that is not nix/tests/files/developer.json: ${fileOf underDrives}"
     ++ t.expect (
       underDrives.config.services.boomdrive.accounts == config.services.boomdrive.accounts
     ) "the drive elm under drives gives the runner other accounts than the one drive elm";
@@ -467,9 +467,8 @@ in
   ];
 
   "A made-up developer's Mac of two drives" =
-    t.expect (
-      fileOf twoDrives == builtins.readFile ./files/developer-drives.json
-    ) "the Mac of two drives' teams file is not nix/tests/files/developer-drives.json: ${fileOf twoDrives}";
+    t.expect (fileOf twoDrives == builtins.readFile ./files/developer-drives.json)
+      "the Mac of two drives' teams file is not nix/tests/files/developer-drives.json: ${fileOf twoDrives}";
 
   "The runner's accounts on a Mac of two drives" =
     let
@@ -501,20 +500,26 @@ in
         ];
       }
     ) "the drive elm does not keep alice's notes and app, in that order"
-    ++ t.expect (
-      ((drive "oak" "oak").cloud_id or null) == "drv-b"
-    ) "the drive oak gives cloud_id ${toString ((drive "oak" "oak").cloud_id or null)}, not drv-b"
-    ++ t.expect (
-      ((drive "oak" "oak").repositories or null) == { }
-    ) "the drive oak keeps ${builtins.toJSON ((drive "oak" "oak").repositories or null)}, not no repository";
+    ++
+      t.expect (((drive "oak" "oak").cloud_id or null) == "drv-b")
+        "the drive oak gives cloud_id ${toString ((drive "oak" "oak").cloud_id or null)}, not drv-b"
+    ++
+      t.expect (((drive "oak" "oak").repositories or null) == { })
+        "the drive oak keeps ${
+          builtins.toJSON ((drive "oak" "oak").repositories or null)
+        }, not no repository";
 
   "One state repository for two drives" =
-    t.expect (
-      map (drive: drive.label) twoTeams.drives == [
-        "elm"
-        "oak"
-      ]
-    ) "the teams file's drives are ${toString (map (drive: drive.label) twoTeams.drives)}, not elm and oak"
+    t.expect
+      (
+        map (drive: drive.label) twoTeams.drives == [
+          "elm"
+          "oak"
+        ]
+      )
+      "the teams file's drives are ${
+        toString (map (drive: drive.label) twoTeams.drives)
+      }, not elm and oak"
     ++ t.expect (lib.all (
       drive: drive.state == "alice/crew-state"
     ) twoTeams.drives) "a drive of the teams file names no state repository alice/crew-state";
@@ -536,7 +541,9 @@ in
 
   "crew's revive on a Mac of two drives" =
     let
-      line = plain (lib.last twoDrives.config.launchd.user.agents.crew-revive.serviceConfig.ProgramArguments);
+      line = plain (
+        lib.last twoDrives.config.launchd.user.agents.crew-revive.serviceConfig.ProgramArguments
+      );
     in
     t.expect (
       twoDrives.config.services.boomdrive-crew.sessions == [
