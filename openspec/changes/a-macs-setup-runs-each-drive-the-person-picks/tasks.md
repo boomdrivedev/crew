@@ -14,7 +14,7 @@
 
 ## 3. The template names its drives
 
-- [ ] 3.1 The template's `let` names `drives`, the one drive `elm` with the example's repositories as written, and its comments say how a drive is added, removed or changed, README's template bullet saying so (design, Decision 6; Task notes 3.1): verify `devenv shell -- moon run nix:test` ends with "nix: test: every case holds".
+- [x] 3.1 The template's `let` names `drives`, the one drive `elm` with the example's repositories as written, and its comments say how a drive is added, removed or changed, README's template bullet saying so (design, Decision 6; Task notes 3.1): verify `devenv shell -- moon run nix:test` ends with "nix: test: every case holds".
 
 ## 4. The setup runs each drive the person picks
 

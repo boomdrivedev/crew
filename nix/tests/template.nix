@@ -2,9 +2,10 @@
 # the Mac's flake it gives, nix/templates/darwin/flake.nix, imported as
 # Nix: its inputs, crew's flake and crew's nix-darwin and nixpkgs; and its
 # outputs called with this tree as its crew, as written: the made-up
-# developer's Mac, host-a, its services.boomdrive-crew giving the
-# example's repositories with `cloud_id` and `blueprints` null, whose teams
-# file is nix/tests/files/developer.json byte for byte, with flakes on and the
+# developer's Mac, host-a, its services.boomdrive-crew giving `drives`
+# with the one drive elm, the example's repositories with `cloud_id` and
+# `blueprints` null, and no `drive`, whose teams file is
+# nix/tests/files/developer.json byte for byte, with flakes on and the
 # family's cache trusted as the Boomdrive flake's nixConfig names it, and
 # git and gh installed; and the same system taking sluice's signing key,
 # services.sluice.settings.signing with the signer `sessions` and the key
@@ -118,20 +119,28 @@ in
         config.services.crew.host == "host-a"
       ) "the template's services.crew.host is ${config.services.crew.host}, not host-a"
       ++
+        t.expect (builtins.attrNames config.services.boomdrive-crew.drives == [ "elm" ])
+          "the template's services.boomdrive-crew.drives names ${toString (builtins.attrNames config.services.boomdrive-crew.drives)}, not elm alone"
+      ++
         t.expect
           (
-            config.services.boomdrive-crew.repositories == [
+            (config.services.boomdrive-crew.drives.elm.repositories or null) == [
               "alice/notes"
               "alice/app"
             ]
           )
-          "the template's services.boomdrive-crew.repositories are ${builtins.toJSON config.services.boomdrive-crew.repositories}, not alice/notes and alice/app"
-      ++
-        t.expect (config.services.boomdrive-crew.cloud_id == null)
-          "the template's services.boomdrive-crew.cloud_id is ${toString config.services.boomdrive-crew.cloud_id}, not null"
-      ++
-        t.expect (config.services.boomdrive-crew.blueprints == null)
-          "the template's services.boomdrive-crew.blueprints is ${toString config.services.boomdrive-crew.blueprints}, not null"
+          "the template's drive elm's repositories are ${
+            builtins.toJSON (config.services.boomdrive-crew.drives.elm.repositories or null)
+          }, not alice/notes and alice/app"
+      ++ t.expect (
+        (config.services.boomdrive-crew.drives.elm.cloud_id or "") == null
+      ) "the template's drive elm's cloud_id is not null"
+      ++ t.expect (
+        (config.services.boomdrive-crew.drives.elm.blueprints or "") == null
+      ) "the template's drive elm's blueprints is not null"
+      ++ t.expect (
+        !host.options.services.boomdrive-crew.drive.isDefined
+      ) "the template gives services.boomdrive-crew.drive"
       ++
         t.expect (render config.services.crew.settings == builtins.readFile ./files/developer.json)
           "the template's teams file is not nix/tests/files/developer.json: ${render config.services.crew.settings}"
