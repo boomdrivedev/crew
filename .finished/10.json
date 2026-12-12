@@ -1,0 +1,29 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 10,
+  "branch": "bolt/the-setup-offers-the-drives-repositories",
+  "head": "39207cc33770b514b9d68943f5695dfa21ce00ff",
+  "from": {
+    "agent": "change/the-setup-offers-the-repositories-the-app-reaches",
+    "worktree": "change/the-setup-offers-the-repositories-the-app-reaches",
+    "path": "/Users/chuck/.local/share/flume/places/4cc24a519e73/change--the-setup-offers-the-repositories-the-app-reaches",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-12T00:10:45Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "176e55216b62e81369ed150233f18cf93589a6e5",
+    "on": "7396d701f2a8ae32a4927818c7b9f38f20fa2d7b",
+    "submissions": [
+      10
+    ]
+  },
+  "result": "passed",
+  "landed_as": "7972b19085eee68e5e07a457e56107b74f743471",
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1",
+  "under_test_ms": 81000,
+  "span": "00-d6eaef2f3af3674ed2b5dca73069011e-3c49243a36472a3a-01"
+}

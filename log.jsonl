@@ -1,0 +1,18 @@
+{"schema":"sluice/log@1","at":"2026-12-12T00:10:48Z","event":"carried","to":"origin","numbers":{"10":10}}
+{"schema":"sluice/log@1","at":"2026-12-12T00:10:53Z","event":"took","by":"deneb"}
+{"schema":"sluice/log@1","at":"2026-12-12T00:10:57Z","event":"opened","combination":"176e55216b62e81369ed150233f18cf93589a6e5","run":0}
+{"schema":"sluice/log@1","at":"2026-12-12T00:10:57Z","event":"testing","combination":"176e55216b62e81369ed150233f18cf93589a6e5","submissions":[10],"place":""}
+{"schema":"sluice/log@1","at":"2026-12-12T00:11:34Z","event":"claimed","combination":"176e55216b62e81369ed150233f18cf93589a6e5","host":"deneb"}
+{"schema":"sluice/log@1","at":"2026-12-12T00:11:34Z","event":"testing","combination":"176e55216b62e81369ed150233f18cf93589a6e5","submissions":[10],"place":"sluice/try/bolt/the-setup-offers-the-drives-repositories/1"}
+{"schema":"sluice/log@1","at":"2026-12-12T00:12:08Z","event":"running","combination":"176e55216b62e81369ed150233f18cf93589a6e5","run":0}
+{"schema":"sluice/log@1","at":"2026-12-12T00:12:16Z","event":"replayed","combination":"176e55216b62e81369ed150233f18cf93589a6e5","task":"nix:format","hash":"1d07bb06013bea075646ce89ec9aaa26347e50ac72ecb7949b12e38da5dfe3aa","outcome":"pass"}
+{"schema":"sluice/log@1","at":"2026-12-12T00:12:16Z","event":"replayed","combination":"176e55216b62e81369ed150233f18cf93589a6e5","task":"nix:lint","hash":"cf7330e97dc41f84344459ecbce2791186919f49e81df129387c898051f9d99f","outcome":"pass"}
+{"schema":"sluice/log@1","at":"2026-12-12T00:12:16Z","event":"replayed","combination":"176e55216b62e81369ed150233f18cf93589a6e5","task":"nix:typecheck","hash":"1921c411000b88931f699e5d5313565e1e6ff6eb5852115d6074e9f4fef2a071","outcome":"pass"}
+{"schema":"sluice/log@1","at":"2026-12-12T00:12:16Z","event":"detail","combination":"176e55216b62e81369ed150233f18cf93589a6e5","detail":{"took_ms":208,"estimate_ms":5090,"changed":["openspec/changes/archive/2026-12-11-the-setup-offers-the-repositories-the-app-reaches/.openspec.yaml","openspec/specs/host-setup/spec.md","plugin/skills/setting-up-crew/SKILL.md","openspec/changes/archive/2026-12-11-the-setup-offers-the-repositories-the-app-reaches/verify.md","openspec/changes/archive/2026-12-11-the-setup-offers-the-repositories-the-app-reaches/design.md","openspec/changes/archive/2026-12-11-the-setup-offers-the-repositories-the-app-reaches/tasks.md","openspec/changes/archive/2026-12-11-the-setup-offers-the-repositories-the-app-reaches/proposal.md","openspec/changes/archive/2026-12-11-the-setup-offers-the-repositories-the-app-reaches/specs/host-setup/spec.md"]}}
+{"schema":"sluice/log@1","at":"2026-12-12T00:12:16Z","event":"ended","combination":"176e55216b62e81369ed150233f18cf93589a6e5","run":0}
+{"schema":"sluice/log@1","at":"2026-12-12T00:12:16Z","event":"result","combination":"176e55216b62e81369ed150233f18cf93589a6e5","result":"passed"}
+{"schema":"sluice/log@1","at":"2026-12-12T00:12:16Z","event":"landing","ids":[10],"from":"7396d701f2a8ae32a4927818c7b9f38f20fa2d7b","to":"7972b19085eee68e5e07a457e56107b74f743471"}
+{"schema":"sluice/log@1","at":"2026-12-12T00:12:23Z","event":"released","place":"sluice/try/bolt/the-setup-offers-the-drives-repositories/1"}
+{"schema":"sluice/log@1","at":"2026-12-12T00:12:23Z","event":"closed","combination":"176e55216b62e81369ed150233f18cf93589a6e5","run":0}
+{"schema":"sluice/log@1","at":"2026-12-12T00:12:28Z","event":"landed","ids":[10],"to":"7972b19085eee68e5e07a457e56107b74f743471"}
+{"schema":"sluice/log@1","at":"2026-12-12T00:12:30Z","event":"pending","id":10,"notification":"10:landed","why":"no session recorded"}
