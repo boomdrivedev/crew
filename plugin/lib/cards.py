@@ -2060,8 +2060,9 @@ def key_revision(entries, key, by, label, spent=0):
     after every revision the entries show spent (spent_revision, the open card left out of its count) and after spent,
     the highest a fuller read of the key's record found spent, so no revision is asked twice. Each post records the
     revision it asked (Revision), so the newest post the entries hold carries the key's revision forward however many
-    of its cards have left the days they hold: counting them alone fell back as each day left, and land/swancloud on
-    deneb asked :113 on 2026-12-10 and :116 on 2026-12-11, revisions Pending You had spent, each given back (cards.DAYS).
+    of its cards have left the days they hold: counting them alone fell back as each day left, so that a kit's key, say
+    land/switchboard-kit, asked :113 one day and :116 the next, revisions Pending You had spent, each given back
+    (cards.DAYS).
     The count stands where no post recorded its revision: every card posted under the key in `by`'s name, closed or not,
     a card whose close Pending You refused asking for a card that follows it still counting (afterthought's
     deploy/chuck-herdr-alpha card req_e75bad1d53b2437fb752 followed req_f55311fa240a4bee810b, and once req_e75bad1d closed,

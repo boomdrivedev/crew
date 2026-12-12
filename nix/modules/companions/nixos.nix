@@ -1,9 +1,9 @@
 # crew's companions on NixOS, which boomdrive-crew imports after
 # Boomdrive's set module and crew's runner module (Boom:
-# a-host-that-runs-crew-takes-the-boomdrive-crew-flake): the companions'
-# switches and packages (options.nix), portless's (portless.nix) and their
-# herdr plugins (herdr.nix), and the steps of Boomdrive v0.49.2's nixos.nix
-# for them, carried. Where Pending You's switch is on with a package, each
+# a-host-that-runs-crew-takes-the-boomdrive-crew-flake): Pending You's
+# switch and package (options.nix), portless's (portless.nix) and Pending
+# You's herdr plugin (herdr.nix), and the steps of Boomdrive v0.49.2's
+# nixos.nix for them, carried. Where Pending You's switch is on with a package, each
 # login's lines put its folder's wake mod on `CLAUDE_CODE_PLUGIN_DIRS`
 # (plugin-dirs.sh), and crew's user activation script, `boomdrive-crew`,
 # writes Pending You's folder as the set's user, `services.boomdrive.user`,

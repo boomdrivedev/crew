@@ -1,8 +1,8 @@
 # crew's companions on nix-darwin, which boomdrive-crew imports after
 # Boomdrive's set module and crew's runner module (Boom:
-# a-host-that-runs-crew-takes-the-boomdrive-crew-flake): the companions'
-# switches and packages (options.nix), portless's (portless.nix) and their
-# herdr plugins (herdr.nix), and the steps of Boomdrive v0.49.2's
+# a-host-that-runs-crew-takes-the-boomdrive-crew-flake): Pending You's
+# switch and package (options.nix), portless's (portless.nix) and Pending
+# You's herdr plugin (herdr.nix), and the steps of Boomdrive v0.49.2's
 # darwin.nix for them, carried. Where Pending You's switch is on with a
 # package, each login's lines put its folder's wake mod on
 # `CLAUDE_CODE_PLUGIN_DIRS` (plugin-dirs.sh), and the activation writes
