@@ -8,7 +8,7 @@ worktree's root; `tests/run <name>` runs one end-to-end test, and
 
 ## 1. crew reads a build of no version
 
-- [ ] 1.1 A build's release file that names a full commit and no version reads as that commit, and a build's version is `v<x.y.z>` for a release's version and otherwise its commit's first seven characters (design, Decision 4; Task notes 1.1); verify `devenv shell -- moon run tests:test-files -- tests/py/test_release.py` passes.
+- [x] 1.1 A build's release file that names a full commit and no version reads as that commit, and a build's version is `v<x.y.z>` for a release's version and otherwise its commit's first seven characters (design, Decision 4; Task notes 1.1); verify `devenv shell -- moon run tests:test-files -- tests/py/test_release.py` passes.
 - [ ] 1.2 A checkout passes over a prerelease's tag and reads a tag timber made on `main` past an older release commit as that tag with the commits past it (design, Decision 5; Task notes 1.2); verify `devenv shell -- moon run tests:test-files -- tests/contract/test_release.py -k "prerelease or timber_made"` passes.
 - [ ] 1.3 `crew _release` and a session's start read a build whose release file names its commit alone as the version `fcedc22` (design, Decision 4; Task notes 1.3); verify `tests/run session-hook` ends with "0 failed".
 

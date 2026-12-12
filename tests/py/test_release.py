@@ -1,5 +1,5 @@
 """What a crew is where it runs, and the crew its host has installed (host-holds-and-updates "crew knows the release it
-runs from", "A build's version is shown as a checkout's is", "crew names its command by the crew its host has
+runs from", "A build's version is its release's or its revision", "crew names its command by the crew its host has
 installed", "crew reads the crew its host has installed", "The launch digest reads crew's command as one word"): a
 build's release file read field by field, its version shown, a root read as a checkout, a build or neither. That a
 checkout reads its version through git is the contract tier's (tests/contract/test_release.py), and that a start
@@ -25,15 +25,18 @@ class TestReleaseFile:
     def test_a_release_version_reads_as_its_tag(self):
         assert crew.release_version("0.44.1", COMMIT) == "v0.44.1"
 
-    def test_an_untagged_version_reads_with_the_commits_first_seven_characters(self):
-        assert crew.release_version("0-unstable-2026-11-08", COMMIT) == "0-unstable-2026-11-08+fcedc22"
+    def test_no_version_reads_as_the_commits_first_seven_characters(self):
+        assert crew.release_version(None, COMMIT) == "fcedc22"
+
+    def test_an_older_builds_untagged_version_reads_as_the_commits_first_seven_characters(self):
+        assert crew.release_version("0-unstable-2026-11-08", COMMIT) == "fcedc22"
 
     def test_a_file_naming_a_full_commit_and_a_version_reads_as_both(self):
         assert crew.release_read(json.dumps({"commit": COMMIT, "version": "0.44.1"})) == (
             {"commit": COMMIT, "version": "0.44.1"}, None)
 
-    def test_mains_version_reads_with_the_commits_first_seven_characters_never_as_a_release(self):
-        assert crew.release_version("0.0.0", COMMIT) == "0.0.0+fcedc22"
+    def test_an_older_mains_version_reads_as_the_commits_first_seven_characters_never_as_a_release(self):
+        assert crew.release_version("0.0.0", COMMIT) == "fcedc22"
 
     def test_a_file_naming_a_release_version_and_no_commit_reads_as_the_version_alone(self):
         assert crew.release_read(json.dumps({"commit": None, "version": "0.44.1"})) == (
@@ -50,11 +53,15 @@ class TestReleaseFile:
             assert crew.release_read(json.dumps({"commit": commit, "version": "0.44.1"})) == (
                 None, "the release file names no commit")
 
-    def test_a_file_with_no_version_reads_as_no_release(self):
-        for version in ("", None, 3):
+    def test_a_file_naming_a_full_commit_and_no_version_reads_as_its_revision(self):
+        assert crew.release_read(json.dumps({"commit": COMMIT})) == ({"commit": COMMIT, "version": None}, None)
+        assert crew.release_read(json.dumps({"commit": COMMIT, "version": None})) == (
+            {"commit": COMMIT, "version": None}, None)
+
+    def test_a_file_naming_a_version_that_is_empty_or_not_text_reads_as_no_release(self):
+        for version in ("", 3, ["0.44.1"]):
             assert crew.release_read(json.dumps({"commit": COMMIT, "version": version})) == (
-                None, "the release file names no version")
-        assert crew.release_read(json.dumps({"commit": COMMIT})) == (None, "the release file names no version")
+                None, "the release file's version is empty or not text")
 
     def test_a_file_that_is_not_json_or_no_object_reads_as_no_release(self):
         assert crew.release_read("commit = fcedc22") == (None, "the release file is not JSON")
@@ -84,10 +91,14 @@ class TestCheckoutVersion:
 
 class TestCrewRead:
     def test_a_build_with_a_release_file_and_no_git_reads_it(self, tmp_path):
-        root = release(tmp_path, {"commit": COMMIT, "version": "0-unstable-2026-11-08"})
-        assert crew.crew_read(root) == {"root": str(root), "commit": COMMIT, "version": "0-unstable-2026-11-08+fcedc22",
-                                        "from": "release", "unread": None}
-        assert crew.crew_version(root) == (COMMIT, "0-unstable-2026-11-08+fcedc22")
+        root = release(tmp_path, {"commit": COMMIT})
+        assert crew.crew_read(root) == {"root": str(root), "commit": COMMIT, "version": "fcedc22", "from": "release",
+                                        "unread": None}
+        assert crew.crew_version(root) == (COMMIT, "fcedc22")
+
+    def test_a_build_given_a_version_reads_as_the_release(self, tmp_path):
+        root = release(tmp_path, {"commit": COMMIT, "version": "0.78.0"})
+        assert crew.crew_version(root) == (COMMIT, "v0.78.0")
 
     def test_a_copy_of_a_release_tags_plugin_reads_as_its_version_with_no_commit(self, tmp_path):
         root = release(tmp_path, {"version": "0.56.0"})
