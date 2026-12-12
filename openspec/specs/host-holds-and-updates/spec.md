@@ -53,15 +53,11 @@ A standing agent whose drive's `runs` now names its role `on-demand`, so that it
 - **THEN** no planner of madswan is restarted or started
 
 ### Requirement: crew knows the release it runs from
-crew SHALL read the crew it runs as from where it runs: in a checkout, HEAD's commit and the version git gives it; with no git, the commit `plugin/release.json` names, and its version where named; and nothing where it finds neither, or a release file naming neither a full commit nor a release's version, saying what it could not read wherever a decision rests on it. A session's start SHALL record the commit and version of the crew whose plugin it loaded.
+crew SHALL read the crew it runs as from where it runs: in a checkout, HEAD's commit and the version git gives it; with no git, the version `plugin/release.json` names, and its commit where named; and nothing where it finds neither, or a release file naming neither a full commit nor a release's version, saying what it could not read wherever a decision rests on it. A session's start SHALL record the commit and version of the crew whose plugin it loaded.
 
 #### Scenario: A build's release
-- **WHEN** crew runs from a folder with no git whose `plugin/release.json` names the commit `fcedc22e6df6380f1f640efac5f796416b1fb4c9` and no version, and a crew agent's session that loaded that folder's plugin starts
-- **THEN** the start records that commit and the version `fcedc22`
-
-#### Scenario: A build given a version
-- **WHEN** crew runs from a folder with no git whose `plugin/release.json` names the commit `fcedc22e6df6380f1f640efac5f796416b1fb4c9` and the version `0.78.0`
-- **THEN** crew reads that commit and the version `v0.78.0`, from the release
+- **WHEN** crew runs from a folder with no git whose `plugin/release.json` names the commit `fcedc22e6df6380f1f640efac5f796416b1fb4c9` and the version `0-unstable-2026-11-08`, and a crew agent's session that loaded that folder's plugin starts
+- **THEN** the start records that commit and the version `0-unstable-2026-11-08+fcedc22`
 
 #### Scenario: A release tag's plugin copied whole
 - **WHEN** crew runs from a folder with no git whose `plugin/release.json` names the version `0.56.0` and no commit
@@ -82,6 +78,21 @@ crew SHALL read the crew it runs as from where it runs: in a checkout, HEAD's co
 #### Scenario: A start records the crew it loaded
 - **WHEN** a crew agent's session starts on a crew checkout
 - **THEN** its start records the commit and version `crew _release` prints for that checkout
+
+### Requirement: A build's version is shown as a checkout's is
+crew SHALL show a build's version as `v<x.y.z>` where its release file names a release's version, `x.y.z` other than main's `0.0.0`, and otherwise as the version the file names followed by `+` and the commit's first seven characters, so two builds of one day read apart.
+
+#### Scenario: A release version
+- **WHEN** a build's release file names the version `0.44.1`
+- **THEN** crew's version there is `v0.44.1`
+
+#### Scenario: An untagged version
+- **WHEN** a build's release file names the version `0-unstable-2026-11-08` and the commit `fcedc22e6df6380f1f640efac5f796416b1fb4c9`
+- **THEN** crew's version there is `0-unstable-2026-11-08+fcedc22`
+
+#### Scenario: Main's version
+- **WHEN** a build's release file names the version `0.0.0` and the commit `fcedc22e6df6380f1f640efac5f796416b1fb4c9`
+- **THEN** crew's version there is `0.0.0+fcedc22`
 
 ### Requirement: crew _release prints what a crew is
 `crew _release` SHALL print, as one line of JSON, the crew's root, commit and version, the commit null where a release names none, and whether they came from a checkout or a release, reading nothing else and starting nothing; `-h` and `--help` SHALL print its usage.
@@ -229,7 +240,7 @@ A later restart that finds the agent exited by an earlier restart's keys, its pa
 - **THEN** the restart starts nothing and says it is not up
 
 ### Requirement: A checkout reads each release tag at the commit it was cut from
-In a checkout, crew's version SHALL be the newest release tag, `v<x.y.z>` by version, whose source is HEAD or an ancestor of it, with `+<n>` for the n commits from the source to HEAD, and the tag alone where HEAD is the tag's own commit. A tag's source SHALL be the parent of the commit it names where that commit is a release commit, its subject `chore(release): <tag>`, and otherwise that commit. A prerelease's tag SHALL be no release tag.
+In a checkout, crew's version SHALL be the newest release tag, `v<x.y.z>` by version, whose source is HEAD or an ancestor of it, with `+<n>` for the n commits from the source to HEAD, and the tag alone where HEAD is the tag's own commit. A tag's source SHALL be the parent of the commit it names where that commit is a release commit, its subject `chore(release): <tag>`, and otherwise that commit.
 
 #### Scenario: Main past a release
 - **WHEN** a checkout's HEAD on main is two commits past P, and `v0.56.0` names a commit off main, `chore(release): v0.56.0`, whose parent is P
@@ -246,10 +257,6 @@ In a checkout, crew's version SHALL be the newest release tag, `v<x.y.z>` by ver
 #### Scenario: A release tagged on main's own commit
 - **WHEN** a checkout's HEAD on main is three commits past the commit `v0.55.0` names, a commit of main that is no release commit, and no newer tag's source is HEAD or before it
 - **THEN** crew's version there is `v0.55.0+3`
-
-#### Scenario: A prerelease's tag
-- **WHEN** a checkout's HEAD on main is the commit `v0.78.1-pre.2` names, two commits past the commit `v0.78.0` names on main
-- **THEN** crew's version there is `v0.78.0+2`
 
 #### Scenario: No release tag before HEAD
 - **WHEN** no release tag's source is HEAD or an ancestor of it
@@ -345,22 +352,3 @@ crew SHALL keep on the host, by the command's real path, the read and complete a
 #### Scenario: A command outside the store
 - **WHEN** the installed command's real path is a checkout's `plugin/bin/crew`, outside the Nix store
 - **THEN** each process asks it, and nothing is kept
-
-### Requirement: A build's version is its release's or its revision
-crew SHALL show a build's version as `v<x.y.z>` where its release file names a release's version, `x.y.z` other than an older main's `0.0.0`, and otherwise, where the file names no version or another, as its commit's first seven characters, the build's revision.
-
-#### Scenario: A release version
-- **WHEN** a build's release file names the version `0.44.1`
-- **THEN** crew's version there is `v0.44.1`
-
-#### Scenario: No version
-- **WHEN** a build's release file names the commit `fcedc22e6df6380f1f640efac5f796416b1fb4c9` and no version
-- **THEN** crew's version there is `fcedc22`
-
-#### Scenario: An older build's untagged version
-- **WHEN** a build's release file names the version `0-unstable-2026-11-08` and the commit `fcedc22e6df6380f1f640efac5f796416b1fb4c9`
-- **THEN** crew's version there is `fcedc22`
-
-#### Scenario: An older main's version
-- **WHEN** a build's release file names the version `0.0.0` and the commit `fcedc22e6df6380f1f640efac5f796416b1fb4c9`
-- **THEN** crew's version there is `fcedc22`
