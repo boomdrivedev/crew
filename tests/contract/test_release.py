@@ -2,11 +2,11 @@
 at the commit it was cut from"): crew.git_version lists the release tags by version with for-each-ref, peels each to
 its commit, reads each commit's parents and subject with one git log, and takes the newest whose source, a release
 commit's parent or else the tag's own commit, merge-base finds HEAD at or after, counting the commits past it with
-rev-list. The history is the one CI's release job makes: a release commit cut from main's pushed commit, detached,
-committed `chore(release): <tag>` and tagged, main moving on past it, and an older tag on main's own commit. The
-release workflow's version step, release.sh, reckons the next release of main's line and of a maint line on such a
-history (crew-release), below."""
-import json
+rev-list. The history is the one crew's older release job made, a release commit cut from main's pushed commit,
+detached, committed `chore(release): <tag>` and tagged, main moving on past it, and an older tag on main's own commit;
+and the one timber's publish makes, a tag on a commit main landed, a prerelease's among them. And what timber's publish
+assumes of git-cliff when it renders a version's notes under crew's cliff.toml from the version's commits since its last
+release (crew-versioning "crew takes no release commit", "The notes name each step a host takes by hand"), below."""
 import pathlib
 import subprocess
 
@@ -15,38 +15,16 @@ import pytest
 import crew
 
 
-def lock(ref):
-    """A flake.lock whose input boomdrive is Boomdrive's flake at the tag `ref`, or at no tag where `ref` is None."""
-    original = {"owner": "boomdrivedev", "repo": "boomdrive", "type": "github"}
-    if ref is not None:
-        original["ref"] = ref
-    return json.dumps({
-        "nodes": {
-            "boomdrive": {
-                "locked": {"owner": "boomdrivedev", "repo": "boomdrive", "rev": "5b58270", "type": "github"},
-                "original": original,
-            },
-            "root": {"inputs": {"boomdrive": "boomdrive"}},
-        },
-        "root": "root",
-        "version": 7,
-    }, indent=2) + "\n"
-
-
 @pytest.fixture
 def history(repo):
     """Main A, P, P+1, P+2: v0.55.0 an annotated tag on A, as a release made before crew's release commits names main's
     own commit; v0.56.0 a lightweight tag on R, the release commit cut from P that writes plugin/release.json as
-    set-version.sh does; and v9.9, a tag of v's that names no release, on main's tip. A's tree locks Boomdrive at
-    v0.50.3."""
-    a = repo.commit("feat: a", {
-        "plugin/release.json": json.dumps({"version": "0.0.0"}) + "\n",
-        "flake.lock": lock("v0.50.3"),
-    })
+    crew's older release job did; and v9.9, a tag of v's that names no release, on main's tip."""
+    a = repo.commit("feat: a")
     repo.git("tag", "-a", "-m", "v0.55.0", "v0.55.0", a)
     p = repo.commit("feat: p")
     repo.git("checkout", "-q", "--detach", p)
-    r = repo.commit("chore(release): v0.56.0", {"plugin/release.json": json.dumps({"version": "0.56.0"}) + "\n"})
+    r = repo.commit("chore(release): v0.56.0", {"plugin/release.json": '{"version": "0.56.0"}\n'})
     repo.git("tag", "v0.56.0", r)
     repo.git("checkout", "-q", "main")
     repo.commit("fix: one past p")
@@ -112,242 +90,72 @@ def test_a_tag_timber_made_on_main_past_an_older_release_commit(repo, history):
     assert crew.git_version(str(repo.path)) == (head, "v0.57.0+1")
 
 
-# The release workflow's version step (crew-release "CI reckons the next release from the newest tag by version"):
-# release.sh, run in a checkout of main as the version and release jobs run it, or of maint/crew-0.41 as that line's
-# release is cut, with crew's own cliff.toml beside it. What it assumes: git tag --sort=-v:refname lists the release
-# tags by version; git-cliff over <newest>..HEAD reads only the commits the branch took since the commit its line's
-# newest release was cut from; and --count-tags naming that release alone makes it the version git-cliff bumps, where
-# git-cliff otherwise bumps from the tag on the latest-dated commit.
-RELEASE = pathlib.Path(__file__).resolve().parents[2] / "release.sh"
+# A version's notes as timber's publish renders them (crew-versioning "crew takes no release commit", "The notes name
+# each step a host takes by hand"): git-cliff over the version's commits since its last release, <last>..HEAD, under
+# crew's own cliff.toml, headed by the version timber names, --tag, with nothing appended after. What it assumes:
+# git-cliff parses each commit's footers, of any case, for cliff.toml's body; the footer's parser, before ^chore's
+# skip, keeps a chore with a step among the version's commits in a group the body does not print; and the body ends
+# with `### Moving a host`.
+CLIFF = pathlib.Path(__file__).resolve().parents[2] / "cliff.toml"
 
 
 @pytest.fixture
-def released(repo, monkeypatch):
-    """crew as it stood on 2026-12-03: v0.9.0 (annotated), v0.41.11 and v0.56.1 on main's own commits, as releases made
-    before crew's release commits; v0.68.3 on R, the release commit cut from P on 2026-11-20; a landing on main since, a
-    chore; and maint/crew-0.41, cut from v0.41.11's commit L, whose patch S, made later than R (2026-12-03 15:33Z),
-    carries v0.41.12, the Willdan box's patch. main is checked out, its tree locking Boomdrive at v0.50.3. The returned
-    commit(message, date, files) commits on the branch checked out at that date."""
-    def commit(message, date="2026-12-03T23:55:00Z", files=None):
-        monkeypatch.setenv("GIT_AUTHOR_DATE", date)
-        monkeypatch.setenv("GIT_COMMITTER_DATE", date)
-        return repo.commit(message, files)
-
-    a = commit("feat: a", "2026-10-01T00:00:00Z", {"flake.lock": lock("v0.50.3")})
-    repo.git("tag", "-a", "-m", "v0.9.0", "v0.9.0", a)
-    l = commit("fix: l, which v0.41.11 releases", "2026-10-20T00:00:00Z")
-    repo.git("tag", "v0.41.11")
-    commit("feat: b", "2026-11-08T00:00:00Z")
-    repo.git("tag", "v0.56.1")
-    p = commit("feat: p, which v0.68.3 releases", "2026-11-20T21:48:00Z")
-    repo.git("checkout", "-q", "--detach", p)
-    commit("chore(release): v0.68.3", "2026-11-20T21:49:00Z")
-    repo.git("tag", "v0.68.3")
-    repo.git("checkout", "-q", "-b", "maint/crew-0.41", l)
-    commit("fix(cards): the box's patch", "2026-12-03T15:33:26Z")
-    repo.git("tag", "v0.41.12")
-    repo.git("checkout", "-q", "main")
-    commit("chore(land): #7 a landing", "2026-12-03T22:37:00Z")
-    return commit
-
-
-def release(repo, *args):
-    r = subprocess.run(["sh", str(RELEASE), *args], cwd=repo.path, capture_output=True, text=True)
-    return r.returncode, r.stdout, r.stderr
-
-
-MAINT = "maint/crew-0.41"
-
-
-def on_maint(repo):
-    repo.git("checkout", "-q", MAINT)
-
-
-def test_mains_newest_release_is_crews_highest_release_tag_by_version(repo, released):
-    """release.sh newest main: --sort=-v:refname puts v0.68.3 before v0.56.1, v0.41.12, v0.41.11 and v0.9.0, the tag a
-    later commit carries and a release commit off main's history among them; v9.9 is no release's tag."""
-    repo.git("tag", "v9.9")
-    assert release(repo, "newest", "main") == (0, "v0.68.3\n", "")
-
-
-def test_a_maint_lines_newest_release_is_its_own_highest_release_tag(repo, released):
-    """release.sh newest maint/crew-0.41: the line's tags alone, v0.41.12 before v0.41.11, and none of main's higher
-    releases."""
-    assert release(repo, "newest", MAINT) == (0, "v0.41.12\n", "")
-
-
-def test_a_fix_on_main_is_the_patch_of_crews_newest_release_whatever_tag_a_later_commit_carries(repo, released):
-    """release.sh version main: git-cliff bumps v0.68.3, which --count-tags names, where on its own it bumps from
-    v0.41.12, the tag on the latest-dated commit, as the version job did from 2026-12-03."""
-    released("fix: one past the release")
-    code, out, err = release(repo, "version", "main")
-    assert (code, out) == (0, "tag=v0.68.4\n"), err
-    assert "v0.68.4 follows main's newest release, v0.68.3" in err
-
-
-def test_a_feature_on_main_is_the_next_minor(repo, released):
-    """release.sh version main: cliff.toml's features_always_bump_minor, read from crew's own cliff.toml."""
-    released("fix: one past the release")
-    released("feat: two past the release")
-    code, out, err = release(repo, "version", "main")
-    assert (code, out) == (0, "tag=v0.69.0\n"), err
-
-
-def test_nothing_but_chores_on_main_cuts_no_release(repo, released):
-    """release.sh version main: git-cliff gives the newest release's own version when it finds nothing to bump in the
-    commits since it, a chore being skipped, and release.sh cuts no version that is not above it."""
-    code, out, err = release(repo, "version", "main")
-    assert (code, out) == (0, ""), err
-    assert "v0.68.3 is not above main's newest release, v0.68.3, so no release is cut" in err
-
-
-def test_mains_notes_are_the_commits_main_took_since_crews_newest_release_was_cut(repo, released):
-    """release.sh notes main: <newest>..HEAD leaves out P, the commit v0.68.3 was cut from, the commits before it, and
-    maint/crew-0.41's patch."""
-    released("fix: one past the release")
-    code, out, err = release(repo, "notes", "main", "v0.68.4")
-    assert code == 0, err
-    assert out.startswith("## v0.68.4 ") and "One past the release" in out, out
-    assert "### Features" not in out and "box's patch" not in out, out
-
-
-def test_a_fix_on_a_maint_line_is_the_patch_of_its_own_newest_release(repo, released):
-    """release.sh version maint/crew-0.41: git-cliff bumps v0.41.12, the line's newest, never v0.68.3, crew's."""
-    on_maint(repo)
-    released("fix: the box's next patch")
-    code, out, err = release(repo, "version", MAINT)
-    assert (code, out) == (0, "tag=v0.41.13\n"), err
-    assert "v0.41.13 follows maint/crew-0.41's newest release, v0.41.12" in err
-
-
-def test_a_feature_on_a_maint_line_is_its_next_patch(repo, released):
-    """release.sh version maint/crew-0.41: git-cliff's own bump of a feature, v0.42.0, would leave the line, so the
-    version is the line's next patch."""
-    on_maint(repo)
-    released("feat: a feature carried to the box")
-    code, out, err = release(repo, "version", MAINT)
-    assert (code, out) == (0, "tag=v0.41.13\n"), err
-    assert "a maint line takes patches alone, where git-cliff gave v0.42.0" in err
-
-
-def test_nothing_but_chores_on_a_maint_line_cuts_no_release(repo, released):
-    """release.sh version maint/crew-0.41: the patch is taken only once git-cliff finds something to release."""
-    on_maint(repo)
-    released("chore: tidy the box's line")
-    code, out, err = release(repo, "version", MAINT)
-    assert (code, out) == (0, ""), err
-    assert "v0.41.12 is not above maint/crew-0.41's newest release, v0.41.12, so no release is cut" in err
-
-
-def test_a_maint_lines_notes_are_the_commits_it_took_since_its_newest_release(repo, released):
-    """release.sh notes maint/crew-0.41: v0.41.12..HEAD holds the line's new patch, and nothing of v0.41.12's patch, the
-    commits before it or main's."""
-    on_maint(repo)
-    released("fix: the box's next patch")
-    code, out, err = release(repo, "notes", MAINT, "v0.41.13")
-    assert code == 0, err
-    assert out.startswith("## v0.41.13 ") and "The box's next patch" in out, out
-    assert "**cards**" not in out and "which v0.41.11 releases" not in out, out
-    assert "which v0.68.3 releases" not in out and "### Features" not in out, out
-
-
-def test_a_maint_line_with_no_release_of_its_own_is_refused(repo, released):
-    """release.sh version maint/crew-0.42: no v0.42.<patch> tag, and none of another line's is taken in its place."""
-    repo.git("checkout", "-q", "-b", "maint/crew-0.42")
-    released("fix: a patch")
-    code, out, err = release(repo, "version", "maint/crew-0.42")
-    assert (code, out) == (1, ""), err
-    assert "maint/crew-0.42 has no release v0.42.<patch> to follow" in err
-
-
-@pytest.mark.parametrize("args, words", [
-    (["version", "fix/a-fix"], "no release is cut from fix/a-fix"),
-    (["version", "maint/crew-0"], "maint/crew-0 names no line"),
-    (["version"], "usage: release.sh"),
-    (["notes", MAINT, "v0.68.4"], "v0.68.4 is no release of maint/crew-0.41"),
-])
-def test_a_branch_or_tag_off_the_lines_is_refused(repo, released, args, words):
-    """release.sh: a release is cut from main or a maint line alone, and a maint line's notes are for its own tags."""
-    code, out, err = release(repo, *args)
-    assert (code, out) == (2, ""), err
-    assert words in err
-
-
-def test_before_the_first_release_mains_version_is_cliffs_initial_tag(repo):
-    """release.sh version main: with no release tag, git-cliff reads main's whole history and gives cliff.toml's
-    initial_tag."""
+def released(repo):
+    """crew's v0.77.2, a release tag on main's own commit, and main checked out at it."""
     repo.commit("feat: a")
-    code, out, err = release(repo, "version", "main")
-    assert (code, out) == (0, "tag=v0.1.0\n"), err
-    assert "v0.1.0 is the first release" in err
+    repo.git("tag", "v0.77.2")
+    return repo
 
 
-# The notes' two sections after git-cliff's groups (crew-release "The notes name each step a host takes by hand", "The
-# notes name the Boomdrive release crew's flake takes"): cliff.toml's body reads each commit's footers, as git-cliff
-# parses them, for a `Host-move` of any case; its parser of the footer keeps a skipped type's commit in the release; and
-# release.sh reads flake.lock's boomdrive input with jq and sets it in git-cliff's context, which --from-context renders.
+def notes(repo, tag, last="v0.77.2"):
+    """The notes git-cliff renders under crew's cliff.toml for `tag` over the commits since `last`."""
+    r = subprocess.run(["git-cliff", "--offline", "--config", str(CLIFF), "--tag", tag, f"{last}..HEAD", "--strip", "all"],
+                       cwd=repo.path, capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    return r.stdout
+
+
+def moving(out):
+    """The lines of the notes' `### Moving a host`, which ends them."""
+    assert "### Moving a host" in out, out
+    after = out.split("### Moving a host", 1)[1]
+    assert "###" not in after, f"a section follows ### Moving a host:\n{out}"
+    return after.strip().splitlines()
+
+
+def test_a_releases_notes(repo, released):
+    """git-cliff --tag heads the notes with the version timber names, puts the fix in its group, and ends them with
+    ### Moving a host, nothing after it, no ### Boomdrive among them."""
+    fix = released.commit("fix(cards): a fix")
+    out = notes(repo, "v0.78.0")
+    assert out.startswith("## v0.78.0 "), out
+    fixes = out.split("### Fixes", 1)[1].split("###", 1)[0]
+    assert fixes.strip() == f"- **cards**: A fix ([{fix[:7]}](https://github.com/afterthought/crew/commit/{fix}))", out
+    assert moving(out) == ["A host takes no step by hand to move to this release."]
+    assert "### Boomdrive" not in out and "Boomdrive" not in out, out
+
+
 def test_two_steps(repo, released):
-    """release.sh notes main: each Host-move footer, of any case, in the commits' order, each linked to its commit."""
-    fix = released("fix(nix): a fix\n\nHost-move: Take boomdrive-crew.")
-    feat = released("feat: a feature\n\nhost-move: Remove the old file.")
-    code, out, err = release(repo, "notes", "main", "v0.69.0")
-    assert code == 0, err
-    moving = out.split("### Moving a host", 1)[1].split("###", 1)[0]
-    assert moving.strip().splitlines() == [
+    """Each Host-move footer, of any case, in the commits' order, each linked to its commit."""
+    fix = released.commit("fix(nix): a fix\n\nHost-move: Take boomdrive-crew.")
+    feat = released.commit("feat: a feature\n\nhost-move: Remove the old file.")
+    assert moving(notes(repo, "v0.78.0")) == [
         f"- Take boomdrive-crew. ([{fix[:7]}](https://github.com/afterthought/crew/commit/{fix}))",
         f"- Remove the old file. ([{feat[:7]}](https://github.com/afterthought/crew/commit/{feat}))",
-    ], out
+    ]
 
 
 def test_no_step(repo, released):
-    """release.sh notes main: with no Host-move footer, the section's one line says a host takes no step by hand."""
-    released("fix: a fix")
-    code, out, err = release(repo, "notes", "main", "v0.68.4")
-    assert code == 0, err
-    moving = out.split("### Moving a host", 1)[1].split("###", 1)[0]
-    assert moving.strip() == "A host takes no step by hand to move to this release.", out
+    """With no Host-move footer, the section's one line says a host takes no step by hand."""
+    released.commit("fix: a fix")
+    assert moving(notes(repo, "v0.77.3")) == ["A host takes no step by hand to move to this release."]
 
 
 def test_a_chore_with_a_step(repo, released):
-    """release.sh version main and notes: the footer's parser, before ^chore's skip, keeps the chore in the release,
-    bumping the patch, in a group the body does not print."""
-    chore = released("chore(nix): a chore\n\nHost-move: Switch the host again.")
-    code, out, err = release(repo, "version", "main")
-    assert (code, out) == (0, "tag=v0.68.4\n"), err
-    code, out, err = release(repo, "notes", "main", "v0.68.4")
-    assert code == 0, err
-    assert f"- Switch the host again. ([{chore[:7]}]" in out.split("### Moving a host", 1)[1], out
+    """The footer's parser, before ^chore's skip, keeps the chore's step in the notes, in a group the body does not
+    print."""
+    chore = released.commit("chore(nix): a chore\n\nHost-move: Switch the host again.")
+    released.commit("fix: a fix")
+    out = notes(repo, "v0.77.3")
+    assert moving(out) == [f"- Switch the host again. ([{chore[:7]}](https://github.com/afterthought/crew/commit/{chore}))"]
     assert "A chore" not in out and "Host moves" not in out, out
-
-
-def test_the_flakes_boomdrive(repo, released):
-    """release.sh notes main: the notes end with ### Boomdrive, naming the tag flake.lock locks for boomdrive."""
-    released("fix: a fix")
-    code, out, err = release(repo, "notes", "main", "v0.68.4")
-    assert code == 0, err
-    assert out.rstrip().endswith(
-        "### Boomdrive\n\n"
-        "A crew host's runner and set tools run at Boomdrive v0.50.3, the release boomdrive-crew takes."
-    ), out
-
-
-@pytest.mark.parametrize("files", [
-    {"flake.lock": lock(None)},
-    {"flake.lock": lock("main")},
-])
-def test_no_boomdrive_in_the_lock(repo, released, files):
-    """release.sh notes main: a flake.lock that locks boomdrive at no release tag is refused, naming flake.lock, with
-    no notes printed."""
-    released("fix: a fix", files=files)
-    code, out, err = release(repo, "notes", "main", "v0.68.4")
-    assert (code, out) == (1, ""), err
-    assert "flake.lock" in err
-
-
-def test_no_lock_at_all(repo, released):
-    """release.sh notes main: a tree with no flake.lock is refused the same way."""
-    repo.git("rm", "-q", "flake.lock")
-    released("fix: a fix")
-    code, out, err = release(repo, "notes", "main", "v0.68.4")
-    assert (code, out) == (1, ""), err
-    assert "flake.lock" in err
