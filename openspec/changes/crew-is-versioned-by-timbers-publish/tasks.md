@@ -16,7 +16,7 @@ worktree's root; `tests/run <name>` runs one end-to-end test, and
 
 - [x] 2.1 The package is `crew` with no version, its release file and manifest name its commit where the flake knows it, `withVersion` gives the same plugin at a version and refuses one that is not `x.y.z`, and `nix/version.nix` is gone (design, Decisions 2 and 3; Task notes 2.1); verify `devenv shell -- moon run nix:test` passes.
 - [x] 2.2 crew's marketplace lists crew's plugin at the package's commit, or with no version where the package names none (design, Decision 2; Task notes 2.2); verify `devenv shell -- moon run nix:test` passes.
-- [ ] 2.3 The nix project's tasks no longer take `plugin/release.json` among their inputs (design, Decision 1; Task notes 2.3); verify `devenv shell -- moon run nix:typecheck` passes.
+- [x] 2.3 The nix project's tasks no longer take `plugin/release.json` among their inputs (design, Decision 1; Task notes 2.3); verify `devenv shell -- moon run nix:typecheck` passes.
 
 ## 3. timber's publish versions crew
 
