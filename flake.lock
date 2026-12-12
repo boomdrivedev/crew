@@ -46,16 +46,16 @@
         "worktrunk": "worktrunk"
       },
       "locked": {
-        "lastModified": 1797053902,
-        "narHash": "sha256-CbubZEPUWQRQ784GckFibSrPrZC+U3mJQ8ePVzDRna4=",
+        "lastModified": 1797084191,
+        "narHash": "sha256-S1dL7YAP/Tq4fvKTZGTB5G1Wl6l/l5+r/biNnTYuVnA=",
         "owner": "boomdrivedev",
         "repo": "boomdrive",
-        "rev": "97c5cc1ce1936d994b244cfd18e4378e97316973",
+        "rev": "d37cabbfe91aeb22a7601c1a69976b0ef512adbc",
         "type": "github"
       },
       "original": {
         "owner": "boomdrivedev",
-        "ref": "v0.55.11",
+        "ref": "v0.55.12",
         "repo": "boomdrive",
         "type": "github"
       }
