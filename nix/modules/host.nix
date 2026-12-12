@@ -184,10 +184,10 @@ in
                 inherit (cfg) cloud_id;
               };
         };
-        # The drive's checkouts in the Boomdrive folder, a folder of the
-        # drive's own under it, apart from the person's own code under
-        # ~/Code.
-        settings.repository_root = lib.mkDefault "${home}/Boomdrive/${drive}";
+        # Every drive's checkouts in the one Boomdrive folder, each at
+        # <owner>/<name>, since the runner keeps one root for a host, apart
+        # from the person's own code under ~/Code.
+        settings.repository_root = lib.mkDefault "${home}/Boomdrive";
         # The companions' and portless's switches, which the set's switch
         # and crew turn on by default (nix/modules/companions); set here so
         # the module's list holds whatever those defaults become.

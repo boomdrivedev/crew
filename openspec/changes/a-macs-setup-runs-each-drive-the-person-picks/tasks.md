@@ -2,7 +2,7 @@
 
 ## 1. One Boomdrive folder for every drive
 
-- [ ] 1.1 With no root of the host's own, the host module's runner root is `~/Boomdrive`, every drive's checkouts at `~/Boomdrive/<owner>/<name>` and its folder and console that root, the pinned `developer.json` and `developer-cloud.json` and README naming it, and the commit carrying the `Host-move:` footer (design, Decision 5; Task notes 1.1): verify `devenv shell -- moon run nix:test` ends with "nix: test: every case holds".
+- [x] 1.1 With no root of the host's own, the host module's runner root is `~/Boomdrive`, every drive's checkouts at `~/Boomdrive/<owner>/<name>` and its folder and console that root, the pinned `developer.json` and `developer-cloud.json` and README naming it, and the commit carrying the `Host-move:` footer (design, Decision 5; Task notes 1.1): verify `devenv shell -- moon run nix:test` ends with "nix: test: every case holds".
 - [ ] 1.2 The logic tier reads the pinned files' new folder (design, Decision 5; Task notes 1.2): verify `devenv shell -- moon run tests:test-files -- tests/py/test_module_file.py tests/py/test_cloud_drives.py` passes.
 
 ## 2. The host module runs each drive

@@ -5,7 +5,7 @@
 # nix/tests/files/developer.json, and the same developer's attached Mac
 # (`developerCloud`), its teams file nix/tests/files/developer-cloud.json
 # and its runner's drive the cloud drive's; the drive's checkouts in the
-# Boomdrive folder, /Users/alice/Boomdrive/elm; one crew, the runner's
+# Boomdrive folder, /Users/alice/Boomdrive; one crew, the runner's
 # account, the four companions' switches, the profile, the two agents, the
 # module off and imported twice, a host's own values, the one-account
 # check, each setting left out, and the drive's repositories in both forms,
@@ -138,7 +138,7 @@ in
   "The host module keeps the drive's checkouts in the Boomdrive folder" =
     let
       teams = teamsOf base;
-      folder = "/Users/alice/Boomdrive/elm";
+      folder = "/Users/alice/Boomdrive";
       notes = teams.repositories."alice/notes".checkout or null;
     in
     t.expect (config.services.boomdrive.settings.repository_root == folder)
