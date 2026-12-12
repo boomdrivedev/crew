@@ -9,7 +9,13 @@
 # account, the four companions' switches, the profile, the two agents, the
 # module off and imported twice, a host's own values, the one-account
 # check, each setting left out, and the drive's repositories in both forms,
-# neither or half the cloud form.
+# neither or half the cloud form. Then the developer's Mac of two drives
+# (`developerDrives`), elm keeping its repositories and oak the cloud
+# drive drv-b, under `drives`: it evaluates, and a drive of both forms, of
+# neither, half in the cloud form, or of a label crew does not accept
+# fails; the one drive `drive` writes what the same drive under `drives`
+# writes; and `drive` beside `drives`, repositories beside `drives`, or no
+# drive fails.
 t:
 let
   inherit (t) lib;
@@ -90,6 +96,27 @@ let
     cloud_id = "drv-a";
     blueprints = "alice/notes";
   };
+  # The developer's Mac of two drives, and the same Mac with `oak` in place
+  # of its drive oak.
+  twoDrives = t.hostDarwin t.developerDrives { };
+  withOak =
+    oak:
+    t.hostDarwin (
+      t.developerDrives
+      // {
+        drives = t.developerDrives.drives // {
+          inherit oak;
+        };
+      }
+    ) { };
+  # The developer's one drive under `drives`, and the developer's settings
+  # with no drive.
+  noDrive = removeAttrs t.developer [
+    "drive"
+    "repositories"
+  ];
+  underDrives = t.hostDarwin (noDrive // { drives.elm.repositories = t.developer.repositories; }) { };
+
   refused =
     what: evaluated: words:
     let
@@ -341,4 +368,87 @@ in
     ++ t.expect (
       !evaluates (given "drive" "Elm")
     ) "the system evaluates with a drive crew does not accept";
+
+  "A Mac of two drives" =
+    t.expect (
+      t.failures twoDrives == [ ]
+    ) "the Mac of two drives fails: ${toString (t.failures twoDrives)}"
+    ++ t.expect (evaluates twoDrives) "the Mac of two drives does not evaluate";
+
+  "A drive of both forms" =
+    refused "drives.oak in both forms" (withOak (
+      t.developerDrives.drives.oak // { repositories = [ "acme/api" ]; }
+    )) [
+      "services.boomdrive-crew.drives.oak.repositories"
+      "services.boomdrive-crew.drives.oak.cloud_id"
+    ];
+
+  "A drive of neither form" = refused "drives.oak in neither form" (withOak { }) [
+    "services.boomdrive-crew.drives.oak gives the drive's repositories in neither form"
+    "services.boomdrive-crew.drives.oak.repositories"
+    "services.boomdrive-crew.drives.oak.cloud_id with services.boomdrive-crew.drives.oak.blueprints"
+  ];
+
+  "A drive half in the cloud form" =
+    refused "drives.oak with cloud_id and no blueprints" (withOak { cloud_id = "drv-b"; })
+      [
+        "no services.boomdrive-crew.drives.oak.blueprints"
+      ];
+
+  "A label crew does not accept" =
+    refused "a drive labelled Oak"
+      (t.hostDarwin (
+        t.developerDrives
+        // {
+          drives = {
+            inherit (t.developerDrives.drives) elm;
+            Oak = t.developerDrives.drives.oak;
+          };
+        }
+      ) { })
+      [
+        "the drive Oak"
+        "services.boomdrive-crew.drives"
+      ];
+
+  "One drive either way" =
+    t.expect (
+      t.failures underDrives == [ ]
+    ) "the drive elm under drives fails: ${toString (t.failures underDrives)}"
+    ++ t.expect (
+      fileOf base == pinned
+    ) "the one drive elm's teams file is not nix/tests/files/developer.json: ${fileOf base}"
+    ++ t.expect (
+      fileOf underDrives == pinned
+    ) "the drive elm under drives writes a teams file that is not nix/tests/files/developer.json: ${fileOf underDrives}"
+    ++ t.expect (
+      underDrives.config.services.boomdrive.accounts == config.services.boomdrive.accounts
+    ) "the drive elm under drives gives the runner other accounts than the one drive elm";
+
+  "Both ways" =
+    refused "drive elm and also drives.oak"
+      (t.hostDarwin (t.developer // { drives.oak = t.developerDrives.drives.oak; }) { })
+      [
+        "services.boomdrive-crew.drive "
+        "services.boomdrive-crew.drives"
+      ];
+
+  "Repositories beside the drives" =
+    refused "drives.elm and also repositories beside drives"
+      (t.hostDarwin (
+        noDrive
+        // {
+          inherit (t.developer) repositories;
+          drives.elm.repositories = t.developer.repositories;
+        }
+      ) { })
+      [
+        "services.boomdrive-crew.repositories beside"
+        "services.boomdrive-crew.drives"
+      ];
+
+  "No drive" = refused "no drive" (t.hostDarwin noDrive { }) [
+    "services.boomdrive-crew.drives"
+    "services.boomdrive-crew.drive "
+  ];
 }
