@@ -1,0 +1,21 @@
+# timber's policy for crew, read by timber at a landed revision of main,
+# never from a checkout (`the-policy-is-read-from-a-landed-revision`).
+# tests/contract/test_release_policy.py holds what it says of crew's
+# channels and installations.
+
+# crew's GitHub release follows crew's stable, so GitHub's latest release,
+# which another person's Mac takes crew from, is a version stable held,
+# and stable moves on the person's yes alone. The person's own machines
+# take crew's beta through the repository that keeps them, which orders
+# them, so crew names none of them here
+# (`the-persons-machines-take-beta-and-other-peoples-take-stable`). The
+# release is its notes alone, since a Mac takes crew through its flake at
+# the tag; the job that applies it is the one timber's setup writes for
+# GitHub Actions.
+[installations.crew.github]
+channel = "stable"
+runs = { ci = "github-actions" }
+
+[installations.crew.github.target.github_release]
+credential = "crew-releases"
+assets = []
