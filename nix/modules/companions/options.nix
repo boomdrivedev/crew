@@ -2,7 +2,7 @@
 # a-host-that-runs-crew-takes-the-boomdrive-crew-flake): Pending You alone,
 # which gives no nix-darwin or NixOS module, at the option paths and
 # defaults of Boomdrive v0.49.2's nix/modules/companions.nix, carried,
-# since Boomdrive v0.55.9's set does not declare it; portless's are
+# since Boomdrive v0.55.11's set does not declare it; portless's are
 # portless.nix's. Its package is crew's flake's for the host's system by
 # default, at the version Boomdrive v0.49.2's set gave; a host's own
 # replaces it, and `null` installs none. It is turned on by a switch of its
