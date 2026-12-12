@@ -27,4 +27,4 @@ worktree's root; `tests/run <name>` runs one end-to-end test, and
 
 ## 4. The pages say what holds
 
-- [ ] 4.1 README, CLAUDE.md and the setup skill say that no file carries crew's version, that timber's publish names and tags each version, that a build names its commit and takes a version only through `withVersion`, and that a Mac's flake names its crew's tag itself (design, Decision 10; Task notes 4.1); verify `git grep -n -E 'set-version|release\.sh|0-unstable|"version": "0\.0\.0"' -- README.md CLAUDE.md plugin/skills/setting-up-crew/SKILL.md` prints nothing.
+- [x] 4.1 README, CLAUDE.md and the setup skill say that no file carries crew's version, that timber's publish names and tags each version, that a build names its commit and takes a version only through `withVersion`, and that a Mac's flake names its crew's tag itself (design, Decision 10; Task notes 4.1); verify `git grep -n -E 'set-version|release\.sh|0-unstable|"version": "0\.0\.0"' -- README.md CLAUDE.md plugin/skills/setting-up-crew/SKILL.md` prints nothing.
