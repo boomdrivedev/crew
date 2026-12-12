@@ -1,13 +1,13 @@
 # crew's marketplace of Claude Code plugins, named `boomdrive-crew`: crew's
-# plugin and its companions', Pending You's and Plannotator's, which
-# boomdrive-crew installs into every Claude Code home of Flume's accounts
-# and the default home by Claude Code's own commands (Boom:
+# plugin and its companion's, Pending You's, which boomdrive-crew installs
+# into every Claude Code home of Flume's accounts and the default home by
+# Claude Code's own commands (Boom:
 # a-host-that-runs-crew-takes-the-boomdrive-crew-flake and
 # the-set-installs-its-plugins-into-claude-code-only-by-claude-codes-own-commands).
 # Boomdrive v0.49.2's recipe of its set's marketplace, `boomdrive` (its
 # record 0044, points 1, 2, 4 and 5; its change
-# crews-companions-come-with-the-flake, Decision 5), reduced to these
-# three plugins and named apart, since Boomdrive's own step installs and
+# crews-companions-come-with-the-flake, Decision 5), reduced to these two
+# plugins and named apart, since Boomdrive's own step installs and
 # prunes its marketplace by `boomdrive`, and two marketplaces under one
 # name would undo each other. One folder of regular files, never a link
 # into the store, from which Claude Code's own commands install each
@@ -18,14 +18,11 @@
 #   Claude Code renames a plugin's server and Pending You's hooks and words
 #   call `mcp__pendingyou__*`. Each hook runs the launcher in Pending You's
 #   folder by the session's `HOME`, so one marketplace serves every host.
-# - `plannotator` and `crew`, `copied` below, each copied whole:
-#   Plannotator's `apps/hook` of the source llm-agents.nix builds it from,
-#   as Plannotator's own marketplace names it, and crew's `plugin/` of this
-#   flake's package. The marketplace lists Plannotator at its package's
-#   version and crew at the version its plugin's manifest in this tree
-#   names, a release's x.y.z at its tag, which is its package's, and 0.0.0
-#   on main, where the package is 0-unstable (code.10); the build fails
-#   where a copied manifest says another.
+# - `crew`, `copied` below, copied whole: crew's `plugin/` of this flake's
+#   package. The marketplace lists it at the version its plugin's manifest
+#   in this tree names, a release's x.y.z at its tag, which is its
+#   package's, and 0.0.0 on main, where the package is 0-unstable
+#   (code.10); the build fails where the copied manifest says another.
 #
 # Pending You's skill, `skill`, is nix/packages/pendingyou-skill.md: the
 # text https://www.pendingyou.com/skill-stub.md served on 2026-11-11,
@@ -41,7 +38,6 @@
   writeText,
   jq,
   pendingyou,
-  plannotator,
   crew,
   skill,
 }:
@@ -118,13 +114,6 @@ let
   # which the build holds its manifest to.
   copied = [
     {
-      name = "plannotator";
-      tool = plannotator;
-      inherit (plannotator) version;
-      from = "${plannotator.src}/apps/hook";
-      description = "Plannotator: review a plan in the browser, and annotate a document";
-    }
-    {
       name = "crew";
       tool = crew;
       inherit (lib.importJSON ../../plugin/.claude-plugin/plugin.json) version;
@@ -165,7 +154,7 @@ let
   json = name: value: writeText name (builtins.toJSON value);
   marketplace = {
     name = "boomdrive-crew";
-    description = "crew's Claude Code plugins: crew's, and its companions', Pending You's and Plannotator's";
+    description = "crew's Claude Code plugins: crew's, and its companion's, Pending You's";
     owner.name = "boomdrivedev";
     inherit plugins;
   };
@@ -207,10 +196,7 @@ runCommand "boomdrive-crew-claude-plugins"
     };
     meta = {
       description = "crew's Claude Code marketplace, boomdrive-crew";
-      license = with lib.licenses; [
-        asl20
-        mit
-      ];
+      license = lib.licenses.asl20;
     };
   }
   ''

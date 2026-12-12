@@ -78,6 +78,7 @@ _views wldn
 _board wldn
 _rail wldn
 _follow
+_source
 hold chuck-herdr-alpha "a restart"
 hold status
 go chuck-herdr-alpha

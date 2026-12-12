@@ -77,11 +77,11 @@ The module SHALL install `services.crew.package` in the system profile, the flak
 - **THEN** the system profile holds that crew and not the flake's, and the module's file is unchanged
 
 ### Requirement: The module writes no other tool's file
-The module SHALL write crew's teams file alone, and run no service: it SHALL add no file under `/etc`, no launchd agent or daemon, and no systemd unit, and its activation SHALL link only `~/.config/crew/teams.json`.
+The module SHALL write crew's teams file alone, and run no service: it SHALL add no file under `/etc`, no launchd agent or daemon, and no systemd unit, and its activation SHALL link only `~/.config/crew/teams.json` and run only `crew _source`, which writes crew's own roles file and kinds folder (record 0057).
 
 #### Scenario: Nothing else on the host
 - **WHEN** a system of either platform enables `services.crew`, beside the same system with it not enabled
-- **THEN** both have the same files under `environment.etc`, the same launchd agents and daemons or the same systemd units, and the same users, and the enabled system's activation adds only crew's link
+- **THEN** both have the same files under `environment.etc`, the same launchd agents and daemons or the same systemd units, and the same users, and the enabled system's activation adds only crew's link and its `crew _source`
 
 ### Requirement: A kept repository is named by its address with its folder and checkout
 The module SHALL declare `services.crew.settings.repositories` as an attribute set keyed by each repository's address, `<owner>/<name>`, each giving exactly `dir` and `checkout`, each an absolute path, with no default for either. It SHALL fail evaluation for a key that is no `<owner>/<name>`, an entry that lacks `dir` or `checkout` or gives another key, and a path that is not absolute. Where a host gives no `repositories`, the file SHALL have no such key.
@@ -312,11 +312,11 @@ The flake SHALL give `darwinModules.boomdrive-crew` and `nixosModules.boomdrive-
 - **THEN** the system evaluates, `services.boomdrive-crew` declared once
 
 ### Requirement: The flake takes Boomdrive's current set and installs one crew
-The flake SHALL take Boomdrive's flake at the release tag `v0.55.8`, whose set holds no crew and no runner, with crew's `nixpkgs` and `nix-darwin` following Boomdrive's. A system that enables `services.boomdrive-crew` and gives no crew of its own SHALL hold this flake's crew in its system profile, and no other crew.
+The flake SHALL take Boomdrive's flake at the release tag `v0.55.12`, whose set holds no crew and no runner, with crew's `nixpkgs` and `nix-darwin` following Boomdrive's. A system that enables `services.boomdrive-crew` and gives no crew of its own SHALL hold this flake's crew in its system profile, and no other crew.
 
 #### Scenario: Boomdrive's release
 - **WHEN** the flake's lock is read
-- **THEN** its `boomdrive` input is `github:boomdrivedev/boomdrive` at the tag `v0.55.8`, with no input `crew`, and the flake's `nixpkgs` and `nix-darwin` follow Boomdrive's
+- **THEN** its `boomdrive` input is `github:boomdrivedev/boomdrive` at the tag `v0.55.12`, with no input `crew`, and the flake's `nixpkgs` and `nix-darwin` follow Boomdrive's
 
 #### Scenario: One crew
 - **WHEN** a system of either platform enables `services.boomdrive-crew` and gives no `services.crew.package`
@@ -365,7 +365,7 @@ A system that imports the host module and does not enable `services.boomdrive-cr
 - **THEN** `services.boomdrive.enable` and `services.crew.enable` are false, and the system declares no launchd agent `crew-follow` or `crew-revive`
 
 ### Requirement: The host module turns on the runner with one account for the drive
-With `services.boomdrive-crew` enabled, the module SHALL turn on the runner, and SHALL give it one account named by `drive`, whose control plane is crew and whose state repository is `state`. The account SHALL hold one drive named by `drive` that keeps each of `repositories`, written by owner in the order given, or, in the cloud form, takes `cloud_id` and keeps none. It SHALL turn on Pending You, Plannotator, plannotator-tui and portless.
+With `services.boomdrive-crew` enabled, the module SHALL turn on the runner, and SHALL give it one account named by `drive`, whose control plane is crew and whose state repository is `state`. The account SHALL hold one drive named by `drive` that keeps each of `repositories`, written by owner in the order given, or, in the cloud form, takes `cloud_id` and keeps none. It SHALL turn on Pending You and portless.
 
 #### Scenario: The runner's account
 - **WHEN** a system enables `services.boomdrive-crew` with `drive` `elm`, `repositories` `alice/notes` and `alice/app`, and `state` `alice/crew-state`
@@ -377,7 +377,7 @@ With `services.boomdrive-crew` enabled, the module SHALL turn on the runner, and
 
 #### Scenario: Crew's companions
 - **WHEN** a system of either platform enables `services.boomdrive-crew`
-- **THEN** `services.boomdrive.pendingyou.enable`, `services.boomdrive.plannotator.enable`, `services.boomdrive.plannotator-tui.enable` and `services.boomdrive.portless.enable` are true, and so are Flume's and sluice's modules
+- **THEN** `services.boomdrive.pendingyou.enable` and `services.boomdrive.portless.enable` are true, and so are Flume's and sluice's modules
 
 ### Requirement: The host module installs recutils and crit
 With `services.boomdrive-crew` enabled, the system profile SHALL hold recutils and crit, beside crew. Its crit SHALL be the version crew's reviews are built and tested against, the one `tests/stubs/crit` says it behaves as, from crit's own flake at that release tag.
@@ -533,3 +533,37 @@ With `services.boomdrive-crew` enabled and no repository root of the host's own,
 #### Scenario: On NixOS
 - **WHEN** the made-up developer's NixOS machine, alice at `/home/alice`, enables `services.boomdrive-crew` with `drive` `elm` and gives no `services.boomdrive.settings.repository_root`
 - **THEN** `services.boomdrive.settings.repository_root` is `/home/alice/Boomdrive/elm`, the drive `elm`'s folder and console are `/home/alice/Boomdrive/elm`, and each kept repository's checkout is under `/home/alice/Boomdrive/elm/`
+
+### Requirement: The activation keeps crew's Flume source
+After its link, the module's activation SHALL run `crew _source` of `services.crew.package` as the user who runs crew, with that user's home and a PATH giving it bash and `hostname`, so every host the module runs on keeps crew's roles file and kinds folder at each activation, with or without a follower or a main level (`teams.25`). Whatever it exits, the activation SHALL go on.
+
+#### Scenario: On nix-darwin
+- **WHEN** a nix-darwin system whose primary user is alice, at `/Users/alice`, enables `services.crew`
+- **THEN** its activation runs the crew package's `bin/crew _source` as alice with `HOME=/Users/alice`, after crew's link, and goes on whatever it exits
+
+#### Scenario: On NixOS
+- **WHEN** a NixOS system whose normal users are alice and bob enables `services.crew` with `user = "alice"`
+- **THEN** its user activation runs the crew package's `bin/crew _source` only when the user running it is alice, after crew's link, with bash and `hostname` on its PATH, and goes on whatever it exits
+
+#### Scenario: A host's own crew
+- **WHEN** a system gives `services.crew.package` a crew of its own
+- **THEN** its activation runs that crew's `bin/crew _source`, and no other crew's
+
+### Requirement: The flake gives no tool crew does not run
+crew's flake SHALL give no package of Plannotator, plannotator-tui or Annotate, and its lock SHALL take no input for them. The host module SHALL declare no option for them and SHALL install none of them, nor Plannotator's Claude Code plugin. A host that wants one of them takes it from its own configuration.
+
+#### Scenario: The flake's packages
+- **WHEN** the flake's packages for each system are read
+- **THEN** they are `crew`, `default`, `pendingyou`, `pendingyou-herdr-plugin`, `portless` and `boomdrive-crew-claude-plugins`, and no other
+
+#### Scenario: The lock
+- **WHEN** `flake.lock` is read
+- **THEN** its root takes no `llm-agents` or `herdr-annotate` input, and each of its nodes is reached from its root
+
+#### Scenario: No option of theirs
+- **WHEN** a system of either platform imports `boomdrive-crew` and enables `services.boomdrive-crew`
+- **THEN** `services.boomdrive` declares no `plannotator` or `plannotator-tui` option
+
+#### Scenario: A host's own Plannotator
+- **WHEN** a system of either platform enables `services.boomdrive-crew`, and its own configuration adds a package named `plannotator` to `environment.systemPackages`
+- **THEN** the system evaluates with no assertion failing, and its system profile holds that package

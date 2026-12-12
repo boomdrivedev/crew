@@ -6,7 +6,8 @@
 # v0.49.2's cases of its activate.sh's `link`, `keep`, `pendingyou` and
 # `claude` steps and of its plugin-dirs.sh, now
 # nix/modules/companions/plugin-dirs.sh, carried, and the cases of the
-# move off Boomdrive's marketplace. Each runs the step by sh in a scratch
+# move off Boomdrive's marketplace and of a plugin crew's marketplace no
+# longer lists. Each runs the step by sh in a scratch
 # folder of its own, with a scratch HOME, the module's file in a store of
 # its own, and stubs of systemctl and ps first on PATH that record their
 # calls, and of id. The stubs answer from the case's folder: id the user
@@ -352,8 +353,8 @@ expect "$named" "pendingyou with no folder exits $status, not 2" [ "$status" -eq
 expect "$named" "pendingyou with no folder made $folder" missing "$folder"
 
 # A case of the install into Claude Code's homes: crew's marketplace in
-# the case's store, named boomdrive-crew, listing crew, pendingyou and
-# plannotator, Pending You's server's file, `serverFile`, which the step is
+# the case's store, named boomdrive-crew, listing pendingyou and crew,
+# Pending You's server's file, `serverFile`, which the step is
 # given only where a case sets `server` to it, `-` by default, and stubs
 # of flume, run by its path, and of claude, first on PATH. flume records
 # its calls with the others, and for `--json status` prints `status.json`,
@@ -377,7 +378,6 @@ freshClaude() {
   cat >"$market/.claude-plugin/marketplace.json" <<'JSON'
 {"name":"boomdrive-crew","plugins":[
 {"name":"pendingyou","version":"0.41.0","source":"./plugins/pendingyou"},
-{"name":"plannotator","version":"0.28.61","source":"./plugins/plannotator"},
 {"name":"crew","version":"0.70.0","source":"./plugins/crew"}]}
 JSON
   serverJSON='{"type":"http","url":"https://www.pendingyou.com/mcp","headersHelper":"/scratch/pendingyou-mcp-headers"}'
@@ -477,7 +477,7 @@ listing "" "crew@boomdrive 0.69.8
 pendingyou@boomdrive 0.41.0
 flume@boomdrive 0.45.2"
 listing "$dir/a" "crew@boomdrive 0.69.8"
-runClaude crew pendingyou -- plannotator --old crew pendingyou plannotator
+runClaude crew pendingyou -- --old crew pendingyou
 expect "$named" "claude exits $status: $err" [ "$status" -eq 0 ]
 expect "$named" "the default home got $(callsIn unset), not crew's and pendingyou's uninstalls from Boomdrive's marketplace, then their installs from crew's" \
   [ "$(callsIn unset)" = "$firstTwo;claude plugin uninstall crew@boomdrive --json;claude plugin uninstall pendingyou@boomdrive --json;claude plugin install crew@boomdrive-crew --json;claude plugin install pendingyou@boomdrive-crew --json" ]
@@ -491,12 +491,46 @@ named="A home with none"
 freshClaude
 listing "" "crew@boomdrive-crew 0.70.0
 pendingyou@boomdrive-crew 0.41.0"
-runClaude crew pendingyou -- plannotator --old crew pendingyou plannotator
+runClaude crew pendingyou -- --old crew pendingyou
 expect "$named" "claude exits $status: $err" [ "$status" -eq 0 ]
 expect "$named" "the default home got $(callsIn unset), not the marketplace and the list alone" \
   [ "$(callsIn unset)" = "$firstTwo" ]
 expect "$named" "claude uninstalled from Boomdrive's marketplace: $(callsIn unset)" \
   [ -z "$(grep '@boomdrive ' "$claudes")" ]
+
+named="A plugin the marketplace no longer lists"
+freshClaude
+listing "" "crew@boomdrive-crew 0.70.0
+pendingyou@boomdrive-crew 0.41.0
+plannotator@boomdrive-crew 0.28.61"
+runClaude crew pendingyou -- --old crew pendingyou
+expect "$named" "claude exits $status: $err" [ "$status" -eq 0 ]
+expect "$named" "the default home got $(callsIn unset), not plannotator's uninstall from crew's marketplace alone after the marketplace and the list" \
+  [ "$(callsIn unset)" = "$firstTwo;claude plugin uninstall plannotator@boomdrive-crew --json" ]
+expect "$named" "claude says \"$out$err\"" [ -z "$out$err" ]
+
+named="A plugin of another marketplace"
+freshClaude
+listing "" "crew@boomdrive-crew 0.70.0
+pendingyou@boomdrive-crew 0.41.0
+plannotator@plannotator 0.28.61"
+runClaude crew pendingyou -- --old crew pendingyou
+expect "$named" "claude exits $status: $err" [ "$status" -eq 0 ]
+expect "$named" "the default home got $(callsIn unset), not the marketplace and the list alone" \
+  [ "$(callsIn unset)" = "$firstTwo" ]
+expect "$named" "claude named Plannotator's own plugin: $(callsIn unset)" \
+  [ -z "$(grep 'plannotator' "$claudes")" ]
+
+named="A marketplace whose list cannot be read"
+freshClaude
+echo 'not json' >"$market/.claude-plugin/marketplace.json"
+listing "" "crew@boomdrive-crew 0.70.0
+pendingyou@boomdrive-crew 0.41.0
+plannotator@boomdrive-crew 0.28.61"
+runClaude crew pendingyou -- --old crew pendingyou
+expect "$named" "claude exits $status: $err" [ "$status" -eq 0 ]
+expect "$named" "claude uninstalled from crew's marketplace with no list of its to read: $(callsIn unset)" \
+  [ -z "$(grep 'uninstall' "$claudes")" ]
 
 named="claude's usage"
 freshClaude
