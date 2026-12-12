@@ -417,6 +417,9 @@
 #                                      whose main level is on the host runs a role as its kind, it runs Pending You's
 #                                      notice, pendingyou watch -- crew _answered, which makes each change on a card in a
 #                                      role's run's name an ask of the role, reading nothing of the card
+#   crew _source                       crew's Flume roles file and kinds folder kept on this host from its teams file,
+#                                      the step crew's module runs at each activation: each file written named, nothing
+#                                      said where nothing differed, no flume command run
 #   crew _reported <label>             the runner's call after each report of its crew control plane whose places
 #                                      changed: the land of each bolt the report reads proven, not marked to stay, not
 #                                      left and under no hold, asked once at its head by a raise of its kit's landings
@@ -667,6 +670,9 @@ case $cmd in
     # for it where herdr dropped it there, one line of JSON (crew.py found), which a tell's look from another host asks
     # of this host's installed crew; never forwarded
     exec python3 "$here/../lib/crew.py" found "${args[@]:1}" ;;
+  _source)  # crew _source: crew's Flume roles file and kinds folder kept on this host from its teams file (crew.py
+    # keep_roles, teams.25), which crew's module runs at each activation; never forwarded, needing no label
+    exec python3 "$here/../lib/crew.py" "${args[@]}" ;;
   _land-row | _land-card)  # crew _land-row <label> <bolt> --json, on the bolt's host: its row on its kit's
     # landings card, its reading opened or ended there; crew _land-card <label> <kit> [--note <words>], on
     # the drive's main machine: the kit's landings card raised from each row, which every event that changes a row

@@ -17,12 +17,23 @@ let
   # Compared as text: a regular expression may not hold a store path.
   activationOf =
     evaluated: builtins.unsafeDiscardStringContext evaluated.config.system.userActivationScripts.script;
-  # alice's alone: the link, with the module's file and the host.
-  link = builtins.unsafeDiscardStringContext ''
-    if [ "$(id -un)" = alice ]; then
-      ${pkgs.runtimeShell} ${../modules/activate.sh} link ${file} host-b || true
-    fi
-  '';
+  # alice's alone: the link, with the module's file and the host, and then
+  # crew's source kept by the given crew's `crew _source`, with bash and
+  # hostname first on its PATH.
+  sourcePath = lib.makeBinPath [
+    pkgs.bash
+    pkgs.hostname
+  ];
+  linkOf =
+    crew:
+    builtins.unsafeDiscardStringContext ''
+      if [ "$(id -un)" = alice ]; then
+        ${pkgs.runtimeShell} ${../modules/activate.sh} link ${file} host-b || true
+        PATH=${sourcePath}:$PATH ${crew}/bin/crew _source || true
+      fi
+    '';
+  link = linkOf set.crew.outPath;
+  source = builtins.unsafeDiscardStringContext "${set.crew.outPath}/bin/crew _source";
 
   noUser = t.nixosSystem { services.crew.user = lib.mkForce "carol"; };
   saysNoUser = words: lib.hasInfix words (toString (t.failures noUser));
@@ -92,7 +103,7 @@ in
 {
   "On NixOS" =
     t.expect (t.failures base == [ ]) "the system fails: ${toString (t.failures base)}"
-    ++ t.expect (lib.hasInfix link (activationOf base)) "the user activation runs no `${link}`";
+    ++ t.expect (lib.hasInfix link (activationOf base)) "the user activation runs no `${link}`, crew's source kept after its link";
 
   "A user the system does not declare" =
     t.expect (t.failures noUser != [ ]) "the module evaluates for a user users.users does not declare"
@@ -114,7 +125,10 @@ in
     ++ t.expect (
       !holds own set.crew.outPath
     ) "the system profile holds the flake's crew beside the host's own"
-    ++ t.expect (lib.hasInfix link (activationOf own)) "the user activation links another file beside a host's own crew";
+    ++ t.expect (lib.hasInfix (linkOf ownPackage) (activationOf own)) "the user activation links another file, or runs no `crew _source` of the host's own crew after its link"
+    ++ t.expect (
+      !lib.hasInfix source (activationOf own)
+    ) "the user activation runs the flake's crew's `crew _source` beside the host's own crew";
 
   "Nothing else on the host on NixOS" =
     same "environment.etc's files" (c: c.environment.etc)
