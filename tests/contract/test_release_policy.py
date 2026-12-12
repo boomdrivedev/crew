@@ -2,7 +2,8 @@
 spec (`the-persons-machines-take-beta-and-other-peoples-take-stable`). crew's GitHub release follows crew's stable and
 is the one installation whose target is a GitHub release, so another person's Mac, which takes crew from GitHub's
 latest release, takes only what stable held; no host key may claim a promotion, and stable stays timber's given, bound
-to beta and moved by a promotion alone, so no agent on a host moves it. timber reads the policy only at a landed revision
+to beta and moved by a promotion alone, so no agent on a host moves it; and crew names none of the person's machines, which take its beta through the
+repository that keeps them. timber reads the policy only at a landed revision
 (`the-policy-is-read-from-a-landed-revision`), so this reads the file as TOML, as the tree holds it: `findings` names
 each break, and the cases run it on crew's file and on copies each case changes."""
 import copy
@@ -61,6 +62,12 @@ def findings(policy):
             found.append(f"{name} gives on_each_publish, and stable moves by a promotion alone")
         if stable.get("bound_to", "beta") != "beta":
             found.append(f"{name} is bound to {stable['bound_to']!r}, and stable is bound to beta")
+    # The person's machines take crew's beta through the repository that keeps them, which orders them, so crew names
+    # no host (`the-persons-machines-take-beta-and-other-peoples-take-stable`).
+    for name, table in policy.get("installations", {}).get("crew", {}).items():
+        if isinstance(table, dict) and (table.get("channel") == "beta" or "after" in table):
+            found.append(f"installations.crew.{name} follows beta or comes after another, and crew names none of "
+                         "the machines that take its beta")
     return found
 
 
@@ -103,3 +110,18 @@ def test_stable_a_members_passkey_may_promote():
     changed = copy.deepcopy(policy())
     changed.setdefault("signers", {})["alice"] = {"passkey": "mbr_7Q2@acme", "kinds": ["promotion"]}
     assert not [f for f in findings(changed) if "alice" in f], findings(changed)
+
+
+def test_machines_crews_policy_names_none():
+    wrong = [f for f in findings(policy()) if "follows beta or comes after" in f]
+    assert not wrong, wrong
+
+
+def test_machines_a_hosts_installation_is_named():
+    changed = copy.deepcopy(policy())
+    changed["installations"]["crew"]["host-b"] = {"channel": "beta", "after": ["host-a"]}
+    assert any("host-b" in f for f in findings(changed)), findings(changed)
+
+
+def test_crews_policy_has_no_finding():
+    assert findings(policy()) == []
