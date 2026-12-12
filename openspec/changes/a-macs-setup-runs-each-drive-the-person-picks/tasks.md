@@ -18,4 +18,4 @@
 
 ## 4. The setup runs each drive the person picks
 
-- [ ] 4.1 crew's setup skill asks which of the account's drives the Mac runs, asks which repository each drive's agents work in where the cloud registers several, writes each into `drives`, starts each drive's agents, and adds or removes a drive on the person's ask (design, Decisions 7 and 8; Task notes 4.1): verify `devenv shell -- moon run nix:test` ends with "nix: test: every case holds", whose case "The package holds the skill" finds the skill by its path, since no check reads its words (design, Decision 9).
+- [x] 4.1 crew's setup skill asks which of the account's drives the Mac runs, asks which repository each drive's agents work in where the cloud registers several, writes each into `drives`, starts each drive's agents, and adds or removes a drive on the person's ask (design, Decisions 7 and 8; Task notes 4.1): verify `devenv shell -- moon run nix:test` ends with "nix: test: every case holds", whose case "The package holds the skill" finds the skill by its path, since no check reads its words (design, Decision 9).
