@@ -2,10 +2,10 @@
 for a made-up fleet's drives, pinned byte for byte as nix/tests/files/fleet.json, and with its kept repositories as
 nix/tests/files/runner.json (record 0061), its link host and deployers among it (record 0071), and the host module's
 file for a made-up developer's Mac, pinned as nix/tests/files/developer.json, and for their attached Mac, as
-nix/tests/files/developer-cloud.json, each drive's folder the Boomdrive folder, /Users/alice/Boomdrive, which the
-project nix's test holds the modules to, each loaded by crew.load as its teams file with no hosts file, since the file
-gives every fact crew reads of the hosts (record 0064), the attached Mac's beside the host.toml that registers its cloud
-drive's repositories."""
+nix/tests/files/developer-cloud.json, and for their Mac of two drives, as nix/tests/files/developer-drives.json, each
+drive's folder the Boomdrive folder, /Users/alice/Boomdrive, which the project nix's test holds the modules to, each
+loaded by crew.load as its teams file with no hosts file, since the file gives every fact crew reads of the hosts (record
+0064), an attached drive's beside the host.toml that registers its cloud drive's repositories."""
 import pathlib
 import shutil
 
@@ -122,3 +122,29 @@ def test_crew_reads_the_file_the_attached_macs_module_writes(tmp_path, monkeypat
     r = "/Users/alice/.local/share/boomdrive/repositories"
     assert crew.kit_kept(fleet, MAC, "app") == {"name": "app", "repo": "alice/app", "dir": f"{r}/alice/app",
                                                 "main": "/Users/alice/Boomdrive/alice/app"}
+
+
+def test_crew_reads_the_file_of_a_mac_of_two_drives(tmp_path, monkeypatch):
+    """crew-flake, crew reads the file of a Mac of two drives: on host-a, with acct-1/host.toml naming drv-b and
+    registering acme/blueprints and acme/api to it, the drive elm loads with alice/notes and alice/app, and the drive
+    oak with acme/api and acme/blueprints, its checkout /Users/alice/Boomdrive/acme/blueprints, each in its own session,
+    and the console of each opens on host-a."""
+    monkeypatch.setattr(crew, "this_host", lambda: MAC)
+    accounts = tmp_path / "flume" / "accounts"
+    (accounts / "acct-1").mkdir(parents=True)
+    (accounts / "acct-1" / "host.toml").write_text(
+        '[[drives]]\nid = "drv-b"\nname = "Oak"\n\n[registered_repositories]\n'
+        'drv-b = ["acme/blueprints", "acme/api"]\n')
+    monkeypatch.setattr(crew, "flume_accounts", lambda: accounts)
+    fleet = loaded(tmp_path, monkeypatch, FILES / "developer-drives.json")
+    assert list(fleet["drives"]) == ["elm", "oak"]
+    elm, oak = fleet["drives"]["elm"], fleet["drives"]["oak"]
+    assert elm["repos"] == ["alice/notes", "alice/app"]
+    assert oak["repos"] == ["acme/api", "acme/blueprints"]
+    folder = "/Users/alice/Boomdrive"
+    assert oak["checkout"] == f"{folder}/acme/blueprints"
+    assert set(elm["sessions"].values()) == {"elm"}, f"elm's roles run in {elm['sessions']}"
+    assert set(oak["sessions"].values()) == {"oak"}, f"oak's roles run in {oak['sessions']}"
+    assert fleet["hosts"] == {MAC: {"ssh": MAC, "kind": "darwin"}}
+    assert fleet["consoles"] == {"elm": folder, "oak": folder}
+    assert [crew.operator_session(fleet, label, MAC) for label in ("elm", "oak")] == [folder, folder]
