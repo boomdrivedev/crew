@@ -15,7 +15,11 @@
 # neither, half in the cloud form, or of a label crew does not accept
 # fails; the one drive `drive` writes what the same drive under `drives`
 # writes; and `drive` beside `drives`, repositories beside `drives`, or no
-# drive fails.
+# drive fails. The Mac of two drives writes its teams file as
+# nix/tests/files/developer-drives.json byte for byte, gives the runner an
+# account for each drive, each with the one state repository, revive each
+# drive's session, and each drive the Boomdrive folder; and the
+# one-account check, failing for oak alone, names oak and nothing of elm.
 t:
 let
   inherit (t) lib;
@@ -109,6 +113,16 @@ let
         };
       }
     ) { };
+  twoTeams = teamsOf twoDrives;
+  twoAccounts = twoDrives.config.services.boomdrive.accounts;
+  # oak's planner and reviewer on alice-review, the rest on alice-work.
+  oakSplit = t.hostDarwin t.developerDrives {
+    services.crew.settings.drives.oak.accounts = {
+      planner = "alice-review";
+      reviewer = "alice-review";
+    };
+  };
+  oakFailures = toString (t.failures oakSplit);
   # The developer's one drive under `drives`, and the developer's settings
   # with no drive.
   noDrive = removeAttrs t.developer [
@@ -451,4 +465,100 @@ in
     "services.boomdrive-crew.drives"
     "services.boomdrive-crew.drive "
   ];
+
+  "A made-up developer's Mac of two drives" =
+    t.expect (
+      fileOf twoDrives == builtins.readFile ./files/developer-drives.json
+    ) "the Mac of two drives' teams file is not nix/tests/files/developer-drives.json: ${fileOf twoDrives}";
+
+  "The runner's accounts on a Mac of two drives" =
+    let
+      drive = account: label: twoAccounts.${account}.drives.${label} or { };
+    in
+    t.expect (
+      builtins.attrNames twoAccounts == [
+        "elm"
+        "oak"
+      ]
+    ) "services.boomdrive.accounts names ${toString (builtins.attrNames twoAccounts)}, not elm and oak"
+    ++ lib.concatMap (
+      account:
+      t.expect (
+        (twoAccounts.${account}.control_plane or null) == "crew"
+      ) "the account ${account}'s control plane is not crew"
+      ++ t.expect (
+        (twoAccounts.${account}.state_repository or null) == "alice/crew-state"
+      ) "the account ${account}'s state repository is not alice/crew-state"
+      ++ t.expect (
+        builtins.attrNames (twoAccounts.${account}.drives or { }) == [ account ]
+      ) "the account ${account}'s drives are not ${account} alone"
+    ) (builtins.attrNames twoAccounts)
+    ++ t.expect (
+      ((drive "elm" "elm").repositories or null) == {
+        alice = [
+          "notes"
+          "app"
+        ];
+      }
+    ) "the drive elm does not keep alice's notes and app, in that order"
+    ++ t.expect (
+      ((drive "oak" "oak").cloud_id or null) == "drv-b"
+    ) "the drive oak gives cloud_id ${toString ((drive "oak" "oak").cloud_id or null)}, not drv-b"
+    ++ t.expect (
+      ((drive "oak" "oak").repositories or null) == { }
+    ) "the drive oak keeps ${builtins.toJSON ((drive "oak" "oak").repositories or null)}, not no repository";
+
+  "One state repository for two drives" =
+    t.expect (
+      map (drive: drive.label) twoTeams.drives == [
+        "elm"
+        "oak"
+      ]
+    ) "the teams file's drives are ${toString (map (drive: drive.label) twoTeams.drives)}, not elm and oak"
+    ++ t.expect (lib.all (
+      drive: drive.state == "alice/crew-state"
+    ) twoTeams.drives) "a drive of the teams file names no state repository alice/crew-state";
+
+  "Two accounts in one session of the second drive" =
+    t.expect (
+      t.failures oakSplit != [ ]
+    ) "oak's planner and reviewer on alice-review in the session oak pass"
+    ++
+      lib.concatMap
+        (words: t.expect (lib.hasInfix words oakFailures) "the failure names no ${words}: ${oakFailures}")
+        [
+          "the drive oak's"
+          "planner (alice-review)"
+          "reviewer (alice-review)"
+          "services.crew.settings.drives.oak.roles.<role>.session"
+        ]
+    ++ t.expect (!(lib.hasInfix "elm" oakFailures)) "the failure names elm: ${oakFailures}";
+
+  "crew's revive on a Mac of two drives" =
+    let
+      line = plain (lib.last twoDrives.config.launchd.user.agents.crew-revive.serviceConfig.ProgramArguments);
+    in
+    t.expect (
+      twoDrives.config.services.boomdrive-crew.sessions == [
+        "elm"
+        "oak"
+      ]
+    ) "revive is given ${toString twoDrives.config.services.boomdrive-crew.sessions}, not elm and oak"
+    ++ t.expect (lib.hasSuffix "exec ${revive} elm oak" line) "crew-revive runs `${line}`, not the revive script with the sessions elm and oak";
+
+  "The Boomdrive folder on a Mac of two drives" =
+    let
+      folder = "/Users/alice/Boomdrive";
+      root = twoDrives.config.services.boomdrive.settings.repository_root;
+    in
+    t.expect (root == folder) "the runner's repository root is ${toString root}, not ${folder}"
+    ++ t.expect (lib.all (
+      drive: drive.folder == folder
+    ) twoTeams.drives) "a drive's folder is not ${folder}"
+    ++ t.expect (
+      twoTeams.consoles == {
+        elm = folder;
+        oak = folder;
+      }
+    ) "the consoles of elm and oak are not ${folder}";
 }

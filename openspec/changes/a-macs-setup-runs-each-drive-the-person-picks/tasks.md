@@ -8,7 +8,7 @@
 ## 2. The host module runs each drive
 
 - [x] 2.1 `services.boomdrive-crew` takes `drives`, each by its label in one of two forms, reads the one `drive` as `drives.<drive>`, refuses both, neither, a form wrong or a label crew does not accept, and gives each drive its runner account, its entry in crew's teams file, its one-account check and its revive sessions, with README's host-module bullets saying so (design, Decisions 1 to 4; Task notes 2.1): verify `devenv shell -- moon run nix:test` ends with "nix: test: every case holds".
-- [ ] 2.2 A Mac of two drives writes `nix/tests/files/developer-drives.json` byte for byte, with a runner account, a revive session and the Boomdrive folder for each drive, and the one-account check naming only the drive it fails for (design, Decisions 3 to 5; Task notes 2.2): verify `devenv shell -- moon run nix:test` ends with "nix: test: every case holds".
+- [x] 2.2 A Mac of two drives writes `nix/tests/files/developer-drives.json` byte for byte, with a runner account, a revive session and the Boomdrive folder for each drive, and the one-account check naming only the drive it fails for (design, Decisions 3 to 5; Task notes 2.2): verify `devenv shell -- moon run nix:test` ends with "nix: test: every case holds".
 - [ ] 2.3 crew loads `developer-drives.json` with both drives, each in its own session with its console on host-a, the cloud drive's repositories read from its `host.toml` (design, Decision 4; Task notes 2.3): verify `devenv shell -- moon run tests:test-files -- tests/py/test_module_file.py` passes.
 - [ ] 2.4 Every Nix file of the flake is formatted and lint-clean (Task notes 2.4): verify `devenv shell -- moon run nix:format nix:lint` passes.
 
