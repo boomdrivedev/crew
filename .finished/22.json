@@ -1,0 +1,25 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 22,
+  "branch": "main",
+  "head": "30868041a91fe57727049797be528a93f393afd2",
+  "from": {
+    "agent": "fix/main--a-dropped-bolts-branch-holds-no-bolt",
+    "worktree": "pull/367",
+    "head": "fix/main--a-dropped-bolts-branch-holds-no-bolt"
+  },
+  "submitted": "2026-12-06T23:51:25Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "landed_as": "9b47aaa1d30675975b706f90d5166c035239b794",
+  "subject": "fix/main--a-dropped-bolts-branch-holds-no-bolt",
+  "beside": true,
+  "covered_by": {
+    "at": "9e8ad5d8daed3c9307260dd0eb008ab45a66b240",
+    "result": "passed",
+    "ran": 0,
+    "replayed": 3
+  }
+}

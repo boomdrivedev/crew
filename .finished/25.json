@@ -1,0 +1,27 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 25,
+  "branch": "main",
+  "head": "26d022a0cc4e55c40e219a3033e10b108b86ba26",
+  "from": {
+    "agent": "bolt/crews-main-level-agents-name-their-drive-to-boom",
+    "worktree": "pull/370",
+    "head": "bolt/crews-main-level-agents-name-their-drive-to-boom"
+  },
+  "submitted": "2026-12-07T23:59:36Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "8679be576bb64e3bace37fc29d22ae3dacd317e6",
+    "on": "fbc1ca686f256c9083ff98469dc6aca3263cddd1",
+    "submissions": [
+      25
+    ]
+  },
+  "result": "passed",
+  "landed_as": "fcd7e046eac4b64236cffc47c571dc9b336f7dbe",
+  "subject": "bolt/crews-main-level-agents-name-their-drive-to-boom",
+  "under_test_ms": 29000
+}

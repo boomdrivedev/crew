@@ -1,0 +1,25 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 33,
+  "branch": "main",
+  "head": "960778ae268019c1378e991f2c58f8a93bd9bfac",
+  "from": {
+    "agent": "boomdrive-design",
+    "worktree": "pull/378",
+    "head": "design/a-replaced-cards-owner-may-close-it"
+  },
+  "submitted": "2026-12-09T19:07:49Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "landed_as": "b726947b775c983db637f6b389227a835dbbb2be",
+  "subject": "design/a-replaced-cards-owner-may-close-it",
+  "beside": true,
+  "covered_by": {
+    "at": "ec0cb3da97f20d576b004c671c09f31a5f776ffd",
+    "result": "passed",
+    "ran": 3,
+    "replayed": 0
+  }
+}

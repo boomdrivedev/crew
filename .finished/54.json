@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 54,
+  "branch": "main",
+  "head": "b7c789f038113a216e9927fd42ec005420fa1787",
+  "from": {
+    "agent": "bolt/crew-ships-only-the-tools-it-runs",
+    "worktree": "pull/391",
+    "head": "bolt/crew-ships-only-the-tools-it-runs"
+  },
+  "submitted": "2026-12-12T00:39:48Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "afad98c670c3b29d8be8bd1337daa3b74d09dc7f",
+    "on": "e07470f2cec1538b76ecec6e017f672a40bde29d",
+    "submissions": [
+      54
+    ]
+  },
+  "result": "passed",
+  "landed_as": "0b51c76e2d326f6c4e0d5110555d77e07d9615fa",
+  "subject": "bolt/crew-ships-only-the-tools-it-runs",
+  "under_test_ms": 31000,
+  "span": "00-3e3504df588286d1f212916b49b0bd7a-5ecdb2cc7d867b04-01"
+}

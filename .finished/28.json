@@ -1,0 +1,27 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 28,
+  "branch": "main",
+  "head": "6a8cc1cf96e44169fcc19a4ab64ba6320e59c307",
+  "from": {
+    "agent": "bolt/crews-setup-takes-the-mac-from-the-cloud",
+    "worktree": "pull/373",
+    "head": "bolt/crews-setup-takes-the-mac-from-the-cloud"
+  },
+  "submitted": "2026-12-08T15:52:50Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "cfe13fd0227f0e8b276e980209df03260c7d575e",
+    "on": "a33dd89b5af96da6ac62b070c9d7213aa3336acc",
+    "submissions": [
+      28
+    ]
+  },
+  "result": "passed",
+  "landed_as": "7b36ce4b735be66ba9180d967a5181779e73319d",
+  "subject": "bolt/crews-setup-takes-the-mac-from-the-cloud",
+  "under_test_ms": 36000
+}

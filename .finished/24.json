@@ -1,0 +1,27 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 24,
+  "branch": "main",
+  "head": "04848ecd5cc047a7eb0304b7a9c9e65b053df35b",
+  "from": {
+    "agent": "bolt/crews-flake-gives-a-host-the-runner-with-boomdrives-current-set",
+    "worktree": "pull/369",
+    "head": "bolt/crews-flake-gives-a-host-the-runner-with-boomdrives-current-set"
+  },
+  "submitted": "2026-12-07T19:45:34Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "4bb3c7749b1e1805c9904b1a2dca801674138e26",
+    "on": "070948b6e567123b84ae40b3590812d445f8554c",
+    "submissions": [
+      24
+    ]
+  },
+  "result": "passed",
+  "landed_as": "fbc1ca686f256c9083ff98469dc6aca3263cddd1",
+  "subject": "bolt/crews-flake-gives-a-host-the-runner-with-boomdrives-current-set",
+  "under_test_ms": 31000
+}

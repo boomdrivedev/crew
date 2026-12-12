@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 46,
+  "branch": "main",
+  "head": "338215527e68a23608d3136db8ddaf3c03a29fbc",
+  "from": {
+    "agent": "bolt/crews-word-check-is-green",
+    "worktree": "pull/386",
+    "head": "bolt/crews-word-check-is-green"
+  },
+  "submitted": "2026-12-11T20:59:48Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "5f55c35db23a786c4db145ae6956c00406570db9",
+    "on": "75fa243ed847e2261ac7e1b981f00778a9a691ae",
+    "submissions": [
+      46
+    ]
+  },
+  "result": "passed",
+  "landed_as": "f80e91fc0cab4a7b002c09b078ab82c4c0477ed0",
+  "subject": "bolt/crews-word-check-is-green",
+  "under_test_ms": 44000,
+  "span": "00-4ab22e42f4d970c01287a74040b8c4c6-de269689bbc4920b-01"
+}
