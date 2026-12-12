@@ -4,8 +4,9 @@
 # (nix/modules/runner/) writes it, bound (`partitions =`) or read (`.partitions`): that key is the runner's file's, and
 # no key of that file changes. And crew names no fleet and no tool it does not run (record 0071, code.12): crew's
 # command, plugin and module, but crew's mod's own cases under plugin/tests/, hold neither "swancloud" nor "devurl"
-# nor "plannotator", in any case. Each check lists each offending file and line and fails once, having first found
-# its words, and only them, in a scratch file of its own. It reads no Markdown file, a
+# nor "plannotator", in any case, crew's flake and module (flake.nix, nix/modules/ and nix/packages/) read as a case
+# of their own before crew's command and plugin. Each check lists each offending file and line and fails once, having
+# first found its words, and only them, in a scratch file of its own. It reads no Markdown file, a
 # brief or a skill under plugin/ among them, and none of README, CLAUDE.md, openspec's configuration or its specs: what
 # those say is kept by those who write and review them (the family's principle 16, no check reads Markdown). tests/,
 # nix/tests/, the records, the rules, the explorations and openspec/changes/ are outside it: tests hold the former
@@ -94,9 +95,16 @@ n=$(head -n 1 <<<"$out"); hits=$(tail -n +2 <<<"$out")
 [[ -z $hits ]] || fail "the runner's module says partition where crew's word is drive (Boomdrive record 0028), at:"$'\n'"$hits"
 ok "the runner's module, $n files, says drive: no partition but its own key bound or read and a former key quoted as one"
 
-# host-configuration, "crew's own code": crew's command, plugin and module name no fleet and no tool crew does not run.
-out=$(fleet plugin nix/modules nix/packages flake.nix)
+# host-configuration, "crew's own code": crew's flake and module, then crew's command and plugin, each name no fleet
+# and no tool crew does not run, each case skipping no file but crew's mod's own cases and allowing no use of the words.
+out=$(fleet flake.nix nix/modules nix/packages)
 n=$(head -n 1 <<<"$out"); hits=$(tail -n +2 <<<"$out")
-(( n > 0 )) || fail "the fleet's check read no file of crew's"
-[[ -z $hits ]] || fail "crew's code names a fleet or a tool it does not run (record 0071, code.12), at:"$'\n'"$hits"
-ok "crew's command, plugin and module, $n files, name no swancloud, devurl or plannotator"
+(( n > 0 )) || fail "the fleet's check read no file of crew's flake and module"
+[[ -z $hits ]] || fail "crew's flake and module name a fleet or a tool crew does not run (record 0071, code.12), at:"$'\n'"$hits"
+ok "crew's flake and module, $n files, name no swancloud, devurl or plannotator"
+
+out=$(fleet plugin)
+n=$(head -n 1 <<<"$out"); hits=$(tail -n +2 <<<"$out")
+(( n > 0 )) || fail "the fleet's check read no file of crew's command and plugin"
+[[ -z $hits ]] || fail "crew's command and plugin name a fleet or a tool crew does not run (record 0071, code.12), at:"$'\n'"$hits"
+ok "crew's command and plugin, $n files, name no swancloud, devurl or plannotator"

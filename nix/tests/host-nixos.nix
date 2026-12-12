@@ -3,9 +3,10 @@
 # normal user and the set's user, as host-b, with the drive elm
 # (nix/tests/settings.nix `developer`): it evaluates, its teams file names
 # this host and alice's folder, the Boomdrive folder /home/alice/Boomdrive/elm,
-# the runner's repository root, one crew, the companions, the profile, and
-# the two user services, run for crew's user, the set's user as the
-# runner's module gives it.
+# the runner's repository root, one crew, the companions, no option of
+# Plannotator's, a host's own Plannotator, the profile, and the two user
+# services, run for crew's user, the set's user as the runner's module
+# gives it.
 t:
 let
   inherit (t) lib;
@@ -22,6 +23,18 @@ let
 
   profile = config.environment.systemPackages;
   named = name: lib.filter (p: lib.getName p == name) profile;
+
+  # The developer's NixOS machine with a Plannotator of the host's own in
+  # its profile.
+  ownPlannotator = t.developerNixos (
+    { pkgs, ... }:
+    {
+      environment.systemPackages = [ (pkgs.writeShellScriptBin "plannotator" "") ];
+    }
+  );
+  ownPlannotators = lib.filter (
+    p: lib.getName p == "plannotator"
+  ) ownPlannotator.config.environment.systemPackages;
 
   service = name: config.systemd.user.services.${name};
   lineOf = name: plain (service name).serviceConfig.ExecStart;
@@ -87,11 +100,26 @@ in
   "Crew's companions on NixOS" =
     t.expect config.services.boomdrive.enable "services.boomdrive.enable is false"
     ++ t.expect config.services.boomdrive.pendingyou.enable "services.boomdrive.pendingyou.enable is false"
-    ++ t.expect config.services.boomdrive.plannotator.enable "services.boomdrive.plannotator.enable is false"
-    ++ t.expect config.services.boomdrive.plannotator-tui.enable "services.boomdrive.plannotator-tui.enable is false"
     ++ t.expect config.services.boomdrive.portless.enable "services.boomdrive.portless.enable is false"
     ++ t.expect config.services.flume.enable "services.flume.enable is false"
     ++ t.expect config.services.sluice.enable "services.sluice.enable is false";
+
+  "No option of Plannotator's on NixOS" =
+    t.expect (
+      !(base.options.services.boomdrive ? plannotator)
+    ) "services.boomdrive declares plannotator"
+    ++ t.expect (
+      !(base.options.services.boomdrive ? plannotator-tui)
+    ) "services.boomdrive declares plannotator-tui";
+
+  "A host's own Plannotator on NixOS" =
+    t.expect (
+      t.failures ownPlannotator == [ ]
+    ) "the system with its own Plannotator fails: ${toString (t.failures ownPlannotator)}"
+    ++ t.expect (builtins.tryEval ownPlannotator.config.system.build.toplevel.drvPath).success "the system with its own Plannotator does not evaluate"
+    ++
+      t.expect (builtins.length ownPlannotators == 1)
+        "the system profile holds ${toString (builtins.length ownPlannotators)} packages named plannotator, not the host's own alone";
 
   "The profile on NixOS" =
     t.expect (named "recutils" != [ ]) "the system profile holds no recutils, whose recsel agents run"
