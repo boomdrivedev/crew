@@ -1,7 +1,36 @@
-# timber's policy for crew, read by timber at a landed revision of main,
-# never from a checkout (`the-policy-is-read-from-a-landed-revision`).
-# tests/contract/test_release_policy.py holds what it says of crew's
-# channels and installations.
+# timber's policy for crew (crew-versioning): timber's publish names, tags and records each version of crew, and
+# nothing of crew's tree or CI does (Boom: no-file-of-a-tree-carries-a-version,
+# a-versions-tag-names-the-commit-that-main-landed). Each landing on main that changes what a host takes of crew is a
+# version, which git-cliff names under timber's version rule and renders the notes of under cliff.toml; timber tags
+# the landed commit `v<x.y.z>` (Boom: a-version-is-timbers-name-for-a-landing-and-beta-and-stable-share-it,
+# a-versions-notes-are-rendered-by-the-version-rules-tool). main's workflow, .github/workflows/release.yml, publishes
+# each landing and then follows it (Boom: mains-ci-job-runs-timber-follow-after-its-publish).
+
+# crew, the one component: a host takes it as its flake's source at a tag, so a version is a name and a tag, with no
+# output packed. Its paths are what a host takes of the tree, the plugin, the flake and its lock, and nix/, so a
+# landing of docs, tests or OpenSpec alone makes no version. The prefix is timber's given, `v`, as crew's tags have
+# always been, and the first version timber's given, 0.1.0.
+[[component]]
+name = "crew"
+outputs = []
+paths = ["plugin/**", "flake.nix", "flake.lock", "nix/**"]
+prefix = "v"
+
+# crew's bump, which cliff.toml's [bump] gave: a feature bumps the minor version, and while crew's major version is
+# 0, a breaking change does too, where timber's given rule would make crew 1.0.0.
+[version]
+features_always_bump_minor = true
+breaking_always_bump_major = false
+
+# main, the workflow identity of release.yml's publish job on main, which signs each version's provenance and its
+# promotions (Boom: timber-signs-in-a-ci-job-by-its-workflow-identity).
+[signers.main]
+workflow = "https://github.com/boomdrivedev/crew/.github/workflows/release.yml@refs/heads/main"
+kinds = ["provenance", "promotion"]
+
+# A version of crew counts only with a provenance main signed.
+[acceptance]
+require = [{ kind = "provenance", signers = ["main"] }]
 
 # crew's GitHub release follows crew's stable, so GitHub's latest release,
 # which another person's Mac takes crew from, is a version stable held,
@@ -11,7 +40,8 @@
 # (`the-persons-machines-take-beta-and-other-peoples-take-stable`). The
 # release is its notes alone, since a Mac takes crew through its flake at
 # the tag; the job that applies it is the one timber's setup writes for
-# GitHub Actions.
+# GitHub Actions. tests/contract/test_release_policy.py holds what
+# the installation says of crew's channels.
 [installations.crew.github]
 channel = "stable"
 runs = { ci = "github-actions" }

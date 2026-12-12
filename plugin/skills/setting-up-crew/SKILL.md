@@ -133,13 +133,17 @@ tag=$(curl -fsSL https://api.github.com/repos/boomdrivedev/crew/releases/latest 
   | sed -n 's/^ *"tag_name": *"\([^"]*\)".*/\1/p')
 ```
 
-Stop if `tag` is empty. Then start the flake from crew's template at that release, and lock it:
+Stop if `tag` is empty. Then start the flake from crew's template at that release, set its crew input to that release, since the template names crew with no tag and no release writes one there, and lock it:
 
 ```sh
 mkdir -p ~/.config/nix-darwin && cd ~/.config/nix-darwin
 nix flake init -t "github:boomdrivedev/crew/$tag#darwin"
+sed -i '' "s|crew.url = \"github:boomdrivedev/crew\";|crew.url = \"github:boomdrivedev/crew/$tag\";|" flake.nix
+grep -q "crew.url = \"github:boomdrivedev/crew/$tag\";" flake.nix
 nix flake lock
 ```
+
+If `grep` finds no crew input at the tag, stop: the template's crew input is not the line this step sets, and the person waits for crew's next release.
 
 If `nix flake init` says the flake has no template `darwin`, stop: that release of crew predates the template, and the person waits for the next one.
 
@@ -333,7 +337,7 @@ On a Mac this skill set up, the flake at `~/.config/nix-darwin` is where every c
   - **The edit**: `services.sluice.settings.signing = { signer = "<signer>"; key = "~/.config/sluice/signing"; };` in the flake's system module, beside `services.boomdrive-crew`; then commit, and run the switch yourself (step 9). A flake that already sets it to that signer and key gets no edit and no switch. On a Mac with its own nix-darwin flake, the same edit goes in the person's flake, beside its `services.boomdrive-crew`.
   - **The check**: `~/.config/sluice/config.toml` now holds `[signing]` with that signer and key.
   - **The line**: give the key's allowed-signers line, as that profile's step 3 gives it, for the repository's policy, whose landing is that profile's step 4.
-- **Take a new release of crew**: crew's stable is the one release a Mac takes. Read the tag of GitHub's latest release with step 4's `curl` and `sed`, and stop if `tag` is empty. Where the crew input in `inputs` already names that tag, `github:boomdrivedev/crew/<tag>`, tell the person the Mac runs crew's stable, and change nothing. Otherwise read that release's notes at `https://github.com/boomdrivedev/crew/releases/tag/<tag>`, set the crew input's tag in `inputs` to it, run `nix flake update crew`, commit and switch. Where the notes say a release of flume or sluice starts with no state, drain the drive first, as the notes say. Never take main, a branch, or a tag that GitHub's latest release is not, even one newer: a later tag may be a version only crew's beta has held.
+- **Take a new release of crew**: crew's stable is the one release a Mac takes. Read the tag of GitHub's latest release with step 4's `curl` and `sed`, and stop if `tag` is empty. Where the crew input in `inputs` already names that tag, `github:boomdrivedev/crew/<tag>`, tell the person the Mac runs crew's stable, and change nothing. Otherwise read that release's notes at `https://github.com/boomdrivedev/crew/releases/tag/<tag>`, which timber's publish renders for each version it tags, set the crew input's tag in `inputs` to it, since the flake names its crew's tag itself and no release writes it, run `nix flake update crew`, commit and switch. Where the notes say a release of flume or sluice starts with no state, drain the drive first, as the notes say. Never take main, a branch, or a tag that GitHub's latest release is not, even one newer: a later tag may be a version only crew's beta has held.
 - **Undo a change**: `git revert` its commit and switch, or roll back as root: `SUDO_ASKPASS="$askpass" sudo -A /run/current-system/sw/bin/darwin-rebuild --rollback`.
 
 ## Never
