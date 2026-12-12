@@ -1,0 +1,34 @@
+{"schema":"sluice/log@1","at":"2026-12-12T19:24:42Z","event":"carried","to":"origin","numbers":{"12":12}}
+{"schema":"sluice/log@1","at":"2026-12-12T19:24:43Z","event":"took","by":"deneb"}
+{"schema":"sluice/log@1","at":"2026-12-12T19:24:46Z","event":"opened","combination":"3032a608f4c88a84b053a568cf360b18a8b26a02","run":0}
+{"schema":"sluice/log@1","at":"2026-12-12T19:24:46Z","event":"testing","combination":"3032a608f4c88a84b053a568cf360b18a8b26a02","submissions":[12],"place":""}
+{"schema":"sluice/log@1","at":"2026-12-12T19:25:38Z","event":"claimed","combination":"3032a608f4c88a84b053a568cf360b18a8b26a02","host":"deneb"}
+{"schema":"sluice/log@1","at":"2026-12-12T19:25:38Z","event":"testing","combination":"3032a608f4c88a84b053a568cf360b18a8b26a02","submissions":[12],"place":"sluice/try/bolt/a-mac-runs-the-drives-its-person-picks/1"}
+{"schema":"sluice/log@1","at":"2026-12-12T19:25:56Z","event":"running","combination":"3032a608f4c88a84b053a568cf360b18a8b26a02","run":0}
+{"schema":"sluice/log@1","at":"2026-12-12T19:26:00Z","event":"replayed","combination":"3032a608f4c88a84b053a568cf360b18a8b26a02","task":"nix:format","hash":"b231dbf934950704121fadf8f7f7dcfe5f2716dea629e4d239d7bb267bc7efe4","outcome":"pass"}
+{"schema":"sluice/log@1","at":"2026-12-12T19:26:00Z","event":"replayed","combination":"3032a608f4c88a84b053a568cf360b18a8b26a02","task":"nix:lint","hash":"2d62b433437e90f5daac7f5449f6ca0850163db1f42039edaa26bbbb0d06eaf8","outcome":"pass"}
+{"schema":"sluice/log@1","at":"2026-12-12T19:26:00Z","event":"replayed","combination":"3032a608f4c88a84b053a568cf360b18a8b26a02","task":"nix:typecheck","hash":"a5b6ce966cf26d1dde77336834cf6283af9969db0abf9daf72795c1671ff4025","outcome":"pass"}
+{"schema":"sluice/log@1","at":"2026-12-12T19:26:00Z","event":"detail","combination":"3032a608f4c88a84b053a568cf360b18a8b26a02","detail":{"took_ms":66,"estimate_ms":1530}}
+{"schema":"sluice/log@1","at":"2026-12-12T19:26:00Z","event":"ended","combination":"3032a608f4c88a84b053a568cf360b18a8b26a02","run":0}
+{"schema":"sluice/log@1","at":"2026-12-12T19:26:00Z","event":"result","combination":"3032a608f4c88a84b053a568cf360b18a8b26a02","result":"passed"}
+{"schema":"sluice/log@1","at":"2026-12-12T19:26:00Z","event":"landing","ids":[12],"from":"7396d701f2a8ae32a4927818c7b9f38f20fa2d7b","to":"0fc005f591a61f402735230f15df2eff79a4f8be"}
+{"schema":"sluice/log@1","at":"2026-12-12T19:26:05Z","event":"released","place":"sluice/try/bolt/a-mac-runs-the-drives-its-person-picks/1"}
+{"schema":"sluice/log@1","at":"2026-12-12T19:26:05Z","event":"closed","combination":"3032a608f4c88a84b053a568cf360b18a8b26a02","run":0}
+{"schema":"sluice/log@1","at":"2026-12-12T19:26:09Z","event":"landed","ids":[12],"to":"0fc005f591a61f402735230f15df2eff79a4f8be"}
+{"schema":"sluice/log@1","at":"2026-12-12T19:26:11Z","event":"pending","id":12,"notification":"12:landed","why":"no session recorded"}
+{"schema":"sluice/log@1","at":"2026-12-12T20:05:33Z","event":"submitted","id":60,"head":"2bae68211d521c3d43872685ea3a23ee6b6842de"}
+{"schema":"sluice/log@1","at":"2026-12-12T20:05:36Z","event":"opened","combination":"149292e29e75f373d4be8d9bbceab94def49581f","run":0}
+{"schema":"sluice/log@1","at":"2026-12-12T20:05:36Z","event":"claimed","combination":"149292e29e75f373d4be8d9bbceab94def49581f","host":"deneb"}
+{"schema":"sluice/log@1","at":"2026-12-12T20:05:36Z","event":"testing","combination":"149292e29e75f373d4be8d9bbceab94def49581f","submissions":[60],"place":"sluice/try/bolt/a-mac-runs-the-drives-its-person-picks/2"}
+{"schema":"sluice/log@1","at":"2026-12-12T20:06:36Z","event":"running","combination":"149292e29e75f373d4be8d9bbceab94def49581f","run":0}
+{"schema":"sluice/log@1","at":"2026-12-12T20:06:59Z","event":"ran","combination":"149292e29e75f373d4be8d9bbceab94def49581f","task":"nix:format","hash":"c51e288973941d4907260fb21b7b9d9d7d78b3a0aec66dc735a66689fac06a6d","outcome":"pass","host":"deneb"}
+{"schema":"sluice/log@1","at":"2026-12-12T20:06:59Z","event":"ran","combination":"149292e29e75f373d4be8d9bbceab94def49581f","task":"nix:lint","hash":"96439ee19128c6f105f3856f583891807d7680326ca36bc094ee58d8dc87aab9","outcome":"pass","host":"deneb"}
+{"schema":"sluice/log@1","at":"2026-12-12T20:06:59Z","event":"ran","combination":"149292e29e75f373d4be8d9bbceab94def49581f","task":"nix:typecheck","hash":"86415b94aa9d1d7cec75cac8d91ca68beeb3f078135cac314b45c10b5986adc1","outcome":"pass","host":"deneb"}
+{"schema":"sluice/log@1","at":"2026-12-12T20:06:59Z","event":"detail","combination":"149292e29e75f373d4be8d9bbceab94def49581f","detail":{"took_ms":19384,"estimate_ms":17553,"changed":["nix/tests/host-nixos.nix","nix/tests/files/developer-cloud.json","nix/modules/host.nix","plugin/skills/setting-up-crew/SKILL.md","nix/modules/host-options.nix","openspec/changes/archive/2026-12-12-a-macs-setup-runs-each-drive-the-person-picks/specs/crew-flake/spec.md","openspec/changes/archive/2026-12-12-a-macs-setup-runs-each-drive-the-person-picks/proposal.md","nix/tests/lib.nix","nix/tests/files/developer.json","tests/py/test_module_file.py","nix/tests/host-darwin.nix","openspec/changes/archive/2026-12-12-a-macs-setup-runs-each-drive-the-person-picks/.openspec.yaml","nix/tests/files/developer-drives.json","README.md","nix/templates/darwin/flake.nix","nix/tests/settings.nix","nix/tests/template.nix","openspec/specs/host-setup/spec.md","openspec/changes/archive/2026-12-12-a-macs-setup-runs-each-drive-the-person-picks/verify.md","openspec/changes/archive/2026-12-12-a-macs-setup-runs-each-drive-the-person-picks/specs/host-setup/spec.md","openspec/specs/crew-flake/spec.md","tests/py/test_cloud_drives.py","openspec/changes/archive/2026-12-12-a-macs-setup-runs-each-drive-the-person-picks/tasks.md","openspec/changes/archive/2026-12-12-a-macs-setup-runs-each-drive-the-person-picks/design.md"]}}
+{"schema":"sluice/log@1","at":"2026-12-12T20:06:59Z","event":"ended","combination":"149292e29e75f373d4be8d9bbceab94def49581f","run":0}
+{"schema":"sluice/log@1","at":"2026-12-12T20:06:59Z","event":"result","combination":"149292e29e75f373d4be8d9bbceab94def49581f","result":"passed"}
+{"schema":"sluice/log@1","at":"2026-12-12T20:06:59Z","event":"landing","ids":[60],"from":"0fc005f591a61f402735230f15df2eff79a4f8be","to":"1f276fb8ec792b7344b2085b33d4d6793845fb27"}
+{"schema":"sluice/log@1","at":"2026-12-12T20:07:05Z","event":"released","place":"sluice/try/bolt/a-mac-runs-the-drives-its-person-picks/2"}
+{"schema":"sluice/log@1","at":"2026-12-12T20:07:05Z","event":"closed","combination":"149292e29e75f373d4be8d9bbceab94def49581f","run":0}
+{"schema":"sluice/log@1","at":"2026-12-12T20:07:09Z","event":"landed","ids":[60],"to":"1f276fb8ec792b7344b2085b33d4d6793845fb27"}
+{"schema":"sluice/log@1","at":"2026-12-12T20:07:10Z","event":"pending","id":60,"notification":"60:landed","why":"no session recorded"}
