@@ -21,7 +21,9 @@
 # role on the account alice-work, and review links on localhost; and
 # `developerCloud`, the same developer's attached Mac, which names the
 # cloud drive drv-a and its blueprints repository alice/notes in place of
-# the repositories.
+# the repositories; and `developerDrives`, the same developer's Mac of two
+# drives under `drives`: elm, keeping alice/notes and alice/app, and oak,
+# the cloud drive drv-b with its blueprints repository acme/blueprints.
 let
   # Every role stands.
   standing = {
@@ -83,6 +85,24 @@ rec {
     cloud_id = "drv-a";
     blueprints = "alice/notes";
   };
+
+  developerDrives =
+    removeAttrs developer [
+      "drive"
+      "repositories"
+    ]
+    // {
+      drives = {
+        elm.repositories = [
+          "alice/notes"
+          "alice/app"
+        ];
+        oak = {
+          cloud_id = "drv-b";
+          blueprints = "acme/blueprints";
+        };
+      };
+    };
 
   runner = fleet // {
     repositories = {

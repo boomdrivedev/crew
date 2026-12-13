@@ -128,12 +128,15 @@ let
       )
     );
 
-  # The made-up developer's settings, enabled, and those of their attached
-  # Mac.
+  # The made-up developer's settings, enabled, those of their attached
+  # Mac, and those of their Mac of two drives.
   developer = (import ./settings.nix).developer // {
     enable = true;
   };
   developerCloud = (import ./settings.nix).developerCloud // {
+    enable = true;
+  };
+  developerDrives = (import ./settings.nix).developerDrives // {
     enable = true;
   };
 in
@@ -216,6 +219,7 @@ in
     runnerNixos
     developer
     developerCloud
+    developerDrives
     critTested
     ;
 

@@ -147,7 +147,7 @@ def test_a_value_that_is_not_a_list():
 # ---------------------------------------------------------------------------------------------- the load
 
 CLOUD = json.loads((pathlib.Path(__file__).resolve().parents[2] / "nix/tests/files/developer-cloud.json").read_text())
-CLONES, VIEWS = "/Users/alice/.local/share/boomdrive/repositories", "/Users/alice/Boomdrive/elm"
+CLONES, VIEWS = "/Users/alice/.local/share/boomdrive/repositories", "/Users/alice/Boomdrive"
 
 
 def cloud(change=lambda elm: elm):
