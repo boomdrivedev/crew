@@ -10,9 +10,10 @@
   description = "This Mac's nix-darwin flake, running a drive of crew's with crew's host module, boomdrive-crew";
 
   inputs = {
-    # crew's flake, at the release this host runs. A release of crew writes
-    # its own tag here; to take a new release, set the tag and run
-    # `nix flake update crew`.
+    # crew's flake, at the release this host runs. No release of crew
+    # writes its tag here: this host's flake sets the tag of the release it
+    # runs, `github:boomdrivedev/crew/v<x.y.z>`; to take a new release, set
+    # the tag and run `nix flake update crew`.
     crew.url = "github:boomdrivedev/crew";
     # crew's nix-darwin and nixpkgs, so this host is built from the nixpkgs
     # whose paths the family's cache holds.

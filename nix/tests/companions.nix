@@ -14,6 +14,40 @@ let
   # A check's failures over each system's packages.
   each = check: lib.concatMap (system: check system outputs.packages.${system}) t.systems;
 
+  # The flake's outputs where `self` names a commit, as
+  # nix/tests/package.nix makes them.
+  rev = "fcedc22e6df6380f1f640efac5f796416b1fb4c9";
+  committed = t.flake.outputs (
+    t.inputs
+    // {
+      self = t.self // {
+        inherit rev;
+      };
+    }
+  );
+
+  # A marketplace's plugins as it lists them: each one's name, source and
+  # version, where it names one.
+  listed =
+    market:
+    map (
+      plugin:
+      {
+        inherit (plugin) name source;
+      }
+      // lib.optionalAttrs (plugin ? version) { inherit (plugin) version; }
+    ) market.plugins;
+
+  # A plugin listed under ./plugins/<name> at `version`, or at none where it
+  # is null.
+  at =
+    name: version:
+    {
+      inherit name;
+      source = "./plugins/${name}";
+    }
+    // lib.optionalAttrs (version != null) { inherit version; };
+
   # Each failing case's failures, `found`, as one line naming each of
   # `words`.
   failsNaming =
@@ -233,39 +267,50 @@ in
       ];
 
   # crew's plugin and its companion's, Pending You's, each at its
-  # package's version, crew's at its manifest's in this tree,
-  # its package's at a release's tag and 0.0.0 on main, under crew's own
-  # marketplace name, which Boomdrive's step leaves alone.
+  # package's version, crew's at its package's commit, `crew.revision`,
+  # and with no version for the tests' own `self`, which has no commit,
+  # under crew's own marketplace name, which Boomdrive's step leaves alone.
   "The marketplace's plugins" = each (
     system: packages:
     let
       market = packages.boomdrive-crew-claude-plugins;
-      given = map (plugin: {
-        inherit (plugin) name version source;
-      }) market.plugins;
-      at = name: version: {
-        inherit name version;
-        source = "./plugins/${name}";
-      };
-      manifest = (lib.importJSON ../../plugin/.claude-plugin/plugin.json).version;
       expected = [
         (at "pendingyou" packages.pendingyou.version)
-        (at "crew" manifest)
+        (at "crew" null)
       ];
-      released = builtins.match "[0-9]+\\.[0-9]+\\.[0-9]+" packages.crew.version != null;
     in
-    t.expect (market.marketplace.name == "boomdrive-crew")
-      "packages.${system}.boomdrive-crew-claude-plugins is the marketplace ${market.marketplace.name}, not boomdrive-crew"
+    t.expect (packages.crew.revision == null)
+      "packages.${system}.crew names the commit ${toString packages.crew.revision} where the tests' own flake has none"
+    ++
+      t.expect (market.marketplace.name == "boomdrive-crew")
+        "packages.${system}.boomdrive-crew-claude-plugins is the marketplace ${market.marketplace.name}, not boomdrive-crew"
     ++
       t.expect (market.marketplace.plugins == market.plugins)
         "packages.${system}.boomdrive-crew-claude-plugins' marketplace.json lists other plugins than it gives"
     ++
-      t.expect (given == expected)
-        "packages.${system}.boomdrive-crew-claude-plugins lists ${builtins.toJSON given}, not ${builtins.toJSON expected}"
-    ++
-      t.expect (if released then manifest == packages.crew.version else manifest == "0.0.0")
-        "packages.${system}.crew is ${packages.crew.version}, and crew's plugin's manifest says ${manifest}"
+      t.expect (listed market == expected)
+        "packages.${system}.boomdrive-crew-claude-plugins lists ${builtins.toJSON (listed market)}, not ${builtins.toJSON expected}"
   );
+
+  # crew's plugin at the commit the flake's outputs are built from, as
+  # nix/tests/package.nix makes them.
+  "The marketplace's plugins from a commit" = lib.concatMap (
+    system:
+    let
+      packages = committed.packages.${system};
+      market = packages.boomdrive-crew-claude-plugins;
+      expected = [
+        (at "pendingyou" packages.pendingyou.version)
+        (at "crew" rev)
+      ];
+    in
+    t.expect (
+      packages.crew.revision == rev
+    ) "packages.${system}.crew names the commit ${toString packages.crew.revision}, not ${rev}"
+    ++
+      t.expect (listed market == expected)
+        "packages.${system}.boomdrive-crew-claude-plugins lists ${builtins.toJSON (listed market)}, not ${builtins.toJSON expected}"
+  ) t.systems;
 
   # The versions Boomdrive v0.49.2's set gave, which a bump moves in a
   # change of its own.

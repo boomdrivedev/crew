@@ -1,107 +1,85 @@
-# How crew is released (crew-release): main's tree names no release, its release file, plugin/release.json, giving
-# version 0.0.0 and no other key, crew's manifest 0.0.0, and the host template, nix/templates/darwin/flake.nix, naming
-# crew's flake with no tag; set-version.sh, which the release job runs on the commit it releases, run on a scratch copy
-# of those files with a version no release has, leaves each giving that version, the template's crew input its tag, and
-# changes no line but the one that gives it, refuses a version that is not major.minor.patch before it touches a file,
-# and refuses a file it finds no version in, and a template with no crew input, naming each. CI's release job, read from
-# its workflow, runs set-version.sh on
-# the pushed commit, commits the three files by path as chore(release): <tag>, tags that commit, pushes the tag alone and
-# publishes the release at it, with no --target; its version job reckons with release.sh version, its notes are
-# release.sh notes, and its conventional job starts at release.sh newest, each given the branch the workflow runs on,
-# whose line the release follows, never git describe, since the tag is off main's history. What release.sh reckons on a
-# history is the contract tier's (tests/contract/test_release.py).
-# Reads: set-version.sh plugin/release.json .github/workflows/release.yml nix/templates/darwin/flake.nix
+# How crew is versioned (crew-versioning): no file of crew's tree carries a version, so the tree holds no release file,
+# plugin/release.json, and no set-version.sh, crew's manifest names no version, and the host template,
+# nix/templates/darwin/flake.nix, names crew's flake with no tag, the host's flake setting the tag of the release it
+# runs. A file that is not there is named on no # Reads: line, so its absence is read under the tree's root. timber's
+# policy, .config/timber.toml, read as TOML, declares crew as its one component, with no outputs, the prefix v and as
+# its paths what a host takes, keeps crew's bump, which cliff.toml no longer holds, and counts a version only on the
+# provenance main's workflow signs; and cliff.toml names no output, so crew takes no release commit. crew's CI, read from
+# its workflow, makes no version, tag or release of its own: its jobs are conventional, which checks the commits each
+# push brings, from github.event.before, and publish, which reads the head's Sluice-Tested trailer and runs timber's
+# publish of the pushed commit and then timber follow, the only job granted an ID token, its runs one at a time with
+# none cancelled; no line tags, pushes, commits, or runs gh release, set-version.sh or release.sh, and the tree holds no
+# release.sh. What git-cliff renders under cliff.toml is the contract tier's (tests/contract/test_release.py).
+# Reads: plugin/.claude-plugin/plugin.json .github/workflows/release.yml nix/templates/darwin/flake.nix .config/timber.toml
+# Reads: cliff.toml
 . "${TESTS:?run crew tests through tests/run, which puts stub herdr, ssh and claude first}/lib.sh" || exit 2
 
-# The two JSON files that give crew's version, and the host template, whose crew input names crew's release.
-json=(plugin/release.json plugin/.claude-plugin/plugin.json)
-template=nix/templates/darwin/flake.nix
-files=("${json[@]}" "$template")
+root=$CREW
 # crew <template>: the template's crew input lines
 crew() { grep -E '^ *crew\.url = ' "$1" || true; }
 
-eq "$(jq -c 'keys' "$CREW/plugin/release.json")" '["version"]'
-eq "$(jq -r '.version' "$CREW/plugin/release.json")" 0.0.0
-eq "$(jq -r '.version' "$CREW/plugin/.claude-plugin/plugin.json")" 0.0.0
+for f in plugin/release.json set-version.sh release.sh; do
+  [[ ! -e "$root/$f" ]] || fail "crew's tree holds $f"
+done
+eq "$(jq -c 'has("version")' "$CREW/plugin/.claude-plugin/plugin.json")" false
 eq "$(crew "$CREW/nix/templates/darwin/flake.nix" | sed 's/^ *//')" 'crew.url = "github:boomdrivedev/crew";'
-ok "main's release file gives version 0.0.0 and no other key, crew's manifest gives 0.0.0, and the template names crew with no tag"
+ok "crew's tree holds no release file, no set-version.sh and no release.sh, crew's manifest names no version, and the template names crew with no tag"
 
-# copy <folder>: main's three files under <folder>, at their paths in crew's tree; main's own are kept under $T/main
-mkdir -p "$T/main/plugin/.claude-plugin" "$T/main/nix/templates/darwin"
-cp "$CREW/plugin/release.json" "$T/main/plugin/release.json"
-cp "$CREW/plugin/.claude-plugin/plugin.json" "$T/main/plugin/.claude-plugin/plugin.json"
-cp "$CREW/nix/templates/darwin/flake.nix" "$T/main/nix/templates/darwin/flake.nix"
-copy() { rm -rf "$1"; cp -R "$T/main" "$1"; }
-# changed <file under the copy>: the lines diff finds changed from main's file, removed then added
-changed() { diff "$T/main/$1" "$T/copy/$1" | grep '^[<>]' || true; }
+# toml <file> <python expression over t, the file read as TOML>: the expression's value, as JSON
+toml() { python3 -c 'import json, sys, tomllib; t = tomllib.load(open(sys.argv[1], "rb")); print(json.dumps(eval(sys.argv[2])))' "$1" "$2"; }
+policy="$CREW/.config/timber.toml"
 
-copy "$T/copy"
-expect_ok sh "$CREW/set-version.sh" 98.76.54 "$T/copy"
-for f in "${json[@]}"; do
-  eq "$(jq -r '.version' "$T/copy/$f")" 98.76.54
-  d=$(changed "$f")
-  eq "$(grep -c . <<< "$d")" 2
-  eq "$(grep -c '^< .*"version": "0\.0\.0"' <<< "$d")" 1
-  eq "$(grep -c '^> .*"version": "98\.76\.54"' <<< "$d")" 1
-done
-eq "$(crew "$T/copy/$template" | sed 's/^ *//')" 'crew.url = "github:boomdrivedev/crew/v98.76.54";'
-d=$(changed "$template")
-eq "$(grep -c . <<< "$d")" 2
-eq "$(grep -c '^< *crew\.url = "github:boomdrivedev/crew";$' <<< "$d")" 1
-eq "$(grep -c '^> *crew\.url = "github:boomdrivedev/crew/v98\.76\.54";$' <<< "$d")" 1
-for f in "${files[@]}"; do
-  [[ ! -e $T/copy/$f.set-version ]] || fail "set-version.sh left a scratch file beside $f"
-done
-ok "set-version.sh writes a release's version into the release file and crew's manifest, and its tag into the template's crew input, changing no other line"
+eq "$(toml "$policy" '[c["name"] for c in t["component"]]')" '["crew"]'
+eq "$(toml "$policy" 't["component"][0]["outputs"]')" '[]'
+eq "$(toml "$policy" 't["component"][0]["prefix"]')" '"v"'
+eq "$(toml "$policy" 't["component"][0]["paths"]')" '["plugin/**", "flake.nix", "flake.lock", "nix/**"]'
+ok "timber's policy holds one component, crew, with no outputs, the prefix v, and as its paths the plugin, the flake and its lock, and nix/"
 
-copy "$T/copy"
-expect_fail "0.56 is not a version major.minor.patch" sh "$CREW/set-version.sh" 0.56 "$T/copy"
-for f in "${files[@]}"; do eq "$(changed "$f")" ""; done
-ok "set-version.sh refuses a version that is not major.minor.patch and changes no file"
+eq "$(toml "$policy" '[t["version"]["features_always_bump_minor"], t["version"]["breaking_always_bump_major"]]')" '[true, false]'
+eq "$(toml "$CREW/cliff.toml" '"bump" in t')" false
+ok "timber's policy keeps crew's bump, a feature bumping the minor version and a breaking change not the major, and cliff.toml has no bump table"
 
-copy "$T/copy"
-jq 'del(.version)' "$T/main/plugin/.claude-plugin/plugin.json" > "$T/copy/plugin/.claude-plugin/plugin.json"
-expect_fail "plugin/.claude-plugin/plugin.json gives no version" sh "$CREW/set-version.sh" 98.76.54 "$T/copy"
-[[ ! -e $T/copy/plugin/.claude-plugin/plugin.json.set-version ]] || fail "set-version.sh left a scratch file beside the manifest it refused"
-ok "set-version.sh refuses a manifest that gives no version, naming it"
+eq "$(toml "$policy" 'sorted(t["signers"])')" '["main"]'
+eq "$(toml "$policy" 't["signers"]["main"]["workflow"]')" '"https://github.com/boomdrivedev/crew/.github/workflows/release.yml@refs/heads/main"'
+eq "$(toml "$policy" 't["signers"]["main"]["kinds"]')" '["provenance", "promotion"]'
+eq "$(toml "$policy" 't["acceptance"]["require"]')" '[{"kind": "provenance", "signers": ["main"]}]'
+ok "a version of crew counts on the provenance main's workflow signs, main claiming provenance and promotions alone"
 
-copy "$T/copy"
-grep -Ev '^ *crew\.url = ' "$T/main/$template" > "$T/copy/$template"
-expect_fail "$template names no crew input" sh "$CREW/set-version.sh" 98.76.54 "$T/copy"
-[[ ! -e $T/copy/$template.set-version ]] || fail "set-version.sh left a scratch file beside the template it refused"
-ok "set-version.sh refuses a template with no crew input, naming it"
+eq "$(toml "$CREW/cliff.toml" '"output" in t.get("changelog", {})')" false
+ok "cliff.toml names no output, so crew takes no release commit"
 
 # job <name>: the lines of the workflow's job, from its key to the next job's, or the comment above it
 workflow="$CREW/.github/workflows/release.yml"
 job() { awk -v key="  $1:" '$0 == key { on = 1; next } on && /^  [^ ]/ { exit } on' "$workflow"; }
 # line <text> <lines>: the number of the first of the lines that has the text, 0 where none does
 line() { awk -v t="$1" 'index($0, t) { print NR; found = 1; exit } END { if (!found) print 0 }' <<< "$2"; }
+# jobs: the workflow's jobs, by their keys under jobs:
+jobs() { awk '/^jobs:/ { on = 1; next } on && /^[^ #]/ { exit } on && /^  [a-z][a-z0-9_-]*:$/ { sub(/^  /, ""); sub(/:$/, ""); print }' "$workflow"; }
 
-release=$(job release)
-steps=('sh set-version.sh "${TAG#v}"'
-  'commit -q -m "chore(release): $TAG" -- plugin/release.json plugin/.claude-plugin/plugin.json nix/templates/darwin/flake.nix'
-  'git tag "$TAG"'
-  'git push origin "refs/tags/$TAG"'
-  'gh release create "$TAG" --verify-tag')
-last=0
-for step in "${steps[@]}"; do
-  n=$(line "$step" "$release")
-  (( n > last )) || fail "the release job does not run, after what goes before it: $step"$'\n'"$release"
-  last=$n
+eq "$(jobs | tr '\n' ' ')" "conventional publish "
+for word in "git tag" "git push" "git commit" "gh release" "set-version.sh" "release.sh"; do
+  lacks "$(grep -v '^ *#' "$workflow")" "$word"
 done
-lacks "$release" "--target"
-eq "$(grep -c 'git push' "$workflow")" 1
-lacks "$(grep 'git push' "$workflow")" "+"
-lacks "$(grep 'git push' "$workflow")" "--force"
-ok "the release job writes the version, commits the three files by path as chore(release): <tag>, tags that commit, pushes the tag alone and publishes the release at it"
+ok "the workflow holds the jobs conventional and publish and no other, and no line tags, pushes, commits, or runs gh release, set-version.sh or release.sh"
 
-version=$(job version)
-has "$version" 'nix shell "$nixpkgs#git-cliff" -c sh release.sh version "$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"'
-has "$release" 'nix shell "$nixpkgs#git-cliff" -c sh release.sh notes "$GITHUB_REF_NAME" "$TAG" > notes.md'
 conventional=$(job conventional)
-has "$conventional" 'last="$(sh release.sh newest "$GITHUB_REF_NAME")"'
-for j in "$version" "$release" "$conventional"; do
-  lacks "$j" "--unreleased"
-  lacks "$j" "git describe"
+has "$conventional" 'convco check -c .versionrc "$BEFORE..HEAD"'
+has "$conventional" 'BEFORE: ${{ github.event.before }}'
+for word in "tag" "release.sh"; do lacks "$(grep -v '^ *#' <<< "$conventional")" "$word"; done
+ok "the conventional job checks the commits each push brings, from github.event.before, and reads no tag"
+
+# The publish job's steps, its comments left out.
+publish=$(job publish | grep -v '^ *#')
+trailer=$(line "Sluice-Tested" "$publish")
+published=$(line 'timber publish "$GITHUB_SHA"' "$publish")
+followed=$(line "timber follow" "$publish")
+(( trailer > 0 && published > trailer )) || fail "the publish job does not read Sluice-Tested before timber publish"$'\n'"$publish"
+(( followed > published )) || fail "the publish job runs no timber follow after timber publish"$'\n'"$publish"
+has "$publish" "id-token: write"
+has "$publish" "contents: write"
+has "$publish" "cancel-in-progress: false"
+for j in $(jobs); do
+  [[ $j == publish ]] || lacks "$(job "$j")" "id-token"
 done
-ok "the version job reckons with release.sh version, the release's notes are release.sh's, and the conventional job starts at release.sh's newest release, each for the branch the workflow runs on"
+lacks "$(sed -n '/^jobs:/q;p' "$workflow")" "id-token"
+ok "the publish job reads the head's Sluice-Tested trailer, runs timber publish on the pushed commit and then timber follow, is granted id-token and contents write, and runs one at a time with none cancelled; no other job is granted id-token"
