@@ -19,10 +19,12 @@
 #   call `mcp__pendingyou__*`. Each hook runs the launcher in Pending You's
 #   folder by the session's `HOME`, so one marketplace serves every host.
 # - `crew`, `copied` below, copied whole: crew's `plugin/` of this flake's
-#   package. The marketplace lists it at the version its plugin's manifest
-#   in this tree names, a release's x.y.z at its tag, which is its
-#   package's, and 0.0.0 on main, where the package is 0-unstable
-#   (code.10); the build fails where the copied manifest says another.
+#   package. The marketplace lists it at the commit the package names as
+#   its manifest's `version`, `crew.revision`, so Claude Code's own
+#   commands install each build of crew's plugin anew, and with no
+#   `version` where the package names no commit, as for a tree with
+#   uncommitted changes (crew-flake); the build fails where the copied
+#   manifest says another, "none" standing for no version.
 #
 # Pending You's skill, `skill`, is nix/packages/pendingyou-skill.md: the
 # text https://www.pendingyou.com/skill-stub.md served on 2026-11-11,
@@ -111,12 +113,13 @@ let
 
   # Each plugin copied whole: `from` the folder it is copied from, `tool`
   # the package it comes with, and `version` the version it is listed at,
-  # which the build holds its manifest to.
+  # or null where it is listed at none, which the build holds its manifest
+  # to.
   copied = [
     {
       name = "crew";
       tool = crew;
-      inherit (lib.importJSON ../../plugin/.claude-plugin/plugin.json) version;
+      version = crew.revision;
       from = "${crew}/plugin";
       description = "crew: role briefs, the crew command, and the skill for managing teams";
     }
@@ -130,23 +133,28 @@ let
       description = "Pending You: ask your person on a card, and pick up their answer";
     }
   ]
-  ++ map (plugin: {
-    inherit (plugin) name description version;
-    source = "./plugins/${plugin.name}";
-  }) copied;
+  ++ map (
+    plugin:
+    {
+      inherit (plugin) name description;
+      source = "./plugins/${plugin.name}";
+    }
+    // lib.optionalAttrs (plugin.version != null) { inherit (plugin) version; }
+  ) copied;
 
   # A copied plugin's copy, and the build's check of its manifest's
-  # version against the one it is listed at.
+  # version against the one it is listed at, "none" for no version.
   copyOf =
     plugin:
     let
-      inherit (plugin) name version;
+      inherit (plugin) name;
+      version = if plugin.version == null then "none" else plugin.version;
     in
     ''
       cp -RL ${plugin.from} "$out/plugins/${name}"
       said=$(jq -r '.version // "none"' "$out/plugins/${name}/.claude-plugin/plugin.json")
       if [ "$said" != ${lib.escapeShellArg version} ]; then
-        echo "${name}'s plugin says $said, not ${plugin.tool.pname}'s ${version}" >&2
+        echo "${name}'s plugin says $said, not ${plugin.tool.name}'s ${version}" >&2
         exit 1
       fi
     '';

@@ -166,15 +166,15 @@ crew's flake SHALL give `packages.<system>.crew` and `packages.<system>.default`
 - **THEN** `packages` gives `aarch64-darwin`, `aarch64-linux` and `x86_64-linux`, each giving `crew` and `default` and nothing else, each a derivation that evaluates, `default` the same derivation as `crew`, its `meta.mainProgram` `crew`
 
 ### Requirement: A package built from a commit holds a release file naming it
-Where the flake knows the commit it is built from, the package's `plugin/release.json` SHALL name that commit as `commit` and the package's version as `version`, and nothing else. Built from a tree with no commit of its own, as one with uncommitted changes, the package SHALL hold the tree's release file as the tree gives it. The package's `release` SHALL give what its install writes, or null where it writes nothing.
+Where the flake knows the commit it is built from, the package's `plugin/release.json` SHALL name that commit as `commit` and nothing else, and its plugin manifest SHALL name that commit as `version`. Built from a tree with no commit of its own, as one with uncommitted changes, the package SHALL hold no release file and a manifest with no `version`. The package's `release` SHALL give what its install writes, or null where it writes nothing.
 
 #### Scenario: A build from a commit
 - **WHEN** the flake's outputs are evaluated with `self.rev` `fcedc22e6df6380f1f640efac5f796416b1fb4c9`
-- **THEN** each system's `crew.release` is that commit with the package's version, and its install writes them to `plugin/release.json`
+- **THEN** each system's `crew.release` is that commit alone, its install writes it to `plugin/release.json`, and its install writes it as the `version` of `plugin/.claude-plugin/plugin.json`
 
 #### Scenario: A build from a tree with no commit
 - **WHEN** the flake's outputs are evaluated with no `self.rev`
-- **THEN** each system's `crew.release` is null, and its install writes no `plugin/release.json`, so the package holds the tree's
+- **THEN** each system's `crew.release` is null, and its install writes no `plugin/release.json` and no manifest `version`
 
 ### Requirement: The module's file is the settings as JSON at the version crew reads
 The module SHALL set `version`, which no host SHALL set, to the version `plugin/lib/crew.py` reads. The file SHALL be the settings as JSON with every unset key left out, so that for the same drives, listed in the order of their labels, and the same hosts, consoles and repositories it holds the same bytes the fleet's writer gives.
@@ -250,25 +250,6 @@ The module's description of a drive's `runs`, and of each role under it, SHALL s
 #### Scenario: The batch setting
 - **WHEN** the module's options for a drive are read
 - **THEN** the description of `review.after_changes` says it counts the drive's constructed changes waiting for the user's read, a whole number of at least 1, and that of `review.after_hours` says it counts the hours since the last batch with at least one change waiting, a number above 0
-
-### Requirement: The package's version is the release file's
-crew's flake SHALL version its package by the `version` its tree's `plugin/release.json` gives: a release's `x.y.z` as it is, and main's `0.0.0` as `0-unstable-<date>`, the date of the tree's last change. A version that is neither SHALL fail evaluation, naming the file. Nothing else SHALL set the package's version.
-
-#### Scenario: At a release
-- **WHEN** the package's version is reckoned from a release file giving `0.56.0`, for a tree last changed on 2026-11-09
-- **THEN** the version is `0.56.0`
-
-#### Scenario: On main
-- **WHEN** the package's version is reckoned from a release file giving `0.0.0`, for a tree last changed on 2026-11-09
-- **THEN** the version is `0-unstable-2026-11-09`
-
-#### Scenario: The flake's own package on main's tree
-- **WHEN** the flake's outputs are evaluated on main's tree
-- **THEN** each system's `crew.version` starts `0-unstable-`
-
-#### Scenario: A version that is neither
-- **WHEN** the package's version is reckoned from a release file giving `0.56`
-- **THEN** evaluation fails, naming `plugin/release.json`
 
 ### Requirement: A drive's machine and state repository are written once, by the host or another module
 A drive's `machine` and `state` SHALL each be written once: by the host's own settings, or by another module that gives them under the drive's label in `services.crew.settings.drives`, the drive's other keys staying in the host's settings under that label. Where either is written more than once at the same priority, the values equal or not, evaluation SHALL fail.
@@ -637,3 +618,32 @@ crew's flake SHALL give no package of Plannotator, plannotator-tui or Annotate, 
 #### Scenario: No drive
 - **WHEN** a system enables `services.boomdrive-crew` with the made-up developer's settings but `drive` and its `repositories`, and gives no `drives`
 - **THEN** evaluation fails, naming `services.boomdrive-crew.drives` and `services.boomdrive-crew.drive`
+
+### Requirement: The package names no version
+crew's flake SHALL give its package named `crew` with no version, and nothing SHALL hand the package a version: not the tree, an argument, a variable of the environment or the date of the tree's last change (`a-build-names-its-revision-and-takes-nothing-from-outside-its-tree`).
+
+#### Scenario: The flake's own package
+- **WHEN** the flake's outputs are evaluated on crew's tree
+- **THEN** each system's `crew.name` is `crew`, and `crew` gives no `version`
+
+### Requirement: withVersion gives the same plugin at a version
+`packages.<system>.crew.withVersion "<x.y.z>"` SHALL give a package named `crew` at that version that holds the package's plugin, its release file naming the package's commit and the version, and a `bin/crew` that runs its own plugin's `bin/crew`. It SHALL build nothing again, and SHALL fail evaluation, naming the version, for one that is not `x.y.z`.
+
+#### Scenario: A version
+- **WHEN** `crew.withVersion "0.78.0"` is evaluated where the flake's `self.rev` is `fcedc22e6df6380f1f640efac5f796416b1fb4c9`
+- **THEN** its version is `0.78.0`, its `release` is that commit with the version `0.78.0`, its install writes them to `plugin/release.json`, and its `bin/crew` names its own `plugin/bin/crew`
+
+#### Scenario: Not a version
+- **WHEN** `crew.withVersion "0.78"` is evaluated
+- **THEN** evaluation fails, naming `0.78`
+
+### Requirement: crew's marketplace lists crew's plugin at the package's commit
+crew's marketplace, `boomdrive-crew-claude-plugins`, SHALL list crew's plugin at the commit the package names as its `version`, and with no `version` where the package names no commit. Its build SHALL fail where the copied plugin's manifest names another, so Claude Code's own commands install each build of crew's plugin anew.
+
+#### Scenario: A build from a commit
+- **WHEN** the flake's outputs are evaluated with `self.rev` `fcedc22e6df6380f1f640efac5f796416b1fb4c9`
+- **THEN** each system's marketplace lists `crew` at the version `fcedc22e6df6380f1f640efac5f796416b1fb4c9`
+
+#### Scenario: A build from a tree with no commit
+- **WHEN** the flake's outputs are evaluated with no `self.rev`
+- **THEN** each system's marketplace lists `crew` with no `version`
