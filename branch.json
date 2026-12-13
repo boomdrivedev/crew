@@ -1,0 +1,23 @@
+{
+  "schema": "sluice/branch@1",
+  "branch": "bolt/a-mac-runs-the-drives-its-person-picks",
+  "log": "sluice/log@1",
+  "base": "d6beba1dd7a762c48da73ff4882901379dd97e47",
+  "verified": true,
+  "covered_by": {
+    "at": "d6beba1dd7a762c48da73ff4882901379dd97e47",
+    "result": "passed",
+    "ran": 3,
+    "replayed": 0
+  },
+  "window": 4,
+  "next_place": 4,
+  "next_candidate": 4,
+  "candidates": [],
+  "landing": null,
+  "release": [],
+  "outbox": [],
+  "lead": "deneb",
+  "landed": "d6beba1dd7a762c48da73ff4882901379dd97e47",
+  "kept": "2026-12-13T19:21:14Z"
+}

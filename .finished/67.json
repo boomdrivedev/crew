@@ -1,0 +1,29 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 67,
+  "branch": "bolt/a-mac-runs-the-drives-its-person-picks",
+  "head": "51216780dd9152b6f324b11497886c2e79db11e3",
+  "from": {
+    "agent": "fix/a-mac-runs-the-drives-its-person-picks-1",
+    "worktree": "fix/a-mac-runs-the-drives-its-person-picks-1",
+    "path": "/Users/chuck/.local/share/flume/places/4cc24a519e73/fix--a-mac-runs-the-drives-its-person-picks-1",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-13T19:20:06Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "6edfe576dc0bd05e7bc0f8a456a7e3805d0fb585",
+    "on": "1f276fb8ec792b7344b2085b33d4d6793845fb27",
+    "submissions": [
+      67
+    ]
+  },
+  "result": "passed",
+  "landed_as": "d6beba1dd7a762c48da73ff4882901379dd97e47",
+  "drive": "local",
+  "under_test_ms": 39000,
+  "span": "00-1ec99a476b907444a0d00f085cef1f85-5b7ef6b7db744e44-01"
+}
