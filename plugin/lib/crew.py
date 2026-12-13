@@ -2594,14 +2594,15 @@ def head_here(root=None):
     return (r.stdout.strip() or None) if r.returncode == 0 else None
 
 
-# crew's release file, beside the code that reads it in the plugin folder a session loads (crew-release): in the tree,
-# the version alone, main's 0.0.0 on main and the release's at its tag, written by set-version.sh in the release commit
-# the tag names; in a build of crew's flake that knows its commit, that commit beside the package's version (crew-flake).
+# crew's release file, beside the code that reads it in the plugin folder a session loads: crew's tree holds none
+# (crew-versioning); a build of crew's flake that knows its commit writes that commit alone, and withVersion writes the
+# commit beside the version it is given (crew-flake). An older tag's plugin copied whole holds its version alone.
 RELEASE = "plugin/release.json"
 COMMIT = re.compile(r"[0-9a-f]{40}")
-# A package version that is a release's, as crew's tags name one without their v; main's 0.0.0 is none (MAIN_VERSION).
+# A package version that is a release's, as crew's tags name one without their v; an older main's 0.0.0 is none
+# (MAIN_VERSION).
 RELEASED = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+")
-# The version main's tree names, a release's form that no release has.
+# The version an older main's tree named, a release's form that no release has.
 MAIN_VERSION = "0.0.0"
 
 
@@ -2612,8 +2613,10 @@ def a_release(version):
 
 def release_read(text):
     """crew's release file checked field by field (read.2): ({"commit", "version"}, None), or (None, why) when it is
-    not a JSON object naming a full commit and a version. A file naming a release's version and no commit, as a copy of
-    a release tag's plugin/ holds, reads with the commit None; any other file with no commit names none."""
+    not a JSON object naming a full commit. A file naming a full commit and no version, as a build of crew's flake
+    writes it, reads with the version None; a file naming a release's version and no commit, as a copy of an older
+    release tag's plugin/ holds, reads with the commit None; any other file with no commit names none, and a version
+    named but empty or not text reads as no release."""
     try:
         got = json.loads(text)
     except ValueError:
@@ -2625,16 +2628,16 @@ def release_read(text):
         return {"commit": None, "version": version}, None
     if not isinstance(commit, str) or not COMMIT.fullmatch(commit):
         return None, "the release file names no commit"
-    if not isinstance(version, str) or not version:
-        return None, "the release file names no version"
+    if version is not None and (not isinstance(version, str) or not version):
+        return None, "the release file's version is empty or not text"
     return {"commit": commit, "version": version}, None
 
 
 def release_version(version, commit):
-    """The version crew shows for a build, as a checkout's is shown: v<x.y.z> where the package's version is a
-    release's, and otherwise, main's 0.0.0 among them, the version with the commit's first seven characters, so two
-    builds of a day read apart."""
-    return f"v{version}" if a_release(version) else f"{version}+{commit[:7]}"
+    """The version crew shows for a build: v<x.y.z> where its release file names a release's version, and otherwise,
+    no version, an older build's 0-unstable-<date> or main's 0.0.0 among them, the build's revision, its commit's first
+    seven characters (host-holds-and-updates "A build's version is its release's or its revision")."""
+    return f"v{version}" if a_release(version) else commit[:7]
 
 
 def tag_source(tag, commit, parents, subject):
@@ -2650,7 +2653,8 @@ def checkout_version(tag, past):
     return tag if not past else f"{tag}+{past}"
 
 
-# A release tag, as crew's CI names one (crew-release).
+# A release tag, as timber's publish names one and crew's older CI did (crew-versioning); a prerelease's tag,
+# v0.78.1-pre.2, is none.
 RELEASE_TAG = re.compile(r"v[0-9]+\.[0-9]+\.[0-9]+")
 
 
