@@ -1,0 +1,36 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 62,
+  "branch": "bolt/crew-is-released-by-timbers-publish",
+  "head": "03c8c849e9ed86554fefa37a8f402019e09b3dfa",
+  "from": {
+    "agent": "change/crew-is-versioned-by-timbers-publish",
+    "worktree": "change/crew-is-versioned-by-timbers-publish",
+    "path": "/Users/chuck/.local/share/flume/places/4cc24a519e73/change--crew-is-versioned-by-timbers-publish",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-12T23:12:00Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "withdrawn",
+  "conflict": {
+    "paths": [
+      ".config/timber.toml",
+      "plugin/skills/setting-up-crew/SKILL.md",
+      "tests/moon-tasks",
+      "tests/moon.yml"
+    ],
+    "with": []
+  },
+  "withdrawn": {
+    "by": "resubmission",
+    "at": "2026-12-12T23:29:43Z"
+  },
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1",
+  "span": "00-bafdda47bc8e3ae7d198fae7a58c0cbf-0ddc64964fff1a9a-01",
+  "sent_back": {
+    "name": "conflicting",
+    "at": "2026-12-12T23:12:03Z"
+  }
+}

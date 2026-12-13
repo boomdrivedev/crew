@@ -1,0 +1,29 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 61,
+  "branch": "bolt/crew-is-released-by-timbers-publish",
+  "head": "15173f4de385ff4c568867545f0fb5e1046107f9",
+  "from": {
+    "agent": "change/crew-follows-beta-on-the-persons-machines-and-stable-on-others",
+    "worktree": "change/crew-follows-beta-on-the-persons-machines-and-stable-on-others",
+    "path": "/Users/chuck/.local/share/flume/places/4cc24a519e73/change--crew-follows-beta-on-the-persons-machines-and-stable-on-others",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-12T22:50:04Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "dc90f56c844c56499ef7f21d358d882196c0f788",
+    "on": "f88fc2eec6b953c83571c863719c2171bd43a9f3",
+    "submissions": [
+      61
+    ]
+  },
+  "result": "passed",
+  "landed_as": "fb62a4f075e429ce8506d0bbf5688742f2099c0a",
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1",
+  "under_test_ms": 22000,
+  "span": "00-ea98e8119ef70f5f955886615a9552e1-c52573606a3b6d08-01"
+}

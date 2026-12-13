@@ -1,0 +1,27 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 64,
+  "branch": "bolt/crew-is-released-by-timbers-publish",
+  "head": "76d67baec052e917e33a669c85bfb48f1e930f5d",
+  "from": {
+    "agent": "chore/crew-main-reaches-its-newest-release-tag",
+    "worktree": "chore/crew-main-reaches-its-newest-release-tag",
+    "path": "/Users/chuck/.local/share/flume/places/4cc24a519e73/chore--crew-main-reaches-its-newest-release-tag",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-13T02:59:35Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "landed_as": "4fa6f2015c953a11dbcd20146fed7e2142aac349",
+  "beside": true,
+  "covered_by": {
+    "at": "a16ae3883221f26e08dbd24ca544e37ae54bcc81",
+    "result": "passed",
+    "ran": 0,
+    "replayed": 3
+  },
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1",
+  "span": "00-57402ff800c0e1fe8131f27cc53dc92a-e3ab8a7721e1e0f4-01"
+}

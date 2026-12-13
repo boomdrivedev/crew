@@ -1,0 +1,29 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 63,
+  "branch": "bolt/crew-is-released-by-timbers-publish",
+  "head": "aef2ac6ff30b3f695dba2a9434ad86e320ae8212",
+  "from": {
+    "agent": "change/crew-is-versioned-by-timbers-publish",
+    "worktree": "change/crew-is-versioned-by-timbers-publish",
+    "path": "/Users/chuck/.local/share/flume/places/4cc24a519e73/change--crew-is-versioned-by-timbers-publish",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-12T23:29:43Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 2,
+  "state": "landed",
+  "tested": {
+    "combination": "56e687dad84e36b4a482b9b78f613e8bea7caa32",
+    "on": "fb62a4f075e429ce8506d0bbf5688742f2099c0a",
+    "submissions": [
+      63
+    ]
+  },
+  "result": "passed",
+  "landed_as": "a16ae3883221f26e08dbd24ca544e37ae54bcc81",
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1",
+  "under_test_ms": 24000,
+  "span": "00-789fbbd9599582b15c169104238e3108-aa0ff425e4daa877-01"
+}
