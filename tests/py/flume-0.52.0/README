@@ -1,7 +1,7 @@
 flume 0.52.0's status of a place of its change kind, whose stages are a statechart's sessions, main.propose#1/1,
-main.apply#1/1 and main.verify#1/1, as a host's runner carries it in places.rec and crew reads the stage an amendment's
-retry names from it (runner.retried_stage; Decision 1 of an-amendment-retries-the-places-own-stage;
-tests/py/test_amend.py).
+main.apply#1/1 and main.verify#1/1, as a host's runner carries it in places.rec and crew reads how far a place has
+got from it (runner.stage_of), as an amendment reaching a live place does (runner.amending;
+tests/py/test_live_place.py).
 
 Recorded on mac-studio on 2026-12-14 at 15:17:21Z, `flume status --json`, running flume 0.52.0 for real, each place's
 entry kept alone and trimmed in the same way in every file: only the fields crew reads of a place kept (place,

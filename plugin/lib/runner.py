@@ -55,7 +55,7 @@ def runnerless(label, tips):
 REQUESTS = """\
 # crew's requests of the runners: a launch of a Flume place for a started
 # bolt's base place, its work, a fix or a role's work that lands, or a retry,
-# drop, priority or land of a place launched; or a preview of a branch at a
+# drop, priority, land or message of a place launched; or a preview of a branch at a
 # revision on the host whose runner took the work it serves, or its done; or a
 # confirm, for a role's address, of the ends of a place launched that the
 # role's turn took; or a hold of a bolt's base place under its words for its
@@ -67,11 +67,11 @@ REQUESTS = """\
 # never writes.
 
 %rec: Request
-%doc: A request for Work: a launch of a Flume place of Kind named Name, cut from Base of Repo, taken by a runner whose configuration names Repo, in the stream its host maps it to, or by Host's runner in Stream for a role's work, a bolt's own launch its base place of crew's kind crew/bolt; or a retry, drop, priority or land of the place the launch Of names launched, a land the user's send of a bolt or a fix of main, or a confirm, as the role whose address is Recipient, of each Delivery, the key of an end of that place, or a hold of a bolt's base place, the move it waits on held under Words for Bound seconds, taken by the runner that took it.
+%doc: A request for Work: a launch of a Flume place of Kind named Name, cut from Base of Repo, taken by a runner whose configuration names Repo, in the stream its host maps it to, or by Host's runner in Stream for a role's work, a bolt's own launch its base place of crew's kind crew/bolt; or a retry, drop, priority, land or message of the place the launch Of names launched, a land the user's send of a bolt or a fix of main, a message its Words handed to the place's agent once the place is launched and its agent waits, or a confirm, as the role whose address is Recipient, of each Delivery, the key of an end of that place, or a hold of a bolt's base place, the move it waits on held under Words for Bound seconds, taken by the runner that took it.
 %key: Request
 %type: Request,Of,After,Priority int
 %type: Bound int
-%type: Act enum launch retry drop priority land preview confirm hold
+%type: Act enum launch retry drop priority land preview confirm hold message
 %type: Kind regexp #^(change|chore|fix|crew/bolt)$#
 %type: Hold enum submission
 %type: Submission bool
@@ -131,6 +131,7 @@ ACTS = {
     "preview": (("Host", "Repo", "Branch", "Revision"), ("Done",)),
     "confirm": (("Of", "Recipient", "Delivery"), ()),
     "hold": (("Of", "Words", "Bound"), ()),
+    "message": (("Of", "Words"), ()),
 }
 # The kind of a bolt's own launch, its base place: crew's kind bolt@1, named by its source (record 0056; Decision 2).
 BOLT_KIND = "crew/bolt"
@@ -229,7 +230,8 @@ def request_refusal(requests, new):
     row's bolt/<bolt> or a batch line's unit/<unit>, and is marked done by Done: yes alone (Decision 1 of
     a-cards-preview-is-asked-of-the-runner); bolt/<bolt> is the work of the bolt's base place besides. A hold names by Of
     the launch of a bolt's base place, its Words, and a Bound in whole seconds, and no Host (Decision 1 of
-    a-bolt-waiting-on-the-user-waits-under-words)."""
+    a-bolt-waiting-on-the-user-waits-under-words). A message names by Of the launch of a unit and its Words
+    (an-amendment-never-drops-a-live-place, Decision 2)."""
     n, act, work = new.get("Request"), new.get("Act"), new.get("Work")
     want = next_request(requests)
     if number(n) != want:
@@ -240,8 +242,8 @@ def request_refusal(requests, new):
         )
     if act not in ACTS:
         return (
-            f"request {n} is a {act}, and a request is a launch, a retry, a drop, a priority, a land, a preview, a confirm "
-            "or a hold"
+            f"request {n} is a {act}, and a request is a launch, a retry, a drop, a priority, a land, a preview, a confirm, "
+            "a hold or a message"
         )
     need, may = (
         needs(act, work or ""),
@@ -296,7 +298,7 @@ def request_refusal(requests, new):
             "crew's roles, <label>/design, planner, reviewer, ops or operator"
         )
     by = {r.get("Request"): r for r in requests}
-    if act in ("retry", "drop", "priority", "land", "confirm", "hold"):
+    if act in ("retry", "drop", "priority", "land", "confirm", "hold", "message"):
         of = by.get(new.get("Of"))
         if of is None or of.get("Act") != "launch":
             return f"{act} {n} for {work} names request {new.get('Of')}, which is no launch" + (
@@ -308,6 +310,11 @@ def request_refusal(requests, new):
             return (
                 f"land {n} for {work} names launch {of.get('Request')}, which is no bolt's or fix of main's: a land is the "
                 "user's send of a bolt or of a fix of main"
+            )
+        if act == "message" and not work.startswith("unit/"):
+            return (
+                f"message {n} for {work} names launch {of.get('Request')}, which is no unit's: a message tells a unit's "
+                "place its amendment"
             )
         if act == "hold" and not work.startswith("bolt/"):
             return (
@@ -1553,7 +1560,7 @@ def reach(plan, requests, bolt, label, again=(), priority=None):
     """What a plan write asks of the runners for a started bolt (Decisions 5 and 7), as the requests to append in order,
     each (act, work, its fields as plan.request takes them), from facts: plan, as the write leaves it; requests,
     requests.rec's records before them; label, the bolt's drive; again, the work (as requests name it) whose launch
-    is dropped and launched anew, an amendment of a unit whose place is not launched. Each unit and chore of the bolt
+    is dropped and launched anew, an amendment of a unit no place of which can stand (amending's again). Each unit and chore of the bolt
     with no launch standing is launched, as a start launches them: in the file's order, each after the work its After
     names, cut from the bolt's branch, carrying the bolt's repository as the plan names it, for a runner whose
     configuration names it to take in the stream its host maps it to (the user's ruling of 2026-11-01), the bolt's priority
@@ -1659,16 +1666,21 @@ def finished(requests, reads, launch):
 
 
 def amending(work, launch, answer, place, read):
-    """How an approved amendment of a started bolt's unit reaches its place (Decision 7), from the facts stage_of takes:
-    ("again", None) while its launch is held, refused or unanswered, or it has none, its launch dropped and the unit
-    launched anew with the amended intent; ("retry", None) once its place is launched, the place's own stage started
-    again with the amendment's words (retried_stage), the place's later stages then running again as Flume runs its
-    kind through (plan.15);
-    ("refused", why) when crew can't tell which, its host's runner or its place unread (read.1), or its place has
-    merged, landed or been dropped, which is not amended (plan.6)."""
+    """How an approved amendment of a started bolt's unit reaches its work (the accepted decision
+    a-changed-claim-reaches-work-in-flight-as-an-amendment@c86ebdebdab2; an-amendment-never-drops-a-live-place,
+    Decisions 2 and 3), from the facts stage_of takes: ("again", None) where no place of it can stand, no launch of it
+    standing or its newest launch refused by the runner, the unit launched anew with its new words, as work not yet
+    started takes them; ("message", None) while its launch stands and its work is not over, held, unanswered or
+    launched, the amendment told to its place by a message and nothing dropped, since a runner's answer of held or of
+    nothing is no proof that no place stands (read.1: deneb's runner launched boomdrive/4678 at 19:54:56Z and carried
+    it at 20:28:46Z, so proposal 510's approval at 20:14:02Z read it held); ("refused", why) when crew can't tell, its
+    host's runner or its place unread (read.1), or its place has merged, landed or been dropped, which is not amended
+    (plan.6)."""
     outcome = answer.get("Outcome") if answer is not None else None
-    if launch is None or (read is True and outcome != "launched"):
+    if launch is None or (read is True and outcome == "refused"):
         return "again", None
+    if read is True and outcome != "launched":
+        return "message", None
     s = stage_of(work, launch, answer, place, read)
     if s["stage"] == "unknown":
         return "refused", f"can't tell how far {work}'s place has got, so the amendment can't reach it: {s['why']}"
@@ -1678,94 +1690,63 @@ def amending(work, launch, answer, place, read):
             "refused",
             f"{work}'s place {s['place']} has {how}, so it is not amended: a defect in it is a fix, and new work is a new unit",
         )
-    return "retry", None
+    return "message", None
 
 
-def retried_stage(place):
-    """The stage an amendment's retry names (Decision 1 of an-amendment-retries-the-places-own-stage), from the runner's
-    record of the place (host_read's, None while it has carried none), by the name Flume's status gives it, never a name
-    of crew's own: the place's current stage while Flume runs it, or the stage it runs where the current is not running
-    (RUNNING); the kind's first stage, the first the status lists, where none runs; and None, naming no stage, so Flume
-    starts the place's current stage, or its first where none is current (flume retry, "the current one where none is
-    named"), where the runner has carried no status of the place, or its status lists no stage crew can read (read.1,
-    read.2). A change of Flume 0.3.6 runs construct, code and verify, and one of Flume 0.52.0 main.propose#1/1,
-    main.apply#1/1 and main.verify#1/1, so a fixed name is refused by the kind that lacks it."""
-    f = flume_facts(place["status"], place["place"]) if place is not None and not place.get("why") else None
-    if f is None or not f["stages"] or f["running"] is None:
-        return None
-    if f["running"]:
-        return f["current"] if f["current"] in f["running"] else f["running"][0]
-    return f["stages"][0]
+def cancelling(work, launch, answer, place, read):
+    """How a proposal's drop of a started bolt's work reaches it (an-amendment-never-drops-a-live-place, Decision 3;
+    a-changed-claim-reaches-work-in-flight-as-an-amendment@c86ebdebdab2, "a split or a cancel is a card"), from the
+    facts stage_of takes: "drop" where no place of it can stand, no launch of it standing, its newest launch refused by
+    the runner or its place already dropped, the drop going as any drop does; "card" while its launch stands and its
+    work is not over, or crew can't tell (read.1), the work kept in the plan marked Cancel and nothing dropped until the
+    user answers its card. Merged work is refused before (plan.op_unit_drop). A decision of facts alone (code.7)."""
+    outcome = answer.get("Outcome") if answer is not None else None
+    if launch is None or (read is True and outcome == "refused"):
+        return "drop"
+    if read is True and outcome != "launched":
+        return "card"
+    return "drop" if stage_of(work, launch, answer, place, read)["stage"] == "dropped" else "card"
 
 
-# The words every retry an amendment asks carries (plan.again_words), by which crew knows its own amendment's retry from
-# any other retry of a place, an answer's among them (Decision 1 of a-refused-amendment-retry-is-posted-again).
-AMENDED = " This unit's intent was amended by "
-# Flume's words when it refuses a retry for its place's live agent alone, which a retry once that agent has ended
-# overcomes: one whose stage started or began under it, which a retry never ends (flume crates/flume-core/src/acts.rs
-# working; clauses 49, 50), and one that is not quiet, which a retry ends only forced (acts.rs end_agent_at; clause 31).
-LIVE_REFUSALS = ("a retry never ends a working session", "is not quiet; ask again forced")
+def cancel_held_said(kind, name, n):
+    """What a proposal's drop of work whose place stands says, as it prints and on its entry (Note): nothing is dropped,
+    and the user's card, cancel/<name>, asks whether to cancel the place (cancelling's card), crew's words made from
+    names alone (record.3)."""
+    return (
+        f"{kind} {name}'s place stands, so proposal {n} drops nothing of it yet: it stays in the plan marked Cancel, and "
+        f"its card, cancel/{name}, asks the user whether to cancel its place or keep it"
+    )
+
+
+def amendment_words(work, now, was, by, case=None, label=None):
+    """The words of an amendment's message to its unit's place (an-amendment-never-drops-a-live-place, Decision 2;
+    a-changed-claim-reaches-work-in-flight-as-an-amendment@c86ebdebdab2), a decision of facts alone (code.7): the unit's
+    new words (now), what they replace (was), who amended it (by, intent for the user or proposal/<n>, with the
+    planner's case as the user approved it), that the place keeps the brief it launched with, and where the plan records
+    the amendment, the unit's record in <label>/main's plan.rec, Intent and Was."""
+    kind, name = work.split("/", 1)
+    who = f"proposal {by.split('/', 1)[1]}" if by.startswith("proposal/") else "the user"
+
+    def ended(t):  # the words as a sentence, a stop added where they end without one
+        t = " ".join((t or "").split())
+        return t if t[-1:] in ".!?" else t + "."
+
+    words = (
+        f"{AMENDED}{who}. Its words are now: {ended(now)} They were: {ended(was)} Your place keeps the brief it launched with: "
+        "carry on, revising your change to the new words."
+    )
+    if case:
+        words += f" The planner's case, as the user approved it: {case}"
+    if label:
+        words += f" The plan records the amendment on {kind} {name}, Intent and Was, in {label}/main's plan.rec."
+    return words
+
+
+# The words every amendment's message begins with (amendment_words), by which crew knows its own amendment's message.
+AMENDED = "[crew] This unit's words were amended by "
 # The states of a stage in which Flume holds its agent running (flume crates/flume-seams/src/held.rs StageState::running),
 # as its status spells them.
 RUNNING = ("starting", "started", "begun", "stuck")
-
-
-def amendment_retry(r):
-    """Whether a request is an amendment's retry (plan.amend_place): a retry of a stage, whichever it names or none,
-    never of the submission, whose words carry AMENDED (Decision 2 of an-amendment-retries-the-places-own-stage)."""
-    return r.get("Act") == "retry" and not r.get("Submission") and AMENDED in (r.get("Words") or "")
-
-
-def instant(v):
-    """A record's date as crew and the runner write it, <date>T<time>Z, as a moment; None for anything else (read.2)."""
-    try:
-        return datetime.datetime.strptime(v or "", "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=datetime.timezone.utc)
-    except ValueError:
-        return None
-
-
-def amendment_retries_due(requests, reads):
-    """The amendments' retries a rail read asks again (Decision 2 of a-refused-amendment-retry-is-posted-again;
-    bolt-teams "An amendment's retry refused while its place's stage is live is asked again once it is not"), from plain
-    facts (code.7): requests, requests.rec's records; reads, the drive's runners as crew read them (host_read's, by
-    host). For each launch of a unit standing whose newest amendment's retry (amendment_retry) the runner that took the
-    launch answered refused for the place's live agent alone (LIVE_REFUSALS), as Flume refuses one while a stage runs,
-    and whose place Flume's status, as that runner carried it after the refusal, reads live with no stage running
-    (RUNNING): that retry asked again, ("retry", work, its fields), naming the same launch, stage and words, so the
-    amendment reaches the place with no word of the user's asked again (plan.15). Once for each refusal: a retry asked
-    again and not yet answered is the newest and asks none, and one refused again is asked again only once the place's
-    stage has ended again. Nothing for a refusal of any other words, a place over or being made, a status carried no
-    later than the refusal, or anything crew can't read (read.1)."""
-    out, idx = [], indexed(requests)
-    for l in idx["standing"]:
-        work = l.get("Work") or ""
-        asked = [r for r in idx["of"].get(("retry", l.get("Request")), []) if amendment_retry(r)]
-        if not work.startswith("unit/") or not asked:
-            continue
-        n = number(l.get("Request"))
-        reading, why = taken(reads, n)
-        if why or reading is None:
-            continue
-        answer = reading["answers"].get(number(asked[-1].get("Request")))
-        if (
-            answer is None
-            or answer.get("Outcome") != "refused"
-            or not any(w in (answer.get("Words") or "") for w in LIVE_REFUSALS)
-        ):
-            continue
-        place = reading["places"].get(n)
-        if place is None or place.get("why"):
-            continue
-        carried, refused = instant(place.get("at")), instant(answer.get("At"))
-        if carried is None or refused is None or carried <= refused:
-            continue
-        f = flume_facts(place["status"], place["place"])
-        if f is None or f["phase"] != "live" or f["running"] is None or f["running"]:
-            continue
-        out.append(
-            ("retry", work, {"Of": l.get("Request"), "Stage": asked[-1].get("Stage"), "Words": asked[-1].get("Words")})
-        )
-    return out
 
 
 def launched_refusal(requests, work, how, own=()):

@@ -88,13 +88,15 @@ write that changes several files is one commit; its run-record entry follows it 
   crew unit add <unit> "<intent>" --bolt <bolt>|--repo <kit> [--source S]... [--after U]... [--before U] [--signal ID]
                                              [--unblocks <bolt>]
   crew unit split <unit> "<narrowed intent>" --into <unit> "<intent>" [--into ...]
-  crew unit amend <unit> "<new intent>"      a unit's intent replaced; one whose place is launched is marked amended
-                                             and its place's own stage retried with the amendment's words, as the
-                                             write's own request
+  crew unit amend <unit> "<new intent>"      a unit's intent replaced; one whose launch stands is marked amended, the
+                                             words replaced kept as Was, and its place told the amendment's words by
+                                             a message, as the write's own request, nothing dropped
   crew unit order <unit> --before <unit>|--first|--last
   crew unit after <unit> <unit>...|--none
   crew unit move <unit> <bolt>|queue [--unblocks <bolt>]
-  crew unit drop <unit> "<reason>"
+  crew unit drop <unit> "<reason>"           a unit removed and its place dropped; inside a proposal, one whose
+                                             launch stands is marked Cancel, dropping nothing, its card cancel/<unit>
+                                             asking the user to cancel its place or keep it
   crew chore add <chore> "<words>" --bolt <bolt>|--repo <kit> [--source S]... [--after U]... [--before U] [--signal ID]
                                              [--unblocks <bolt>]
   crew chore order|after|move|drop ...       as a unit's, of a chore: planned maintenance that changes nothing a spec
@@ -205,14 +207,14 @@ HEADER = """\
 %unique: Repo Goal
 
 %rec: Unit
-%doc: One OpenSpec change named Unit, built in a Flume place of its bolt's; or, marked Kind: chore, a chore: planned maintenance with no change, its Intent its words, built in a Flume place of the chore kind.
+%doc: One OpenSpec change named Unit, built in a Flume place of its bolt's; or, marked Kind: chore, a chore: planned maintenance with no change, its Intent its words, built in a Flume place of the chore kind. Marked Amended, its Intent was amended while its place stood, Was holding the words it replaced; marked Cancel, a proposal dropped it while its place stood, and it waits on the user's word on its card, cancel/<unit>, to drop that place or keep it.
 %key: Unit
 %type: Unit regexp /^[a-z0-9][a-z0-9-]*$/
 %type: Bolt rec Bolt
 %type: Kind enum chore
 %mandatory: Repo Intent
-%allowed: Unit Repo Bolt Kind Intent After Source Amended
-%unique: Repo Bolt Kind Intent
+%allowed: Unit Repo Bolt Kind Intent Was After Source Amended Cancel
+%unique: Repo Bolt Kind Intent Was Cancel
 """
 MOVES = """\
 # The drive's curation moves: one per signal, appended through crew and
@@ -2510,12 +2512,6 @@ def survey(fleet, held, sites=False, board=False, fetch=False, plans=None):
             have.update(got)
         out[host] = {"ok": True, "kits": have}
     return out
-
-
-def amended(mark):
-    """Whether a unit's Amended mark waits for construct to be run again: proposal/<n> or intent. Any other mark is
-    the head of unit/<unit> when construct started again."""
-    return mark == "intent" or (mark or "").startswith("proposal/")
 
 
 # The stages at which a unit has finished construct: its change is committed, and a unit after it may be constructed.
@@ -5499,46 +5495,154 @@ def holds_post(fleet, label, owner, due, requests):
     return posted
 
 
-def retries_change(w, label, reads):
-    """The plan write that asks again each amendment's retry Flume refused while its place's stage was live, once it no
-    longer is (Decision 3 of a-refused-amendment-retry-is-posted-again; bolt-teams "The rail's read asks a refused
-    amendment's retry again by one plan write in the planner's name"), applied to w at its tip: the retries due there
-    (runner.amendment_retries_due over requests.rec as the tip holds it and the read's runners, reads, so a retry
-    appended since the read is the newest and asks none), each a retry request of its launch with its stage and words
-    as first asked, and an entry for each, unit.retry on unit/<unit> and its bolt, carrying the retry's Request and none
-    of its words (record.3), the first the write's own act and the rest written with it (Write.also). Raises Unposted
-    where none is due at the tip. Returns [{label, work, request, of}]."""
-    due = runner.amendment_retries_due(requests_of(w).recs("Request"), reads)
-    if not due:
-        raise Unposted()
-    tip, out = runner.indexed(requests_of(w).recs("Request"))["by"], []
-    for act, work, given in due:
-        m = request(w, act, work, **given)
-        on = [work] + [b for b in [tip[given["Of"]].get("Base")] if (b or "").startswith("bolt/")]
+def cancel_rows(found, logs):
+    """The rail's rows of the work a proposal dropped while its place stood (an-amendment-never-drops-a-live-place,
+    Decision 3): for each drive whose plan was read, each unit or chore marked Cancel, one row of the group cancels,
+    keyed cancel/<name>, the planner's, waiting from its held drop, the newest <kind>.drop entry on it marked State:
+    held in its run record (logs, {label: entries}), with what it is, the command that cancels it on the user's word
+    run in their own shell, and the facts its card is built from (cancel: unit, kind, bolt, repo, proposal, intent). A
+    decision of facts alone (code.7)."""
+    rows = []
+    for l, _, _, pl in found:
+        for u in pl.work() if pl else []:
+            mark = u.get("Cancel")
+            if not mark:
+                continue
+            k, name, es = kind_of(u), u.name(), logs.get(l) or []
+            held = next(
+                (
+                    e
+                    for e in reversed(es)
+                    if e.get("Act") == f"{k}.drop" and e.get("State") == "held" and f"{k}/{name}" in (e.get("On") or [])
+                ),
+                None,
+            )
+            n = mark.split("/", 1)[1]
+            rows.append(
+                dict(
+                    group="cancels",
+                    label=l,
+                    key=f"cancel/{name}",
+                    at=utc(held["At"]) if held else None,
+                    date=None,
+                    what=[
+                        f"{k} {name} ({l}): proposal {n} drops it while its place stands; cancel its place, or keep it"
+                    ],
+                    doc=None,
+                    cmds=[("cancel", f'crew {k} drop {name} "<your reason>" --label {l}')],
+                    cancel=dict(
+                        unit=name, kind=k, bolt=u.get("Bolt"), repo=u.get("Repo"), proposal=n, intent=u.get("Intent")
+                    ),
+                )
+            )
+    return rows
+
+
+def cancel_answers(entries, cards_, answered):
+    """The user's newest answer on each cancel card (Decision 3), {key: (its words, when)}, from the drive's run record
+    (entries, oldest first: each card.answer not refused under cancel/<name>) and the answers this read's sweep
+    recorded (answered, {card: {at, answer}}, by the cards read, cards_, which name each card's key). A decision of
+    facts alone (code.7)."""
+    out = {}
+    for e in entries:
+        if e.get("Act") == "card.answer" and not e.get("Refused") and (e.get("Key") or "").startswith("cancel/"):
+            out[e["Key"]] = (e.get("Answer") or "", utc(e["At"]))
+    keys = {c["card"]: c["key"] for c in cards_}
+    for card, a in (answered or {}).items():
+        if (keys.get(card) or "").startswith("cancel/"):
+            out[keys[card]] = (a.get("answer") or "", a.get("at"))
+    return out
+
+
+def cancels_due(plan, entries, answers):
+    """What the user's answers on cancel cards call for (Decision 3), from plain facts (code.7): plan, the drive's plan;
+    entries, its run record, oldest first; answers, cancel_answers'. [(name, how, the answer's words)] for each unit or
+    chore marked Cancel whose card the user answered since its held drop, how cancel where they picked cancel, keep
+    where they picked keep, and none where they picked neither, which carries nothing."""
+    out = []
+    for u in plan.work():
+        if not u.get("Cancel"):
+            continue
+        k, name = kind_of(u), u.name()
+        held = next(
+            (
+                utc(e["At"])
+                for e in reversed(entries)
+                if e.get("Act") == f"{k}.drop" and e.get("State") == "held" and f"{k}/{name}" in (e.get("On") or [])
+            ),
+            None,
+        )
+        words, at = answers.get(f"cancel/{name}", (None, None))
+        if words is None or (held and at and at < held):
+            continue
+        how = "cancel" if "picked cancel" in words else "keep" if "picked keep" in words else None
+        out.append((name, how, words))
+    return out
+
+
+def cancels_change(fleet, w, label, due):
+    """The plan write that carries the user's answers on cancel cards (Decision 3), applied to w at its tip: for each
+    unit or chore still marked Cancel there whose answer picked cancel or keep (due, cancels_due's), cancel removing it
+    from the plan and from each After naming it, its place dropped by the write's own request (reach_places), Flume
+    keeping its branch while it holds work, or, where its place has merged or landed since, kept, nothing of merged work
+    dropped (plan.6); keep lifting its mark, its place going on. An entry for each, <kind>.cancel or <kind>.keep on it
+    and its bolt with the answer's words made from names alone (record.3), a cancel's Note saying Flume keeps its
+    branch and the name stays taken (runner.drop_kept_said), the first the write's own act and the rest
+    written with it (Write.also). Raises Unposted where nothing is due at the tip. Returns [{label, work, how}]."""
+    out, bolts = [], []
+    for name, how, words in due:
+        u = w.plan.item(name)
+        if how is None or u is None or not u.get("Cancel"):
+            continue
+        k, bolt = kind_of(u), u.get("Bolt")
+        work = runner.work_of(u)
+        if how == "cancel":
+            launch, answer, place, read = launch_read(w, work)
+            stage = runner.stage_of(work, launch, answer, place, read)["stage"] if launch is not None else None
+            how = "keep" if stage in ("merged", "landed") else how
+        if how == "cancel":
+            for o in w.plan.group(u):
+                if name in o.all("After"):
+                    o.fields = [(n, v) for n, v in o.fields if not (n == "After" and v == name)]
+            w.plan.remove(u)
+            bolts += [bolt] if bolt and bolt not in bolts else []
+        else:
+            u.drop("Cancel")
+        on, fields = [f"{k}/{name}"] + ([f"bolt/{bolt}"] if bolt else []), dict(Key=f"cancel/{name}", Answer=words)
+        if how == "cancel" and bolt:  # Flume keeps its place's branch while it holds work (runner.drop_kept_said)
+            fields["Note"] = runner.drop_kept_said(k, name, f"bolt/{bolt}")
         if not out:
-            w.act, w.fields = "unit.retry", dict(w.fields, Request=str(m))
+            w.act, w.fields = f"{k}.{how}", dict(w.fields, **fields)
             w.on += on
         else:
-            w.also.append((record.new_id(), "unit.retry", on, dict(Request=str(m))))
-        out.append(dict(label=label, work=work, request=m, of=given["Of"]))
+            w.also.append((record.new_id(), f"{k}.{how}", on, fields))
+        out.append(dict(label=label, work=work, how=how))
+    if not out:
+        raise Unposted()
+    for b in bolts:
+        if crossed_bolt(w.plan, b):
+            reach_places(fleet, w, b)
     w.subject = (
-        f"plan({label}): ask again the amendment of {joined([o['work'].split('/', 1)[1] for o in out])}, "
-        "its place's stage no longer live"
+        f"plan({label}): "
+        + "; ".join(f"{'cancel' if o['how'] == 'cancel' else 'keep'} {o['work'].split('/', 1)[1]}" for o in out)
+        + ", on the user's word"
     )
     return out
 
 
-def retries_post(fleet, label, owner, reads):
-    """The amendments' retries due again (retries_change), asked by one plan write in the planner's name: [{label,
-    work, request, of}] asked, [] where none is left at the tip, nothing written. A write refused raises its Refusal."""
+def cancels_post(fleet, label, owner, due):
+    """The user's answers on cancel cards (cancels_change), carried by one plan write in the planner's name: [{label,
+    work, how}] carried, [] where none is left at the tip, nothing written. A write refused raises its Refusal."""
     posted = []
 
     def change(w):
-        posted[:] = retries_change(w, label, reads)
+        posted[:] = cancels_change(fleet, w, label, due)
         return []
 
     try:
-        write(fleet, label, change, f"plan({label}): ask again an amendment's retry", act="unit.retry", by=owner)
+        write(
+            fleet, label, change, f"plan({label}): carry the user's word on a cancel card", act="unit.cancel", by=owner
+        )
     except Unposted:
         return []
     return posted
@@ -8288,48 +8392,63 @@ def op_unit_split(ctx, a):
 
 
 def op_unit_amend(ctx, a):
-    """A unit's intent replaced. One of a started bolt reaches its place by the write's own requests (amend_place):
-    one whose place is launched has a change written for the old intent, so its place's own stage is run again with
-    the amendment's words and it is marked amended, proposal/<n> inside an approval and intent when the user runs it
-    (bolt-plan "A unit's intent is amended through crew, its place's stage run again"); one whose launch is held or
-    unanswered has no place yet, and is launched anew carrying the amendment, unmarked. Merged work is not amended, and
-    a chore never is (plan.11)."""
+    """A unit's intent replaced (bolt-plan "A unit's intent is amended through crew, and its place is told"; the
+    accepted decision a-changed-claim-reaches-work-in-flight-as-an-amendment@c86ebdebdab2). Words as they were change
+    nothing, the unit's place left as it stands (an-amendment-never-drops-a-live-place, Decision 1). New words of a
+    unit of a started bolt reach its work by the write's own requests (amend_place): one whose launch stands has the
+    amendment recorded with it, its new Intent, the words it replaced as Was, and its Amended mark, proposal/<n>
+    inside an approval and intent when the user runs it, and told to its place by a message, the place keeping the
+    brief it launched with and nothing dropped (Decision 2); one no place of which can stand is launched anew with the
+    new words, unmarked (Decision 4). Merged work is not amended, and a chore never is (plan.11)."""
     label, plan = the_work(ctx, a)
+    same = plan.unit(a.unit).get("Intent") == a.intent
     s = ctx.stage(label, plan, a.unit)
-    s["stage"] not in ("merged", "landed") or fail(
+    same or s["stage"] not in ("merged", "landed") or fail(
         f"unit {a.unit} has "
         + ("merged into its bolt" if s["stage"] == "merged" else "landed on main")
         + ", so it is not amended: a defect in it is a fix, and new work is a new unit"
     )
-    s["stage"] != "unknown" or fail(f"cannot tell unit {a.unit}'s stage: {s.get('why')}")
+    same or s["stage"] != "unknown" or fail(f"cannot tell unit {a.unit}'s stage: {s.get('why')}")
     bolt = plan.unit(a.unit).get("Bolt")
     mark = f"proposal/{ctx.n}" if not ctx.direct else "intent"
 
     def change(w):
         u = w.of(a)
+        was = u.get("Intent")
+        if was == a.intent:  # its words as they were: nothing reaches its place (Decision 1)
+            return [bolt] if bolt else []
         u.set("Intent", a.intent)
-        if crossed_bolt(w.plan, u.get("Bolt")) and amend_place(ctx.fleet, w, u, mark) == "retry":
+        if crossed_bolt(w.plan, u.get("Bolt")) and amend_place(ctx.fleet, w, u, mark, was) == "message":
+            u.set("Was", was, after="Intent")
             u.set("Amended", mark)
         return [bolt] if bolt else []
 
     return Op(label, change, f"plan({bolt or 'queue'}): amend {a.unit}", "unit.amend", on=[f"unit/{a.unit}"])
 
 
-def amend_place(fleet, w, u, by):
-    """An approved amendment of a unit of a bolt given through Flume, reaching its place as the write's own act
-    (Decision 7 of teams-cross-to-flume-as-their-bolts-land, runner.amending), u already holding its new intent: once
-    its place is launched, a retry of the place's own stage with the amendment's words (again_words), by the user or by
-    proposal <n> with the planner's case: the stage Flume runs, or its kind's first where none runs, by the name the
-    runner's carry of Flume's status gives it, and none where the runner has carried none, so Flume starts its current
-    (runner.retried_stage; Decision 1 of an-amendment-retries-the-places-own-stage); while its launch is held or
-    unanswered, that launch dropped and the unit launched anew carrying the amendment (reach_places). Returns which,
-    "retry" or "again". Refused when the runner's records can't tell which, or its place has merged."""
-    requests, work = requests_of(w).recs("Request"), runner.work_of(u)
-    launch = runner.launch_of(requests, work)
+def launch_read(w, work):
+    """What a write reads of work's newest launch standing (runner.launch_of) at its tip, as runner.amending and
+    runner.cancelling take it: (the launch or None, the runner's answer to it, the runner's record of its place, True
+    where the runner that took it was read, else why not)."""
+    launch = runner.launch_of(requests_of(w).recs("Request"), work)
     n = runner.number(launch.get("Request")) if launch is not None else None
     reading, unread = runner.taken(w.runners(), n) if launch is not None else (None, None)
     answer, place = (reading["answers"].get(n), reading["places"].get(n)) if reading else (None, None)
-    how, why = runner.amending(work, launch, answer, place, unread or True)
+    return launch, answer, place, unread or True
+
+
+def amend_place(fleet, w, u, by, was):
+    """An approved amendment of a unit of a started bolt, reaching its work as the write's own act (runner.amending;
+    an-amendment-never-drops-a-live-place), u already holding its new intent and was the words it replaced: while its
+    launch stands and its work is not over, a message of its place carrying the amendment (runner.amendment_words), by
+    the user or by proposal <n> with the planner's case, which the runner hands its agent once the place is launched
+    and the agent waits (flume message), its launch neither dropped nor made again, so the place keeps its work and the
+    brief it launched with (Decision 2); where no place of it can stand, its launch made anew carrying the new words
+    (reach_places; Decision 4). Returns which, "message" or "again". Refused when the runner's records can't tell
+    which, or its place has merged."""
+    work = runner.work_of(u)
+    launch, answer, place, read = launch_read(w, work)
+    how, why = runner.amending(work, launch, answer, place, read)
     not why or fail(why)
     if how == "again":
         reach_places(fleet, w, u.get("Bolt"), again={work})
@@ -8337,7 +8456,7 @@ def amend_place(fleet, w, u, by):
     case = (
         next(
             (
-                p.get("Case")
+                " ".join((p.get("Case") or "").split())
                 for p in Plan(w.text("proposals.rec") or "").recs("Proposal")
                 if by == f"proposal/{p.get('Proposal')}"
             ),
@@ -8348,13 +8467,12 @@ def amend_place(fleet, w, u, by):
     )
     request(
         w,
-        "retry",
+        "message",
         work,
         Of=launch.get("Request"),
-        Stage=runner.retried_stage(place),
-        Words=runner.brief(u) + again_words(by, case),
+        Words=runner.amendment_words(work, u.get("Intent"), was, by, case, w.label),
     )
-    return "retry"
+    return how
 
 
 def op_unit_order(ctx, a):
@@ -8482,7 +8600,11 @@ def op_unit_drop(ctx, a):
     by the write's own request (reach_places); Flume removes no branch holding work (flume 67), so a drop whose launch
     stood says, as it prints and on its entry (Note), that Flume keeps the place's branch and the name stays taken while
     it stands (runner.drop_kept_said), which a later add under the name is refused for (branch_free). crew removes no
-    branch and no unit's place."""
+    branch and no unit's place. Inside a proposal, work of a started bolt whose place stands, or may (runner.cancelling's
+    card), is not removed: it stays in the plan marked Cancel: proposal/<n>, its entry held (State: held, its Note
+    runner.cancel_held_said's), nothing dropped, and its card, cancel/<name>, asks the user whether to cancel its place
+    (an-amendment-never-drops-a-live-place, Decision 3; a-changed-claim-reaches-work-in-flight-as-an-amendment@c86ebdebdab2);
+    the user's own drop, run directly, drops it at once, their word given."""
     label, plan = the_work(ctx, a)
     k = a.cmd
     s = ctx.stage(label, plan, a.unit)
@@ -8495,11 +8617,18 @@ def op_unit_drop(ctx, a):
 
     def change(w):
         u = w.of(a)
+        fields.pop("Note", None)
+        fields.pop("State", None)
+        if not ctx.direct and crossed_bolt(w.plan, u.get("Bolt")):
+            work = runner.work_of(u)
+            if runner.cancelling(work, *launch_read(w, work)) == "card":  # its place kept, the user asked (Decision 3)
+                u.set("Cancel", f"proposal/{ctx.n}")
+                fields.update(State="held", Note=runner.cancel_held_said(k, a.unit, ctx.n))
+                return [bolt] if bolt else []
         for o in w.plan.group(u):
             if a.unit in o.all("After"):
                 o.fields = [(n, v) for n, v in o.fields if not (n == "After" and v == a.unit)]
         w.plan.remove(u)
-        fields.pop("Note", None)
         if crossed_bolt(
             w.plan, u.get("Bolt")
         ):  # its place dropped, and each dependent's held launch made again without it
@@ -9941,9 +10070,10 @@ def amendment(fleet, label, plan, a, alone=False):
 
 def amendment_lines(plan, a, s):
     """What a proposal's page says of a unit amend: the unit's bolt and team, and, given its stage (s, None when the page
-    is drawn alone), its intent as it stands and as proposed and what approval sets in motion: for a unit of a bolt given
-    through Flume, its place's own stage retried with the new intent, or its launch not yet started dropped and launched
-    anew (reach_places), as the approval's own write does."""
+    is drawn alone), its intent as it stands and as proposed and what approval sets in motion, as the approval's own
+    write does (amend_place): nothing for words as they were; for a unit of a bolt given through Flume, its place told
+    the new words by a message, nothing dropped, or, its launch refused by the runner, its launch made anew
+    (an-amendment-never-drops-a-live-place)."""
     u = plan.unit(a.unit)
     if u is None:
         return [f"**Amend unit `{a.unit}`**, new in this proposal", f"Intent, as proposed:  {a.intent}"]
@@ -9963,11 +10093,13 @@ def amendment_lines(plan, a, s):
     )
     flume = s.get("flume")
     then = (
-        "On approval: its launch, which Flume has not started, is dropped and launched again carrying the new intent."
-        if flume and flume.get("stage") in ("launching", "waiting")
-        else "On approval: Flume runs its place's own stage again with the new intent, the one it runs or, where none "
-        "runs, its kind's first, and the unit goes on from there with no approval asked, its revised change due for "
-        "the next batch."
+        "On approval: its words are as they stand, so nothing changes."
+        if a.intent == u.get("Intent")
+        else "On approval: its launch, which the runner refused, is launched again carrying the new intent."
+        if flume and flume.get("stage") == "refused"
+        else "On approval: crew records the amendment with the unit and tells its place the new words by a message, "
+        "which Flume hands its agent once it waits; the place keeps its work and the brief it launched with, nothing "
+        "is dropped, and its revised change is due for the next batch."
         if flume and st != "unknown"
         else "On approval: its intent is replaced; it has no change written yet, so nothing else changes."
     )
@@ -11251,21 +11383,6 @@ def local_entries(label, days=30):
 
 
 # ---------------------------------------------------- a bolt's landing, its fixes and the tidy, on its host
-
-
-def again_words(mark, case=None):
-    """What the place's own stage run again on an amended intent adds to its prompt (amend_place), from the unit's
-    mark: the user's amendment, or an approved proposal's, with the planner's case as the user approved it; nothing for
-    any other mark. Each begins with runner.AMENDED, by which a rail read knows an amendment's retry to ask again
-    (runner.amendment_retries_due)."""
-    if mark == "intent":
-        return f"{runner.AMENDED}the user; revise the existing change to it."
-    if amended(mark):
-        return (
-            f"{runner.AMENDED}proposal {mark.split('/', 1)[1]}; revise the existing change to it. "
-            f"The planner's case, as the user approved it: {' '.join((case or '').split())}"
-        )
-    return ""
 
 
 def started(b):
@@ -14007,7 +14124,7 @@ def built_copy(b):
 
 # ------------------------------------------------------------------------------------------------ crew rail
 
-RAIL = ("proposals", "batches", "land", "operations")
+RAIL = ("proposals", "cancels", "batches", "land", "operations")
 
 
 def utc(iso):
@@ -15090,6 +15207,25 @@ def row_gone(key, entries, kits=(), kit_of=None, rows=()):
             None,
         )
 
+    if kind == "cancel":  # the user's word carried, or the work dropped by the user's own hand (Decision 3)
+        act = next(
+            (
+                e["Act"]
+                for e in reversed(entries)
+                if e.get("Act") in ("unit.cancel", "chore.cancel", "unit.keep", "chore.keep", "unit.drop", "chore.drop")
+                and not e.get("Refused")
+                and e.get("State") != "held"
+                and {f"unit/{thing}", f"chore/{thing}"} & set(e.get("On") or [])
+            ),
+            None,
+        )
+        return (
+            ("its place was dropped, on your word", None)
+            if (act or "").endswith(".cancel")
+            else ("it was kept, on your word, and its place goes on", None)
+            if (act or "").endswith(".keep")
+            else (None, "it was dropped by your own hand" if act else "it no longer waits on your word")
+        )
     if kind == "proposal":
         act = last(f"proposal/{thing}", "plan.approve", "plan.drop")
         return (
@@ -15327,14 +15463,14 @@ def last_posts(entries):
 
 def row_owner(fleet, plan, row):
     """Whose a rail row's card is and the host it runs on, where its card is posted under that host's sign-in: the
-    planner's a proposal's and a batch's, and main-level ops's an operation's and a kit's landings card's, land/<kit>,
+    planner's a proposal's, a cancel card's and a batch's, and main-level ops's an operation's and a kit's landings card's, land/<kit>,
     on the drive's main machine (rail-cards, record 0031 as amended 2026-10-23)."""
     return row_owner_name(row), fleet["drives"][row["label"]]["machine"]
 
 
 def row_owner_name(row):
     """Whose a rail row's card is (row_owner), by its group alone: <label>-planner or <label>-ops."""
-    return f"{row['label']}-{'planner' if row['group'] in ('proposals', 'batches') else 'ops'}"
+    return f"{row['label']}-{'planner' if row['group'] in ('proposals', 'cancels', 'batches') else 'ops'}"
 
 
 def row_cards(cards_, row):
@@ -15733,8 +15869,8 @@ def rail_read(fleet, labels, board=False, sweep=False):
     proposals the plans read hold (proposals_held), the cards read then being those open once it acted, each kit's
     landings card main moved under, whose answer the sweep recorded, or that does not offer a row of its land row as
     it stands is raised again (sweep_moved), each bolt waiting on the user has its base place held under words naming
-    what it waits on, after those raises (sweep_waits), each amendment's retry Flume refused while its place's stage
-    was live is asked again once it is not (sweep_retries), the done of each preview crew asked for whose card or
+    what it waits on, after those raises (sweep_waits), the user's answer on each cancel card is carried, the place
+    dropped or kept on their word (sweep_cancels), the done of each preview crew asked for whose card or
     row is gone is written and each card whose preview the runner reports anew is changed in place, on the drive's
     main machine (sweep_previews, previews_changed), and the card sessions whose card is closed or whose row is gone are
     ended on every host of the labels read; what the sweeps did, and which hosts were not checked, are in the read
@@ -15773,7 +15909,7 @@ def rail_read(fleet, labels, board=False, sweep=False):
         batched=batched,
         runs=runs,
         kits=kits,
-        rows=rail_rows(fleet, found, sv, props, times, batched, runs) + deploys,
+        rows=rail_rows(fleet, found, sv, props, times, batched, runs) + cancel_rows(found, logs) + deploys,
     )
     if sweep:
         read["proposed"] = proposals_held(found)
@@ -15796,7 +15932,7 @@ def rail_read(fleet, labels, board=False, sweep=False):
         )
         read["moved"] = sweep_moved(fleet, read)
         read["waits"] = sweep_waits(fleet, read)
-        read["retries"] = sweep_retries(fleet, read)
+        read["cancels"] = sweep_cancels(fleet, read)
         read["previews"] = sweep_previews(fleet, read)
         read["previewed"] = previews_changed(fleet, read)
         read["ended"], read["unchecked"] = sweep_sessions(
@@ -16052,7 +16188,7 @@ def rail_text(fleet, labels, read, now):
         if waits["held"]
         else []
     ) + (["", "holds not asked:"] + [f"  {u['label']}: {u['why']}" for u in waits["unheld"]] if waits["unheld"] else [])
-    lines += retries_said(read.get("retries"))
+    lines += cancels_said(read.get("cancels"))
     gone = [f"  {x['work']} at {x['revision'][:7]} ({x['label']}): {x['said']}" for x in read.get("previews") or []]
     told = [
         f"  {x['key']} ({x['label']}): {x['note']}" + (f"; {x['said']}" if x.get("said") else "")
@@ -16082,22 +16218,23 @@ def rail_text(fleet, labels, read, now):
     return "\n".join(lines)
 
 
-def retries_said(retries):
-    """The rail's text of what its read's sweep_retries did, a decision of its answer alone (code.7): each retry asked
-    again, by unit and drive, with its request and the launch it names, and each drive whose write was refused, with
-    why; nothing for none."""
-    retries = retries or {"asked": [], "unasked": []}
+def cancels_said(cancels):
+    """The rail's text of what its read's sweep_cancels did, a decision of its answer alone (code.7): each work whose
+    place was dropped or kept on the user's word on its cancel card, by work and drive, and each drive whose write was
+    refused, with why; nothing for none."""
+    cancels = cancels or {"done": [], "undone": []}
     return (
-        ["", "amendments asked of their places again, their stage no longer live:"]
+        ["", "cancel cards carried, on the user's word:"]
         + [
-            f"  {r['work'].split('/', 1)[1]} ({r['label']}): retry {r['request']} of launch {r['of']}"
-            for r in retries["asked"]
+            f"  {d['work']} ({d['label']}): "
+            + ("its place dropped" if d["how"] == "cancel" else "kept, its place going on")
+            for d in cancels["done"]
         ]
-        if retries["asked"]
+        if cancels["done"]
         else []
     ) + (
-        ["", "amendments not asked again:"] + [f"  {u['label']}: {u['why']}" for u in retries["unasked"]]
-        if retries["unasked"]
+        ["", "cancel cards not carried:"] + [f"  {u['label']}: {u['why']}" for u in cancels["undone"]]
+        if cancels["undone"]
         else []
     )
 
@@ -16134,7 +16271,7 @@ def labels_of(read, labels):
     they could not check, each of those labels'; the survey stays whole, since a host serves every drive."""
     labels = set(labels)
     swept = read.get("swept")
-    moved, waits, retries = read.get("moved"), read.get("waits"), read.get("retries")
+    moved, waits, cancels = read.get("moved"), read.get("waits"), read.get("cancels")
     return dict(
         read,
         found=[f for f in read["found"] if f[0] in labels],
@@ -16149,7 +16286,7 @@ def labels_of(read, labels):
         },
         moved=moved and {k: [x for x in v if x["label"] in labels] for k, v in moved.items()},
         waits=waits and {k: [x for x in v if x["label"] in labels] for k, v in waits.items()},
-        retries=retries and {k: [x for x in v if x["label"] in labels] for k, v in retries.items()},
+        cancels=cancels and {k: [x for x in v if x["label"] in labels] for k, v in cancels.items()},
         ended=[e for e in read.get("ended") or [] if e["label"] in labels],
         previews=[x for x in read.get("previews") or [] if x["label"] in labels],
         previewed=[x for x in read.get("previewed") or [] if x["label"] in labels],
@@ -16246,6 +16383,8 @@ CREWS = {
     "op": "a step's card is crew's, raised by crew ops step and closed with the step's state",
     "record": "a record's card is crew's, raised by crew record and closed at the record's status",
     "verify": "a verify report has no card: its findings are fixed in one round",
+    "cancel": "a cancel card is crew's, raised when a proposal drops work whose place stands and closed once the user's "
+    "answer is carried",
 }
 
 
@@ -18851,10 +18990,10 @@ class CardActs:
         bolt, request, form}]."""
         return holds_post(self.fleet, label, owner, due, requests)
 
-    def post_retries(self, label, owner, reads):
-        """The amendments' retries due again, asked by one plan write in the planner's name (retries_post): [{label,
-        work, request, of}]."""
-        return retries_post(self.fleet, label, owner, reads)
+    def post_cancels(self, label, owner, due):
+        """The user's answers on cancel cards, carried by one plan write in the planner's name (cancels_post): [{label,
+        work, how}]."""
+        return cancels_post(self.fleet, label, owner, due)
 
     def forecast(self, label, kit, bolts, held=()):
         """The forecasts of a kit's landings card's rows (forecast_rows)."""
@@ -19847,6 +19986,30 @@ def raise_record_again(fleet, row, acts=None):
     return raise_record(fleet, label, facts, where, f"Raised again at {sha[:7]}: {subject}", acts, dead=True)
 
 
+def raise_cancel(fleet, row, acts=None):
+    """A cancel card's raise (an-amendment-never-drops-a-live-place, Decision 3), for its rail row (cancel_rows), of
+    which it reads the label, the key cancel/<name> and the facts it carries: its one card (cards.cancel_card), asked
+    in the planner's name, filed in the kit of its work as the drive's main-level host keeps it (main_kit), posted
+    through row_card_change, so a card the planner holds that Pending You no longer finds is recorded lost and posted
+    again saying its older copy is dead (built_again). Refused, naming the kit, where that host keeps none (read.1). The
+    card's id, or None for a key not cancel/<name>."""
+    m = re.fullmatch(r"cancel/([a-z0-9][a-z0-9-]*)", row.get("key") or "")
+    if not m or not row.get("cancel"):
+        return None
+    label, f = row["label"], row["cancel"]
+    t = main_kit(fleet, label, f["repo"]) or fail(main_kit_said(fleet, label, f["repo"], f"file {row['key']}'s card"))
+    return row_card_change(
+        fleet,
+        label,
+        f"{label}-planner",
+        built_again(cards.cancel_card) if row.get("dead") else cards.cancel_card,
+        f,
+        "Raised again: crew could not find its earlier copy",
+        card_where(t["kit"]),
+        acts or CardActs(fleet),
+    )
+
+
 def record_card_close(fleet, label, owner, obj, outcome, acts=None):
     """A decision record's cards closed at its accepted or rejected status with outcome: each the owner holds open on
     this host under the record's key, obj, in either form, record 0031's or the one with the commit after it
@@ -20026,6 +20189,7 @@ RAISES = {
     "deploy": "ops.raise_deploy",
     "op": "ops.raise_step",
     "record": "raise_record_again",
+    "cancel": "raise_cancel",
 }
 SWEEP_LATER = "The rail's sweep changes nothing on this read."
 
@@ -20795,27 +20959,28 @@ def sweep_waits(fleet, read, acts=None):
     return out
 
 
-def sweep_retries(fleet, read, acts=None):
-    """The rail read's ask again of each amendment's retry Flume refused while its place's stage was live (Decision 3 of
-    a-refused-amendment-retry-is-posted-again; bolt-teams "The rail's read asks a refused amendment's retry again by one
-    plan write in the planner's name"), on the drive's main machine alone: for each drive whose plan and runners were
-    read, the retries due by the read's requests and runners (runner.amendment_retries_due), asked by one plan write in
-    its planner's name (CardActs.post_retries), which judges them again at its tip, so the amendment the user approved
-    reaches its place with no word of theirs asked again (plan.15). A drive with none due writes nothing; a write refused
-    is said, and the read goes on. Returns {asked: [{label, work, request, of}], unasked: [{label, why}]}."""
+def sweep_cancels(fleet, read, acts=None):
+    """The rail read's carry of the user's answers on cancel cards (an-amendment-never-drops-a-live-place, Decision 3),
+    after the card sweep recorded them (sweep_cards), on the drive's main machine alone: for each drive whose plan was
+    read, the work marked Cancel whose card the user answered (cancels_due, over cancel_answers' of its run record and
+    of this read's sweep), carried by one plan write in its planner's name (CardActs.post_cancels), which judges them
+    again at its tip, so a place is dropped only on the user's word and kept on it. A drive with none due writes
+    nothing; a write refused is said, and the read goes on. Returns {done: [{label, work, how}], undone: [{label,
+    why}]}."""
     acts = acts or SweepActs(fleet)
-    here, out = acts.host(), {"asked": [], "unasked": []}
+    here, out = acts.host(), {"done": [], "undone": []}
+    answered = (read.get("swept") or {}).get("answered") or {}
     for l, _, _, pl in read["found"]:
-        run = (read.get("runs") or {}).get(l)
-        if not pl or not run or crew.drive_of(fleet, l)["machine"] != here:
+        if not pl or crew.drive_of(fleet, l)["machine"] != here:
             continue
-        requests, reads = run
-        if not runner.amendment_retries_due(requests, reads):
+        entries = (read.get("logs") or {}).get(l) or []
+        due = [d for d in cancels_due(pl, entries, cancel_answers(entries, read.get("cards") or [], answered)) if d[1]]
+        if not due:
             continue
         try:
-            out["asked"] += acts.post_retries(l, f"{l}-planner", reads)
+            out["done"] += acts.post_cancels(l, f"{l}-planner", due)
         except Refusal as e:
-            out["unasked"].append(dict(label=l, why=str(e)))
+            out["undone"].append(dict(label=l, why=str(e)))
     return out
 
 
