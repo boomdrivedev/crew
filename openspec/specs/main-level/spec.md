@@ -714,6 +714,10 @@ Once a fix of main's code has delivered and its submission waits held, the kit's
 - **WHEN** the runner's record shows `main--a-test-reads-its-fixture`'s code delivered and its submission held, and the user sends crew's landings card with it ticked
 - **THEN** crew's next raise of the card appends one land of the fix's launch to `requests.rec`, ahead of the lands of the bolts the same send ticked, and a raise after it appends none
 
+#### Scenario: Sent after a later fix of the kit's main was launched
+- **WHEN** crew's landings card was posted with `main--red`, ops then launched `main--blue`, a fix of crew's main, and the user sends the card with `main--red` ticked
+- **THEN** crew's next raise appends one land of `main--red`'s launch and leaves the card while it lands, or, with `main--blue`'s code delivered too, closes it keeping the send of `main--red` and posts the card that follows for `main--blue` alone; no raise after it appends another land of `main--red`
+
 ### Requirement: A fix of main sent by hand is refused, and nothing else submits it
 `crew main fix <kit> <name> --send`, with or without `--excerpt`, SHALL refuse at once, before it reads anything, saying a fix of main lands on the user's send of its row on the kit's landings card, which crew carries to the runner, and SHALL append nothing. Nothing else SHALL submit it.
 
