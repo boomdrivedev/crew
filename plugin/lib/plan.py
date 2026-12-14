@@ -9824,9 +9824,7 @@ def boom_kits_said(read):
     if not held and not unread:
         return "none yet: no repository of the drive keeps its decisions in Boom yet, so each keeps its decision records in `docs/adr/`"
     said = (", ".join(held) if held else "none yet") + "; every other keeps its decision records in `docs/adr/`"
-    return said + (
-        "; read the declaration yourself, crew could not, of " + "; ".join(unread) if unread else ""
-    )
+    return said + ("; read the declaration yourself, crew could not, of " + "; ".join(unread) if unread else "")
 
 
 def record_boom_refusal(kit_, name):
@@ -9861,7 +9859,10 @@ def queued_claims_refusal(kit_, declared, sources, held):
     if "name" not in declared:
         return None
     records = dict.fromkeys(n for s in sources for repo, n in record_refs(s, kit_["repo"]) if repo == kit_["repo"])
-    lines = [f"  docs/adr/{n:04d} is a decision record of {k}: name the claim in Boom that holds its decision" for n in records]
+    lines = [
+        f"  docs/adr/{n:04d} is a decision record of {k}: name the claim in Boom that holds its decision"
+        for n in records
+    ]
     claims = list(dict.fromkeys(c for s in sources for c in claim_refs(s)))
     if not claims:
         lines.append("  its sources name no claim at a version")
@@ -9869,7 +9870,9 @@ def queued_claims_refusal(kit_, declared, sources, held):
         h = held[c]
         if h.get("status") == "accepted":
             continue
-        lines.append(f"  {c}: " + (f"Boom could not answer: {h['why']}" if "why" in h else f"Boom holds it {h['status']}"))
+        lines.append(
+            f"  {c}: " + (f"Boom could not answer: {h['why']}" if "why" in h else f"Boom holds it {h['status']}")
+        )
     head = (
         f"crew refuses the unit: {k} keeps its decisions in Boom, as its main's {BOOM_TOML} declares (repository "
         f"{declared['name']}), so a unit of {k} names the accepted claim it comes from as <name>@<version> and no "
@@ -16227,7 +16230,8 @@ def rail_text(fleet, labels, read, now):
     for c in claims:
         a = c.get("answered")
         lines.append(
-            when(c) + f"{c['key']} ({c['label']}), raised by {c['by']} on {c['host']}"
+            when(c)
+            + f"{c['key']} ({c['label']}), raised by {c['by']} on {c['host']}"
             + (f", tapped {a['at'].astimezone():%H:%M}" if a else "")
             + "; boom accept --waiting lists them, and crew claims reads them again"
         )
@@ -20308,7 +20312,9 @@ def claims_cmd(fleet, a):
     waits on the user in Boom (row_card_close). Refused away from the drive's machine, and with Boom's words where boom
     exits non-zero, or in the format it gave where it is not boom-waiting/1 (read.2), nothing posted, changed or
     closed."""
-    label = default_label(fleet, a) or fail("crew claims runs as the drive's design agent: run it as the design agent, or add --label")
+    label = default_label(fleet, a) or fail(
+        "crew claims runs as the drive's design agent: run it as the design agent, or add --label"
+    )
     p, here = crew.drive_of(fleet, label), crew.this_host()
     p["machine"] == here or fail(f"crew claims runs on {p['machine']}, where {label}'s design agent holds its cards")
     drive = start_drive(fleet, label)
@@ -20329,7 +20335,9 @@ def claims_cmd(fleet, a):
     try:
         waiting = json.loads(r.stdout)
     except ValueError:
-        fail(f"boom accept --waiting answered no JSON crew can read: {r.stdout.strip()[:200] or 'nothing'}. Nothing is posted.")
+        fail(
+            f"boom accept --waiting answered no JSON crew can read: {r.stdout.strip()[:200] or 'nothing'}. Nothing is posted."
+        )
     groups = claims_grouped(waiting)
     owner, n = f"{label}-design", sum(len(bs) for _, bs in groups)
     if not groups:
@@ -20590,8 +20598,12 @@ def cards_owned(judged, logs):
     out = {}
     for l, j in judged:
         es = logs.get(l) or []
-        for c in [c for c, *_ in j["gone"]] + [c for c, _ in j["held"]] + j["questions"] + j.get("records", []) + j.get(
-            "claims", []
+        for c in (
+            [c for c, *_ in j["gone"]]
+            + [c for c, _ in j["held"]]
+            + j["questions"]
+            + j.get("records", [])
+            + j.get("claims", [])
         ):
             out.setdefault(c["by"], {}).setdefault(c["card"], not answer_due(es, c["card"]))
     return out
@@ -20804,7 +20816,9 @@ def sweep_cards(fleet, read, acts=None, answers=None, listed=None):
     recorded = {}  # each drive's run record with the answers this sweep recorded
     for l, owners, j in judged:  # the user's answers its owners' reads found, recorded first (Decision 1)
         es = recorded[l] = (logs.get(l) or []) + acts.entries(l)
-        for c in [c for c, *_ in j["gone"]] + [c for c, _ in j["held"]] + j["questions"] + j["records"] + j.get("claims", []):
+        for c in (
+            [c for c, *_ in j["gone"]] + [c for c, _ in j["held"]] + j["questions"] + j["records"] + j.get("claims", [])
+        ):
             got, words = mine.get(c["card"], (None, None))
             if words is not None or not isinstance(got, dict) or got.get("status") != "answered":
                 continue
@@ -20829,7 +20843,9 @@ def sweep_cards(fleet, read, acts=None, answers=None, listed=None):
                 out.setdefault("answered", {})[c["card"]] = dict(at=now, answer=seen["Answer"], heads=seen.get("Heads"))
     ended = set()  # the cards its owners' reads found ended in Pending You, recorded so on this read (Decision 5)
     for l, owners, j in judged:
-        for c in [c for c, *_ in j["gone"]] + [c for c, _ in j["held"]] + j["questions"] + j["records"] + j.get("claims", []):
+        for c in (
+            [c for c, *_ in j["gone"]] + [c for c, _ in j["held"]] + j["questions"] + j["records"] + j.get("claims", [])
+        ):
             got, words = mine.get(c["card"], (None, None))
             state = (
                 ended_close(acts, l, c["by"], c["key"] or "", c["card"], got, recorded[l])

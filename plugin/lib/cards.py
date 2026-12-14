@@ -1340,16 +1340,11 @@ def claims_card(f):
     read Boom, and follows."""
     groups = list(f["groups"])
     n = sum(len(bs) for _, bs in groups)
-    title = (
-        f"{batches_said(n)} {'waits' if n == 1 else 'wait'} on you in Boom, on "
-        f"{plural(len(groups), 'subject')}"
-    )
+    title = f"{batches_said(n)} {'waits' if n == 1 else 'wait'} on you in Boom, on {plural(len(groups), 'subject')}"
     said = (
         f"{batches_said(n)} of proposals {'waits' if n == 1 else 'wait'} on your accept in Boom. Your key signs each "
         "accept, run in a terminal on a machine that holds it: each batch's command is below, and boom page shows each "
-        "batch to read. By subject: "
-        + "; ".join(f"{len(bs)} on {subject_said(s)}" for s, bs in groups)
-        + "."
+        "batch to read. By subject: " + "; ".join(f"{len(bs)} on {subject_said(s)}" for s, bs in groups) + "."
     )
     background = (
         "An answer on this card accepts nothing in Boom: it tells you what waits there, and only your key accepts. "

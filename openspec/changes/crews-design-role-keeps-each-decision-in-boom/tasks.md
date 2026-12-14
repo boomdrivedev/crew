@@ -35,3 +35,7 @@
 
 - [x] 6.1 The design brief's `BOOM_KITS` token names each kept kit that keeps its decisions in Boom, each whose declaration can't be read with why, or none yet, and only the design role's brief reads it (design Decision 4; Task notes 6.1); passes `devenv shell -- moon run tests:test-files -- tests/py/test_boom_repositories.py -k brief`.
 - [x] 6.2 `plugin/roles/design.md` tells the design agent to propose a Boom kit's decisions, rules and amendments to Boom, run `crew claims`, queue only from accepted claims and move a repository by `boom import adr`, `boom import rules`, the person's one accept and then one chore (design Decision 4; Task notes 6.2); verify `tests/run t-briefs` ends with "0 failed".
+
+## 7. The plugin's format
+
+- [x] 7.1 The lines the change adds to `plugin/lib/cards.py` and `plugin/lib/plan.py` are laid out by ruff's format (the verify stage's report, `verify.md`); passes `devenv shell -- moon run plugin:format`.
