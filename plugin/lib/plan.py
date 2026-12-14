@@ -9734,6 +9734,65 @@ def boom_declared_said(kit_, why):
     return f"crew can't read {BOOM_TOML} on {kit_}'s main: {why}"
 
 
+# A kit's .config/boom.toml read in its checkout ($1) at a revision ($2), or, for `last`, at origin/main as this host
+# last fetched it, fetching nothing, or at its own main where it has no origin remote (Decision 2; plan.12, plan.18):
+# FILE and then the file's text, or NONE where the revision holds no such file; a revision git can't read exits
+# non-zero, naming it.
+BOOM_DECLARATION = (
+    r"""cd "$1" || exit 1
+rev=$2
+if [ "$rev" = last ]; then
+  if git remote get-url origin >/dev/null 2>&1; then rev=refs/remotes/origin/main; else rev=refs/heads/main; fi
+fi
+git rev-parse --verify -q "$rev^{commit}" >/dev/null || { echo "git can't read $rev in $1" >&2; exit 1; }
+listed=$(git ls-tree --name-only "$rev" -- """
+    + BOOM_TOML
+    + r""") || exit 1
+if [ -z "$listed" ]; then echo NONE; exit 0; fi
+echo FILE
+exec git show "$rev:"""
+    + BOOM_TOML
+    + '"\n'
+)
+
+
+def declaration_of(code, out, err, host):
+    """What a kit's declaration says, from BOOM_DECLARATION's exit, output and error on a host: boom_declared's reading
+    of the file's text, or of none, or {"why"} in git's words where the revision or the file could not be read, or the
+    output is not the script's (read.1, read.2)."""
+    if code != 0:
+        return {"why": f"on {host}: " + ((err or out).strip() or f"exit {code}")}
+    head, _, text = out.partition("\n")
+    if head == "NONE":
+        return boom_declared(None)
+    if head == "FILE":
+        return boom_declared(text)
+    return {"why": f"on {host}, crew can't read what was said of it: {out.strip()[:200] or 'nothing'}"}
+
+
+def declaration_at(fleet, host, checkout, rev):
+    """A kit's declaration read in its checkout on a host at a revision, or `last` (BOOM_DECLARATION), as
+    declaration_of gives it."""
+    r = crew.on_machine(fleet, host, ["bash", "-c", BOOM_DECLARATION, "crew", checkout, rev])
+    return declaration_of(r.returncode, r.stdout or "", r.stderr or "", host)
+
+
+def kit_declared(fleet, label, kit_, fresh):
+    """Whether a kit keeps its decisions in Boom, read in the checkout the drive's main-level host keeps of it
+    (main_kit), as declaration_of gives it: with fresh, for a decision of the moment, on its main now, GitHub's after
+    the command's one fetch (kit.main_now, fetch_told, plan.18); else at origin/main as the host last fetched it, for a
+    view (plan.12). Refused where that host keeps no checkout of the kit, or main now can't be read (read.1)."""
+    t = main_kit(fleet, label, kit_) or fail(
+        main_kit_said(fleet, label, kit_, "read whether it keeps its decisions in Boom")
+    )
+    host, checkout, rev = t["machine"], t["kit"]["main"], "last"
+    if fresh:
+        said = host_run(fleet, host, fetch_told(fleet, host, checkout, MAIN), checkout)
+        _, rev, why = kit.main_now(said, t["kit"]["name"], host)
+        not why or fail(why)
+    return declaration_at(fleet, host, checkout, rev)
+
+
 def plan_propose(fleet, a):
     """crew plan propose <file> [--replaces <n>]: the planner's proposal, checked against the plan at the tip, written
     open with the next number, waiting on the user alone. Refused, with nothing written,

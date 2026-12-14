@@ -3,7 +3,7 @@
 ## 1. A repository's declaration
 
 - [x] 1.1 `boom_declared` reads a `.config/boom.toml` text as a repository's name, no file, or why it can't be read (design Decisions 1 and 3; Task notes 1.1); passes `devenv shell -- moon run tests:test-files -- tests/py/test_boom_repositories.py`.
-- [ ] 1.2 A kit's declaration is read in its checkout on the main-level host at a revision, fresh after the fetch a decision makes or as last fetched for a view (design Decision 2; Task notes 1.2); passes `devenv shell -- moon run tests:test-files -- tests/contract/test_git.py -k boom_declaration`.
+- [x] 1.2 A kit's declaration is read in its checkout on the main-level host at a revision, fresh after the fetch a decision makes or as last fetched for a view (design Decision 2; Task notes 1.2); passes `devenv shell -- moon run tests:test-files -- tests/contract/test_git.py -k boom_declaration`.
 
 ## 2. crew record refuses a Boom repository
 
