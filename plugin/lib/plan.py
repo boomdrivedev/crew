@@ -15082,6 +15082,38 @@ def record_cards(cards, unread):
     )
 
 
+def record_boom_close(key, declared):
+    """What becomes of a decision record's open card once its kit's main declares it keeps its decisions in Boom
+    (rail-cards "A record card of a repository that keeps its decisions in Boom is closed", Decision 11): {"outcome"},
+    the words it is closed with, where the kit's declaration (declared, {kit: declaration_of's reading}) names a
+    repository; {"why"}, it kept and why said, where it can't be read (read.1); None where the kit keeps its records,
+    or its declaration was not read. A decision of facts alone (code.7)."""
+    m = re.fullmatch(r"record/([a-z0-9][a-z0-9-]*)/\d{4}(?:/[0-9a-f]{7,40})?", key or "")
+    d = (declared or {}).get(m.group(1)) if m else None
+    if not d:
+        return None
+    if "name" in d:
+        return {"outcome": f"{m.group(1)} keeps its decisions in Boom now: this record's decision is a claim there."}
+    return {"why": boom_declared_said(m.group(1), d["why"]) + ", so its record's card is kept"} if "why" in d else None
+
+
+def record_kits_declared(fleet, cards_, here):
+    """Each kit's declaration that an open decision record's card on this host names, read once for each kit and as
+    last fetched (kit_declared, Decision 2), for the rail's sweep (record_boom_close): {label: {kit: declaration_of's
+    reading}}, a kit crew can't read on its drive's main-level host given as why (read.1)."""
+    out = {}
+    for c in cards_:
+        m = re.fullmatch(r"record/([a-z0-9][a-z0-9-]*)/\d{4}(?:/[0-9a-f]{7,40})?", c.get("key") or "")
+        if not m or c.get("host") != here or m.group(1) in out.get(c["label"], {}):
+            continue
+        try:
+            d = kit_declared(fleet, c["label"], m.group(1), fresh=False)
+        except Refusal as e:
+            d = {"why": str(e)}
+        out.setdefault(c["label"], {})[m.group(1)] = d
+    return out
+
+
 def claims_cards(cards, unread):
     """The open cards of Boom's waiting batches, claims/waiting, oldest first, answered or not (rail-cards "The rail
     lists the open claims card apart", Decision 8): no row's, so never among the cards with no row, and closed by crew
@@ -15610,6 +15642,7 @@ def sweep_judged(
     kit_of=None,
     labels=None,
     superseded=(),
+    declared=None,
 ):
     """What the rail's read does with one drive's cards, of those posted on this host (here), the only ones its
     sign-in reaches: each row's card whose row is gone, to close with why (row_gone), but a land card whose row can't
@@ -15655,7 +15688,11 @@ def sweep_judged(
     landings card whose send still waits to land.
     Returns {gone: [(card, outcome, reason)], questions: [card], held: [(card, row)], none: [row], again: [(row, older
     card)], settled: [(key, why)], unread: [(card, row)], left_fleet: [(card, words)], records: [card],
-    waiting_on_owner: [(card, bolts)], moved: [(card, row, note)]}."""
+    waiting_on_owner: [(card, bolts)], moved: [(card, row, note)], claims: [card]}, claims each card of Boom's waiting
+    batches open here (claims/waiting), no row's and never gone, whose answer the sweep reads in its owner's name as a
+    record's (Decision 8 of crews-design-role-keeps-each-decision-in-boom). A decision record's card whose kit's main
+    now declares it keeps its decisions in Boom, declared giving each kit's declaration as last fetched
+    ({kit: declaration_of's reading}), is gone too, closed saying so (record_boom_close, Decision 11)."""
     import ops  # its decision of a deploy's card alone
 
     rowed = {r["key"]: r for r in rows}
@@ -15671,6 +15708,7 @@ def sweep_judged(
         "records": [],
         "waiting_on_owner": [],
         "moved": [],
+        "claims": [],
     }
 
     def left(c):  # a card of crew's own whose owner left the fleet (cards.role_left)
@@ -15686,14 +15724,15 @@ def sweep_judged(
                 out["left_fleet"].append((c, cards.left_said(c["by"], c["key"], ops.word_stands(c["key"], entries))))
         elif kind == "record":
             settled = record_settled(c["key"], entries)
-            if settled and not refused_lately(entries, now, card=c["card"]):
-                out["gone"].append((c, settled, None))
-            elif not settled:
+            moved = (record_boom_close(c["key"], declared) or {}).get("outcome")
+            if (settled or moved) and not refused_lately(entries, now, card=c["card"]):
+                out["gone"].append((c, settled or moved, None))
+            elif not settled and not moved:
                 out["records"].append(c)
         elif kind == "question":
             out["questions"].append(c)
         elif kind == "claims":  # no row's: crew claims closes it when nothing waits in Boom (Decision 8)
-            pass
+            out["claims"].append(c)
         elif c["key"] in rowed:
             out["held"].append((c, rowed[c["key"]]))
             note = step_card_moved(c, rowed[c["key"]], entries)
@@ -15994,6 +16033,7 @@ def rail_read(fleet, labels, board=False, sweep=False):
     )
     if sweep:
         read["proposed"] = proposals_held(found)
+        read["declared"] = record_kits_declared(fleet, read["cards"], crew.this_host())
         k = READ.follower
         if (
             k is not None and k.cards is None
@@ -16154,6 +16194,9 @@ def rail_text(fleet, labels, read, now):
         lines += ["", "decision records waiting on you:"]
     for c in records:
         lines.append(when(c) + f"{c['key']} ({c['label']}), asked by {c['by']} on {c['host']}")
+        kept = (record_boom_close(c["key"], (read.get("declared") or {}).get(c["label"])) or {}).get("why")
+        if kept:
+            lines.append(f"    {'left:':<8}{kept}")
     claims = claims_cards(cards_, read["unread"])
     if claims:
         lines += ["", "Boom's batches waiting on you, on the design agent's card:"]
@@ -20484,6 +20527,7 @@ def sweep_judgments(fleet, read, here, now):
             {x["bolt"]: r["key"].split("/", 1)[1] for r in rows if r["group"] == "land" for x in r.get("bolts", [])},
             labels=set(fleet["drives"]),
             superseded=superseded_cards(l, read["logs"].get(l, []), here),
+            declared=(read.get("declared") or {}).get(l),
         )
         judged.append(
             (l, dict(owners, **{r["key"]: design for r, _ in j["again"] if r["group"] == "records"}), planner, j)
@@ -20507,6 +20551,7 @@ def cards_asked(fleet, read, here, now):
             + j["questions"]
             + [c for c, _ in j["left_fleet"]]
             + j["records"]
+            + j.get("claims", [])
         )
     )
 
@@ -20521,7 +20566,9 @@ def cards_owned(judged, logs):
     out = {}
     for l, j in judged:
         es = logs.get(l) or []
-        for c in [c for c, *_ in j["gone"]] + [c for c, _ in j["held"]] + j["questions"] + j.get("records", []):
+        for c in [c for c, *_ in j["gone"]] + [c for c, _ in j["held"]] + j["questions"] + j.get("records", []) + j.get(
+            "claims", []
+        ):
             out.setdefault(c["by"], {}).setdefault(c["card"], not answer_due(es, c["card"]))
     return out
 
@@ -20692,6 +20739,7 @@ def sweep_cards(fleet, read, acts=None, answers=None, listed=None):
             + j["questions"]
             + [c for c, _ in j["left_fleet"]]
             + j["records"]
+            + j.get("claims", [])
         )
     )
     logs = read.get("logs") or {}
@@ -20732,7 +20780,7 @@ def sweep_cards(fleet, read, acts=None, answers=None, listed=None):
     recorded = {}  # each drive's run record with the answers this sweep recorded
     for l, owners, j in judged:  # the user's answers its owners' reads found, recorded first (Decision 1)
         es = recorded[l] = (logs.get(l) or []) + acts.entries(l)
-        for c in [c for c, *_ in j["gone"]] + [c for c, _ in j["held"]] + j["questions"] + j["records"]:
+        for c in [c for c, *_ in j["gone"]] + [c for c, _ in j["held"]] + j["questions"] + j["records"] + j.get("claims", []):
             got, words = mine.get(c["card"], (None, None))
             if words is not None or not isinstance(got, dict) or got.get("status") != "answered":
                 continue
@@ -20757,7 +20805,7 @@ def sweep_cards(fleet, read, acts=None, answers=None, listed=None):
                 out.setdefault("answered", {})[c["card"]] = dict(at=now, answer=seen["Answer"], heads=seen.get("Heads"))
     ended = set()  # the cards its owners' reads found ended in Pending You, recorded so on this read (Decision 5)
     for l, owners, j in judged:
-        for c in [c for c, *_ in j["gone"]] + [c for c, _ in j["held"]] + j["questions"] + j["records"]:
+        for c in [c for c, *_ in j["gone"]] + [c for c, _ in j["held"]] + j["questions"] + j["records"] + j.get("claims", []):
             got, words = mine.get(c["card"], (None, None))
             state = (
                 ended_close(acts, l, c["by"], c["key"] or "", c["card"], got, recorded[l])

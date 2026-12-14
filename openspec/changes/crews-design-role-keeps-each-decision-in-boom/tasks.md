@@ -28,7 +28,7 @@
 
 - [x] 5.1 `claims` is a crew key kind that `crew rail` lists apart and that its sweep never closes as a card whose row is gone (design Decision 8; Task notes 5.1); passes `devenv shell -- moon run tests:test-files -- tests/py/test_rail.py -k claims`.
 - [x] 5.2 `card_refusal` refuses an agent's post, change or close under `claims/waiting` (design Decision 8; Task notes 5.2); passes `devenv shell -- moon run tests:test-files -- tests/py/test_cards.py -k claims_key`.
-- [ ] 5.3 The rail's sweep closes an open record card whose kit's main now declares it keeps its decisions in Boom (design Decision 11; Task notes 5.3); passes `devenv shell -- moon run tests:test-files -- tests/py/test_rail.py -k boom_kit`.
+- [x] 5.3 The rail's sweep closes an open record card whose kit's main now declares it keeps its decisions in Boom (design Decision 11; Task notes 5.3); passes `devenv shell -- moon run tests:test-files -- tests/py/test_rail.py -k boom_kit`.
 - [ ] 5.4 An agent's band names its claims card as its card of Boom's waiting batches (design Decision 8, `code.8`; Task notes 5.4); passes `devenv shell -- moon run tests:test-files -- tests/py/test_board.py -k claims_card`.
 
 ## 6. The design agent's brief
