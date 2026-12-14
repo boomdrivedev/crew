@@ -35,9 +35,17 @@ jobs:
 
   # timber's publish of the pushed commit, where sluice landed it: a head with no Sluice-Tested trailer is no landing,
   # and the job ends with nothing done. timber signs as `main`, this job's workflow identity, through its ID token
-  # (Boom: timber-signs-in-a-ci-job-by-its-workflow-identity), the only job granted one, and reaches the drive's store by
-  # the repository's variables TIMBER_DRIVE and TIMBER_REGISTRY (Boom:
-  # a-ci-job-reaches-its-drives-timber-store-by-its-forge-identity). The publish names the version, if the landing
+  # (Boom: timber-signs-in-a-ci-job-by-its-workflow-identity), the only job granted one. It reaches two stores side by
+  # side. The drive's timber store, in the cloud, where the records go, is the repository's variable TIMBER_DRIVE's,
+  # reached by the sync token the cloud trades for the job's forge identity, which carries no credential for the
+  # registry (Boom: a-ci-job-reaches-its-drives-timber-store-by-its-forge-identity). The registry, GitHub's ghcr.io,
+  # where the bytes go, is the variable TIMBER_REGISTRY's, reached by the job's own GITHUB_TOKEN, granted
+  # packages: write since timber asks to pull and push for each write there (Boom:
+  # the-registry-store-on-githubs-registry-asks-to-pull-and-push). The login step writes that token, for ghcr.io alone,
+  # into a Docker configuration of the job's own, as `docker login` writes one, and names it in DOCKER_CONFIG, where
+  # timber's registry profile reads the host's Docker credential at the moment of use (Boom: timber-keeps-no-credential,
+  # the-registry-store-checks-a-tag-before-and-after-its-put). GitHub makes the token for the job and ends it with the
+  # job, so the job holds no host key and no stored token. The publish names the version, if the landing
   # changed what a host takes of crew, and tags it; `timber follow` then moves each channel that follows each publish
   # to it. Where the publish fails, the step prints the JSON answer timber wrote, its refusal among them, and ends with
   # timber's own exit code (Boom: absent-refused-and-unreadable-are-three-answers); the follow writes its answer to the
@@ -49,6 +57,7 @@ jobs:
     permissions:
       contents: write
       id-token: write
+      packages: write
     concurrency:
       group: timber-publish
       cancel-in-progress: false
@@ -69,6 +78,18 @@ jobs:
             echo "$GITHUB_SHA has no Sluice-Tested trailer: no landing of sluice's, so nothing is published"
           fi
           echo "tested=$tested" >> "$GITHUB_OUTPUT"
+      # The login: the job's GITHUB_TOKEN as its Docker credential for ghcr.io alone, so no other registry that
+      # TIMBER_REGISTRY could name is sent it, kept in the runner's temporary folder, which GitHub empties as the job
+      # ends.
+      - if: steps.landed.outputs.tested != ''
+        run: |
+          docker="$RUNNER_TEMP/docker"
+          mkdir -p "$docker"
+          auth="$(printf '%s:%s' "$GITHUB_ACTOR" "$GITHUB_TOKEN" | base64 | tr -d '\n')"
+          printf '{"auths":{"ghcr.io":{"auth":"%s"}}}\n' "$auth" > "$docker/config.json"
+          echo "DOCKER_CONFIG=$docker" >> "$GITHUB_ENV"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
       - if: steps.landed.outputs.tested != ''
         run: |
           mkdir -p "$HOME/.config/timber"
