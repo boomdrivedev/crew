@@ -3021,7 +3021,7 @@ class TestClaimsCard:
         c = card("claims/waiting", "req_c1", "wldn-design")
         j = TestSweepJudged().judged(cards_=[c], labels={"wldn"})
         assert (j["gone"], j["questions"], j["records"], j["held"], j["left_fleet"], j["claims"]) == ([], [], [], [], [], [c])
-        assert plan.cards_owned([("wldn", j)], {}) == {"wldn-design": {"req_c1": True}}  # its answer read in its owner's name
+        assert plan.cards_owned([("wldn", j)], {}) == {"wldn-design": {"req_c1": False}}  # its answer, not yet recorded, read in its owner's name
         assert plan.stray_cards(FLEET, [], survey(), [], [c], {}) == []
 
     def test_claims_card_whose_owner_left_the_fleet_is_withdrawn_saying_how_it_is_raised_again(self):
