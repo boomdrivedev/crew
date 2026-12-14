@@ -47,7 +47,7 @@ class TestThePlan:
         assert p.unit("bump") is None and p.chore("bump").get("Kind") == "chore" and p.item("bump") is p.chore("bump")
 
     def test_the_schema_allows_kind_as_a_chore_alone(self):
-        assert "%type: Kind enum chore" in plan.HEADER and "%allowed: Unit Repo Bolt Kind Intent After Source Amended" in plan.HEADER
+        assert "%type: Kind enum chore" in plan.HEADER and "%allowed: Unit Repo Bolt Kind Intent Was After Source Amended Cancel" in plan.HEADER
 
     def test_after_crosses_kinds_within_a_bolt_and_a_chore_is_never_amended(self):
         """On a bolt not started: a started bolt's launched work keeps the After of its launch (test_cross.py)."""

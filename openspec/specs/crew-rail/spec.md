@@ -5,12 +5,16 @@ One list of everything that waits on the user, read from the state crew already 
 
 ## Requirements
 
-### Requirement: The rail lists what waits on the user in four groups
-`crew rail [--label L]` SHALL print, from any host, what waits on the user in a drive, or in every drive when no label is given or known. It SHALL group the rows in this order: proposals, batches, land, operations. A verify report SHALL be no row: its findings are fixed in one round with no wait on the user (`teams.17`). Every group heading SHALL be printed, with `none` under a group that has no rows.
+### Requirement: The rail lists what waits on the user in five groups
+`crew rail [--label L]` SHALL print, from any host, what waits on the user in a drive, or in every drive when no label is given or known. It SHALL group the rows in this order: proposals, cancels, batches, land, operations, where cancels holds each work a proposal dropped while its place stood. A verify report SHALL be no row (`teams.17`). Every group heading SHALL be printed, with `none` under a group that has no rows.
 
 #### Scenario: Something waits in two groups
 - **WHEN** a proposal is open and a deploy is offered, and nothing else waits
-- **THEN** `crew rail --label swancloud` prints the four headings in order, one row under proposals, one under operations, and `none` under batches and land
+- **THEN** `crew rail --label swancloud` prints the five headings in order, one row under proposals, one under operations, and `none` under cancels, batches and land
+
+#### Scenario: Work a proposal dropped while its place stood
+- **WHEN** unit `a` is marked `Cancel: proposal/4`
+- **THEN** the rail has a row under cancels keyed `cancel/a`, waiting from its held drop
 
 #### Scenario: Run from another host
 - **WHEN** `crew rail --label wldn` runs on a host that holds none of wldn's teams

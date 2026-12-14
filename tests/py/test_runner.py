@@ -94,7 +94,7 @@ class TestRequests:
         assert runner.request_refusal(have, rec(2, "drop", Of=1, Words="Gone.", Stream="madswan")) == (
             "drop 2 for unit/a carries Stream, Words, which a drop does not take")
         assert runner.request_refusal([], rec(1, "reorder")) == (
-            "request 1 is a reorder, and a request is a launch, a retry, a drop, a priority, a land, a preview, a confirm or a hold")
+            "request 1 is a reorder, and a request is a launch, a retry, a drop, a priority, a land, a preview, a confirm, a hold or a message")
 
     def test_the_work_is_named_as_crew_names_it(self):
         for work in ("bolt/b", "unit/a", "chore/bump", "fix/b/tidy", "fix/main/crew/red", "role/design/record-0053"):
@@ -318,12 +318,12 @@ class TestHoldRequest:
         lines = runner.REQUESTS.splitlines()
         allowed = next(l for l in lines if l.startswith("%allowed:")).split()[1:]
         assert allowed[allowed.index("Delivery") + 1] == "Bound" and allowed == list(runner.FIELDS)
-        assert "%type: Act enum launch retry drop priority land preview confirm hold" in lines
+        assert "%type: Act enum launch retry drop priority land preview confirm hold message" in lines
         assert "%type: Bound int" in lines
         assert "or a hold of a bolt's base place, the move it waits on held under Words for Bound seconds" in next(
             l for l in lines if l.startswith("%doc:"))
         assert runner.request_refusal([], rec(1, "keep", "bolt/x")) == (
-            "request 1 is a keep, and a request is a launch, a retry, a drop, a priority, a land, a preview, a confirm or a hold")
+            "request 1 is a keep, and a request is a launch, a retry, a drop, a priority, a land, a preview, a confirm, a hold or a message")
 
 
 PREVIEW = dict(Host="deneb", Repo="crew", Branch="bolt/y", Revision="abc1234" + "0" * 33)
@@ -397,7 +397,7 @@ class TestPreviewRequest:
         allowed = next(l for l in lines if l.startswith("%allowed:")).split()[1:]
         assert allowed[allowed.index("Base") + 1:allowed.index("Base") + 4] == ["Branch", "Revision", "Done"]
         assert allowed == list(runner.FIELDS)
-        assert "# drop, priority or land of a place launched; or a preview of a branch at a" in lines
+        assert "# drop, priority, land or message of a place launched; or a preview of a branch at a" in lines
 
 
 class TestAppended:

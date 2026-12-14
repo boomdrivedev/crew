@@ -135,7 +135,7 @@ records() { cat "$(home_of mac-studio)"/.local/state/crew/wldn/runs/*/*.rec "$(h
 tip=$(git --git-dir "$ws" rev-parse wldn/main) n=$(records)
 expect_ok crew rail --label wldn; r=$out
 eq "$(git --git-dir "$ws" rev-parse wldn/main) $(records)" "$tip $n"
-eq "$(grep -E '^[a-z]+$' <<<"$r" | tr '\n' ' ')" "proposals batches land operations "
+eq "$(grep -E '^[a-z]+$' <<<"$r" | tr '\n' ' ')" "proposals cancels batches land operations "
 has "$r" "batch 1 (wldn): x1 (b1), y1 (d1)"
 has "$r" "    card:   batch/1, open, asked by wldn-planner (req_stub-1)"
 ok "crew rail lists a batch as one row with its card key, and it writes nothing"

@@ -48,7 +48,7 @@ from crew import Refusal, fail  # noqa: E402
 
 # Flywheel Next's glyph for the decision a rail row asks (S17): an approval, held on the card's button. An operation's
 # card, a deploy's word or a step marked done or declined, is held too.
-GLYPH = {"proposals": "✓", "land": "✓", "operations": "✓"}
+GLYPH = {"proposals": "✓", "cancels": "✓", "land": "✓", "operations": "✓"}
 ATTENTION = "!"
 # A unit's stage as one pip, filling as it goes: not begun, being designed, coded, every task ticked, merged; a stage
 # crew could not read is "?". A bolt is its units' pips in the plan's order; a crossed piece the runner is launching
@@ -371,6 +371,11 @@ def board_data(fleet, labels, read, now):
             for d in read["props"]
             if d["label"] == l
         ]
+        cancels = [  # work a proposal dropped while its place stood, waiting on the user's word (cancel/<name>)
+            dict(r["cancel"], markers=markers(rows, cards, l, "cancels", r["cancel"]["unit"], logs))
+            for r in rows
+            if r["label"] == l and r["group"] == "cancels"
+        ]
         planned, queue, construction = [], [], []
         runs = (read.get("runs") or {}).get(l)
         if pl:
@@ -482,7 +487,7 @@ def board_data(fleet, labels, read, now):
                     "signals": sorted(sigs, key=lambda s: (when(s["at"]) is None, when(s["at"]) or now, s["signal"])),
                     "explorations": explorations,
                 },
-                "bolt_plan": {"proposals": proposals, "planned": planned, "queue": queue},
+                "bolt_plan": {"proposals": proposals, "cancels": cancels, "planned": planned, "queue": queue},
                 "construction": construction,
                 "operation": operation,
                 "environments": envs,
@@ -1024,6 +1029,22 @@ def proposal_row(d):
     return row(fields(f"proposal {d['proposal']} by {d['by']}", d["case"] or ""), gutter(d["markers"]), 0, d["markers"])
 
 
+def cancel_row(d):
+    """Work a proposal dropped while its place stood (an-amendment-never-drops-a-live-place, Decision 3): its kind and
+    name, its bolt, dim, and the proposal, that it waits on the user's word to cancel its place or keep it; its card's
+    marker in the gutter."""
+    return row(
+        fields(
+            named(d["bolt"] or "", f"{d['kind']} {d['unit']}"),
+            f"proposal {d['proposal']} drops it",
+            "waits on your word: cancel its place, or keep it",
+        ),
+        gutter(d["markers"]),
+        0,
+        d["markers"],
+    )
+
+
 def next_rows(p):
     """What comes after the work in hand: for each product, the repository it builds, its first planned bolt, the rest
     counted, then the queued units counted by product."""
@@ -1078,7 +1099,8 @@ def planner_view(p):
     """The planner's: the plan in brief, counting the places that wait on an answer (asking); each bolt in flight as a
     ledger (ledger_rows), since ordering within a bolt, batches and amendments are the planner's (Decision 6 of
     the-team-machinery-leaves), a place that waits on an answer drawn on its line with its question or Flume's words
-    (crew-board "A question in the planner's band"); the open proposals, what is planned next and queued, and what needs
+    (crew-board "A question in the planner's band"); the open proposals, the work a proposal dropped while its place
+    stood, waiting on the user's word on its cancel card (cancel_row), what is planned next and queued, and what needs
     attention. Each hold standing opens it, below its head line (hold_rows)."""
     bp, asking = p["bolt_plan"], p.get("asking", [])
     head = row(
@@ -1096,6 +1118,7 @@ def planner_view(p):
         + hold_rows(p)
         + [r for b in in_flight(p) for r in ledger_rows(b)]
         + [proposal_row(d) for d in bp["proposals"]]
+        + [cancel_row(d) for d in bp.get("cancels", [])]
         + next_rows(p)
         + attention_rows(p)
     )
