@@ -2969,3 +2969,19 @@ class TestClaimsCard:
         assert lines[-4:] == ["   1 new version", "   Boom refuses it:", "   weir-checks-and-publishes-each-",
                               "   schema-set@eb083fbcb6bb is superseded"]
         assert not any("boom accept" in l for l in lines)
+
+
+class TestClaimsKey:
+    """plan.card_refusal, Decision 8 of crews-design-role-keeps-each-decision-in-boom (rail-cards "The claims card is
+    crew's"): an agent's post, change or close under claims/waiting is refused before it reaches Pending You."""
+
+    @pytest.mark.parametrize("name", ["wldn-design", "wldn-planner", "wldn-ops"])
+    @pytest.mark.parametrize("k", ["claims/waiting", "claims/waiting@wldn", "claims/waiting:2"])
+    def test_a_claims_key_is_crews_and_no_agent_posts_changes_or_closes_under_it(self, name, k):
+        for tool, verb in (("post_request", "post"), ("update_request", "change"), ("ack_answer", "close"), ("cancel_request", "close")):
+            assert key(name, k, tool) == (
+                f"crew refuses {name}'s {verb} of the card under {k}: the claims card is crew's, raised by crew claims and "
+                f"closed when nothing waits in Boom. Ask a question of your own under a key of your own, ask/{name}/<what it is about>.")
+
+    def test_a_claims_key_is_the_users_own_to_close(self):
+        assert key("chuck@mac-studio", "claims/waiting", "cancel_request") is None
