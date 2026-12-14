@@ -6,12 +6,12 @@ bolt whose work runs there, as the runner that took it reported (plan.bolt_at), 
 work runs in Flume's places, until the runner reports a place's addresses (crew-sites). Each host is read
 once, for whether it answers (read.3). crew gives no worktree a URL of its own and names no fleet's domain (record
 0071): a place's address, once the runner reports it, is its portless name on its host."""
-import argparse, json, os, pathlib, sys
+import argparse, json, pathlib, sys
 
 LIB = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(LIB))
 import crew, plan  # noqa: E402
-from crew import Refusal, fail  # noqa: E402
+from crew import Refusal  # noqa: E402
 
 
 # What crew sites says of a started bolt: its places are Flume's, where crew finds no server, until the runner reports

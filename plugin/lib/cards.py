@@ -915,7 +915,7 @@ def fix_card(f):
     risk high, the fix's words on its face, its send the word to land it."""
     held = list(f.get("held") or [])
     said = [fix_said(f)] + ([f"Held, with no box: {joined([h['bolt'] for h in held])}."] if held else [])
-    background = f"A note on this card goes to main-level ops; it holds nothing of the fix."
+    background = "A note on this card goes to main-level ops; it holds nothing of the fix."
     shown = [text_list(f"What lands: fix {f['bolt']}", f"land-{f['bolt']}.txt", [f"{f['bolt']}: {f.get('brief') or ''}"])]
     return built(f.get("key") or f"land/{f['kit']}", f"Land the fix {f['bolt']} on {f['kit']}'s main", " ".join(said),
                  background, [], shown, f.get("follows"), head=f["head"], kind="approve", intent="approve",
@@ -934,7 +934,7 @@ def forecast_said(forecast, why=None, would=None):
         forecast = [(w, p) for w, p in forecast if w != "main"]
     hits = [(w, p) for w, p in forecast if p]
     unmade = [w for w, p in forecast if p is None]
-    said = ([f"It is forecast to conflict with " + "; and with ".join(f"{w} on {joined(list(p))}" for w, p in hits) + "."]
+    said = (["It is forecast to conflict with " + "; and with ".join(f"{w} on {joined(list(p))}" for w, p in hits) + "."]
             if hits else [] if unmade else ["No conflict is forecast."])
     if unmade:
         said.append(f"Its forecast against {joined(unmade)} could not be made: {(why or 'git could not tell').rstrip('.')}.")
@@ -1451,7 +1451,7 @@ def made_said(unit, stages, up=None):
             elif state == "unlisted":
                 said += f"; {preview_gone(p)}"
             elif p and state != "ask":
-                said += f"; it could not be brought up: " + (
+                said += "; it could not be brought up: " + (
                     f"sluice on {p.get('host')} lists it failed" if state == "failed" else
                     (p.get("words") or "the runner gave no words").rstrip(".") if state == "refused" else
                     (p.get("why") or "crew can't read it").rstrip("."))

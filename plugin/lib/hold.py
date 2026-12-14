@@ -146,7 +146,7 @@ def roles_of(a):
 
 # What this process has read of each session's background work, by the session's id (transcript.Background), so a
 # wait that looks again reads only what the session wrote since its last look.
-FOLLOWED = {}
+FOLLOWED: dict = {}
 
 
 def own_work(info):

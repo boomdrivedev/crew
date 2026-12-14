@@ -126,7 +126,7 @@ def number(v):
 
 
 # Each requests list's index (indexed), {id of the list: (the list, its length, the index)}, the newest INDEXES_KEPT.
-INDEXES = {}
+INDEXES: dict = {}
 INDEXES_KEPT = 64
 
 
@@ -1553,7 +1553,7 @@ def take_main(plan, requests, bolt, label, main, words, request=None):
     if launch_of(requests, f"fix/{bolt}/{name}") is not None:
         return None
     return fix_launch(plan, requests, bolt, label, name, (
-        f"Take main into the bolt: merge origin/main" + (f", at {main[:7]}," if main else "") + f" into this place, cut from "
+        "Take main into the bolt: merge origin/main" + (f", at {main[:7]}," if main else "") + f" into this place, cut from "
         f"bolt/{bolt}, resolving each conflicting path keeping both intents, main's and the bolt's; the merge queue refused "
         f"the bolt's landing for its conflict with main: {words}"))[0]
 

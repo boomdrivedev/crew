@@ -647,7 +647,7 @@ def drive_given(a, here):
         return names
 
     def per_role(flag, what, value):
-        pairs = given(flag) or no(flag, f"is required once for each role, " + ", ".join(KIND_ROLES) + f": {what}")
+        pairs = given(flag) or no(flag, "is required once for each role, " + ", ".join(KIND_ROLES) + f": {what}")
         out = {}
         for role, v in pairs:
             role in KIND_ROLES or no(flag, f"names {role}, which is no main-level role. roles: " + " ".join(KIND_ROLES))
@@ -1578,7 +1578,7 @@ def herdr_made(group, cmd, code, out, err, where, ids=()):
     return result
 
 
-_SESSIONS = {}
+_SESSIONS: dict = {}
 
 
 def herdr_in(session):
@@ -2787,7 +2787,7 @@ def own_command(cmd):
 RELEASE_ASKED = 5
 # What a process read of each installed command it asked, by the command's real path: asked once each, so a long-lived
 # follower asks again only once an install moves the path.
-ASKED = {}
+ASKED: dict = {}
 NONE_INSTALLED = "no folder of crew's path outside the Nix store has a crew"
 
 
@@ -2998,7 +2998,7 @@ def offer_said(mine, theirs, session):
 
 
 # The installed commits a move could not start again for (move_here), which this process does not try again.
-MOVE_FAILED = set()
+MOVE_FAILED: set = set()
 
 
 def move_here(argv, moved_to, env=None):

@@ -486,7 +486,7 @@ def entry_of(para):
 
 # This host's run record day files read (day_entries), by path: (their size and time when read, how many bytes of
 # them its whole records reach, the entries of those records, each record's entry by its text).
-DAYS_READ = {}
+DAYS_READ: dict = {}
 
 
 def day_entries(path):
@@ -520,7 +520,7 @@ def day_entries(path):
 
 # This host's run record entries kept (host_days), by (its folder, the day from): (each day's file with its size and
 # time when read, the entries).
-HOST_DAYS = {}
+HOST_DAYS: dict = {}
 
 
 def host_days(label, host, since):
@@ -585,7 +585,7 @@ class Gathered(list):
 # What a decision over a run record's entries worked out (once_over), {(decision, id of the list, its length, words):
 # (the list, the answer, the kept lists among the words)}: kept while the list is, and at most ONCE_KEPT answers, the
 # oldest dropped first.
-ONCE = {}
+ONCE: dict = {}
 ONCE_KEPT = 1 << 16
 
 
@@ -881,8 +881,8 @@ def follow(fleet, labels, about):
         repo, _ = plan.state_of(fleet, l)
         try:
             files[l], got = first_read(plan, repo, was["tips"][l], day)
-        except Refusal as e:
-            why = " ".join(str(e).split())
+        except Refusal as refused:
+            why = " ".join(str(refused).split())
             print(f"{l}/main: crew can't read where the follow was before it moved ({why}); it follows from the branch as "
                   "it stands", file=sys.stderr, flush=True)
             files.pop(l, None)
@@ -907,8 +907,8 @@ def follow(fleet, labels, about):
                     listing = plan.blobs_at(repo, tip, "runs/") if tip else {}
                     changed = changed_files(files.get(l, {}), listing, day)
                     got = [e for t in plan.cat_file(repo, [listing[p] for p in changed]) for e in parse(t or "")]
-                except Refusal as e:
-                    why = " ".join(str(e).split())
+                except Refusal as refused:
+                    why = " ".join(str(refused).split())
                     if said.get(l) != why:
                         print(f"{l}/main did not answer: {why}", file=sys.stderr, flush=True)
                     said[l] = why

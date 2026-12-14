@@ -134,7 +134,7 @@ signal's id takes its full id, <capture>/<NN>-<slug>, or its short one, <capture
 
 A command that names no drive reads them all, or the agent's own (CREW_LABEL); --label names one.
 """
-import argparse, base64, bisect, contextlib, datetime, fcntl, io, json, os, pathlib, re, shlex, subprocess, sys, threading, time
+import argparse, bisect, contextlib, datetime, fcntl, io, json, os, pathlib, re, shlex, subprocess, sys, threading, time
 # getpass, hashlib, shutil, tempfile and urllib.parse are imported where they are used: every crew command starts this
 # module afresh, and those five (OpenSSL, the compression modules) were a third of its start.
 from signal import SIGTERM
@@ -174,7 +174,7 @@ WRITE_WAIT = 60.0
 # once, then at a doubling interval up to this, so a turn freed is taken within it at a few looks a second.
 WRITE_LOOK = 0.25
 # What a command found out before it wrote or was refused: the drive whose run record its entry goes in.
-CONTEXT = {}
+CONTEXT: dict = {}
 CACHE = pathlib.Path.home() / ".cache/crew/git"
 HEADER = """\
 # The drive's bolts and their units and chores: what is to be built, in
@@ -1427,7 +1427,7 @@ def commit(repo, parent, files, message):
 
 # This process's hold of each branch's write lock (one_writer), by (repo, ref): [its thread lock, how deep its holder
 # is in it, the lock file it holds open].
-WRITING = {}
+WRITING: dict = {}
 WRITING_GUARD = threading.Lock()
 
 
@@ -4186,7 +4186,7 @@ def landings_step(rows, card, ticked, in_plan, landed=None, note=None, work=None
         return ("leave",)
     on = [b for b, _, _ in heads]
     gone = [b for b in ticked if b not in in_plan]
-    said = ([f"Landed on GitHub's main: " + joined([f"{b} at {landed[b][:7]}" if b in (landed or {}) else b for b in gone])
+    said = (["Landed on GitHub's main: " + joined([f"{b} at {landed[b][:7]}" if b in (landed or {}) else b for b in gone])
              + "; each host's folder follows as that host updates it."]
             if gone and all(b in (landed or {}) for b in gone) else
             [f"Landed or left the plan: {joined(gone)}."] if gone else [])
@@ -4982,7 +4982,7 @@ def raise_landings(fleet, label, kit, acts=None, note=None, dead=False):
         return landings_raised(fleet, label, kit, acts, note, dead)
 
 
-LANDINGS_READ = set()  # the kits whose landings this process is reading at a raise, so a close inside it raises no read again
+LANDINGS_READ: set = set()  # the kits whose landings this process is reading at a raise, so a close inside it raises no read again
 
 
 def kit_landings_read(fleet, label, kit):
@@ -5005,7 +5005,7 @@ def kit_landings_read(fleet, label, kit):
 
 # The drive's entries on its branch with this host's own after them, kept (with_host), {(id and length of each):
 # (the branch's list, this host's list, the two as one)}, the newest WITH_HOST_KEPT.
-WITH_HOST = {}
+WITH_HOST: dict = {}
 WITH_HOST_KEPT = 32
 
 
@@ -5297,7 +5297,7 @@ def reported(fleet, a):
     plan = plan_of(fleet, label) or fail(f"{label}/main could not be read, so no land on proof is asked")
     requests, reads = runner_facts(fleet, label)
     due, failed = reported_due(plan, requests, reads, drive_entries(fleet, label))
-    for kit, bolts in due:
+    for kit, bolts in due:  # noqa: F402, the kit named, not the module
         print(f"{kit}: {asks.listed(bolts)} {'is' if len(bolts) == 1 else 'are'} due a land on proof, as the runner reports "
               f"{'it' if len(bolts) == 1 else 'them'}, so its landings card is raised on {machine}")
         if machine == crew.this_host():
@@ -5814,7 +5814,7 @@ def main_holds(repo, tip, commits):
 
 
 # What main_holds read of each commit at a tip, {(repo, tip, commit): 0 or 1}, the newest HOLDS_KEPT.
-HOLDS = {}
+HOLDS: dict = {}
 HOLDS_KEPT = 4096
 
 
@@ -8038,7 +8038,7 @@ def unaccepted(items, held):
     maps (repo, number) to the files main holds by that number with the one file's status and whether an amendment is
     marked proposed ({"files", "status", "marked"}), or to why it could not be read ({"why"}, read.1)."""
     lines = []
-    for kind, name, kit, repo, number in items:
+    for kind, name, kit, repo, number in items:  # noqa: F402, the kit named, not the module
         h, n = held[(repo, number)], f"{number:04d}"
         if "why" in h:
             says = h["why"]
@@ -8148,7 +8148,7 @@ def unproven(items, held):
     checkout, claim) as claim_items gives them, whose version held, which maps (host, checkout, claim) to what Boom
     holds (boom_held), does not give as accepted, saying its status, or Boom's words where it could not answer."""
     lines = []
-    for kind, name, kit, host, checkout, claim in items:
+    for kind, name, kit, host, checkout, claim in items:  # noqa: F402, the kit named, not the module
         h = held[(host, checkout, claim)]
         if h.get("status") == "accepted":
             continue
@@ -8458,7 +8458,7 @@ def describe(fleet, label, plan, p, alone=False, signal_of=None):
                 assertion, excerpt, grade = signal_of(a.signal)
                 lines.append(f"From: signals/{a.signal}" + (f": \"{assertion}\"" if assertion else ""))
                 if excerpt:
-                    lines.append(f"Excerpt" + (f" ({grade})" if grade else "") + f": {excerpt}")
+                    lines.append("Excerpt" + (f" ({grade})" if grade else "") + f": {excerpt}")
             lines += [f"Source: {s}" for s in a.source]
         elif key == ("unit", "move"):
             src = next((b for b in per[i] if b != a.bolt), None)
