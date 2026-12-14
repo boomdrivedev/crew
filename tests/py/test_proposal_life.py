@@ -161,19 +161,21 @@ class TestAmendment:
             "**Amend unit `the-deploy-is-logged`** in bolt `tenant-environments` (started), now in code",
             "Intent, as it stands: Unit the-deploy-is-logged.",
             "Intent, as proposed:  The deploy writes a log the operator can search.",
-            "On approval: Flume runs its construct again with the new intent, and the unit goes on from its tasks with no "
-            "approval asked, its revised change due for the next batch."]
+            "On approval: Flume runs its place's own stage again with the new intent, the one it runs or, where none "
+            "runs, its kind's first, and the unit goes on from there with no approval asked, its revised change due for "
+            "the next batch."]
 
     def test_one_with_no_change_yet_only_has_its_intent_replaced(self):
         assert plan.amendment_lines(write().plan, self.A, {"stage": "ready", "worktree": None})[-1] == (
             "On approval: its intent is replaced; it has no change written yet, so nothing else changes.")
 
-    def test_a_launched_unit_of_a_bolt_given_through_flume_has_its_construct_retried(self):
+    def test_a_launched_unit_of_a_bolt_given_through_flume_has_its_places_own_stage_retried(self):
         """bolt-teams "Plan writes reach a started bolt's places": the page says what the approval's write does."""
         s = {"stage": "verify", "worktree": None, "flume": {"stage": "verify", "place": "/flume/places/change--x"}}
         assert plan.amendment_lines(write().plan, self.A, s)[-1] == (
-            "On approval: Flume runs its construct again with the new intent, and the unit goes on from its tasks with no "
-            "approval asked, its revised change due for the next batch.")
+            "On approval: Flume runs its place's own stage again with the new intent, the one it runs or, where none "
+            "runs, its kind's first, and the unit goes on from there with no approval asked, its revised change due for "
+            "the next batch.")
 
     @pytest.mark.parametrize("stage", ["launching", "waiting"])
     def test_a_launch_flume_has_not_started_is_dropped_and_launched_again(self, stage):

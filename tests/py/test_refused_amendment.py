@@ -18,7 +18,7 @@ AT, BY = "2026-10-31T12:00:00Z", "madswan-planner"
 # The unit's launch, request 1, as a start appends it (runner.reach).
 LAUNCH = dict(Repo="crew", Kind="change", Name="a", Base="bolt/x", Priority=1000000000000, Intent="madswan/x",
               Recipient="madswan/planner", Brief="Build a. Sources: README.md.")
-# An amendment's retry of its construct, as plan.amend_place asks it with plan.again_words.
+# An amendment's retry of its place's stage, here construct, as plan.amend_place asks it with plan.again_words.
 WORDS = ("Build a another way. Sources: README.md. This unit's intent was amended by proposal 4; revise the existing "
          "change to it. The planner's case, as the user approved it: The rail reads it.")
 # Flume's refusal of request 2598 on 2026-12-04, as deneb's runner answered it, its place named a.
@@ -103,6 +103,18 @@ class TestDue:
         assert due(requests(retry(words="Use the runner's words.", stage="code")), reads("submitted", refused={2: WORKING})) == []
         assert due(requests(retry(words="Build a another way. Sources: README.md.")), reads("submitted", refused={2: WORKING})) == []
 
+    @pytest.mark.parametrize("stage", ["code", "main.apply#1/1", None])
+    def test_an_amendments_retry_of_any_stage_is_asked_again_with_its_stage(self, stage):
+        """An amendment's retry names the place's own stage, construct, code, a statechart kind's session or none
+        (Decision 2 of an-amendment-retries-the-places-own-stage): each is asked again as it was asked."""
+        rs = requests(retry(stage=stage))
+        assert runner.amendment_retry(rs[-1])
+        assert due(rs, reads("submitted", refused={2: WORKING})) == [("retry", "unit/a", dict(ASKED_AGAIN[2], Stage=stage))]
+
+    def test_a_retry_of_the_submission_is_no_amendments(self):
+        r = rec(2, "retry", Of=1, Submission=True, Words=WORDS)
+        assert not runner.amendment_retry(r)
+
     def test_the_newest_amendment_is_the_one_asked(self):
         """Two amendments in turn, the second's retry refused while code ran: the second's words are asked again."""
         later = WORDS.replace("another way", "a third way").replace("proposal 4", "proposal 5")
@@ -140,9 +152,9 @@ class TestDue:
 
 class TestTheAmendmentReachesItsPlace:
     """The regression whole: the user approves proposal 4 amending a while its place is in code; the approval asks a
-    retry of a's construct with the amendment's words (bolt-teams, An amendment of a unit in code); the runner answers it
-    refused as Flume refused proposal 165's; and once the place's stages have ended, the planner's write asks the same
-    retry again, with no word of the user's."""
+    retry of a's code, the stage its place runs, with the amendment's words (bolt-teams, An amendment of a unit in code);
+    the runner answers it refused as Flume refused proposal 165's; and once the place's stages have ended, the planner's
+    write asks the same retry again, with no word of the user's."""
     FLEET = madswan_fleet()
 
     @pytest.fixture(autouse=True)
@@ -157,7 +169,7 @@ class TestTheAmendmentReachesItsPlace:
         w.files["proposals.rec"] = plan.PROPOSALS + "\nProposal: 4\nState: open\nDo: unit amend a \"Build a another way.\"\nCase: The rail reads it.\n"
         apply(w, 'unit amend a "Build a another way."', ctx=known(w, n=4, fleet=self.FLEET))
         first = plan.Plan(w.files["requests.rec"]).recs("Request")[-1]
-        assert (first.get("Request"), first.get("Act"), first.get("Stage")) == ("2", "retry", "construct")
+        assert (first.get("Request"), first.get("Act"), first.get("Stage")) == ("2", "retry", "code")
         assert runner.amendment_retry(first)
 
         refused = ran({1: "code"}, refused={2: WORKING})
@@ -171,7 +183,7 @@ class TestTheAmendmentReachesItsPlace:
         assert got == [dict(label="madswan", work="unit/a", request=3, of="1")]
         asked = plan.Plan(again.files["requests.rec"]).recs("Request")[-1]
         assert [(f, v) for f, v in asked.fields if f != "Date"] == [
-            ("Request", "3"), ("Act", "retry"), ("Work", "unit/a"), ("Of", "1"), ("Stage", "construct"),
+            ("Request", "3"), ("Act", "retry"), ("Work", "unit/a"), ("Of", "1"), ("Stage", "code"),
             ("Words", first.get("Words")), ("By", "madswan-planner")]
         assert runner.amendment_retries_due(plan.Plan(again.files["requests.rec"]).recs("Request"), ended) == []
 

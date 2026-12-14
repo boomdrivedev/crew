@@ -794,7 +794,9 @@ def flume_facts(status, place):
     none stands, it lapsed, or its words or since are absent or of another shape (Decision 3 of
     a-bolt-waiting-on-the-user-waits-under-words; flume 130); and running, the stages whose state is one Flume holds its
     agent running in (RUNNING), by name, None where the status gives no list of stages (Decision 2 of
-    a-refused-amendment-retry-is-posted-again). None when status holds no entry for it. Each also names the
+    a-refused-amendment-retry-is-posted-again); and stages, every stage the status lists, by name, in its order, the
+    kind's first first, None where it gives no list or an entry of it names no stage (Decision 1 of
+    an-amendment-retries-the-places-own-stage). None when status holds no entry for it. Each also names the
     folder of the place's repository on its host, and the stream it runs in, which say where the runner that took it
     keeps the kit (where)."""
     places = at(status, "status", "places")
@@ -840,6 +842,8 @@ def flume_facts(status, place):
         "waiting_hold": waiting_hold(p.get("holds")),
         "running": tuple(s["name"] for s in p["stages"] if isinstance(s, dict) and isinstance(s.get("name"), str)
                          and s.get("state") in RUNNING) if isinstance(p.get("stages"), list) else None,
+        "stages": tuple(s["name"] for s in p["stages"]) if isinstance(p.get("stages"), list) and all(
+            isinstance(s, dict) and isinstance(s.get("name"), str) for s in p["stages"]) else None,
     }
 
 
@@ -1307,8 +1311,9 @@ def finished(requests, reads, launch):
 def amending(work, launch, answer, place, read):
     """How an approved amendment of a started bolt's unit reaches its place (Decision 7), from the facts stage_of takes:
     ("again", None) while its launch is held, refused or unanswered, or it has none, its launch dropped and the unit
-    launched anew with the amended intent; ("retry", None) once its place is launched, construct started again with
-    the amendment's words, the place's later stages then running again as Flume runs its kind through (plan.15);
+    launched anew with the amended intent; ("retry", None) once its place is launched, the place's own stage started
+    again with the amendment's words (retried_stage), the place's later stages then running again as Flume runs its
+    kind through (plan.15);
     ("refused", why) when crew can't tell which, its host's runner or its place unread (read.1), or its place has
     merged, landed or been dropped, which is not amended (plan.6)."""
     outcome = answer.get("Outcome") if answer is not None else None
@@ -1321,6 +1326,23 @@ def amending(work, launch, answer, place, read):
         how = {"merged": "merged into its bolt", "landed": "landed on main", "dropped": "been dropped"}[s["stage"]]
         return "refused", f"{work}'s place {s['place']} has {how}, so it is not amended: a defect in it is a fix, and new work is a new unit"
     return "retry", None
+
+
+def retried_stage(place):
+    """The stage an amendment's retry names (Decision 1 of an-amendment-retries-the-places-own-stage), from the runner's
+    record of the place (host_read's, None while it has carried none), by the name Flume's status gives it, never a name
+    of crew's own: the place's current stage while Flume runs it, or the stage it runs where the current is not running
+    (RUNNING); the kind's first stage, the first the status lists, where none runs; and None, naming no stage, so Flume
+    starts the place's current stage, or its first where none is current (flume retry, "the current one where none is
+    named"), where the runner has carried no status of the place, or its status lists no stage crew can read (read.1,
+    read.2). A change of Flume 0.3.6 runs construct, code and verify, and one of Flume 0.52.0 main.propose#1/1,
+    main.apply#1/1 and main.verify#1/1, so a fixed name is refused by the kind that lacks it."""
+    f = flume_facts(place["status"], place["place"]) if place is not None and not place.get("why") else None
+    if f is None or not f["stages"] or f["running"] is None:
+        return None
+    if f["running"]:
+        return f["current"] if f["current"] in f["running"] else f["running"][0]
+    return f["stages"][0]
 
 
 # The words every retry an amendment asks carries (plan.again_words), by which crew knows its own amendment's retry from
@@ -1336,8 +1358,9 @@ RUNNING = ("starting", "started", "begun", "stuck")
 
 
 def amendment_retry(r):
-    """Whether a request is an amendment's retry (plan.amend_place): a retry of construct whose words carry AMENDED."""
-    return r.get("Act") == "retry" and r.get("Stage") == "construct" and AMENDED in (r.get("Words") or "")
+    """Whether a request is an amendment's retry (plan.amend_place): a retry of a stage, whichever it names or none,
+    never of the submission, whose words carry AMENDED (Decision 2 of an-amendment-retries-the-places-own-stage)."""
+    return r.get("Act") == "retry" and not r.get("Submission") and AMENDED in (r.get("Words") or "")
 
 
 def instant(v):
