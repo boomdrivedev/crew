@@ -20198,6 +20198,62 @@ def record_status(fleet, a):
         )
 
 
+# ------------------------------------------------------------------------------------------------ crew claims
+
+# The claims card's key and the words of its close when nothing waits (rail-cards "crew claims puts Boom's waiting
+# batches on the design agent's one card").
+CLAIMS_KEY = "claims/waiting"
+NOTHING_WAITS = "Nothing waits on you in Boom"
+
+
+def claims_cmd(fleet, a):
+    """crew claims [--label L]: every batch that waits on the user in Boom on the design agent's one card, claims/waiting
+    (Decisions 5 and 6 of crews-design-role-keeps-each-decision-in-boom): `boom accept --waiting --json` run on this
+    host, the drive's machine, with BOOM_DRIVE the drive its main-level roles start with (start_drive), its batches
+    grouped by subject (claims_grouped) and the card raised in the design agent's name, or the one it holds changed in
+    place (row_card_change), as a record's is (raise_record); with none waiting, the open card closed, saying nothing
+    waits on the user in Boom (row_card_close). Refused away from the drive's machine, and with Boom's words where boom
+    exits non-zero, or in the format it gave where it is not boom-waiting/1 (read.2), nothing posted, changed or
+    closed."""
+    label = default_label(fleet, a) or fail("crew claims runs as the drive's design agent: run it as the design agent, or add --label")
+    p, here = crew.drive_of(fleet, label), crew.this_host()
+    p["machine"] == here or fail(f"crew claims runs on {p['machine']}, where {label}'s design agent holds its cards")
+    drive = start_drive(fleet, label)
+    try:
+        r = subprocess.run(
+            ["boom", "accept", "--waiting", "--json"],
+            capture_output=True,
+            text=True,
+            env=dict(os.environ, BOOM_DRIVE=drive),
+        )
+    except OSError as e:
+        fail(f"crew can't run boom on {here}: {e.strerror or e}. Nothing is posted.")
+    r.returncode == 0 or fail(
+        f"boom accept --waiting could not answer under drive {drive}: "
+        + ((r.stderr or r.stdout).strip() or f"exit {r.returncode}")
+        + ". Nothing is posted."
+    )
+    try:
+        waiting = json.loads(r.stdout)
+    except ValueError:
+        fail(f"boom accept --waiting answered no JSON crew can read: {r.stdout.strip()[:200] or 'nothing'}. Nothing is posted.")
+    groups = claims_grouped(waiting)
+    owner, n = f"{label}-design", sum(len(bs) for _, bs in groups)
+    if not groups:
+        closed = row_card_close(fleet, label, owner, CLAIMS_KEY, outcome=NOTHING_WAITS)
+        print(
+            f"nothing waits on the user in Boom under drive {drive}"
+            + ("" if closed else f"; {owner} holds no {CLAIMS_KEY} card open, so none is closed")
+        )
+        return
+    at = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    print(f"{cards.batches_said(n)} {'waits' if n == 1 else 'wait'} on the user in Boom under drive {drive}")
+    where = card_where({"main": p["checkout"], "repo": p["blueprints"][0]})
+    row_card_change(
+        fleet, label, owner, cards.claims_card, {"groups": groups, "at": at}, f"Read again at {at}", where
+    )
+
+
 def record_stranded(fleet, label, key):
     """Whether the design agent's newest card under a record's key is one this host's sign-in can't reach, posted from
     another host and not closed, or lost to it (cards.stranded), from the drive's run record of the last cards.DAYS
@@ -21764,6 +21820,8 @@ def parser(cls=argparse.ArgumentParser, only=None):
     x.add_argument("--excerpt")
     x.add_argument("--alternatives", metavar="FILE")
     x.add_argument("--label")
+    x = sub.add_parser("claims", prog="crew claims")
+    x.add_argument("--label")
 
     bo = sub.add_parser("bolt").add_subparsers(dest="sub", required=True)
     x = bo.add_parser("new")
@@ -22010,6 +22068,7 @@ COMMANDS = {
     ("card", "read"): card_read,
     ("card", "answer"): batch_answer,
     ("record", None): record_status,
+    ("claims", None): claims_cmd,
     ("answer", None): answer,
     ("fix", None): fix,
     ("main", "fix"): main_fix,

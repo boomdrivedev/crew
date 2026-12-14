@@ -798,3 +798,74 @@ expect_ok notice wldn-ops req_stub-78 2
 eq "$(cask -c)" "2"
 eq "$(py_calls)" ""
 ok "a change on a card of a role that runs as its kind is one ask of the role, keyed by the card's request and version and read from the notice alone, and a card of a role that stands asks nothing"
+
+# rail-cards "crew claims puts Boom's waiting batches on the design agent's one card" (Decisions 5 and 6 of
+# crews-design-role-keeps-each-decision-in-boom): crew claims on the box reads boom accept --waiting --json from a
+# stand-in boom first on its path there, which answers from $T/boom-waiting.json under the BOOM_DRIVE crew gives it, and posts one
+# claims/waiting card in wldn-design's name; run again with fewer batches it changes that card in place, and with none
+# closes it; run from mac-studio it is refused, and a boom that fails is refused in its words, nothing posted.
+cat > "$T/hosts/$box/bin/boom" <<SH
+#!/usr/bin/env bash
+printf '%s %s\n' "\${BOOM_DRIVE-unset}" "\$*" >> "$T/boom-asked"
+[[ \$(cat "$T/boom-waiting.json") != fail ]] || { echo "boom: refused: the store of drive \$BOOM_DRIVE can't be read" >&2; exit 2; }
+cat "$T/boom-waiting.json"
+SH
+chmod +x "$T/hosts/$box/bin/boom"
+# waiting <claim@version:shape:repository>...: Boom's boom-waiting/1 answer with a batch for each
+waiting() {
+  local b out=()
+  for b in "$@"; do
+    IFS=: read -r cv shape repo <<<"$b"
+    out+=("$(jq -cn --arg c "${cv%@*}" --arg v "${cv#*@}" --arg s "$shape" --arg r "$repo" \
+      '{shape: $s, claim: $c, version: $v, kind: "decision", title: "The \($c).", counts: "1 new version", proposer: {},
+        repositories: [$r], refused: null, versions: [], accepted: [], closed: [], notes: [], command: "boom accept \($c)@\($v)"}')")
+  done
+  jq -cn --argjson bs "[$(IFS=,; echo "${out[*]-}")]" '{format: "boom-waiting/1", batches: $bs, command: "boom accept --waiting", left_out: [], versions: []}'
+}
+# claims <args...>: crew claims as wldn-design on the box, in its pane's folder, the box's stand-in boom first on its path
+claims() { (export CREW_TEST_HOST=$box CREW_AGENT=wldn-design CREW_SESSION=$box:s-design HOME PATH="$T/hosts/$box/bin:$PATH"; HOME=$(home_of $box); cd "$(space $box willdan)" && "$CREW/plugin/bin/crew" claims "$@"); }
+waiting a-hold-is-read-once@0123456789ab:ruling:sluice flume-runs-places@abcdef012345:narrative:flume \
+  a-merge-is-one-commit@fedcba987654:revision:sluice > "$T/boom-waiting.json"
+: > "$CREW_TEST_LOG"; : > "$T/boom-asked"
+expect_ok claims
+has "$out" "3 batches wait on the user in Boom under drive local"
+cc=$(sed -n 's|^card claims/waiting: \(req_stub-[0-9]*\) https.*|\1|p' <<<"$out")
+[[ -n $cc ]] || fail "crew claims raised no card:"$'\n'"$out"
+eq "$(cat "$T/boom-asked")" "local accept --waiting --json"
+eq "$(py_calls | cut -d' ' -f1 | tr '\n' ' ')" "whoami match_area post_request "
+posted=$(py_calls | sed -n 3p | cut -d' ' -f2-)
+eq "$(jq -c '[.idempotencyKey, .session.label, .kind, .intent, .title]' <<<"$posted")" \
+  '["claims/waiting@wldn","wldn-design","fyi","tell","3 batches wait on you in Boom, on 2 subjects"]'
+eq "$(jq -r '.artifacts[0].lines | join("|")' <<<"$posted")" \
+  "sluice:|ruling: The a-hold-is-read-once.|   1 new version|   boom accept a-hold-is-read-once@0123456789ab|revision: The a-merge-is-one-commit.|   1 new version|   boom accept a-merge-is-one-commit@fedcba987654|flume:|narrative: The flume-runs-places.|   1 new version|   boom accept flume-runs-places@abcdef012345"
+eq "$(entries card.post | jq -r 'select(.Key == "claims/waiting") | [.Card, .By] | join(" ")')" "$cc wldn-design"
+ok "crew claims reads Boom's waiting batches under the drive's BOOM_DRIVE and posts one claims/waiting card in the design agent's name, each batch's command grouped by subject"
+
+waiting a-hold-is-read-once@0123456789ab:ruling:sluice flume-runs-places@abcdef012345:narrative:flume > "$T/boom-waiting.json"
+: > "$CREW_TEST_LOG"
+expect_ok claims
+has "$out" "card claims/waiting: $cc changed"
+eq "$(py_calls | cut -d' ' -f1 | tr '\n' ' ')" "whoami get_request update_request "
+eq "$(py_calls | sed -n 3p | cut -d' ' -f2- | jq -r .title)" "2 batches wait on you in Boom, on 2 subjects"
+eq "$(entries card.post | jq -r 'select(.Key == "claims/waiting") | .Card' | wc -l | tr -d ' ')" "1"
+ok "crew claims run again with fewer batches changes the one claims card in place, posting no second"
+
+: > "$CREW_TEST_LOG"
+expect_fail "crew claims runs on chuck-herdr-alpha, where wldn's design agent holds its cards" \
+  as mac-studio env CREW_AGENT=wldn-design "$CREW/plugin/bin/crew" claims
+echo fail > "$T/boom-waiting.json"
+expect_fail "boom accept --waiting could not answer under drive local: boom: refused: the store of drive local can't be read. Nothing is posted." claims
+echo '{"format": "boom-waiting/2", "batches": []}' > "$T/boom-waiting.json"
+expect_fail "boom accept --waiting answered in boom-waiting/2, where crew reads boom-waiting/1" claims
+eq "$(py_calls)" ""
+ok "crew claims away from the drive's machine, or where boom fails or answers in another format, is refused, nothing posted, changed or closed"
+
+waiting > "$T/boom-waiting.json"
+: > "$CREW_TEST_LOG"
+expect_ok claims
+has "$out" "nothing waits on the user in Boom under drive local"
+eq "$(entries card.close | jq -r 'select(.Key == "claims/waiting") | [.Card, .Outcome // .Reason] | join(" ")')" "$cc Nothing waits on you in Boom"
+lacks "$(py_calls)" "post_request"
+expect_ok claims
+has "$out" "wldn-design holds no claims/waiting card open, so none is closed"
+ok "crew claims with nothing waiting in Boom closes the claims card, saying nothing waits on the user there, and posts none"

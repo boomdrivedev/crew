@@ -592,7 +592,7 @@ for a in ${args[@]+"${args[@]:1}"}; do
   [[ $a == -h || $a == --help ]] || continue
   asked=1
   case $cmd in
-    bolts | bolt | unit | chore | kit | fix | signal | state | drive | plan | rail | card | record | answer | role | events | trace | \
+    bolts | bolt | unit | chore | kit | fix | signal | state | drive | plan | rail | card | record | claims | answer | role | events | trace | \
       page | sites | ops | board | _views | _board | _rail | _follow | _hold | _go | _update | _renew | \
       _answered | _made | _batch-card | _land-row | _land-card | _reported | \
       _release) break ;;  # their own arms below
@@ -641,7 +641,7 @@ need_label() { [[ -n ${1:-} ]] || { echo "which drive? drives: $(py labels | tr 
 # ------------------------------------------------------------------------------------------------- commands
 
 case $cmd in
-  bolts | bolt | unit | chore | kit | fix | signal | state | plan | rail | card | record | answer) exec python3 "$here/../lib/plan.py" "${args[@]}" ;;
+  bolts | bolt | unit | chore | kit | fix | signal | state | plan | rail | card | record | claims | answer) exec python3 "$here/../lib/plan.py" "${args[@]}" ;;
   drive)  # crew drive set <label> ...: this host's own teams file and the drive's state, on the host it is invoked on,
     # never forwarded, before any teams file is loaded (crew-makes-a-new-drives-state, Decisions 1 and 11)
     exec python3 "$here/../lib/plan.py" "${args[@]}" ;;
