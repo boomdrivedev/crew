@@ -6,8 +6,10 @@ crew's tools through the shell, `devenv shell -- <command>`, gets the same (test
 policy names (.config/sluice.toml) only activates: the script it prints installs nothing. The flake's checks are the
 moon project nix's four tasks, each tagged check-full, which tests/suite selects; they run the nix, nixfmt, statix and
 deadnix the shell carries, and read the flake's inputs where the shell fetched them, by CREW_FLAKE_INPUTS, with no
-network (flake.3, nix/moon.yml, nix/check.sh). Its format, lint and typecheck are crew's static checks, tagged
-check-static, the one tag sluice's #check-static, which every branch of crew's policy requires alone, selects."""
+network (flake.3, nix/moon.yml, nix/check.sh). The plugin's checks are the moon project plugin's three, format, lint
+and typecheck, each tagged check-full, run by the ruff and mypy the shell carries (plugin/moon.yml). The format, lint
+and typecheck of both projects are crew's static checks, tagged check-static, the one tag sluice's #check-static,
+which every branch of crew's policy requires alone, selects."""
 import json
 import os
 import pathlib
@@ -62,36 +64,54 @@ def test_the_shell_carries_the_flakes_tools_and_gives_its_inputs_store_paths():
         assert path.startswith("/nix/store/") and os.path.isdir(path), f"CREW_FLAKE_INPUTS gives {name} {path}, which is no fetched source"
 
 
+def test_the_shell_carries_the_plugins_ruff_and_mypy():
+    """plugin/moon.yml's format and lint run ruff, and its typecheck mypy, from the shell, never the host's."""
+    for tool in ("ruff", "mypy"):
+        found = shutil.which(tool)
+        assert found and found.startswith("/nix/store/"), f"{tool} is {found}, not the shell's from the Nix store"
+
+
+def tasks_of(project=None):
+    """moon's tasks in crew's checkout, of one project or of every one, as {project: {task: its tags}}."""
+    root = pathlib.Path(__file__).resolve().parents[2]
+    # moon reads MOON_* as options, and a moon task hands its own to this test: only crew's moon home goes through.
+    env = {k: v for k, v in os.environ.items() if not k.startswith("MOON_") or k == "MOON_HOME"}
+    r = subprocess.run(["moon", "query", "tasks"] + (["--project", project] if project else []), cwd=root, env=env,
+                       capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=600)
+    assert r.returncode == 0, f"moon query tasks exited {r.returncode}: {r.stderr}"
+    return {p: {name: task.get("tags") or [] for name, task in tasks.items()}
+            for p, tasks in json.loads(r.stdout).get("tasks", {}).items()}
+
+
+def test_moon_gives_the_project_plugin_its_three_checks_each_tagged_check_full_and_check_static():
+    """The plugin's Python gates a change only while moon, in crew's checkout, gives the project plugin format, lint and
+    typecheck, each tagged check-full, which tests/suite selects, and check-static, which sluice requires
+    (plugin/moon.yml)."""
+    tagged = tasks_of("plugin").get("plugin", {})
+    assert sorted(tagged) == ["format", "lint", "typecheck"], f"moon gives the project plugin {sorted(tagged)}"
+    untagged = [name for name, tags in sorted(tagged.items()) if not {"check-full", "check-static"} <= set(tags)]
+    assert not untagged, f"the project plugin's {untagged} lack check-full or check-static"
+
+
 def test_moon_gives_the_project_nix_its_four_checks_each_tagged_check_full():
     """tests/suite with no name runs `:#check-full`, and sluice's #check-full resolves to every project's check-full
     tasks, so the flake's checks gate a change only while moon, in crew's checkout, gives the project nix format, lint,
     typecheck and test, each tagged check-full (flake.3, tests.5)."""
-    root = pathlib.Path(__file__).resolve().parents[2]
-    # moon reads MOON_* as options, and a moon task hands its own to this test: only crew's moon home goes through.
-    env = {k: v for k, v in os.environ.items() if not k.startswith("MOON_") or k == "MOON_HOME"}
-    r = subprocess.run(["moon", "query", "tasks", "--project", "nix"], cwd=root, env=env, capture_output=True,
-                       text=True, stdin=subprocess.DEVNULL, timeout=600)
-    assert r.returncode == 0, f"moon query tasks --project nix exited {r.returncode}: {r.stderr}"
-    tasks = json.loads(r.stdout).get("tasks", {}).get("nix", {})
-    tagged = {name: task.get("tags") or [] for name, task in tasks.items()}
+    tagged = tasks_of("nix").get("nix", {})
     assert sorted(tagged) == ["format", "lint", "test", "typecheck"], f"moon gives the project nix {sorted(tagged)}"
     untagged = [name for name, tags in sorted(tagged.items()) if "check-full" not in tags]
     assert not untagged, f"the project nix's {untagged} carry no check-full tag"
 
 
-def test_the_static_checks_sluice_requires_are_the_flakes_format_lint_and_typecheck_alone():
+def test_the_static_checks_sluice_requires_are_the_flakes_and_the_plugins_format_lint_and_typecheck_alone():
     """Every branch of crew's policy requires #check-static alone, and sluice's #check-static resolves to every project's
-    check-static tasks, so no test runs in a gate only while moon, in crew's checkout, gives that tag to the project
-    nix's format, lint and typecheck and to no other task (merge-gate, the user's word of 2026-12-03)."""
+    check-static tasks, so no test runs in a gate only while moon, in crew's checkout, gives that tag to the projects
+    nix's and plugin's format, lint and typecheck and to no other task (merge-gate, the user's word of 2026-12-03)."""
     root = pathlib.Path(__file__).resolve().parents[2]
-    env = {k: v for k, v in os.environ.items() if not k.startswith("MOON_") or k == "MOON_HOME"}
-    r = subprocess.run(["moon", "query", "tasks"], cwd=root, env=env, capture_output=True, text=True,
-                       stdin=subprocess.DEVNULL, timeout=600)
-    assert r.returncode == 0, f"moon query tasks exited {r.returncode}: {r.stderr}"
-    projects = json.loads(r.stdout).get("tasks", {})
-    static = sorted(f"{project}:{name}" for project, tasks in projects.items() for name, task in tasks.items()
-                    if "check-static" in (task.get("tags") or []))
-    assert static == ["nix:format", "nix:lint", "nix:typecheck"], f"moon tags {static} check-static"
+    static = sorted(f"{project}:{name}" for project, tasks in tasks_of().items() for name, tags in tasks.items()
+                    if "check-static" in tags)
+    assert static == ["nix:format", "nix:lint", "nix:typecheck", "plugin:format", "plugin:lint", "plugin:typecheck"], \
+        f"moon tags {static} check-static"
     policy = tomllib.loads((root / ".config" / "sluice.toml").read_text())
     required = {name: branch.get("required") for name, branch in policy["branches"].items()}
     assert required and all(r == ["#check-static"] for r in required.values()), f"crew's policy requires {required}"

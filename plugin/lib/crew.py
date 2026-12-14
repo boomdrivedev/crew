@@ -31,7 +31,9 @@ Each role is an agent definition, roles/<role>.md: frontmatter naming its model 
 `roles` in the teams file may override, and its brief as the body, with its {{TOKENS}} filled. Every token is built here
 from the drive's data; a token with no builder, or data a builder needs and the drive lacks, is an error, never
 blank text."""
+
 import functools, getpass, hashlib, itertools, json, os, pathlib, re, shlex, subprocess, sys, time, tomllib
+
 # Run as the command, this module is the crew the modules it imports import, so a refusal raised in plan.py, which a
 # tell to a role that runs as its kind writes its ask through, is the Refusal main catches.
 if __name__ == "__main__":
@@ -103,6 +105,7 @@ def usage_asked(ap, argv):
     if not any(w in HELP for w in argv):
         return None
     import argparse
+
     for w in argv:
         subs = next((x for x in ap._actions if isinstance(x, argparse._SubParsersAction)), None)
         if subs is None or w not in subs.choices:
@@ -136,13 +139,19 @@ def roles_of(entry, what):
         fail(f"{what} in {TEAMS}: 'roles' must map a role to its model, effort or session")
     for role, o in roles.items():
         if role not in MAIN_ROLES:
-            fail(f"{what} in {TEAMS} overrides role '{role}', which it has no definition for. roles: " + " ".join(MAIN_ROLES))
+            fail(
+                f"{what} in {TEAMS} overrides role '{role}', which it has no definition for. roles: "
+                + " ".join(MAIN_ROLES)
+            )
         if not isinstance(o, dict) or not o or set(o) - {"model", "effort", "session"}:
             fail(f"{what} in {TEAMS}: roles.{role} sets only 'model', 'effort' or 'session', not {json.dumps(o)}")
         if "session" in o and (not isinstance(o["session"], str) or not o["session"]):
             fail(f"{what} in {TEAMS}: roles.{role}.session must name a session of the main level's machine")
         if "effort" in o and o["effort"] not in EFFORTS:
-            fail(f"{what} in {TEAMS}: roles.{role}.effort is '{o['effort']}', which is no effort level. levels: " + " ".join(EFFORTS))
+            fail(
+                f"{what} in {TEAMS}: roles.{role}.effort is '{o['effort']}', which is no effort level. levels: "
+                + " ".join(EFFORTS)
+            )
         if "model" in o and (not isinstance(o["model"], str) or not o["model"]):
             fail(f"{what} in {TEAMS}: roles.{role}.model must name a model")
     return roles
@@ -156,14 +165,23 @@ def runs_of(entry, what):
     words = " or ".join(RUNS)
     "flume" not in entry or fail(
         f"{what} in {TEAMS} names 'flume', which crew does not read: the file names how each of its roles runs under "
-        f"'runs', each {words}: {fix}")
-    "runs" in entry or fail(f"{what} in {TEAMS} has no 'runs', which names how each of its roles runs, "
-                            + ", ".join(KIND_ROLES) + f", each {words}: {fix}")
+        f"'runs', each {words}: {fix}"
+    )
+    "runs" in entry or fail(
+        f"{what} in {TEAMS} has no 'runs', which names how each of its roles runs, "
+        + ", ".join(KIND_ROLES)
+        + f", each {words}: {fix}"
+    )
     runs = entry["runs"]
-    isinstance(runs, dict) or fail(f"{what} in {TEAMS}: 'runs' names how each of its roles runs, not {json.dumps(runs)}: {fix}")
+    isinstance(runs, dict) or fail(
+        f"{what} in {TEAMS}: 'runs' names how each of its roles runs, not {json.dumps(runs)}: {fix}"
+    )
     for role in runs:
-        role in KIND_ROLES or fail(f"{what} in {TEAMS}: 'runs' names {role}, which crew has no kind for. roles: "
-                                   + " ".join(KIND_ROLES) + f": {fix}")
+        role in KIND_ROLES or fail(
+            f"{what} in {TEAMS}: 'runs' names {role}, which crew has no kind for. roles: "
+            + " ".join(KIND_ROLES)
+            + f": {fix}"
+        )
     for role in KIND_ROLES:
         role in runs or fail(f"{what} in {TEAMS}: 'runs' leaves out {role}: {fix}")
         runs[role] in RUNS or fail(f"{what} in {TEAMS}: runs.{role} is {words}, not {json.dumps(runs[role])}: {fix}")
@@ -181,21 +199,25 @@ def review_of(entry, what):
     r = entry.get("review")
     isinstance(r, dict) or fail(
         f"{what} in {TEAMS} has no batch setting ('review', with 'after_changes' and 'after_hours'): {fix}, which gives "
-        f"every drive one")
+        f"every drive one"
+    )
     for former in ("every", "hours"):
         former not in r or fail(f"{what} in {TEAMS} names 'review.{former}', which crew does not read: {said}: {fix}")
     for key in ("after_changes", "after_hours"):
         key in r or fail(f"{what} in {TEAMS}: 'review' has no '{key}': {said}: {fix}")
     for key in r:
         key in ("after_changes", "after_hours") or fail(
-            f"{what} in {TEAMS}: 'review' names '{key}', and {said} alone: {fix}")
+            f"{what} in {TEAMS}: 'review' names '{key}', and {said} alone: {fix}"
+        )
     n, h = r["after_changes"], r["after_hours"]
     isinstance(n, int) and not isinstance(n, bool) and n >= 1 or fail(
         f"{what} in {TEAMS}: 'review.after_changes' is how many of the drive's constructed changes, waiting for the "
-        f"user's read, make a batch due, a whole number of at least 1, not {json.dumps(n)}: {fix}")
+        f"user's read, make a batch due, a whole number of at least 1, not {json.dumps(n)}: {fix}"
+    )
     isinstance(h, (int, float)) and not isinstance(h, bool) and h > 0 or fail(
         f"{what} in {TEAMS}: 'review.after_hours' is how many hours since the drive's last batch make one due while at "
-        f"least one change waits, a number above 0, not {json.dumps(h)}: {fix}")
+        f"least one change waits, a number above 0, not {json.dumps(h)}: {fix}"
+    )
     return {"after_changes": n, "after_hours": h}
 
 
@@ -220,15 +242,21 @@ def repositories_of(data):
     if "repositories" not in data:
         return {}
     repos = data["repositories"]
-    isinstance(repos, dict) or fail(f"{TEAMS}: 'repositories' maps each kept repository, <owner>/<name>, to its 'dir' and "
-                                    f"'checkout', not {json.dumps(repos)}: {fix}")
+    isinstance(repos, dict) or fail(
+        f"{TEAMS}: 'repositories' maps each kept repository, <owner>/<name>, to its 'dir' and "
+        f"'checkout', not {json.dumps(repos)}: {fix}"
+    )
     for repo, e in repos.items():
-        ADDRESS.fullmatch(repo) or fail(f"{TEAMS} names kept repository {json.dumps(repo)}, which is no <owner>/<name>: {fix}")
+        ADDRESS.fullmatch(repo) or fail(
+            f"{TEAMS} names kept repository {json.dumps(repo)}, which is no <owner>/<name>: {fix}"
+        )
         isinstance(e, dict) and set(e) == {"dir", "checkout"} or fail(
-            f"{TEAMS}: kept repository {repo} gives exactly its 'dir' and its 'checkout', not {json.dumps(e)}: {fix}")
+            f"{TEAMS}: kept repository {repo} gives exactly its 'dir' and its 'checkout', not {json.dumps(e)}: {fix}"
+        )
         for k in ("dir", "checkout"):
             isinstance(e[k], str) and e[k].startswith("/") or fail(
-                f"{TEAMS}: kept repository {repo}'s '{k}' is an absolute path, not {json.dumps(e[k])}: {fix}")
+                f"{TEAMS}: kept repository {repo}'s '{k}' is an absolute path, not {json.dumps(e[k])}: {fix}"
+            )
     return {repo: {"dir": e["dir"], "checkout": e["checkout"]} for repo, e in repos.items()}
 
 
@@ -243,22 +271,32 @@ def hosts_of(data):
     gives another or gives a kind crew does not read are refused, naming the file, the host, the key and the teams
     file's writer (read.1)."""
     fix = f"regenerate {TEAMS} from {WRITER}"
-    "hosts" in data or fail(f"{TEAMS} gives no 'hosts', the ssh name and kind of each host crew reaches or reads: {fix}")
+    "hosts" in data or fail(
+        f"{TEAMS} gives no 'hosts', the ssh name and kind of each host crew reaches or reads: {fix}"
+    )
     hosts = data["hosts"]
-    isinstance(hosts, dict) or fail(f"{TEAMS}: 'hosts' names each host crew reaches or reads, by its name, with its 'ssh' "
-                                    f"and its 'kind', not {json.dumps(hosts)}: {fix}")
+    isinstance(hosts, dict) or fail(
+        f"{TEAMS}: 'hosts' names each host crew reaches or reads, by its name, with its 'ssh' "
+        f"and its 'kind', not {json.dumps(hosts)}: {fix}"
+    )
     for host, e in hosts.items():
         NAME.match(host) or fail(f"{TEAMS}: 'hosts' names {json.dumps(host)}, which is no name crew accepts: {fix}")
-        isinstance(e, dict) or fail(f"{TEAMS}: host {host} in 'hosts' gives exactly its 'ssh' and its 'kind', not {json.dumps(e)}: {fix}")
+        isinstance(e, dict) or fail(
+            f"{TEAMS}: host {host} in 'hosts' gives exactly its 'ssh' and its 'kind', not {json.dumps(e)}: {fix}"
+        )
         for k in sorted(set(e) - {"ssh", "kind"}):
-            fail(f"{TEAMS}: host {host} in 'hosts' gives '{k}', which crew has no place for: it gives exactly its 'ssh' "
-                 f"and its 'kind': {fix}")
+            fail(
+                f"{TEAMS}: host {host} in 'hosts' gives '{k}', which crew has no place for: it gives exactly its 'ssh' "
+                f"and its 'kind': {fix}"
+            )
         for k in ("ssh", "kind"):
             k in e or fail(f"{TEAMS}: host {host} in 'hosts' has no '{k}': {fix}")
         isinstance(e["ssh"], str) and e["ssh"] or fail(
-            f"{TEAMS}: host {host}'s 'ssh' is the name ssh reaches it by, not {json.dumps(e['ssh'])}: {fix}")
+            f"{TEAMS}: host {host}'s 'ssh' is the name ssh reaches it by, not {json.dumps(e['ssh'])}: {fix}"
+        )
         isinstance(e["kind"], str) and e["kind"] in HOST_KINDS or fail(
-            f"{TEAMS}: host {host}'s 'kind' is " + " or ".join(HOST_KINDS) + f", not {json.dumps(e['kind'])}: {fix}")
+            f"{TEAMS}: host {host}'s 'kind' is " + " or ".join(HOST_KINDS) + f", not {json.dumps(e['kind'])}: {fix}"
+        )
     return {host: {"ssh": e["ssh"], "kind": e["kind"]} for host, e in hosts.items()}
 
 
@@ -266,19 +304,28 @@ def accounts_of(entry, what):
     """A drive's `accounts`, the Claude account each of its main-level roles runs under (record 0064): every role of
     KIND_ROLES named, and no other, each a name crew accepts, with no default (read.1)."""
     fix = f"regenerate {TEAMS} from {WRITER}"
-    "accounts" in entry or fail(f"{what} in {TEAMS} has no 'accounts', which names the Claude account each of its roles, "
-                                + ", ".join(KIND_ROLES) + f", runs under: {fix}")
+    "accounts" in entry or fail(
+        f"{what} in {TEAMS} has no 'accounts', which names the Claude account each of its roles, "
+        + ", ".join(KIND_ROLES)
+        + f", runs under: {fix}"
+    )
     accounts = entry["accounts"]
-    isinstance(accounts, dict) or fail(f"{what} in {TEAMS}: 'accounts' names each of its roles with its Claude account, not "
-                                       f"{json.dumps(accounts)}: {fix}")
+    isinstance(accounts, dict) or fail(
+        f"{what} in {TEAMS}: 'accounts' names each of its roles with its Claude account, not "
+        f"{json.dumps(accounts)}: {fix}"
+    )
     for role in accounts:
-        role in KIND_ROLES or fail(f"{what} in {TEAMS}: 'accounts' names {role}, which is no main-level role. roles: "
-                                   + " ".join(KIND_ROLES) + f": {fix}")
+        role in KIND_ROLES or fail(
+            f"{what} in {TEAMS}: 'accounts' names {role}, which is no main-level role. roles: "
+            + " ".join(KIND_ROLES)
+            + f": {fix}"
+        )
     for role in KIND_ROLES:
         role in accounts or fail(f"{what} in {TEAMS}: 'accounts' leaves out the {role}: {fix}")
         a = accounts[role]
         isinstance(a, str) and NAME.match(a) or fail(
-            f"{what} in {TEAMS}: accounts.{role} is the Claude account it runs under, a name crew accepts, not {json.dumps(a)}: {fix}")
+            f"{what} in {TEAMS}: accounts.{role} is the Claude account it runs under, a name crew accepts, not {json.dumps(a)}: {fix}"
+        )
     return {role: accounts[role] for role in KIND_ROLES}
 
 
@@ -291,13 +338,19 @@ def consoles_of(data, labels):
     if "consoles" not in data:
         return {}
     consoles = data["consoles"]
-    isinstance(consoles, dict) or fail(f"{TEAMS}: 'consoles' maps each drive whose console this host opens, by its label, to "
-                                       f"the folder its tabs open in, not {json.dumps(consoles)}: {fix}")
+    isinstance(consoles, dict) or fail(
+        f"{TEAMS}: 'consoles' maps each drive whose console this host opens, by its label, to "
+        f"the folder its tabs open in, not {json.dumps(consoles)}: {fix}"
+    )
     for label, folder in consoles.items():
-        label in labels or fail(f"{TEAMS}: 'consoles' names {label}, which is no drive the file lists. drives: "
-                                + " ".join(labels) + f": {fix}")
+        label in labels or fail(
+            f"{TEAMS}: 'consoles' names {label}, which is no drive the file lists. drives: "
+            + " ".join(labels)
+            + f": {fix}"
+        )
         isinstance(folder, str) and folder.startswith("/") or fail(
-            f"{TEAMS}: consoles.{label} is the absolute folder its console's tabs open in, not {json.dumps(folder)}: {fix}")
+            f"{TEAMS}: consoles.{label} is the absolute folder its console's tabs open in, not {json.dumps(folder)}: {fix}"
+        )
     return dict(consoles)
 
 
@@ -315,7 +368,8 @@ def link_host_of(data):
     v = data["link_host"]
     isinstance(v, str) and LINK_HOST.fullmatch(v) or fail(
         f"{TEAMS}: 'link_host' is the name this host's review links open on, localhost or a host name such as its "
-        f"Tailscale name, not {json.dumps(v)}: regenerate {TEAMS} from {WRITER}")
+        f"Tailscale name, not {json.dumps(v)}: regenerate {TEAMS} from {WRITER}"
+    )
     return v
 
 
@@ -328,11 +382,14 @@ def deployers_of(data):
         return []
     v = data["deployers"]
     fix = f"regenerate {TEAMS} from {WRITER}"
-    isinstance(v, list) or fail(f"{TEAMS}: 'deployers' lists the repositories, each <owner>/<name>, whose deployer offers "
-                                f"their deploys on this host, not {json.dumps(v)}: {fix}")
+    isinstance(v, list) or fail(
+        f"{TEAMS}: 'deployers' lists the repositories, each <owner>/<name>, whose deployer offers "
+        f"their deploys on this host, not {json.dumps(v)}: {fix}"
+    )
     for repo in v:
         isinstance(repo, str) and ADDRESS.fullmatch(repo) or fail(
-            f"{TEAMS}: 'deployers' names {json.dumps(repo)}, which is no <owner>/<name>: {fix}")
+            f"{TEAMS}: 'deployers' names {json.dumps(repo)}, which is no <owner>/<name>: {fix}"
+        )
     return list(dict.fromkeys(v))
 
 
@@ -391,15 +448,20 @@ def registered(drive_id, files, folder):
             continue
         value = table[drive_id]
         if not (isinstance(value, list) and all(isinstance(v, str) for v in value)):
-            return None, (f"{path} gives drive id {drive_id} the '{REGISTERED}' {json.dumps(value)}, which is not a list "
-                          "of repositories' addresses")
+            return None, (
+                f"{path} gives drive id {drive_id} the '{REGISTERED}' {json.dumps(value)}, which is not a list "
+                "of repositories' addresses"
+            )
         values.append(value)
     if not naming:
-        return None, (f"no host.toml in {folder} names drive id {drive_id}: this host is not attached to the account of "
-                      "the drive")
+        return None, (
+            f"no host.toml in {folder} names drive id {drive_id}: this host is not attached to the account of the drive"
+        )
     if not values:
-        return None, (" and ".join(naming) + (" names" if len(naming) == 1 else " name") + f" drive id {drive_id} and "
-                      f"give it no key in '{REGISTERED}': the cloud has not yet sent the drive's repositories")
+        return None, (
+            " and ".join(naming) + (" names" if len(naming) == 1 else " name") + f" drive id {drive_id} and "
+            f"give it no key in '{REGISTERED}': the cloud has not yet sent the drive's repositories"
+        )
     repos = {v for value in values for v in value if ADDRESS.fullmatch(v)}
     return sorted(repos, key=lambda r: (r.split("/")[0].lower(), r.split("/")[1].lower(), r)), None
 
@@ -417,12 +479,16 @@ def known(data):
     """A teams file's data, where crew can read it at all: refused, naming the file and the writer, where it is no JSON
     object, or gives a version this crew does not read, a missing one or one that is no integer among them (code.5).
     Every other check of the file is fleet_of's, which calls this first, so each refusal keeps one text."""
-    isinstance(data, dict) or fail(f"{TEAMS} holds {json.dumps(data)[:80]}, not a teams file's object: it must be regenerated "
-                                   f"by {WRITER}; crew has done nothing.")
+    isinstance(data, dict) or fail(
+        f"{TEAMS} holds {json.dumps(data)[:80]}, not a teams file's object: it must be regenerated "
+        f"by {WRITER}; crew has done nothing."
+    )
     version = data.get("version")
     if type(version) is not int or version != VERSION:
-        fail(f"{TEAMS} is version {json.dumps(version)}, and crew reads only version {VERSION}. "
-             f"It must be regenerated by {WRITER}; crew has done nothing.")
+        fail(
+            f"{TEAMS} is version {json.dumps(version)}, and crew reads only version {VERSION}. "
+            f"It must be regenerated by {WRITER}; crew has done nothing."
+        )
     return data
 
 
@@ -463,8 +529,10 @@ def fleet_of(data, here, tomls=host_tomls):
     refused first, by known, in its words; a `teams` list in a version-6 file, which holds none, is refused here
     (code.5). No key of a former version is read: a file with no `drives` lists none."""
     known(data)
-    "teams" not in data or fail(f"{TEAMS} lists teams, which version {VERSION} has no place for: crew runs no team. It must be "
-                                f"regenerated by {WRITER}; crew has done nothing.")
+    "teams" not in data or fail(
+        f"{TEAMS} lists teams, which version {VERSION} has no place for: crew runs no team. It must be "
+        f"regenerated by {WRITER}; crew has done nothing."
+    )
     fix = f"regenerate {TEAMS} from {WRITER}"
     # The host's kept repositories, for the host this file is written on alone (record 0061; Decision 4 of
     # a-kept-repositorys-folder-is-the-runners-container): the host is read only when the file names any.
@@ -480,10 +548,13 @@ def fleet_of(data, here, tomls=host_tomls):
         if "files" not in asked:
             asked["files"] = tomls()
         return asked["files"]
+
     repositories = {"host": host(), "named": named} if named else {}
     hosts = hosts_of(data)
     parts = {}
-    for p in data.get("drives") or fail(f"{TEAMS} lists no drives: it must be regenerated by {WRITER}; crew has done nothing."):
+    for p in data.get("drives") or fail(
+        f"{TEAMS} lists no drives: it must be regenerated by {WRITER}; crew has done nothing."
+    ):
         label = need(p, "a drive", "label", str)
         what = f"drive {label}"
         NAME.match(label) or fail(f"{what}: a label is lowercase words with dashes")
@@ -491,57 +562,78 @@ def fleet_of(data, here, tomls=host_tomls):
         machine, session = (need(p, what, f, str) for f in ("machine", "session"))
         blueprints = need(p, what, "blueprints", list)
         for b in blueprints:
-            isinstance(b, str) and re.match(r"^[^/\s]+/[^/\s]+$", b) or fail(f"{what}: a blueprints repo is GitHub owner/name, not {json.dumps(b)}")
+            isinstance(b, str) and re.match(r"^[^/\s]+/[^/\s]+$", b) or fail(
+                f"{what}: a blueprints repo is GitHub owner/name, not {json.dumps(b)}"
+            )
         # Where the drive's plan, moves and run record live: a branch <label>/main of this repository. Never a
         # default: a file without it predates state repositories and is regenerated, not guessed at.
         p.get("state") not in (None, "") or fail(
             f"{what} in {TEAMS} names no state repository ('state'): regenerate {TEAMS} from {WRITER}, which gives every "
-            f"drive one")
+            f"drive one"
+        )
         isinstance(p["state"], str) and re.match(r"^[^/\s]+/[^/\s]+$", p["state"]) or fail(
-            f"{what}: 'state' is its state repository as GitHub owner/name, not {json.dumps(p['state'])}")
+            f"{what}: 'state' is its state repository as GitHub owner/name, not {json.dumps(p['state'])}"
+        )
         # The drive's batch setting: a batch of its constructed changes is due once `after_changes` of them wait for
         # the user's read, or once `after_hours` hours have passed since its last batch with one waiting (briefs.12).
         # Never a default: the machine's configuration writes it for every drive.
         review = review_of(p, what)
         # Its machine, a host the file names (hosts_of), and its herdr session's folder there, which keeps its repos.
-        machine in hosts or fail(f"{what} runs on {machine}, which {TEAMS}'s 'hosts' does not name. hosts: "
-                                 + (" ".join(hosts) or "none") + f": {fix}")
-        "folder" in p or fail(f"{what} in {TEAMS} has no 'folder', the absolute folder of its herdr session on {machine}: {fix}")
+        machine in hosts or fail(
+            f"{what} runs on {machine}, which {TEAMS}'s 'hosts' does not name. hosts: "
+            + (" ".join(hosts) or "none")
+            + f": {fix}"
+        )
+        "folder" in p or fail(
+            f"{what} in {TEAMS} has no 'folder', the absolute folder of its herdr session on {machine}: {fix}"
+        )
         folder = p["folder"]
         isinstance(folder, str) and folder.startswith("/") or fail(
-            f"{what} in {TEAMS}: 'folder' is the absolute folder of its herdr session on {machine}, not {json.dumps(folder)}: {fix}")
+            f"{what} in {TEAMS}: 'folder' is the absolute folder of its herdr session on {machine}, not {json.dumps(folder)}: {fix}"
+        )
         # Its repositories: the `repos` its folder keeps, or, for a cloud drive, the ones the cloud registers to its
         # `cloud_id`, read from this host's host.toml files, never both and never neither.
         cloud = "cloud_id" in p
         if cloud:
             "repos" not in p or fail(
                 f"{what} in {TEAMS} gives both 'repos' and 'cloud_id': a drive keeps the repositories its 'repos' lists, "
-                f"or, as a cloud drive, the ones the cloud registers to its 'cloud_id', never both: {fix}")
+                f"or, as a cloud drive, the ones the cloud registers to its 'cloud_id', never both: {fix}"
+            )
             cloud_id = p["cloud_id"]
             isinstance(cloud_id, str) and cloud_id or fail(
-                f"{what} in {TEAMS}: 'cloud_id' is the id of its drive in Boomdrive Cloud, not {json.dumps(cloud_id)}: {fix}")
+                f"{what} in {TEAMS}: 'cloud_id' is the id of its drive in Boomdrive Cloud, not {json.dumps(cloud_id)}: {fix}"
+            )
             for k, of in (("clones", "the runner's folder of clones"), ("views", "the runner's folder of views")):
-                k in p or fail(f"{what} in {TEAMS} names 'cloud_id' {cloud_id} and gives no '{k}', {of}, an absolute "
-                               f"folder: {fix}")
+                k in p or fail(
+                    f"{what} in {TEAMS} names 'cloud_id' {cloud_id} and gives no '{k}', {of}, an absolute folder: {fix}"
+                )
                 isinstance(p[k], str) and p[k].startswith("/") or fail(
-                    f"{what} in {TEAMS}: '{k}' is {of}, an absolute folder, not {json.dumps(p[k])}: {fix}")
+                    f"{what} in {TEAMS}: '{k}' is {of}, an absolute folder, not {json.dumps(p[k])}: {fix}"
+                )
             machine == host() or fail(
                 f"{what} in {TEAMS} names 'cloud_id' {cloud_id} and runs on {machine}, and crew runs on {host()}: crew "
-                f"reads a cloud drive's repositories only on its own machine, from the host.toml files there: {fix}")
+                f"reads a cloud drive's repositories only on its own machine, from the host.toml files there: {fix}"
+            )
             repos, why = registered(cloud_id, files(), flume_accounts())
-            repos is not None or fail(f"{what}'s repositories, those the cloud registers to its drive {cloud_id}, can't be "
-                                      f"read: {why}; crew has done nothing.")
+            repos is not None or fail(
+                f"{what}'s repositories, those the cloud registers to its drive {cloud_id}, can't be "
+                f"read: {why}; crew has done nothing."
+            )
         else:
             "repos" in p or fail(
                 f"{what} in {TEAMS} gives neither 'repos', the repositories its folder keeps on {machine}, each "
                 f"<owner>/<name>, nor 'cloud_id', the id of its drive in Boomdrive Cloud, whose repositories the cloud "
-                f"registers: {fix}")
+                f"registers: {fix}"
+            )
             repos = p["repos"]
-            isinstance(repos, list) or fail(f"{what} in {TEAMS}: 'repos' lists the repositories its folder keeps on "
-                                            f"{machine}, each <owner>/<name>, not {json.dumps(repos)}: {fix}")
+            isinstance(repos, list) or fail(
+                f"{what} in {TEAMS}: 'repos' lists the repositories its folder keeps on "
+                f"{machine}, each <owner>/<name>, not {json.dumps(repos)}: {fix}"
+            )
             for k in repos:
                 isinstance(k, str) and ADDRESS.fullmatch(k) or fail(
-                    f"{what} in {TEAMS}: 'repos' names {json.dumps(k)}, which is no <owner>/<name>: {fix}")
+                    f"{what} in {TEAMS}: 'repos' names {json.dumps(k)}, which is no <owner>/<name>: {fix}"
+                )
         accounts = accounts_of(p, what)
         # Its first blueprints repo, kept on its machine: among its repos, or named in `repositories` where its
         # machine is the host the file is written on; a cloud drive's among the repositories the cloud registers to it.
@@ -550,13 +642,23 @@ def fleet_of(data, here, tomls=host_tomls):
             b0 in repos or fail(
                 f"{what}: {b0}, its first blueprints repo, is not among the repositories the cloud registers to its drive "
                 f"{cloud_id}, which are " + (", ".join(repos) or "none") + f": pick {b0} for the drive on the cloud's "
-                "page, or name another of them as the drive's blueprints repository; crew has done nothing.")
+                "page, or name another of them as the drive's blueprints repository; crew has done nothing."
+            )
         else:
             b0 in repos or b0 in named and repositories["host"] == machine or fail(
                 f"{what}: {machine} keeps no {b0}, its first blueprints repo: {TEAMS} lists it neither in the drive's "
-                f"'repos' nor in 'repositories' for {machine}: {fix}")
-        drive = dict(p, label=label, ssh=hosts[machine]["ssh"], folder=folder, repos=list(dict.fromkeys(repos)),
-                     accounts=accounts, review=review, roles=roles_of(p, what))
+                f"'repos' nor in 'repositories' for {machine}: {fix}"
+            )
+        drive = dict(
+            p,
+            label=label,
+            ssh=hosts[machine]["ssh"],
+            folder=folder,
+            repos=list(dict.fromkeys(repos)),
+            accounts=accounts,
+            review=review,
+            roles=roles_of(p, what),
+        )
         # A herdr session runs under one account: two of the drive's roles in one session name one.
         by = {}
         for role in MAIN_STANDING + ("reviewer",):
@@ -564,8 +666,12 @@ def fleet_of(data, here, tomls=host_tomls):
         for s, rs in by.items():
             named_ = sorted({accounts[role] for role in rs})
             len(named_) == 1 or fail(
-                f"{what}'s " + ", ".join(f"{role} ({accounts[role]})" for role in rs) + f" run in session {s} under "
-                + " and ".join(named_) + f", and a herdr session runs under one account: {fix}")
+                f"{what}'s "
+                + ", ".join(f"{role} ({accounts[role]})" for role in rs)
+                + f" run in session {s} under "
+                + " and ".join(named_)
+                + f", and a herdr session runs under one account: {fix}"
+            )
         # The drive's checkout, where its roles start: its first blueprints repo where its machine keeps it, the
         # teams file's checkout where the file names it for this host (Decision 6 of
         # a-kept-repositorys-folder-is-the-runners-container), else the runner's view of it for a cloud drive, else its
@@ -574,9 +680,14 @@ def fleet_of(data, here, tomls=host_tomls):
         drive["runs"] = runs_of(p, what)
         drive["sessions"] = {r: role_session(drive, r) for r in MAIN_STANDING + ("reviewer",)}
         parts[label] = drive
-    return {"hosts": hosts, "drives": parts, "repositories": repositories, "consoles": consoles_of(data, list(parts)),
-            "link_host": link_host_of(data), "deployers": deployers_of(data)}
-
+    return {
+        "hosts": hosts,
+        "drives": parts,
+        "repositories": repositories,
+        "consoles": consoles_of(data, list(parts)),
+        "link_host": link_host_of(data),
+        "deployers": deployers_of(data),
+    }
 
 
 # ---------------------------------------------------------------------------------------------- crew drive set
@@ -610,8 +721,10 @@ def drive_given(a, here):
     --repositories address not among --repos, --repositories where --machine is not here, a cloud drive's three flags
     not all given, and --repos or --repositories given with --cloud-id."""
     label = a.label
-    NAME.match(label or "") or fail(f"crew drive set: a drive's label is lowercase words with dashes, not {json.dumps(label)}; "
-                                    "nothing was read or written")
+    NAME.match(label or "") or fail(
+        f"crew drive set: a drive's label is lowercase words with dashes, not {json.dumps(label)}; "
+        "nothing was read or written"
+    )
 
     def no(flag, why):
         fail(f"crew drive set {label}: {flag} {why}; nothing was read or written")
@@ -647,7 +760,7 @@ def drive_given(a, here):
         return names
 
     def per_role(flag, what, value):
-        pairs = given(flag) or no(flag, f"is required once for each role, " + ", ".join(KIND_ROLES) + f": {what}")
+        pairs = given(flag) or no(flag, "is required once for each role, " + ", ".join(KIND_ROLES) + f": {what}")
         out = {}
         for role, v in pairs:
             role in KIND_ROLES or no(flag, f"names {role}, which is no main-level role. roles: " + " ".join(KIND_ROLES))
@@ -658,7 +771,9 @@ def drive_given(a, here):
         return {role: out[role] for role in KIND_ROLES}
 
     def account(role, v):
-        NAME.match(v) or no("--accounts", f"gives the {role} {json.dumps(v)}, which is no Claude account's name crew accepts")
+        NAME.match(v) or no(
+            "--accounts", f"gives the {role} {json.dumps(v)}, which is no Claude account's name crew accepts"
+        )
         return v
 
     def runs(role, v):
@@ -666,8 +781,13 @@ def drive_given(a, here):
         return v
 
     state = address("--state", once("--state", "the drive's state repository, <owner>/<name>"))
-    blueprints = distinct("--blueprints", [address("--blueprints", b) for b in some(
-        "--blueprints", "the drive's blueprints repos, each <owner>/<name>, the first its default")])
+    blueprints = distinct(
+        "--blueprints",
+        [
+            address("--blueprints", b)
+            for b in some("--blueprints", "the drive's blueprints repos, each <owner>/<name>, the first its default")
+        ],
+    )
     machine = once("--machine", "the host its main level runs on, as hostname -s names it")
     NAME.match(machine) or no("--machine", f"is a host's name crew accepts, not {json.dumps(machine)}")
     session = once("--session", "the herdr session its main level runs in")
@@ -677,12 +797,21 @@ def drive_given(a, here):
     cloud_flags = ("--cloud-id", "--clones", "--views")
     cloud = [f for f in cloud_flags if given(f)]
     for flag in cloud_flags:
-        not cloud or flag in cloud or no(flag, "is required with " + " and ".join(cloud) + ": a cloud drive gives "
-                                         + ", ".join(cloud_flags[:-1]) + f" and {cloud_flags[-1]} together")
+        not cloud or flag in cloud or no(
+            flag,
+            "is required with "
+            + " and ".join(cloud)
+            + ": a cloud drive gives "
+            + ", ".join(cloud_flags[:-1])
+            + f" and {cloud_flags[-1]} together",
+        )
     for flag in ("--repos", "--repositories"):
-        not cloud or not given(flag) or no(flag, "is given with --cloud-id: a cloud drive's repositories are the ones the cloud "
-                                           "registers to it, which crew reads from this host's host.toml, so it gives neither "
-                                           "--repos nor --repositories")
+        not cloud or not given(flag) or no(
+            flag,
+            "is given with --cloud-id: a cloud drive's repositories are the ones the cloud "
+            "registers to it, which crew reads from this host's host.toml, so it gives neither "
+            "--repos nor --repositories",
+        )
     if cloud:
         cloud_id = once("--cloud-id", "the id of the drive's drive in Boomdrive Cloud")
         cloud_id or no("--cloud-id", "names no drive's id")
@@ -690,34 +819,57 @@ def drive_given(a, here):
         views = absolute("--views", once("--views", "the runner's folder of views, its repository root"))
         repos = []
     else:
-        repos = distinct("--repos", [address("--repos", r) for r in some(
-            "--repos", "the repositories its folder keeps on its machine, each <owner>/<name>")])
+        repos = distinct(
+            "--repos",
+            [
+                address("--repos", r)
+                for r in some("--repos", "the repositories its folder keeps on its machine, each <owner>/<name>")
+            ],
+        )
     accounts = per_role("--accounts", "the Claude account each role runs under", account)
     runs_ = per_role("--runs", "how each role runs, " + " or ".join(RUNS), runs)
-    changes, hours = once("--review", "after_changes, how many of the drive's constructed changes waiting for the user's "
-                                      "read make a batch due, and after_hours, how many hours since its last batch make one due")
+    changes, hours = once(
+        "--review",
+        "after_changes, how many of the drive's constructed changes waiting for the user's "
+        "read make a batch due, and after_hours, how many hours since its last batch make one due",
+    )
     re.fullmatch(r"[0-9]+", changes) and int(changes) >= 1 or no(
-        "--review", f"gives after_changes {json.dumps(changes)}, how many of the drive's constructed changes waiting for the "
-                    "user's read make a batch due, and that is a whole number of at least 1")
+        "--review",
+        f"gives after_changes {json.dumps(changes)}, how many of the drive's constructed changes waiting for the "
+        "user's read make a batch due, and that is a whole number of at least 1",
+    )
     re.fullmatch(r"[0-9]+(\.[0-9]+)?", hours) and float(hours) > 0 or no(
-        "--review", f"gives after_hours {json.dumps(hours)}, how many hours since the drive's last batch make one due, and "
-                    "that is a number above 0")
-    review = {"after_changes": int(changes),
-              "after_hours": int(float(hours)) if float(hours).is_integer() else float(hours)}
+        "--review",
+        f"gives after_hours {json.dumps(hours)}, how many hours since the drive's last batch make one due, and "
+        "that is a number above 0",
+    )
+    review = {
+        "after_changes": int(changes),
+        "after_hours": int(float(hours)) if float(hours).is_integer() else float(hours),
+    }
     hosts = {}
     for host, ssh, kind in some("--hosts", "each host the drive needs, by its name, with its ssh name and its kind"):
         NAME.match(host) or no("--hosts", f"names {json.dumps(host)}, which is no host's name crew accepts")
         host not in hosts or no("--hosts", f"names {host} twice, and each host is given once")
         ssh or no("--hosts", f"gives {host} no ssh name")
-        kind in HOST_KINDS or no("--hosts", f"gives {host} the kind {json.dumps(kind)}, which is " + " or ".join(HOST_KINDS))
+        kind in HOST_KINDS or no(
+            "--hosts", f"gives {host} the kind {json.dumps(kind)}, which is " + " or ".join(HOST_KINDS)
+        )
         hosts[host] = {"ssh": ssh, "kind": kind}
     roles = {}
     for role, key, v in given("--roles"):
-        role in MAIN_ROLES or no("--roles", f"names {role}, which crew has no definition for. roles: " + " ".join(MAIN_ROLES))
-        key in ("model", "effort", "session") or no("--roles", f"sets {role}'s {json.dumps(key)}, and a role's model, effort or session is set")
+        role in MAIN_ROLES or no(
+            "--roles", f"names {role}, which crew has no definition for. roles: " + " ".join(MAIN_ROLES)
+        )
+        key in ("model", "effort", "session") or no(
+            "--roles", f"sets {role}'s {json.dumps(key)}, and a role's model, effort or session is set"
+        )
         key not in roles.get(role, {}) or no("--roles", f"sets {role}'s {key} twice, and each is set once")
         v or no("--roles", f"sets {role}'s {key} to nothing")
-        key != "effort" or v in EFFORTS or no("--roles", f"sets {role}'s effort to {json.dumps(v)}, which is no effort level. levels: " + " ".join(EFFORTS))
+        key != "effort" or v in EFFORTS or no(
+            "--roles",
+            f"sets {role}'s effort to {json.dumps(v)}, which is no effort level. levels: " + " ".join(EFFORTS),
+        )
         roles.setdefault(role, {})[key] = v
     console = once("--console", "the absolute folder the drive's console's tabs open in on this host", required=False)
     console is None or absolute("--console", console)
@@ -727,15 +879,33 @@ def drive_given(a, here):
         repo not in repositories or no("--repositories", f"names {repo} twice, and each is given once")
         repositories[repo] = {"dir": absolute("--repositories", d), "checkout": absolute("--repositories", checkout)}
     cloud or blueprints[0] in repos or no(
-        "--blueprints", f"names {blueprints[0]} first, the drive's default, and --repos does not name it: the drive's first "
-                        "blueprints repo is kept on its machine, among --repos")
-    machine in hosts or no("--machine", f"is {machine}, which --hosts does not name: the drive's machine is among --hosts")
+        "--blueprints",
+        f"names {blueprints[0]} first, the drive's default, and --repos does not name it: the drive's first "
+        "blueprints repo is kept on its machine, among --repos",
+    )
+    machine in hosts or no(
+        "--machine", f"is {machine}, which --hosts does not name: the drive's machine is among --hosts"
+    )
     for repo in repositories:
-        repo in repos or no("--repositories", f"names {repo}, which --repos does not: a kept repository of the drive is among its --repos")
+        repo in repos or no(
+            "--repositories",
+            f"names {repo}, which --repos does not: a kept repository of the drive is among its --repos",
+        )
     not repositories or machine == here or no(
-        "--repositories", f"names the kept repositories of the host crew drive set runs on, {here}, and the drive's machine is {machine}")
-    drive = {"label": label, "blueprints": blueprints, "state": state, "machine": machine, "session": session, "folder": folder,
-             "accounts": accounts, "runs": runs_, "review": review}
+        "--repositories",
+        f"names the kept repositories of the host crew drive set runs on, {here}, and the drive's machine is {machine}",
+    )
+    drive = {
+        "label": label,
+        "blueprints": blueprints,
+        "state": state,
+        "machine": machine,
+        "session": session,
+        "folder": folder,
+        "accounts": accounts,
+        "runs": runs_,
+        "review": review,
+    }
     drive.update({"cloud_id": cloud_id, "clones": clones, "views": views} if cloud else {"repos": repos})
     if roles:
         drive["roles"] = roles
@@ -756,7 +926,8 @@ def settable(data):
     would write."""
     drives = data.get("drives")
     drives is None or isinstance(drives, list) or fail(
-        f"{TEAMS}: 'drives' lists each drive as an object, not {json.dumps(drives)[:80]}")
+        f"{TEAMS}: 'drives' lists each drive as an object, not {json.dumps(drives)[:80]}"
+    )
     for d in drives or []:
         isinstance(d, dict) or fail(f"{TEAMS}: 'drives' lists {json.dumps(d)[:80]}, which is no drive's object")
     for key in ("hosts", "consoles", "repositories"):
@@ -782,13 +953,20 @@ def teams_set(data, given, here):
     new = dict(was, version=VERSION)
     mine = [d for d in was.get("drives") or [] if d.get("label") == label]
     others = [d for d in was.get("drives") or [] if d.get("label") != label]
-    new["drives"] = sorted(others + [drive], key=lambda d: (0, d["label"]) if isinstance(d.get("label"), str) else (1, ""))
+    new["drives"] = sorted(
+        others + [drive], key=lambda d: (0, d["label"]) if isinstance(d.get("label"), str) else (1, "")
+    )
     new["hosts"] = dict(was.get("hosts") or {}, **given["hosts"])
     consoles = {k: v for k, v in (was.get("consoles") or {}).items() if k != label}
     if given["console"] is not None:
         consoles[label] = given["console"]
-    kept_by = {r for d in others if d.get("machine") == here and isinstance(d.get("repos"), list)
-               for r in d["repos"] if isinstance(r, str)}
+    kept_by = {
+        r
+        for d in others
+        if d.get("machine") == here and isinstance(d.get("repos"), list)
+        for r in d["repos"]
+        if isinstance(r, str)
+    }
     repositories = {r: e for r, e in (was.get("repositories") or {}).items() if r in kept_by}
     repositories.update(given["repositories"])
     for key, value in (("consoles", consoles), ("repositories", repositories)):
@@ -799,16 +977,29 @@ def teams_set(data, given, here):
 
     def same(x, y):
         return teams_text(x) == teams_text(y)
+
     old = mine[0] if len(mine) == 1 else None
-    changed = [f"drives.{label}"] if old is None else [
-        f"drives.{label}.{k}" for k in sorted(set(old) | set(drive)) if k not in old or k not in drive or not same(old[k], drive[k])]
+    changed = (
+        [f"drives.{label}"]
+        if old is None
+        else [
+            f"drives.{label}.{k}"
+            for k in sorted(set(old) | set(drive))
+            if k not in old or k not in drive or not same(old[k], drive[k])
+        ]
+    )
     was_hosts = was.get("hosts") or {}
-    changed += [f"hosts.{h}" for h in sorted(given["hosts"]) if h not in was_hosts or not same(was_hosts[h], given["hosts"][h])]
+    changed += [
+        f"hosts.{h}" for h in sorted(given["hosts"]) if h not in was_hosts or not same(was_hosts[h], given["hosts"][h])
+    ]
     if (was.get("consoles") or {}).get(label) != consoles.get(label):
         changed.append(f"consoles.{label}")
     was_kept = was.get("repositories") or {}
-    changed += [f"repositories.{r}" for r in sorted(set(was_kept) | set(repositories))
-                if r not in was_kept or r not in repositories or not same(was_kept[r], repositories[r])]
+    changed += [
+        f"repositories.{r}"
+        for r in sorted(set(was_kept) | set(repositories))
+        if r not in was_kept or r not in repositories or not same(was_kept[r], repositories[r])
+    ]
     return new, changed
 
 
@@ -839,10 +1030,15 @@ def teams_step(f):
         except Refusal as e:
             fail(f"the teams file crew drive set would write is refused: {e} Nothing was written.")
         return data
+
     if f["linked"]:
-        where = (f"{TEAMS} is a link to {f['target']}, which crew's module writes, and crew drive set writes nothing there")
-        fix = (f"the machine's configuration gives the drive in services.crew.settings.drives.{label}, and its hosts, console and kept "
-               "repositories beside it in services.crew.settings; nothing was made")
+        where = (
+            f"{TEAMS} is a link to {f['target']}, which crew's module writes, and crew drive set writes nothing there"
+        )
+        fix = (
+            f"the machine's configuration gives the drive in services.crew.settings.drives.{label}, and its hosts, console and kept "
+            "repositories beside it in services.crew.settings; nothing was made"
+        )
         f["text"] is not None or fail(f"{where}; crew cannot read the file it links to: {fix}")
         try:
             data = read_teams(f["text"])
@@ -850,8 +1046,11 @@ def teams_step(f):
         except Refusal as e:
             fail(f"{where}; crew cannot load the file it links to ({e}): {fix}")
         changed = teams_set(data, given, here)[1]
-        not changed or fail(f"{where}; the file it links to does not name drive {label} as given, " + ", ".join(changed)
-                            + f" differing or missing: {fix}")
+        not changed or fail(
+            f"{where}; the file it links to does not name drive {label} as given, "
+            + ", ".join(changed)
+            + f" differing or missing: {fix}"
+        )
         return {"step": "linked", "target": f["target"]}
     if f["text"] is None:
         data, changed = teams_set(None, given, here)
@@ -862,19 +1061,24 @@ def teams_step(f):
         aside = aside_of(TEAMS)
         not f["aside_taken"] or fail(
             f"{TEAMS} is a file crew cannot load ({e}), and {aside}, where crew drive set moves such a file once, is taken: "
-            "both are left as they are, and nothing was written")
+            "both are left as they are, and nothing was written"
+        )
         data, changed = teams_set(None, given, here)
         return {"step": "aside", "reason": str(e), "text": teams_text(checked(data)), "changed": changed}
     # crew's own file is set before it is checked, so a fault in what the set replaces is mended by it, and never moved
     # aside, since that would drop every other drive it names (record 0065, points 6 and 8).
-    kept = (f"crew drive set sets only drive {label}'s entry and the hosts, console and kept repositories its flags give, and "
-            f"moves aside only a file crew cannot read at all, so {TEAMS} and every drive it names are left as they are, and "
-            "nothing was written")
+    kept = (
+        f"crew drive set sets only drive {label}'s entry and the hosts, console and kept repositories its flags give, and "
+        f"moves aside only a file crew cannot read at all, so {TEAMS} and every drive it names are left as they are, and "
+        "nothing was written"
+    )
     try:
         data, changed = teams_set(old, given, here)
     except Refusal as e:
-        fail(f"{TEAMS} is at crew's version {VERSION}, and crew drive set cannot keep what it holds beside drive {label}: "
-             f"{sentence(str(e))} {kept}")
+        fail(
+            f"{TEAMS} is at crew's version {VERSION}, and crew drive set cannot keep what it holds beside drive {label}: "
+            f"{sentence(str(e))} {kept}"
+        )
     try:
         fleet_of(data, here, host_tomls)
     except Refusal as e:
@@ -888,8 +1092,10 @@ def state_unmade(label, words):
     """What crew drive set says when the teams file names the drive as given and its state was not made (words, the
     state's refusal): that the file names it, why the state was not made, and that the same command run again makes
     it, finishing what this run left (record 0065, point 7)."""
-    return (f"{TEAMS} names drive {label} as given, and its state was not made: {sentence(words)} crew drive set {label} run "
-            "again with the same flags makes it.")
+    return (
+        f"{TEAMS} names drive {label} as given, and its state was not made: {sentence(words)} crew drive set {label} run "
+        "again with the same flags makes it."
+    )
 
 
 def state_said(st):
@@ -908,24 +1114,41 @@ def drive_said(done, as_json):
     repository, branch, tip, outcome, made, finished or exists, and the steps it took."""
     label, t, st = done["label"], done["teams"], done["state"]
     if as_json:
-        return json.dumps({"label": label,
-                           "teams": {"file": t["file"], "outcome": t["outcome"], "aside": t.get("aside"), "changed": t.get("changed") or []},
-                           "state": {k: st[k] for k in ("repository", "branch", "tip", "outcome", "did")}})
+        return json.dumps(
+            {
+                "label": label,
+                "teams": {
+                    "file": t["file"],
+                    "outcome": t["outcome"],
+                    "aside": t.get("aside"),
+                    "changed": t.get("changed") or [],
+                },
+                "state": {k: st[k] for k in ("repository", "branch", "tip", "outcome", "did")},
+            }
+        )
     lines = [f"{t['file']} moved to {t['aside']}: crew could not load it: {t['reason']}"] if t.get("aside") else []
     if t["outcome"] == "written":
-        lines.append(f"{t['file']}: drive {label} set, " + ("changing " + ", ".join(t["changed"]) if t.get("changed") else "no key changed"))
+        lines.append(
+            f"{t['file']}: drive {label} set, "
+            + ("changing " + ", ".join(t["changed"]) if t.get("changed") else "no key changed")
+        )
     elif t["outcome"] == "unchanged":
         lines.append(f"{t['file']} names drive {label} as given: nothing written")
     else:
-        lines.append(f"{t['file']} is a link to {t['target']}, which crew's module writes: nothing written there, and it names "
-                     f"drive {label} as given")
+        lines.append(
+            f"{t['file']} is a link to {t['target']}, which crew's module writes: nothing written there, and it names "
+            f"drive {label} as given"
+        )
     return "\n".join(lines + [state_said(st)])
+
 
 def ssh_of(fleet, host):
     """The name ssh reaches a host by, as the teams file's `hosts` gives it (record 0064); refused, naming the host and
     `hosts`, for a host the file does not name, with no ssh run (read.1)."""
-    e = fleet["hosts"].get(host) or fail(f"{host} is no host {TEAMS}'s 'hosts' names, so crew can't reach it. hosts: "
-                                         + (" ".join(sorted(fleet["hosts"])) or "none"))
+    e = fleet["hosts"].get(host) or fail(
+        f"{host} is no host {TEAMS}'s 'hosts' names, so crew can't reach it. hosts: "
+        + (" ".join(sorted(fleet["hosts"])) or "none")
+    )
     return e["ssh"]
 
 
@@ -1006,7 +1229,10 @@ def run_exports(run):
     to read, as shell assignments quoted (teams.9); nothing for a place that is no run."""
     if not run:
         return ""
-    return "export " + " ".join(f"{k}={shlex.quote(v)}" for k, v in (("CREW_AGENT", f"{run[0]}-{run[1]}"), ("CREW_LABEL", run[0]), ("CREW_SESSION", "")))
+    return "export " + " ".join(
+        f"{k}={shlex.quote(v)}"
+        for k, v in (("CREW_AGENT", f"{run[0]}-{run[1]}"), ("CREW_LABEL", run[0]), ("CREW_SESSION", ""))
+    )
 
 
 def role_session(p, role):
@@ -1032,8 +1258,12 @@ def on_machine(fleet, host, argv, input=None):
         if argv[:2] == ["herdr", "--session"] and input is None:
             return herdr_in(argv[2]).run(*argv[3:])
         return subprocess.run(argv, input=input, capture_output=True, text=True)
-    return subprocess.run(["ssh", "-o", "BatchMode=yes", ssh_of(fleet, host), shlex.join(argv)],
-                          input=input, capture_output=True, text=True)
+    return subprocess.run(
+        ["ssh", "-o", "BatchMode=yes", ssh_of(fleet, host), shlex.join(argv)],
+        input=input,
+        capture_output=True,
+        text=True,
+    )
 
 
 def place_of_agent(fleet, name):
@@ -1061,11 +1291,13 @@ def send_door(fleet, name, caller, here):
     (read.1), and so is the operator sending to its own drive, which it carries on with crew tell. here is this host:
     a drive another host runs is sent to from here once this host's teams file names it, never by crew send run on
     that host over ssh (record 0068), which the refusal says, with nothing sent."""
-    name in fleet["drives"] or fail(f"crew send sends to a drive by its label, not '{name}': drives "
-                                        f"{' '.join(sorted(fleet['drives'])) or 'none'}. A drive another host runs is "
-                                        f"sent to from here once {TEAMS} on {here} names it, as the host's "
-                                        "configuration writes it, never by crew send run on that host over ssh; "
-                                        "nothing was sent")
+    name in fleet["drives"] or fail(
+        f"crew send sends to a drive by its label, not '{name}': drives "
+        f"{' '.join(sorted(fleet['drives'])) or 'none'}. A drive another host runs is "
+        f"sent to from here once {TEAMS} on {here} names it, as the host's "
+        "configuration writes it, never by crew send run on that host over ssh; "
+        "nothing was sent"
+    )
     door = f"{name}-operator"
     if caller == door:
         fail(f"you are {name}'s door: carry it on with `crew tell <agent>`")
@@ -1076,11 +1308,23 @@ def send_door(fleet, name, caller, here):
 # agent its item's kind names"): a bolt's, a unit's or chore's, a fix's, a proposal's or a batch's planner; a signal's or
 # a record's design agent; a landing's, a deploy's or an operation's main-level ops; and any other kind's, the
 # drive's operator.
-ROLE_OF = {"bolt": "planner", "unit": "planner", "fix": "planner", "proposal": "planner", "batch": "planner",
-           "signal": "design", "record": "design", "landing": "ops", "deploy": "ops", "operation": "ops"}
+ROLE_OF = {
+    "bolt": "planner",
+    "unit": "planner",
+    "fix": "planner",
+    "proposal": "planner",
+    "batch": "planner",
+    "signal": "design",
+    "record": "design",
+    "landing": "ops",
+    "deploy": "ops",
+    "operation": "ops",
+}
 
 
-def tell(fleet, name, text, record=True, sender=None, taken=False, what="its prompt", again="", ask="tell", reading=None):
+def tell(
+    fleet, name, text, record=True, sender=None, taken=False, what="its prompt", again="", ask="tell", reading=None
+):
     """Send an agent a prompt wherever it runs, marked as crew's: `[crew tell from <sender>]` for what crew tell
     carries for someone, `[crew]` for crew's own greetings and notices, so the recipient, and crew reading its
     transcript, never take it for the user's typing. A tell reaches its agent as a prompt or not at all (teams.11):
@@ -1115,6 +1359,7 @@ def tell(fleet, name, text, record=True, sender=None, taken=False, what="its pro
         sent = r.returncode == 0
     if sent and record:
         import record as rec  # record imports this module
+
         rec.emit(label_of_agent(fleet, name), "tell", on=[f"agent/{name}"], why=f"tell {name}", Chars=len(text))
     return sent
 
@@ -1131,6 +1376,7 @@ def tell_ask(fleet, run, text, frm, what="tell"):
     branch (plan.ask_write), from frm, carrying the text, typed into no pane; `asked <label>-<role>` once it is
     written. Whether it was written: an ask crew could not write is said, as a tell not typed is."""
     import plan  # plan imports this module
+
     name = f"{run[0]}-{run[1]}"
     try:
         plan.ask_write(fleet, run[0], run[1], what, frm, words=text)
@@ -1151,6 +1397,7 @@ def send(fleet, name, text):
     operator that runs as its kind, with no standing operator up, the send is a `send` ask of it
     carrying `(sent to <name>)` and the text, its entry the ask's (tell)."""
     import record as rec  # record imports this module
+
     label, door = send_door(fleet, name, caller(fleet), this_host())
     run = kind_role_of(fleet, door)
     reading = waits_on_question(fleet, door) if run else None
@@ -1162,8 +1409,20 @@ def send(fleet, name, text):
 
 
 # The kinds of item a word from the board is on: a dock's, and a batch, a record and the drive itself.
-KINDS = ("signal", "proposal", "bolt", "unit", "fix", "landing", "deploy", "operation", "subscription", "batch", "record",
-         "drive")
+KINDS = (
+    "signal",
+    "proposal",
+    "bolt",
+    "unit",
+    "fix",
+    "landing",
+    "deploy",
+    "operation",
+    "subscription",
+    "batch",
+    "record",
+    "drive",
+)
 BOARD_KEY = re.compile(r"^([a-z]+):([A-Za-z0-9._:/+-]{1,200})$")
 WORD_MOST = 1000
 
@@ -1210,8 +1469,10 @@ def tell_refusal(name, host, status, asking, unread, run=None):
     up, or waiting on a question in its pane; None when the tell may be typed. For a role that runs as its kind, run,
     what crew could not read is whether a standing agent of it is up, so it neither types nor asks."""
     if unread and run:
-        return (f"could not tell {name} on {host}: {unread}, so crew can't tell whether a standing agent of it is up or "
-                f"its role is to be asked; nothing was sent or asked")
+        return (
+            f"could not tell {name} on {host}: {unread}, so crew can't tell whether a standing agent of it is up or "
+            f"its role is to be asked; nothing was sent or asked"
+        )
     if unread:
         return f"could not tell {name} on {host}: {unread}, so crew can't tell whether it is waiting on a question; nothing was sent"
     if status is None:
@@ -1230,8 +1491,11 @@ def untaken_said(name, what, how, why, again=""):
 def typed_refusal(name, host, stderr):
     """What a tell herdr refused to type says: herdr's own check, at the moment of typing, of a question opened since crew
     read the agent, in the same words as crew's; else herdr's words, or that the agent is not up."""
-    return waiting_said(name) if herdr_error(stderr) == "agent_blocked" else f"could not tell {name} on {host}: " + (
-        (stderr or "").strip() or "it is not up")
+    return (
+        waiting_said(name)
+        if herdr_error(stderr) == "agent_blocked"
+        else f"could not tell {name} on {host}: " + ((stderr or "").strip() or "it is not up")
+    )
 
 
 def waiting_said(name):
@@ -1272,7 +1536,11 @@ def read_agent(fleet, name, fresh=True):
         except Refusal as e:
             return None, str(e)
     found = shlex.join(crew_argv(fleet, host, "_found", name))
-    r = on_machine(fleet, host, ["sh", "-c", f"{shlex.join(['herdr', '--session', session, 'agent', 'get', name])} || exec {found}"])
+    r = on_machine(
+        fleet,
+        host,
+        ["sh", "-c", f"{shlex.join(['herdr', '--session', session, 'agent', 'get', name])} || exec {found}"],
+    )
     return found_answer(host, r)
 
 
@@ -1283,15 +1551,21 @@ def found_answer(host, r):
     A host that does not answer, a `crew _found` that fails, as one on a host whose crew is older or that has no crew
     on its login path (NO_CREW), and an answer crew can't read are each a read it names (read.1)."""
     if r.returncode:
-        return None, unanswered(host, r) or (f"crew on {host} could not look for it in the pane it keeps for it: "
-                                             + ((r.stderr or "").strip().splitlines() or [f"exit {r.returncode}"])[-1])
+        return None, unanswered(host, r) or (
+            f"crew on {host} could not look for it in the pane it keeps for it: "
+            + ((r.stderr or "").strip().splitlines() or [f"exit {r.returncode}"])[-1]
+        )
     try:
         got = json.loads(r.stdout)
     except ValueError:
         got = None
     if isinstance(got, dict) and isinstance(got.get("unread"), str) and got["unread"]:
         return None, got["unread"]
-    a = got.get("result", {}).get("agent", False) if isinstance(got, dict) and isinstance(got.get("result"), dict) else False
+    a = (
+        got.get("result", {}).get("agent", False)
+        if isinstance(got, dict) and isinstance(got.get("result"), dict)
+        else False
+    )
     return (a, None) if a is None or isinstance(a, dict) else (None, f"herdr's answer on {host} about it can't be read")
 
 
@@ -1310,9 +1584,15 @@ def name_back(name, pane, agent, started):
     sess = agent.get("agent_session")
     sid = sess.get("value") if isinstance(sess, dict) else None
     if not isinstance(sid, str) or not sid:
-        return False, f"herdr lists the agent in its pane {pane} by no name and names no session for it, so crew can't tell it is {name}"
+        return (
+            False,
+            f"herdr lists the agent in its pane {pane} by no name and names no session for it, so crew can't tell it is {name}",
+        )
     if sid != started:
-        return False, f"herdr lists the agent in its pane {pane} by no name, in session {sid}, which crew did not start as {name}"
+        return (
+            False,
+            f"herdr lists the agent in its pane {pane} by no name, in session {sid}, which crew did not start as {name}",
+        )
     return True, None
 
 
@@ -1334,8 +1614,12 @@ def found_again(fleet, name, fresh=True):
     r = agents.herdr.run("agent", "rename", pane, name)
     if r.returncode:
         return None, f"herdr dropped its name in its pane {pane} and would not take it back: " + (
-            (r.stderr or "").strip().splitlines() or [f"exit {r.returncode}"])[-1]
-    print(f"herdr had dropped {name}'s name in its pane {pane}, whose session crew started as {name}; crew gave it back", file=sys.stderr)
+            (r.stderr or "").strip().splitlines() or [f"exit {r.returncode}"]
+        )[-1]
+    print(
+        f"herdr had dropped {name}'s name in its pane {pane}, whose session crew started as {name}; crew gave it back",
+        file=sys.stderr,
+    )
     return dict(a, name=name), None
 
 
@@ -1380,7 +1664,7 @@ def held_in(fleet, name):
     label = label_of_agent(fleet, name)
     if not label:
         return None
-    role = name[len(label) + 1:]
+    role = name[len(label) + 1 :]
     return main_holding(fleet, label, role), role
 
 
@@ -1410,11 +1694,28 @@ def read_pane_agent(fleet, name):
 
 # What each herdr command a crew command runs leaves to read again in its session: the agents (`agent list`), the panes
 # (`pane list`), both, or neither. A command not named here leaves both.
-STALE = {("agent", "list"): "", ("agent", "get"): "", ("agent", "read"): "", ("pane", "list"): "", ("pane", "get"): "",
-         ("pane", "read"): "", ("workspace", "list"): "", ("workspace", "get"): "", ("tab", "list"): "", ("tab", "get"): "",
-         ("tab", "rename"): "", ("workspace", "create"): "pane", ("tab", "create"): "pane", ("pane", "split"): "pane",
-         ("pane", "run"): "agent", ("pane", "send-keys"): "agent", ("agent", "prompt"): "agent", ("agent", "send-keys"): "agent",
-         ("agent", "rename"): "agent", ("pane", "process-info"): ""}
+STALE = {
+    ("agent", "list"): "",
+    ("agent", "get"): "",
+    ("agent", "read"): "",
+    ("pane", "list"): "",
+    ("pane", "get"): "",
+    ("pane", "read"): "",
+    ("workspace", "list"): "",
+    ("workspace", "get"): "",
+    ("tab", "list"): "",
+    ("tab", "get"): "",
+    ("tab", "rename"): "",
+    ("workspace", "create"): "pane",
+    ("tab", "create"): "pane",
+    ("pane", "split"): "pane",
+    ("pane", "run"): "agent",
+    ("pane", "send-keys"): "agent",
+    ("agent", "prompt"): "agent",
+    ("agent", "send-keys"): "agent",
+    ("agent", "rename"): "agent",
+    ("pane", "process-info"): "",
+}
 
 
 class Herdr:
@@ -1441,7 +1742,9 @@ class Herdr:
         """herdr's `<what> list` in this session, agent or pane: its items, from this command's listing unless fresh."""
         if fresh or what not in self.listed:
             r = subprocess.run(["herdr", "--session", self.session, what, "list"], capture_output=True, text=True)
-            self.listed[what] = listed(what, r.returncode, r.stdout, r.stderr, f"in session {self.session} on {this_host()}")
+            self.listed[what] = listed(
+                what, r.returncode, r.stdout, r.stderr, f"in session {self.session} on {this_host()}"
+            )
         return self.listed[what]
 
     def agent(self, target, fresh=False):
@@ -1494,12 +1797,19 @@ def tab_holds(info, words):
     (None, why) when herdr's answer can't be read (read.1). Read against herdr 0.9.3 on mac-studio on 2026-10-18
     (read.2): {"shell_pid": n, "foreground_process_group_id": n, "foreground_processes": [{"pid": n, "argv": [...]}]},
     the group the shell's own pid while it waits at its prompt."""
-    shell, group, procs = ((info.get("shell_pid"), info.get("foreground_process_group_id"), info.get("foreground_processes"))
-                           if isinstance(info, dict) else (None, None, None))
+    shell, group, procs = (
+        (info.get("shell_pid"), info.get("foreground_process_group_id"), info.get("foreground_processes"))
+        if isinstance(info, dict)
+        else (None, None, None)
+    )
     if not isinstance(shell, int) or not isinstance(group, int) or not isinstance(procs, list):
         return None, "herdr's process-info for it can't be read"
-    argvs = [p["argv"] for p in procs if isinstance(p, dict) and isinstance(p.get("argv"), list) and all(isinstance(a, str) for a in p["argv"])]
-    if any(a[-len(words):] == words for a in argvs):
+    argvs = [
+        p["argv"]
+        for p in procs
+        if isinstance(p, dict) and isinstance(p.get("argv"), list) and all(isinstance(a, str) for a in p["argv"])
+    ]
+    if any(a[-len(words) :] == words for a in argvs):
         return "running", None
     if group == shell:
         return "shell", None
@@ -1554,7 +1864,8 @@ def listed(what, code, out, err, where):
     an answer crew can't read, is refused, saying where (read.1)."""
     if code:
         herdr_error(err) == "server_not_running" or fail(
-            f"herdr's {what} list {where} failed: " + ((err or "").strip().splitlines() or [f"exit {code}"])[-1])
+            f"herdr's {what} list {where} failed: " + ((err or "").strip().splitlines() or [f"exit {code}"])[-1]
+        )
         return []
     try:
         items = json.loads(out)["result"][f"{what}s"]
@@ -1574,11 +1885,13 @@ def herdr_made(group, cmd, code, out, err, where, ids=()):
         ok = all(isinstance(v, str) and v for v in (functools.reduce(lambda d, k: d[k], path, result) for path in ids))
     except (ValueError, KeyError, TypeError):
         ok = False
-    ok or fail(f"herdr could not {cmd} a {group} {where}: " + ((err or "").strip().splitlines() or [f"exit {code}"])[-1])
+    ok or fail(
+        f"herdr could not {cmd} a {group} {where}: " + ((err or "").strip().splitlines() or [f"exit {code}"])[-1]
+    )
     return result
 
 
-_SESSIONS = {}
+_SESSIONS: dict = {}
 
 
 def herdr_in(session):
@@ -1656,7 +1969,8 @@ def piped(fleet, host, script, what, *args):
         r = on_machine(fleet, host, ["python3", "-", *args], input=script)
         if r.returncode:
             return unanswered(host, r) or (
-                f"crew's reading of its {what} on {host} failed ({((r.stderr or '').strip().splitlines() or [f'exit {r.returncode}'])[-1]})")
+                f"crew's reading of its {what} on {host} failed ({((r.stderr or '').strip().splitlines() or [f'exit {r.returncode}'])[-1]})"
+            )
         try:
             got = json.loads(r.stdout)
         except ValueError:
@@ -1672,8 +1986,10 @@ def here_reading(what, *args):
     <session> <offset> <text>."""
     if what == "questions":
         import questions
+
         return questions.answer(list(args))
     import transcript
+
     return transcript.end(args[1]) if args[0] == "end" else transcript.received(args[1], int(args[2]), args[3])
 
 
@@ -1760,13 +2076,19 @@ def send_taken(fleet, name, text, ready_wait=READY_WAIT, pane=None):
             # herdr's own check, at the moment of typing, refuses a question opened since crew read the agent, typing nothing.
             if herdr_error(r.stderr) == "agent_blocked":
                 return "never", "as it was waiting on a question in its pane"
-            return "unread", pane.unanswered(r) or f"herdr on {pane.host} did not send it ({((r.stderr or '').strip().splitlines() or [f'exit {r.returncode}'])[-1]})"
+            return (
+                "unread",
+                pane.unanswered(r)
+                or f"herdr on {pane.host} did not send it ({((r.stderr or '').strip().splitlines() or [f'exit {r.returncode}'])[-1]})",
+            )
         how, why = read_back(pane, sid, end["size"], text)
         if how != "not taken":
             return (how, sending) if how == "taken" else (how, why)
         r = pane.herdr("send-keys", name, "ctrl+c")
         if r.returncode:
-            return "unread", pane.unanswered(r) or f"crew could not clear its input on {pane.host}, so it may still hold the prompt"
+            return "unread", pane.unanswered(
+                r
+            ) or f"crew could not clear its input on {pane.host}, so it may still hold the prompt"
         if sending == 1:
             pane.sleep(CLEARED)
     return "never", "sent twice"
@@ -1798,8 +2120,16 @@ def ready_for(pane, wait):
         if status in ("idle", "done") and not asking and sid:
             return sid, None
         if pane.now() >= deadline:
-            return None, ("never", "as it was not up" if status is None else "as it was waiting on a question in its pane"
-                          if asking else "as crew found no session for it" if not sid else f"as herdr still reported it {status}")
+            return None, (
+                "never",
+                "as it was not up"
+                if status is None
+                else "as it was waiting on a question in its pane"
+                if asking
+                else "as crew found no session for it"
+                if not sid
+                else f"as herdr still reported it {status}",
+            )
         pane.sleep(1)
 
 
@@ -1813,7 +2143,11 @@ def read_back(pane, sid, size, text):
     while True:
         a, unread = pane.agent()
         sess = (a or {}).get("agent_session")
-        now = sess.get("value") if isinstance(sess, dict) and isinstance(sess.get("value"), str) and sess["value"] else sid
+        now = (
+            sess.get("value")
+            if isinstance(sess, dict) and isinstance(sess.get("value"), str) and sess["value"]
+            else sid
+        )
         got = unread or pane.received(now, size if now == sid else 0, text)
         if isinstance(got, str):
             return "unread", got
@@ -1823,30 +2157,45 @@ def read_back(pane, sid, size, text):
             return "unread", f"crew's reading of its transcript on {pane.host} gave no answer crew reads"
         if pane.now() >= deadline:
             if working:
-                return "unread", (f"it went to work, and its transcript showed no prompt received {WORKING_GRACE} seconds "
-                                  "on, so it may have taken it")
+                return "unread", (
+                    f"it went to work, and its transcript showed no prompt received {WORKING_GRACE} seconds "
+                    "on, so it may have taken it"
+                )
             status, asking, _, unread = pane.reading()
             if unread:
                 return "unread", unread
             if status in ("idle", "done") and not asking:
                 return "not taken", None
             if status != "working":
-                return "unread", ("it is no longer up" if status is None else "it is waiting on a question in its pane"
-                                  if asking else f"herdr reports it {status}")
+                return "unread", (
+                    "it is no longer up"
+                    if status is None
+                    else "it is waiting on a question in its pane"
+                    if asking
+                    else f"herdr reports it {status}"
+                )
             working, deadline = True, pane.now() + WORKING_GRACE
         pane.sleep(1)
 
 
 # The greeting of each agent crew starts, by role: the reads its brief already teaches, and what is its own.
 GREETINGS = {
-    "design": ("Read where {label} stands with `crew bolts` and `crew rail`, and the signals waiting for curation, tell me in "
-               "a few lines, then carry on with what is yours: curate the signals that have no move."),
-    "planner": ("Read where {label} stands with `crew bolts` and `crew plan proposed`, tell me in a few lines, then carry on "
-                "with what is yours: plan what is queued and see each open proposal through."),
-    "ops": ("Read where {label} stands with `crew bolts` and `crew rail`, tell me in a few lines, then carry on with what is "
-            "yours: a bolt lands only on the user's word, so land nothing until it comes."),
-    "operator": ("Read where {label} stands with `crew rail` and `crew bolts`, and tell me in a few lines what is moving and "
-                 "what waits on me."),
+    "design": (
+        "Read where {label} stands with `crew bolts` and `crew rail`, and the signals waiting for curation, tell me in "
+        "a few lines, then carry on with what is yours: curate the signals that have no move."
+    ),
+    "planner": (
+        "Read where {label} stands with `crew bolts` and `crew plan proposed`, tell me in a few lines, then carry on "
+        "with what is yours: plan what is queued and see each open proposal through."
+    ),
+    "ops": (
+        "Read where {label} stands with `crew bolts` and `crew rail`, tell me in a few lines, then carry on with what is "
+        "yours: a bolt lands only on the user's word, so land nothing until it comes."
+    ),
+    "operator": (
+        "Read where {label} stands with `crew rail` and `crew bolts`, and tell me in a few lines what is moving and "
+        "what waits on me."
+    ),
 }
 
 
@@ -1870,10 +2219,18 @@ def greet_agent(fleet, name, text, on, label, why, hint, wait=90):
         if how == "asking":
             asked, deadline = True, time.monotonic() + 300
         time.sleep(2)
-    if not tell(fleet, name, text, record=False, taken=True, what="its greeting",
-                again=f"once it is ready: crew tell {name} {shlex.quote(text)}"):
+    if not tell(
+        fleet,
+        name,
+        text,
+        record=False,
+        taken=True,
+        what="its greeting",
+        again=f"once it is ready: crew tell {name} {shlex.quote(text)}",
+    ):
         return False
     import record as rec  # record imports this module
+
     rec.emit(label, "greet", on=on, why=why)
     print(f"{name} greeted")
     return True
@@ -1889,8 +2246,11 @@ def greet_waits(name, status, asking, asked, out_of_time, hint, text):
     if asking and not asked:
         return "asking", f"{name} is waiting on a question in its pane; answer it there and it will be greeted"
     if out_of_time:
-        return "gave up", (f"{name} is not up: {hint}" if status is None
-                           else f"{name} was not ready to greet; once it is: crew tell {name} {shlex.quote(text)}")
+        return "gave up", (
+            f"{name} is not up: {hint}"
+            if status is None
+            else f"{name} was not ready to greet; once it is: crew tell {name} {shlex.quote(text)}"
+        )
     return None, None
 
 
@@ -1907,10 +2267,15 @@ def standing_greeting(fleet, name):
     starts no agent by are refused."""
     label = label_of_agent(fleet, name) or fail(f"no agent {name}: crew starts none by that name")
     host, _ = place_of_agent(fleet, name)
-    role = name[len(label) + 1:]  # design, planner, ops, operator or reviewer
+    role = name[len(label) + 1 :]  # design, planner, ops, operator or reviewer
     role != "reviewer" or fail(f"{name} is sent its batch as its prompt by crew review, and is not greeted")
     role = role if role in GREETINGS else role.split("-")[0]
-    return label, GREETINGS[role].format(label=label, host=host), f"main({label}): greet {name}", f"crew main up {label} starts and greets it"
+    return (
+        label,
+        GREETINGS[role].format(label=label, host=host),
+        f"main({label}): greet {name}",
+        f"crew main up {label} starts and greets it",
+    )
 
 
 def named_on(fleet, host):
@@ -1970,9 +2335,18 @@ def kit_kept(fleet, host, kit):
     if len(found) > 1:
         named = named_on(fleet, host)
         filed = [k["repo"] for k in found if k["repo"] in named]
-        who = (f"the teams file's drives on {host} keep" if not filed else f"{host}'s teams file names" if len(filed) == len(found)
-               else f"{host}'s teams file names and its drives keep")
-        fail(f"{who} " + " and ".join(k["repo"] for k in found) + f" by the name {kit}, so crew can't tell which is meant")
+        who = (
+            f"the teams file's drives on {host} keep"
+            if not filed
+            else f"{host}'s teams file names"
+            if len(filed) == len(found)
+            else f"{host}'s teams file names and its drives keep"
+        )
+        fail(
+            f"{who} "
+            + " and ".join(k["repo"] for k in found)
+            + f" by the name {kit}, so crew can't tell which is meant"
+        )
     return found[0] if found else None
 
 
@@ -2001,8 +2375,10 @@ def fetches_in(fleet, host, path):
 # The guard crew_there runs crew behind on another host, as `sh -c NO_CREW <host> <command...>`: the command run where the
 # host's login path finds a crew, else the host named, $0, on standard error and exit 127, the shell's own code for a
 # command not found, with nothing run there and no other crew tried (read.1).
-NO_CREW = ('command -v crew >/dev/null 2>&1 || { printf \'%s\\n\' "$0 has no crew on its login path, so crew can\'t run there" >&2; '
-           'exit 127; }; exec "$@"')
+NO_CREW = (
+    "command -v crew >/dev/null 2>&1 || { printf '%s\\n' \"$0 has no crew on its login path, so crew can't run there\" >&2; "
+    'exit 127; }; exec "$@"'
+)
 
 
 def crew_there(host, who, label, session, args):
@@ -2010,8 +2386,18 @@ def crew_there(host, who, label, session, args):
     none) (code.3): `crew` by its name, the crew the host's login path finds, the one that host installed, behind
     NO_CREW, which names the host where its path finds none. No checkout there is looked for, and crew reads no address
     of its own to find one (code.7: a decision on plain facts)."""
-    return ["sh", "-c", NO_CREW, host, "env", f"CREW_AGENT={who}", f"CREW_LABEL={label}", f"CREW_SESSION={session}",
-            "crew", *args]
+    return [
+        "sh",
+        "-c",
+        NO_CREW,
+        host,
+        "env",
+        f"CREW_AGENT={who}",
+        f"CREW_LABEL={label}",
+        f"CREW_SESSION={session}",
+        "crew",
+        *args,
+    ]
 
 
 def crew_argv(fleet, host, *args):
@@ -2019,6 +2405,7 @@ def crew_argv(fleet, host, *args):
     records names them and not the host that did the work. On this host it is the crew this host installed
     (crew_command); on another the crew that host installed, by its name on its login path (crew_there)."""
     import record as rec  # record imports this module
+
     who, label, session = rec.who(), caller_label(fleet) or "", rec.session() or ""
     if host != this_host():
         return crew_there(host, who, label, session, args)
@@ -2032,6 +2419,7 @@ def kits_on(fleet, label, host, fetch=False):
     branch as crew's cache holds it, with no fetch (plan.12), as a standing agent's due restart reads it at each stop,
     or fetched first with fetch, as a role's start reads it."""
     import plan  # plan imports this module
+
     return [k["main"] for k in kits_kept(fleet, host, plan.kits_read(fleet, label, fetch))]
 
 
@@ -2059,7 +2447,9 @@ def definition(role):
     meta = dict(line.split(": ", 1) for line in m.group(1).splitlines() if line.strip())
     for k in ("name", "description", "model", "effort"):
         meta.get(k) or fail(f"{path}: its frontmatter has no '{k}'")
-    meta["effort"] in EFFORTS or fail(f"{path}: effort '{meta['effort']}' is no effort level. levels: " + " ".join(EFFORTS))
+    meta["effort"] in EFFORTS or fail(
+        f"{path}: effort '{meta['effort']}' is no effort level. levels: " + " ".join(EFFORTS)
+    )
     return meta, m.group(2)
 
 
@@ -2069,7 +2459,10 @@ def launch(fleet, label, role, fetch=False):
     and the model and effort after the teams file's override."""
     p = drive_of(fleet, label)
     roles = p["roles"]
-    main = dict(cwd=p["checkout"], dirs=[d for d in blueprints_on(fleet, label, p["machine"])[1:] + kits_on(fleet, label, p["machine"], fetch)])
+    main = dict(
+        cwd=p["checkout"],
+        dirs=[d for d in blueprints_on(fleet, label, p["machine"])[1:] + kits_on(fleet, label, p["machine"], fetch)],
+    )
     if role in MAIN_STANDING + ("reviewer",):
         spec = dict(main, defn="main-ops" if role == "ops" else role, name=f"{label}-{role}")
     else:
@@ -2086,8 +2479,9 @@ def operator_session(fleet, label, host):
     the drive's there, so that no console opens on a host the file does not say opens it (read.1)."""
     drive_of(fleet, label)
     folder = (fleet.get("consoles") or {}).get(label)
-    folder and host == this_host() or fail(f"{host}'s teams file names no console of {label} in 'consoles', so no console of "
-                                           f"{label} opens here")
+    folder and host == this_host() or fail(
+        f"{host}'s teams file names no console of {label} in 'consoles', so no console of {label} opens here"
+    )
     return folder
 
 
@@ -2103,15 +2497,17 @@ def reach(fleet, machine):
 
 # How an agent records a finding, the same in every brief that records one.
 def signal_how(cmd, label, state):
-    return (f"`{cmd} signal <slug> \"<what it asserts, in a sentence>\" --excerpt \"<the exact words the user said or the tool "
-            f"printed>\" --kind constraint|ask|question|commitment|reaction`. Copy the excerpt, never reword it: crew looks for it "
-            f"in your own session's transcript, and a refusal means the words were reworded or are a background task's output "
-            "you have not read: read the output file its task notification names, then record the signal again. When the words "
-            "point at something made elsewhere, such as another conversation, a page or prototype, an artifact, files in another "
-            "repo or a spike, "
-            "find it and name in the sentence where it lives, in a form another agent can open: `<owner>/<repo>:<path>`, a "
-            "branch, an artifact's link. A conversation's id alone is not enough: name what it made. crew writes the signal under "
-            f"`signals/` on `{label}/main` of {state}.")
+    return (
+        f'`{cmd} signal <slug> "<what it asserts, in a sentence>" --excerpt "<the exact words the user said or the tool '
+        f'printed>" --kind constraint|ask|question|commitment|reaction`. Copy the excerpt, never reword it: crew looks for it '
+        f"in your own session's transcript, and a refusal means the words were reworded or are a background task's output "
+        "you have not read: read the output file its task notification names, then record the signal again. When the words "
+        "point at something made elsewhere, such as another conversation, a page or prototype, an artifact, files in another "
+        "repo or a spike, "
+        "find it and name in the sentence where it lives, in a form another agent can open: `<owner>/<repo>:<path>`, a "
+        "branch, an artifact's link. A conversation's id alone is not enough: name what it made. crew writes the signal under "
+        f"`signals/` on `{label}/main` of {state}."
+    )
 
 
 # Whom to ask about what, by the role that answers: the one text the briefs' sentence (cards_how) and the `answers` of
@@ -2129,8 +2525,11 @@ def keep_roles(fleet):
     try:
         return source.keep(fleet, this_host(), ASKS)
     except OSError as e:
-        print(f"crew could not keep its Flume roles file, {source.ROLES_FILE}, and kinds folder, {source.KINDS_DIR}: "
-              f"{e.strerror or e}" + (f" ({e.filename})" if e.filename else ""), file=sys.stderr)
+        print(
+            f"crew could not keep its Flume roles file, {source.ROLES_FILE}, and kinds folder, {source.KINDS_DIR}: "
+            f"{e.strerror or e}" + (f" ({e.filename})" if e.filename else ""),
+            file=sys.stderr,
+        )
         return None
 
 
@@ -2148,39 +2547,42 @@ def source_cmd(fleet):
 # How an agent asks the user a question of its own, the same in the brief of each of the three that ask: the planner's,
 # main-level ops's and the design agent's (record 0031, briefs.11; Decision 6 of the-team-machinery-leaves).
 def cards_how(cmd, label, kits):
-    return ("A question of yours for the user reaches them on a Pending You card you ask yourself; every other card on "
-            "the rail is crew's. Three ask the user: the planner, main-level ops and the design agent. A Flume place "
-            "that stops short asks the one of you it names, who gets the answer and gives it to the place with "
-            f"`{cmd} answer`; the operator and the reviewer ask nothing; and crew refuses a card from any other agent. "
-            "Before you ask, answer it from the "
-            f"records and the rules already written, or ask the agent whose it is with `{cmd} tell`: "
-            + ", ".join(f"`{label}-{r}` for {ASKS[r]}" for r in ("design", "ops", "planner")) + ". It is the user's "
-            "only when they alone can decide, know or do it, in their name, their money, their plans, public or hard to "
-            "undo, and not what is cheap to change later; when the records do not settle it; and when its choices lead "
-            "to noticeably different products. Otherwise decide what a careful product designer would, and say so.\n\n"
-            "Ask it through Pending You's own tools in your session, shaped as the question needs: its options, with the "
-            "one you recommend; `blocking` false and the fallback you take meanwhile when you can go on without it, and "
-            "go on; and what you tried, in its `tried`. Post it with the `idempotencyKey` "
-            "`ask/<your crew name>/<what it is about>`, a key of your own, so a retry never makes a second card. Never "
-            "post again under a key whose card was answered: Pending You gives that card back, and the user is not "
-            "asked. What you need after an answer is a new card under a new key, following the one answered. A card "
-            "under a row's key, `proposal/`, `batch/`, `land/`, `deploy/`, `op/` or `record/`, is crew's: it raises "
-            "each at its event, in its owner's name, changes it in place and closes it at the event that ends it, and "
-            "refuses your post, change or close of one. Your brief says which of them are yours to adopt and answer.\n\n"
-            "At your start, call `whoami` with your crew name and one line on your role. Then call `list_pending` with "
-            "that name, and act on any card the user has answered. Ask every card in your crew name, with this host as "
-            "the session's machine and your worktree as its folder. File it in the area of its kit, found with "
-            "`match_area` from the kit's git remote. When there is none, create it with `create_area`, named for the "
-            f"kit, in the group `{label}`, with the key `create-area:<owner>/<kit>`: crew refuses an area under any other "
-            f"key. Never make a group: if `{label}` isn't one of the user's groups, the area is left ungrouped, and you "
-            "say so once. You hear an answer by being woken in your pane. Never run `npx pendingyou` or `pendingyou "
-            "hold`: the `pendingyou` on the path is the fleet's, and the wake needs neither. Act on the user's answer as "
-            "if they had said it in your pane, then close your question's card with `ack_answer` and a one-line "
-            "outcome; withdraw one you no longer need with `cancel_request` and the reason. A card of yours Pending You "
-            "answers \"not found\" stayed with the host's sign-in before this one, where the user may still answer it, "
-            "to nobody: ask it again if it still matters, under the same key, saying in it that an older copy is dead "
-            "and to dismiss it in the app. Only your own cards are yours: leave every other card alone. The kits: "
-            f"{kits}.")
+    return (
+        "A question of yours for the user reaches them on a Pending You card you ask yourself; every other card on "
+        "the rail is crew's. Three ask the user: the planner, main-level ops and the design agent. A Flume place "
+        "that stops short asks the one of you it names, who gets the answer and gives it to the place with "
+        f"`{cmd} answer`; the operator and the reviewer ask nothing; and crew refuses a card from any other agent. "
+        "Before you ask, answer it from the "
+        f"records and the rules already written, or ask the agent whose it is with `{cmd} tell`: "
+        + ", ".join(f"`{label}-{r}` for {ASKS[r]}" for r in ("design", "ops", "planner"))
+        + ". It is the user's "
+        "only when they alone can decide, know or do it, in their name, their money, their plans, public or hard to "
+        "undo, and not what is cheap to change later; when the records do not settle it; and when its choices lead "
+        "to noticeably different products. Otherwise decide what a careful product designer would, and say so.\n\n"
+        "Ask it through Pending You's own tools in your session, shaped as the question needs: its options, with the "
+        "one you recommend; `blocking` false and the fallback you take meanwhile when you can go on without it, and "
+        "go on; and what you tried, in its `tried`. Post it with the `idempotencyKey` "
+        "`ask/<your crew name>/<what it is about>`, a key of your own, so a retry never makes a second card. Never "
+        "post again under a key whose card was answered: Pending You gives that card back, and the user is not "
+        "asked. What you need after an answer is a new card under a new key, following the one answered. A card "
+        "under a row's key, `proposal/`, `batch/`, `land/`, `deploy/`, `op/` or `record/`, is crew's: it raises "
+        "each at its event, in its owner's name, changes it in place and closes it at the event that ends it, and "
+        "refuses your post, change or close of one. Your brief says which of them are yours to adopt and answer.\n\n"
+        "At your start, call `whoami` with your crew name and one line on your role. Then call `list_pending` with "
+        "that name, and act on any card the user has answered. Ask every card in your crew name, with this host as "
+        "the session's machine and your worktree as its folder. File it in the area of its kit, found with "
+        "`match_area` from the kit's git remote. When there is none, create it with `create_area`, named for the "
+        f"kit, in the group `{label}`, with the key `create-area:<owner>/<kit>`: crew refuses an area under any other "
+        f"key. Never make a group: if `{label}` isn't one of the user's groups, the area is left ungrouped, and you "
+        "say so once. You hear an answer by being woken in your pane. Never run `npx pendingyou` or `pendingyou "
+        "hold`: the `pendingyou` on the path is the fleet's, and the wake needs neither. Act on the user's answer as "
+        "if they had said it in your pane, then close your question's card with `ack_answer` and a one-line "
+        "outcome; withdraw one you no longer need with `cancel_request` and the reason. A card of yours Pending You "
+        'answers "not found" stayed with the host\'s sign-in before this one, where the user may still answer it, '
+        "to nobody: ask it again if it still matters, under the same key, saying in it that an older copy is dead "
+        "and to dismiss it in the app. Only your own cards are yours: leave every other card alone. The kits: "
+        f"{kits}."
+    )
 
 
 def kits_named(kits):
@@ -2189,35 +2591,43 @@ def kits_named(kits):
 
 
 # Who is speaking in an agent's pane, beside every brief's roster.
-SENDERS = ("A message in your pane that begins `[crew tell from <name>]` was sent with crew tell by that agent, or by "
-           "the user when the name is `<user>@<host>`; one that begins `[crew tell from <user>@board]` is the user's word "
-           "sent from the board about the item it names, and answers no card; one that begins `[crew]` is crew's own; "
-           "anything else typed there is the user.")
+SENDERS = (
+    "A message in your pane that begins `[crew tell from <name>]` was sent with crew tell by that agent, or by "
+    "the user when the name is `<user>@<host>`; one that begins `[crew tell from <user>@board]` is the user's word "
+    "sent from the board about the item it names, and answers no card; one that begins `[crew]` is crew's own; "
+    "anything else typed there is the user."
+)
+
 
 # How anything for another drive is sent, beside every brief's roster (briefs.10, record 0068): run on the agent's own
 # host and never over ssh, to that drive's operator, its one door, wherever it runs, and to nobody else.
 def sends(cmd):
     """How a brief says anything for another drive is sent, by crew's command cmd."""
-    return (f"`{cmd} send <drive> \"<text>\"`, run on your own host and never over ssh, which reaches that drive's "
-            "operator, its one door, wherever it runs, and to nobody else")
+    return (
+        f'`{cmd} send <drive> "<text>"`, run on your own host and never over ssh, which reaches that drive\'s '
+        "operator, its one door, wherever it runs, and to nobody else"
+    )
+
 
 # How an agent reports results, the same in every brief that reports them.
-RESULTS = ("## Test, check and proof results\n\n"
-           "Whenever you report how tests, checks or proofs went (a suite you ran, a merge's checks, the bolt's verification, "
-           "an `openspec validate`, a verify's checks), list them first, before any prose, "
-           "one bullet per suite, check or proof:\n\n"
-           "- ✅ <what ran>: passed, with its counts where the tool gave them (`46 passed`)\n"
-           "- ❌ <what ran>: failed, with how many failed and one line on why (`2 of 46 failed: t-briefs lacks \"open nothing\"`)\n"
-           "- ⏳ <what ran>: not yet run, or still running, and what it waits on\n\n"
-           "Use these three marks and no other. A check skipped on purpose, or one you don't run yourself, is ⏳ with what it "
-           "waits on; a check that is red on purpose is still ❌, its line saying so. A verify's checks are the dimensions of "
-           "its scorecard: one with a CRITICAL issue is ❌ with how many, one with only warnings or suggestions is ✅ with "
-           "those counts, and one it skipped is ⏳ with the reason its report gives.\n\n"
-           "Never say a result only in a sentence (\"they all passed\"), and never fold several suites into one bullet. Take "
-           "every count from what the tool printed; where it printed none, give none. What you would do about a failure, and "
-           "anything else you have to say, comes after the list. Use the same list wherever the results go: your reply, a "
-           "file you write them to, or a message to another agent that will pass them on. When you pass on results another "
-           "agent reported, show its list as it is, first.")
+RESULTS = (
+    "## Test, check and proof results\n\n"
+    "Whenever you report how tests, checks or proofs went (a suite you ran, a merge's checks, the bolt's verification, "
+    "an `openspec validate`, a verify's checks), list them first, before any prose, "
+    "one bullet per suite, check or proof:\n\n"
+    "- ✅ <what ran>: passed, with its counts where the tool gave them (`46 passed`)\n"
+    '- ❌ <what ran>: failed, with how many failed and one line on why (`2 of 46 failed: t-briefs lacks "open nothing"`)\n'
+    "- ⏳ <what ran>: not yet run, or still running, and what it waits on\n\n"
+    "Use these three marks and no other. A check skipped on purpose, or one you don't run yourself, is ⏳ with what it "
+    "waits on; a check that is red on purpose is still ❌, its line saying so. A verify's checks are the dimensions of "
+    "its scorecard: one with a CRITICAL issue is ❌ with how many, one with only warnings or suggestions is ✅ with "
+    "those counts, and one it skipped is ⏳ with the reason its report gives.\n\n"
+    'Never say a result only in a sentence ("they all passed"), and never fold several suites into one bullet. Take '
+    "every count from what the tool printed; where it printed none, give none. What you would do about a failure, and "
+    "anything else you have to say, comes after the list. Use the same list wherever the results go: your reply, a "
+    "file you write them to, or a message to another agent that will pass them on. When you pass on results another "
+    "agent reported, show its list as it is, first."
+)
 
 
 # How a main-level role's work reaches it, the brief's {{TURN}} (design Decision 9, role-runs "A run's brief says how a
@@ -2231,20 +2641,23 @@ KIND_TURN = (
     "and end the turn with `{{TEAM_CMD}} role end`, as your turn's prompt says. Wait "
     "in your session on nothing: where this brief says to wait for an answer, a submission, a review or a tell, end your "
     "turn instead, and the thing reaches your next run as an ask. What is asked after your start waits for your next "
-    "turn. Ask the user only on a card in your own name, {{SELF}}, never by stopping short.")
+    "turn. Ask the user only on a card in your own name, {{SELF}}, never by stopping short."
+)
 TURN_OWN = {
     "reviewer": " A batch asked of you names the file its summary goes to; once each batch your turn took has its summary "
-                "written, run `{{TEAM_CMD}} review delivered`, which records it, raises its card in the planner's name and "
-                "asks the planner.",
+    "written, run `{{TEAM_CMD}} review delivered`, which records it, raises its card in the planner's name and "
+    "asks the planner.",
     "main-ops": " You run nothing for a landing: crew carries the user's send to the runner, and how each landing ends "
-                "reaches your next run as an ask when it does not land, and the planner's and the design agent's when it "
-                "does.",
+    "reaches your next run as an ask when it does not land, and the planner's and the design agent's when it "
+    "does.",
     "planner": " `{{TEAM_CMD}} review {{LABEL}}` asks the reviewer a batch where your drive's `runs` names it "
-               "`on-demand`, and its delivery reaches you as an ask, with the line that adopts its card.",
+    "`on-demand`, and its delivery reaches you as an ask, with the line that adopts its card.",
 }
-STANDING_TURN = ("Your drive's `runs` names you `standing`: you stand in your pane, an agent crew started and keeps up, "
-                 "and your work reaches you there, as tells marked `[crew tell from <sender>]` or `[crew]`, and as the "
-                 "answers to the cards you adopted.")
+STANDING_TURN = (
+    "Your drive's `runs` names you `standing`: you stand in your pane, an agent crew started and keeps up, "
+    "and your work reaches you there, as tells marked `[crew tell from <sender>]` or `[crew]`, and as the "
+    "answers to the cards you adopted."
+)
 
 
 def turn_said(p, defn):
@@ -2259,66 +2672,101 @@ def turn_said(p, defn):
 
 def main_tokens(fleet, p, role, self_name):
     import plan  # plan imports this module
+
     label, host, cmd = p["label"], this_host(), crew_command()
     # The drive's kits, the repositories its plan and its landings name, as crew's cache holds its branch (plan.12),
     # and those its main level's host keeps a checkout of (Decision 3 of the-team-machinery-leaves).
     named = plan.kits_read(fleet, label, False)
     kept = kits_kept(fleet, p["machine"], named)
-    names = {"design": f"{label}-design", "planner": f"{label}-planner", "main-ops": f"{label}-ops",
-             "operator": f"{label}-operator", "reviewer": f"{label}-reviewer"}
+    names = {
+        "design": f"{label}-design",
+        "planner": f"{label}-planner",
+        "main-ops": f"{label}-ops",
+        "operator": f"{label}-operator",
+        "reviewer": f"{label}-reviewer",
+    }
     # Each role's session, with the account the drive's `accounts` gives it (record 0064).
-    places = "; ".join(f"`{label}-{r}` in session {role_session(p, r)} (account {p['accounts'][r]})"
-                       for r in MAIN_STANDING + ("reviewer",))
+    places = "; ".join(
+        f"`{label}-{r}` in session {role_session(p, r)} (account {p['accounts'][r]})"
+        for r in MAIN_STANDING + ("reviewer",)
+    )
 
     def mac(h):
         """Whether a host is a Mac, from the teams file's `hosts`; a host it does not name gives no token (teams.10)."""
         m = is_mac(fleet, h)
-        m is not None or fail(f"{h} is no host {TEAMS}'s 'hosts' names, so crew can't tell whether it is a Mac for "
-                              f"{label}'s brief")
+        m is not None or fail(
+            f"{h} is no host {TEAMS}'s 'hosts' names, so crew can't tell whether it is a Mac for {label}'s brief"
+        )
         return m
+
     # Each checkout here in the runner's clone, which the brief has the agent fetch and pull nothing in (fetches_in;
     # agentplot-design's ruling on batch 12, boomdrivedev/boomdrive core.14): the blueprints' and the kits', each named.
     machine = p["machine"]
-    runners = [r for r, at in [(p["blueprints"][0], p["checkout"])] + [(k["repo"], k["main"]) for k in kept]
-               if not fetches_in(fleet, machine, at)]
+    runners = [
+        r
+        for r, at in [(p["blueprints"][0], p["checkout"])] + [(k["repo"], k["main"]) for k in kept]
+        if not fetches_in(fleet, machine, at)
+    ]
     clone = lambda at: "" if fetches_in(fleet, machine, at) else "; the runner's clone, which only the runner fetches"
     tok = {
-        "SELF": self_name or names[role], "LABEL": label, "HOST": host, "TEAM_CMD": cmd,
-        "BLUEPRINTS_REPOS": ", ".join(f"`{b}`" for b in p["blueprints"]), "SIGNALS_REPO": p["blueprints"][0],
-        "PLANS": f"`{label}/main` of {p['state']}", "STATE_REPO": p["state"], "SIGNAL": signal_how(cmd, label, p["state"]),
-        "CARDS": cards_how(cmd, label, kits_named(kept)), "RESULTS": RESULTS,
-        "CHECKOUT": p["checkout"], "FOLDER": kept_at(fleet, p["machine"], p, p["blueprints"][0])["dir"],
-        "MAIN_PLACE": f"session {p['session']} on {p['machine']}", "MAIN_SESSIONS": places,
-        "DESIGN_AGENT": f"{label}-design", "PLANNER": f"{label}-planner", "MAIN_OPS": f"{label}-ops",
-        "REVIEWER": f"{label}-reviewer", "REVIEWS": f"~/.local/state/crew/{label}-main/reports",
+        "SELF": self_name or names[role],
+        "LABEL": label,
+        "HOST": host,
+        "TEAM_CMD": cmd,
+        "BLUEPRINTS_REPOS": ", ".join(f"`{b}`" for b in p["blueprints"]),
+        "SIGNALS_REPO": p["blueprints"][0],
+        "PLANS": f"`{label}/main` of {p['state']}",
+        "STATE_REPO": p["state"],
+        "SIGNAL": signal_how(cmd, label, p["state"]),
+        "CARDS": cards_how(cmd, label, kits_named(kept)),
+        "RESULTS": RESULTS,
+        "CHECKOUT": p["checkout"],
+        "FOLDER": kept_at(fleet, p["machine"], p, p["blueprints"][0])["dir"],
+        "MAIN_PLACE": f"session {p['session']} on {p['machine']}",
+        "MAIN_SESSIONS": places,
+        "DESIGN_AGENT": f"{label}-design",
+        "PLANNER": f"{label}-planner",
+        "MAIN_OPS": f"{label}-ops",
+        "REVIEWER": f"{label}-reviewer",
+        "REVIEWS": f"~/.local/state/crew/{label}-main/reports",
         "KITS": ", ".join(sorted({k.split("/")[-1] for k in named})) or "none yet",
-        "KIT_CHECKOUTS": ", ".join(f"`{k['main']}` (its folder `{k['dir']}`{clone(k['main'])})" for k in kept) or "none on this host",
-        "FETCHING": (f"On {machine} the runner keeps " + " and ".join(dict.fromkeys(runners)) + ": each is the runner's clone, "
-                     "which the runner alone fetches, every pass and at once on a landing (boomdrivedev/boomdrive `core.14`), "
-                     "so there you run no `git fetch` and no `git pull`, read GitHub's branches at `origin/<branch>` as the "
-                     "runner last fetched them, and when you need one fresher, wait for the runner's next fetch."
-                     if runners else f"No checkout on {machine} is a runner's clone, so you fetch from GitHub where this brief says."),
+        "KIT_CHECKOUTS": ", ".join(f"`{k['main']}` (its folder `{k['dir']}`{clone(k['main'])})" for k in kept)
+        or "none on this host",
+        "FETCHING": (
+            f"On {machine} the runner keeps " + " and ".join(dict.fromkeys(runners)) + ": each is the runner's clone, "
+            "which the runner alone fetches, every pass and at once on a landing (boomdrivedev/boomdrive `core.14`), "
+            "so there you run no `git fetch` and no `git pull`, read GitHub's branches at `origin/<branch>` as the "
+            "runner last fetched them, and when you need one fresher, wait for the runner's next fetch."
+            if runners
+            else f"No checkout on {machine} is a runner's clone, so you fetch from GitHub where this brief says."
+        ),
         "BLUEPRINTS_COMMIT": (
             "Until then, its checkout on this host is the runner's view, which only the runner moves: commit on a branch of "
             "your own cut from `origin/main` as the runner last fetched it, in a worktree, `git -C {{CHECKOUT}} worktree add "
             "-b design/<topic> {{FOLDER}}/places/design-<topic> origin/main`, fetching and pulling nothing there, and tell "
-            "the user the branch." if not fetches_in(fleet, machine, p["checkout"]) else
-            "Until then its folder stays on `main`, and meetings' signals reach {{SIGNALS_REPO}}'s main from other "
-            "checkouts, so pull (`git pull --rebase`) before you commit there."),
+            "the user the branch."
+            if not fetches_in(fleet, machine, p["checkout"])
+            else "Until then its folder stays on `main`, and meetings' signals reach {{SIGNALS_REPO}}'s main from other "
+            "checkouts, so pull (`git pull --rebase`) before you commit there."
+        ),
         "TURN": turn_said(p, role),
         # How the operator gives the site the user picks (record 0071): as its whole URL in one line, a box's saying where
         # it opens.
-        "SHOWING": ("Give the user the site they pick as its whole URL, as `crew sites` shows it, in one line." if mac(host) else
-                    f"{host} is a box: give the user the site they pick as its whole URL, as `crew sites` shows it, in one "
-                    "line, and say it opens from their Mac."),
+        "SHOWING": (
+            "Give the user the site they pick as its whole URL, as `crew sites` shows it, in one line."
+            if mac(host)
+            else f"{host} is a box: give the user the site they pick as its whole URL, as `crew sites` shows it, in one "
+            "line, and say it opens from their Mac."
+        ),
     }
     tok["ROSTER"] = (
         f"{label}'s main level runs on {p['machine']}, in the `{label}` workspace of each of its sessions: {places}. "
         f"`{label}-design`, the design agent, keeps the design true on main and curates signals; `{label}-planner` plans the drive's "
         f"bolts and posts its review batches; `{label}-reviewer`, started fresh for each batch, summarizes its changes; `{label}-ops` lands "
         f"proven bolts on the user's send on each kit's landings card; and `{label}-operator`, the drive's door, works for the user. "
-        f"Any of these is reached with `{cmd} tell <agent> \"<text>\"`, wherever it runs; "
-        f"anything for another drive is sent with {sends(cmd)}. {SENDERS}")
+        f'Any of these is reached with `{cmd} tell <agent> "<text>"`, wherever it runs; '
+        f"anything for another drive is sent with {sends(cmd)}. {SENDERS}"
+    )
     return tok
 
 
@@ -2326,11 +2774,13 @@ def brief(fleet, label, role, self_name=""):
     """A definition's body, filled from the teams file for a drive's main level."""
     role in MAIN_ROLES or fail(f"no definition '{role}' for a main level. definitions: " + " ".join(MAIN_ROLES))
     tok = main_tokens(fleet, drive_of(fleet, label), role, self_name)
+
     def fill(m):
         k = m.group(1)
         if k not in tok:
             fail(f"roles/{role}.md needs {{{{{k}}}}} and crew.py builds no such token")
         return tok[k]
+
     text = definition(role)[1]
     for _ in range(2):  # a token's text may itself carry tokens
         text = re.sub(r"\{\{([A-Z_]+)\}\}", fill, text)
@@ -2364,7 +2814,7 @@ def last_conversation(name):
     pick up the conversation before it. Records from before the hook kept the folder are read for it from the
     conversation's own transcript."""
     found = []
-    for p in (SESSIONS.iterdir() if SESSIONS.is_dir() else []):
+    for p in SESSIONS.iterdir() if SESSIONS.is_dir() else []:
         try:
             kv = dict(l.split("=", 1) for l in p.read_text().splitlines() if "=" in l)
             if kv.get("CREW_AGENT") == name:
@@ -2406,8 +2856,10 @@ def kind_said(label, role):
     """Why crew-role starts no standing agent of a role its drive runs as its kind (main-level "A role that runs as
     its kind is not started by crew-role", design Decision 14): its runs are places the host's runner launches, and the
     user opens one to talk with crew role open."""
-    return (f"{label}'s {role} runs as its kind, so crew starts no standing agent of it: it is opened with crew role open "
-            f"{role} --label {label}")
+    return (
+        f"{label}'s {role} runs as its kind, so crew starts no standing agent of it: it is opened with crew role open "
+        f"{role} --label {label}"
+    )
 
 
 def main_elsewhere_said(name, label, main, here):
@@ -2421,11 +2873,16 @@ def identity_withheld(name, label, here, main, unread=None):
     (unread, the refusal's words), it is told it is no agent of crew's here and to do nothing of crew's (read.1)."""
     if unread is None and main == here:
         return None
-    why = (f"it can't tell where {label}'s main level runs, {unread.rstrip('.')}" if unread is not None
-           else main_elsewhere_said(name, label, main, here))
-    return (f"[crew] This session was {name}, and crew gives it no identity here: {why}. In this session you are no "
-            "agent of crew's: run no crew command, which crew would record as the user's, write nothing to the plan, "
-            "a kit, a card or another agent, and wait for the user.")
+    why = (
+        f"it can't tell where {label}'s main level runs, {unread.rstrip('.')}"
+        if unread is not None
+        else main_elsewhere_said(name, label, main, here)
+    )
+    return (
+        f"[crew] This session was {name}, and crew gives it no identity here: {why}. In this session you are no "
+        "agent of crew's: run no crew command, which crew would record as the user's, write nothing to the plan, "
+        "a kit, a card or another agent, and wait for the user."
+    )
 
 
 def brief_role(fleet, name, recorded):
@@ -2433,7 +2890,7 @@ def brief_role(fleet, name, recorded):
     (recorded), else, for a session recorded before crew-role named it, the one its name gives. Refused for a name crew
     starts no agent by."""
     label = label_of_agent(fleet, name) or fail(f"no agent {name}: crew starts none by that name")
-    role = name[len(label) + 1:]  # design, planner, ops, reviewer, operator
+    role = name[len(label) + 1 :]  # design, planner, ops, reviewer, operator
     return label, recorded or {"ops": "main-ops"}.get(role, role)
 
 
@@ -2444,7 +2901,7 @@ def brief_back(fleet, name, recorded):
     why, so a compaction never loses the brief (read.1)."""
     label, role = brief_role(fleet, name, recorded)
     text = brief(fleet, label, role, name)
-    kind = name[len(label) + 1:]
+    kind = name[len(label) + 1 :]
     try:
         return standing_text(text, host_instructions(flume_values(), label, kind) if kind in KIND_ROLES else None)
     except Refusal as e:
@@ -2454,9 +2911,11 @@ def brief_back(fleet, name, recorded):
 def brief_back_said(name, text):
     """What a session is given back after a compaction: its brief whole, behind a line saying what it is. Claude Code
     keeps to a file one longer than its cap on a hook's context, passing its path and opening words, so the line says to read it."""
-    return (f"[crew] This is your brief as {name}, which the compaction took out of your context, given back whole as crew "
-            "built it when it started you; it binds you as before. If it is cut short below, with the path of a file "
-            f"holding the whole of it, read that file whole now, before anything else.\n\n{text}")
+    return (
+        f"[crew] This is your brief as {name}, which the compaction took out of your context, given back whole as crew "
+        "built it when it started you; it binds you as before. If it is cut short below, with the path of a file "
+        f"holding the whole of it, read that file whole now, before anything else.\n\n{text}"
+    )
 
 
 # ------------------------------------------------------------------------- a host's hold, and what an agent loaded
@@ -2499,8 +2958,12 @@ def held_on(fleet, host):
         h = json.loads(r.stdout)
     except ValueError:
         h = None
-    return h if isinstance(h, dict) and all(isinstance(h.get(k), str) for k in ("by", "why", "at")) else \
-        {"by": "?", "why": f"crew can't read {host}'s hold file", "at": None}
+    return (
+        h
+        if isinstance(h, dict) and all(isinstance(h.get(k), str) for k in ("by", "why", "at"))
+        else {"by": "?", "why": f"crew can't read {host}'s hold file", "at": None}
+    )
+
 
 def held_said(host, h):
     """What crew says of a start a host's hold refuses."""
@@ -2579,13 +3042,13 @@ def head_here(root=None):
             gitdir = dot
         else:
             line = dot.read_text().strip()
-            gitdir = root / line[len("gitdir: "):] if line.startswith("gitdir: ") else None
+            gitdir = root / line[len("gitdir: ") :] if line.startswith("gitdir: ") else None
         if gitdir:
             head = (gitdir / "HEAD").read_text().strip()
             if SHA.fullmatch(head):
                 return head
             common = gitdir / (gitdir / "commondir").read_text().strip() if (gitdir / "commondir").exists() else gitdir
-            got = files_ref(common, head[len("ref: "):]) if head.startswith("ref: ") else None
+            got = files_ref(common, head[len("ref: ") :]) if head.startswith("ref: ") else None
             if got:
                 return got
     except OSError:
@@ -2664,6 +3127,7 @@ def git_version(root):
     the tag alone where HEAD is the tag's own commit. A release tag names a release commit off main's history, which git
     describe never reaches from main, so each tag is read at the commit it was cut from. The version None when no
     release tag's source is HEAD or before it, or git can't read the tags; both None when git can't read the checkout."""
+
     def git(*args):
         r = subprocess.run(["git", "-C", root, *args], capture_output=True, text=True)
         return r.stdout if r.returncode == 0 else None
@@ -2671,9 +3135,12 @@ def git_version(root):
     head = (git("rev-parse", "HEAD") or "").strip()
     if not head:
         return None, None
-    listed = git("for-each-ref", "--sort=-v:refname",
-                 "--format=%(refname:lstrip=2)%09%(objecttype)%09%(objectname)%09%(*objecttype)%09%(*objectname)",
-                 "refs/tags/v*")
+    listed = git(
+        "for-each-ref",
+        "--sort=-v:refname",
+        "--format=%(refname:lstrip=2)%09%(objecttype)%09%(objectname)%09%(*objecttype)%09%(*objectname)",
+        "refs/tags/v*",
+    )
     tags = []
     for line in (listed or "").splitlines():
         name, kind, sha, peeled_kind, peeled = (line.split("\t") + [""] * 5)[:5]
@@ -2694,7 +3161,9 @@ def git_version(root):
             return head, name
         parents, subject = facts.get(commit, ([], ""))
         source = tag_source(name, commit, parents, subject)
-        r = subprocess.run(["git", "-C", root, "merge-base", "--is-ancestor", source, head], capture_output=True, text=True)
+        r = subprocess.run(
+            ["git", "-C", root, "merge-base", "--is-ancestor", source, head], capture_output=True, text=True
+        )
         if r.returncode == 0:
             past = (git("rev-list", "--count", f"{source}..{head}") or "").strip()
             return (head, checkout_version(name, int(past))) if past.isdigit() else (head, None)
@@ -2787,7 +3256,7 @@ def own_command(cmd):
 RELEASE_ASKED = 5
 # What a process read of each installed command it asked, by the command's real path: asked once each, so a long-lived
 # follower asks again only once an install moves the path.
-ASKED = {}
+ASKED: dict = {}
 NONE_INSTALLED = "no folder of crew's path outside the Nix store has a crew"
 
 
@@ -2806,8 +3275,14 @@ def release_said(text):
     if not isinstance(got.get("root"), str) or not got["root"]:
         return None, "its answer names no root"
     version = got.get("version")
-    named = "commit" in got and got["commit"] is None and got.get("from") == "release" and isinstance(version, str) \
-        and version.startswith("v") and a_release(version[1:])
+    named = (
+        "commit" in got
+        and got["commit"] is None
+        and got.get("from") == "release"
+        and isinstance(version, str)
+        and version.startswith("v")
+        and a_release(version[1:])
+    )
     if not named and (not isinstance(got.get("commit"), str) or not COMMIT.fullmatch(got["commit"])):
         return None, "its answer names no commit"
     if "version" not in got or not (got["version"] is None or isinstance(got["version"], str) and got["version"]):
@@ -2964,8 +3439,11 @@ class Lasting:
         if what == "move":
             move_here(argv, installed, env() if env else None)
         elif what == "stuck" and not self.said:
-            print(f"{self.name} was started again as the crew the host has installed and still runs another, its "
-                  "release not the one the installed crew names: it runs on as it is", file=sys.stderr)
+            print(
+                f"{self.name} was started again as the crew the host has installed and still runs another, its "
+                "release not the one the installed crew names: it runs on as it is",
+                file=sys.stderr,
+            )
             self.said = True
         return what
 
@@ -2991,14 +3469,18 @@ def offer_said(mine, theirs, session):
     """The offer in plain words: the version the session runs and the version installed, each its commit's first seven
     characters where it names none, and that exiting and resuming the conversation, named by its id, runs the installed
     crew there."""
+
     def named(c):
         return c.get("version") or (c.get("commit") or "")[:7]
-    return (f"This session runs crew {named(mine)}, and {named(theirs)} is installed. To run {named(theirs)} here, exit "
-            f"and resume this conversation (session {session}).")
+
+    return (
+        f"This session runs crew {named(mine)}, and {named(theirs)} is installed. To run {named(theirs)} here, exit "
+        f"and resume this conversation (session {session})."
+    )
 
 
 # The installed commits a move could not start again for (move_here), which this process does not try again.
-MOVE_FAILED = set()
+MOVE_FAILED: set = set()
 
 
 def move_here(argv, moved_to, env=None):
@@ -3011,19 +3493,25 @@ def move_here(argv, moved_to, env=None):
         return
     try:
         sys.stdout.flush()
-        os.execvpe("bash", ["bash", installed_here() or crew_command(), *argv],
-                   os.environ | {MOVED_TO: moved_to or ""} | (env or {}))
+        os.execvpe(
+            "bash",
+            ["bash", installed_here() or crew_command(), *argv],
+            os.environ | {MOVED_TO: moved_to or ""} | (env or {}),
+        )
     except OSError as e:
         MOVE_FAILED.add(moved_to)
-        print(f"crew could not start {' '.join(argv)} again as the installed crew ({e.strerror or e}); it runs on as it is",
-              file=sys.stderr)
+        print(
+            f"crew could not start {' '.join(argv)} again as the installed crew ({e.strerror or e}); it runs on as it is",
+            file=sys.stderr,
+        )
 
 
 def ask_release(cmd):
     """Another crew's answer to `crew _release`, read (release_said), or unread saying why."""
     try:
-        r = subprocess.run(["bash", cmd, "_release"], capture_output=True, text=True, timeout=RELEASE_ASKED,
-                           stdin=subprocess.DEVNULL)
+        r = subprocess.run(
+            ["bash", cmd, "_release"], capture_output=True, text=True, timeout=RELEASE_ASKED, stdin=subprocess.DEVNULL
+        )
     except subprocess.TimeoutExpired:
         return unread_crew(f"{cmd} did not answer crew _release within {RELEASE_ASKED} seconds")
     except OSError as e:
@@ -3038,8 +3526,9 @@ def ask_release(cmd):
 def loaded_changed(old, new, root=None):
     """Whether what a session loads of crew's plugin at its start (LOADED) differs between two commits of crew: True,
     False, or None when git can't tell, as when the older commit is not in this checkout."""
-    r = subprocess.run(["git", "-C", str(root or HOME), "diff", "--quiet", old, new, "--", *LOADED],
-                       capture_output=True, text=True)
+    r = subprocess.run(
+        ["git", "-C", str(root or HOME), "diff", "--quiet", old, new, "--", *LOADED], capture_output=True, text=True
+    )
     return {0: False, 1: True}.get(r.returncode)
 
 
@@ -3070,7 +3559,7 @@ def standing_role(fleet, name):
     design|planner|ops|operator); None for the reviewer, or a name crew starts no agent by. Only a standing agent
     outlives a batch, so only it is restarted for an update (teams.19)."""
     label = label_of_agent(fleet, name)
-    role = name[len(label) + 1:] if label else ""
+    role = name[len(label) + 1 :] if label else ""
     return (label, role) if role in MAIN_STANDING else None
 
 
@@ -3101,7 +3590,7 @@ def dated_starts():
     """Each record of a session's start on this host, by its file's time and name, newest first; a record crew can't
     stat passed over, as one gone since the folder was listed."""
     out = []
-    for p in (SESSIONS.iterdir() if SESSIONS.is_dir() else []):
+    for p in SESSIONS.iterdir() if SESSIONS.is_dir() else []:
         try:
             out.append(((p.stat().st_mtime, p.name), p))
         except OSError:
@@ -3116,8 +3605,12 @@ def start_read(p):
         kv = dict(l.split("=", 1) for l in p.read_text().splitlines() if "=" in l)
     except OSError:
         return None, None
-    return kv.get("CREW_AGENT") or None, {"session": p.name, "commit": kv.get("CREW_COMMIT") or None,
-                                          "version": kv.get("CREW_VERSION") or None, "launch": kv.get("CREW_LAUNCH") or None}
+    return kv.get("CREW_AGENT") or None, {
+        "session": p.name,
+        "commit": kv.get("CREW_COMMIT") or None,
+        "version": kv.get("CREW_VERSION") or None,
+        "launch": kv.get("CREW_LAUNCH") or None,
+    }
 
 
 def start_of(name):
@@ -3135,11 +3628,13 @@ def start_mark(started):
     """What moves when an agent may have started again since its last start, started, was read (start_of), by two stats
     and no read: the times of crew's records folder, which a new session's record moves, and of started's own record,
     which a start again in that session rewrites; None for either crew can't stat."""
+
     def at(p):
         try:
             return p.stat().st_mtime_ns
         except OSError:
             return None
+
     return at(SESSIONS), at(SESSIONS / started["session"]) if started else None
 
 
@@ -3148,8 +3643,10 @@ UNKEPT_SAID = "it started before crew kept what an agent loads"
 LAUNCH_SAID = "its brief, model, effort or folders changed"
 # A start that recorded its launch but no crew commit, as one from a build that carries no release, or from before crew
 # read its release where it runs (record 0050 as amended 2026-10-30 and 2026-11-08).
-NO_COMMIT_SAID = ("crew can't tell whether its plugin changed since it started, its start having recorded no release of "
-                  "crew's: crew main down and crew main up restart it on the crew this host has installed")
+NO_COMMIT_SAID = (
+    "crew can't tell whether its plugin changed since it started, its start having recorded no release of "
+    "crew's: crew main down and crew main up restart it on the crew this host has installed"
+)
 UNREAD_SAID = "crew can't read the crew this host has installed: {}"
 UNTOLD_SAID = "crew can't tell whether its plugin changed since {}"
 PLUGIN_SAID = "crew's plugin changed"
@@ -3216,7 +3713,11 @@ def due_of(fleet, name, started=None, now=None):
     except Refusal as e:
         return False, f"crew can't build its brief: {e}", started
     was, commit = started["commit"], now["commit"]
-    loaded = loaded_changed(was, commit, now["root"]) if now["from"] == "checkout" and was and commit and was != commit else None
+    loaded = (
+        loaded_changed(was, commit, now["root"])
+        if now["from"] == "checkout" and was and commit and was != commit
+        else None
+    )
     return (*update_due(started, now, launch, loaded), started)
 
 
@@ -3240,18 +3741,29 @@ def host_instructions(values, label, role):
     clause 32), each read as Flume reads TOML (tomllib, code.1); None where none is given. A value that does not read as
     a string is refused naming its key (read.2). A decision of the values alone (code.7)."""
     import tomllib
-    given = {v["key"]: v["value"] for v in values if isinstance(v, dict) and isinstance(v.get("key"), str)
-             and isinstance(v.get("value"), str)}
-    for key in (f"kinds.crew-{role}.agents.instructions", f"agents.streams.{label}.instructions", "agents.instructions"):
+
+    given = {
+        v["key"]: v["value"]
+        for v in values
+        if isinstance(v, dict) and isinstance(v.get("key"), str) and isinstance(v.get("value"), str)
+    }
+    for key in (
+        f"kinds.crew-{role}.agents.instructions",
+        f"agents.streams.{label}.instructions",
+        "agents.instructions",
+    ):
         if key not in given:
             continue
         try:
             text = tomllib.loads("v = " + given[key])["v"]
         except tomllib.TOMLDecodeError as e:
-            fail(f"crew can't read this host's Flume configuration: {key} is {given[key][:80]}, which reads as no TOML "
-                 f"string ({e})")
-        isinstance(text, str) or fail(f"crew can't read this host's Flume configuration: {key} is {given[key][:80]}, "
-                                      "which is no string")
+            fail(
+                f"crew can't read this host's Flume configuration: {key} is {given[key][:80]}, which reads as no TOML "
+                f"string ({e})"
+            )
+        isinstance(text, str) or fail(
+            f"crew can't read this host's Flume configuration: {key} is {given[key][:80]}, which is no string"
+        )
         return text
     return None
 
@@ -3264,8 +3776,9 @@ def flume_values_of(text):
         got = json.loads(text)["status"]["host"]["configuration"]["values"]
     except (ValueError, KeyError, TypeError):
         got = None
-    isinstance(got, list) or fail("crew can't read this host's Flume configuration: flume status --json gives no "
-                                  "status.host.configuration.values")
+    isinstance(got, list) or fail(
+        "crew can't read this host's Flume configuration: flume status --json gives no status.host.configuration.values"
+    )
     return got
 
 
@@ -3297,11 +3810,14 @@ def flume_values():
     except FileNotFoundError:
         fail("crew can't read this host's Flume configuration: flume is not on this host's path")
     except subprocess.TimeoutExpired:
-        raise FlumeSilent("crew can't read this host's Flume configuration: flume status --json did not answer in 60 "
-                          "seconds") from None
+        raise FlumeSilent(
+            "crew can't read this host's Flume configuration: flume status --json did not answer in 60 seconds"
+        ) from None
     if r.returncode:
-        raise FlumeSilent("crew can't read this host's Flume configuration: flume status --json: "
-                          + flume_refusal_of(r.returncode, r.stdout, r.stderr))
+        raise FlumeSilent(
+            "crew can't read this host's Flume configuration: flume status --json: "
+            + flume_refusal_of(r.returncode, r.stdout, r.stderr)
+        )
     return tuple(flume_values_of(r.stdout))
 
 
@@ -3331,6 +3847,7 @@ def flume_values_waited(name):
     answer (FlumeSilent), as while flume host restarts for a deploy, so a slow or restarting Flume delays the role and
     never leaves it down; an answer crew can't read, or a host with no flume, is refused at once (read.1)."""
     import random
+
     tries = 0
     while True:
         try:
@@ -3364,6 +3881,7 @@ def launch_shell(fleet, scope, role, extra):
     at its next start and makes it due no restart (crews-main-level-agents-read-boom-from-their-drive, Decisions 4
     and 5)."""
     import plan  # plan imports this module
+
     if role in MAIN_STANDING + ("reviewer",):
         p, here = drive_of(fleet, scope), this_host()
         not on_demand(p, role) or fail(kind_said(p["label"], role))
@@ -3382,9 +3900,11 @@ def launch_shell(fleet, scope, role, extra):
     said = host_instructions(flume_values_waited(l["name"]), l["label"], role) if role in KIND_ROLES else None
     text = brief(fleet, scope, l["defn"], l["name"])
     args += ["--append-system-prompt", standing_text(text, said)]
-    return (f"CWD={shlex.quote(l['cwd'])}\nNAME={shlex.quote(l['name'])}\nLABEL={shlex.quote(l['label'])}\n"
-            f"ROLE={shlex.quote(l['defn'])}\nLAUNCH={launch_digest(l, text)}\nBOOM_DRIVE={shlex.quote(drive)}\n"
-            f"args=({' '.join(shlex.quote(a) for a in args)})")
+    return (
+        f"CWD={shlex.quote(l['cwd'])}\nNAME={shlex.quote(l['name'])}\nLABEL={shlex.quote(l['label'])}\n"
+        f"ROLE={shlex.quote(l['defn'])}\nLAUNCH={launch_digest(l, text)}\nBOOM_DRIVE={shlex.quote(drive)}\n"
+        f"args=({' '.join(shlex.quote(a) for a in args)})"
+    )
 
 
 def here(fleet):
@@ -3395,6 +3915,7 @@ def here(fleet):
 
 
 # ------------------------------------------------------------------------------------------ a main level's panes
+
 
 def nap(seconds):
     """A pause between looks at a pane: the host's sleep, which crew's tests stub to return at once."""
@@ -3408,8 +3929,10 @@ def working_said(agent):
 
 def went_to_work_said(agent):
     """What crew says of an agent its stop's /exit set to work rather than ending (Agents.stop, teams.2)."""
-    return (f"{agent} went to work on what its input held, taking its /exit as a message, so it did not exit; crew pressed "
-            "nothing into it and left it running")
+    return (
+        f"{agent} went to work on what its input held, taking its /exit as a message, so it did not exit; crew pressed "
+        "nothing into it and left it running"
+    )
 
 
 # Claude Code's question at /exit while background work of the session runs: its title, and its first option, which it
@@ -3442,7 +3965,13 @@ def naming_left(launching, was):
 
 def started_said(name, pane, stage=None):
     """What crew says of a role it started, fresh at a stage or brought back with its conversation."""
-    return f"{name} resumed in {pane}" if stage == "resume" else f"{name} started {stage} in {pane}" if stage else f"{name} started in {pane}"
+    return (
+        f"{name} resumed in {pane}"
+        if stage == "resume"
+        else f"{name} started {stage} in {pane}"
+        if stage
+        else f"{name} started in {pane}"
+    )
 
 
 def moved_said(scope, was, session):
@@ -3466,7 +3995,14 @@ class Agents:
 
     def __init__(self, fleet, kind, scope, label, session, state, standing, cwd, machine, host=None, force=False):
         self.fleet, self.kind, self.scope, self.label, self.force = fleet, kind, scope, label, force
-        self.session, self.state, self.standing, self.cwd, self.machine, self.host = session, state, standing, cwd, machine, host
+        self.session, self.state, self.standing, self.cwd, self.machine, self.host = (
+            session,
+            state,
+            standing,
+            cwd,
+            machine,
+            host,
+        )
         self.herdr = herdr_in(session)
         self.ended, self.fresh = [], []
 
@@ -3531,6 +4067,7 @@ class Agents:
         on = [f"agent/{self.agent_of(r)}" for r in roles]
         if on:
             import record as rec  # record imports this module
+
             rec.emit(self.label, act, on, why=why)
 
     def answer(self, *args, ids=()):
@@ -3542,13 +4079,25 @@ class Agents:
     def workspace(self, label, cwd):
         """A new workspace, kept in the layout file: its first tab and its root pane. One herdr makes with no id is
         refused and kept nowhere, so no tab is later made in it."""
-        made = self.answer("workspace", "create", "--cwd", cwd, "--label", label, "--no-focus", ids=[("workspace", "workspace_id")])
+        made = self.answer(
+            "workspace", "create", "--cwd", cwd, "--label", label, "--no-focus", ids=[("workspace", "workspace_id")]
+        )
         self.put("layout", ws_key(label), made["workspace"]["workspace_id"])
         return made["tab"]["tab_id"], made["root_pane"]["pane_id"]
 
     def tab(self, workspace, label, cwd, role):
         """A tab of a workspace in the layout file, its one pane the role's."""
-        made = self.answer("tab", "create", "--workspace", self.get("layout", ws_key(workspace)), "--cwd", cwd, "--label", label, "--no-focus")
+        made = self.answer(
+            "tab",
+            "create",
+            "--workspace",
+            self.get("layout", ws_key(workspace)),
+            "--cwd",
+            cwd,
+            "--label",
+            label,
+            "--no-focus",
+        )
         self.put("panes", role, made["root_pane"]["pane_id"])
         return made
 
@@ -3679,11 +4228,20 @@ class Agents:
         # A Claude that died badly leaves the pane reporting mouse movement, which types escape codes into the shell
         # and into whatever is run next. Clear the line and switch the reporting off first.
         self.herdr.run("pane", "send-keys", pane, "ctrl+c")
-        self.herdr.run("pane", "run", pane, "printf '\\033[?1000l\\033[?1002l\\033[?1003l\\033[?1006l\\033[?1015l\\033[?2004l'; clear")
+        self.herdr.run(
+            "pane",
+            "run",
+            pane,
+            "printf '\\033[?1000l\\033[?1002l\\033[?1003l\\033[?1006l\\033[?1015l\\033[?2004l'; clear",
+        )
         nap(1)
         words = [self.scope, role] + ([stage] if stage else [])
-        self.herdr.run("pane", "run", pane, f"cd {shlex.quote(l['cwd'])} && bash {shlex.quote(str(HOME / 'plugin/bin/crew-role'))} "
-                                            + " ".join(words))
+        self.herdr.run(
+            "pane",
+            "run",
+            pane,
+            f"cd {shlex.quote(l['cwd'])} && bash {shlex.quote(str(HOME / 'plugin/bin/crew-role'))} " + " ".join(words),
+        )
         if not self.give_name(pane, name, words):
             return False
         for _ in range(15):
@@ -3698,7 +4256,9 @@ class Agents:
         if not (stage == "resume" and session):
             self.fresh.append(role)
         if self.kind == "main":
-            keep_roles(self.fleet)  # its main level's roles declared to the host's Flume once its agent is up (teams.25)
+            keep_roles(
+                self.fleet
+            )  # its main level's roles declared to the host's Flume once its agent is up (teams.25)
         print(started_said(name, pane, stage))
         return True
 
@@ -3715,8 +4275,11 @@ class Agents:
                 was, launching = launching, tab_holds(self.herdr.process_info(pane), words)[0] == "running"
                 left = naming_left(launching, was)
                 if launching and not was:
-                    print(f"{name} is not up in {pane} after a minute: its start still runs there, as one waiting for "
-                          "Flume to answer does, and crew names it once it is up", file=sys.stderr)
+                    print(
+                        f"{name} is not up in {pane} after a minute: its start still runs there, as one waiting for "
+                        "Flume to answer does, and crew names it once it is up",
+                        file=sys.stderr,
+                    )
                 if not left:
                     break
             nap(1)
@@ -3772,15 +4335,21 @@ def main_sessions(p):
 def main_state(label, p, session):
     """A main level's state folder in one of its sessions: <label>-main for the main level's own session, as it has
     always been, and <label>-main-<session> for a session its drive names for a role apart."""
-    return pathlib.Path.home() / ".local/state/crew" / (f"{label}-main" if session == p["session"] else f"{label}-main-{session}")
+    return (
+        pathlib.Path.home()
+        / ".local/state/crew"
+        / (f"{label}-main" if session == p["session"] else f"{label}-main-{session}")
+    )
 
 
 def mains(fleet, label, force=False):
     """A drive's main level as the Agents of each of its sessions (record 0035): the main level's own first, then
     each session its drive names for a role apart, each with the roles standing there."""
     p = drive_of(fleet, label)
-    return [Agents(fleet, "main", label, label, s, main_state(label, p, s), roles, p["checkout"], p["machine"], force=force)
-            for s, roles in main_sessions(p)]
+    return [
+        Agents(fleet, "main", label, label, s, main_state(label, p, s), roles, p["checkout"], p["machine"], force=force)
+        for s, roles in main_sessions(p)
+    ]
 
 
 def main_holding(fleet, label, role, force=False):
@@ -3789,7 +4358,9 @@ def main_holding(fleet, label, role, force=False):
     p = drive_of(fleet, label)
     s = role_session(p, role)
     held = next((m for m in mains(fleet, label, force) if m.session == s), None)
-    return held or Agents(fleet, "main", label, label, s, main_state(label, p, s), (), p["checkout"], p["machine"], force=force)
+    return held or Agents(
+        fleet, "main", label, label, s, main_state(label, p, s), (), p["checkout"], p["machine"], force=force
+    )
 
 
 def standing(fleet, kind, label, force=False):
@@ -3798,18 +4369,25 @@ def standing(fleet, kind, label, force=False):
     host = this_host()
     state = pathlib.Path.home() / f".local/state/crew/{label}-{kind}"
     kind == "console" or fail(f"crew.standing: no kind {kind}")
-    return Agents(fleet, "console", label, label, label, state, (), operator_session(fleet, label, host), host, host, force)
+    return Agents(
+        fleet, "console", label, label, label, state, (), operator_session(fleet, label, host), host, host, force
+    )
 
 
 def release_cmd(argv):
     """crew _release: what this crew is, crew_read of its own root, as one line of JSON, and nothing else; its usage
     for -h or --help (code.11)."""
     import argparse
-    ap = argparse.ArgumentParser(prog="crew _release", description=(
-        "What this crew is, as one line of JSON: its root, commit and version, the commit null where a release names "
-        "none, where they were read from, \"checkout\" from git, \"release\" from a build's plugin/release.json, or "
-        "null, and why nothing was read where nothing was. It reads nothing else and starts nothing, so one crew reads "
-        "another it cannot import by it."))
+
+    ap = argparse.ArgumentParser(
+        prog="crew _release",
+        description=(
+            "What this crew is, as one line of JSON: its root, commit and version, the commit null where a release names "
+            'none, where they were read from, "checkout" from git, "release" from a build\'s plugin/release.json, or '
+            "null, and why nothing was read where nothing was. It reads nothing else and starts nothing, so one crew reads "
+            "another it cannot import by it."
+        ),
+    )
     answer_usage(ap, argv)
     ap.parse_args(argv)
     print(json.dumps(crew_read()))
@@ -3829,6 +4407,7 @@ def main(a):
         sys.exit(0 if board_tell(fleet, sys.stdin.read()) else 1)
     elif a[:1] == ["tell"] and len(a) in (3, 4) and a[3:] in ([], ["--taken"]):
         import record as rec  # record imports this module
+
         sys.exit(0 if tell(fleet, a[1], a[2], sender=rec.who(), taken=a[3:] == ["--taken"]) else 1)
     elif a[:1] == ["send"] and len(a) == 3:
         sys.exit(0 if send(fleet, a[1], a[2]) else 1)

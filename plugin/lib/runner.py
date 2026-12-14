@@ -33,10 +33,12 @@ is a launch of Flume's chore kind on its repository's default branch, the role's
 
 Each is a function of plain facts (code.7); plan.py, crew.py and hold.py read the facts and act on what they decide.
 This module imports nothing outside the standard library and crew's own modules (code.1)."""
+
 import datetime
 import json
 import os
 import re
+
 
 def runnerless(label, tips):
     """Why a start is refused for want of a runner (Decision 5), or None: tips, the hosts whose runner branch the
@@ -44,8 +46,10 @@ def runnerless(label, tips):
     would take the bolt's work."""
     if tips:
         return None
-    return (f"no runner answers for {label}: its state repository holds no {runner_branch(label, '<host>')}, so nothing "
-            "would take the bolt's work; a start waits for a runner (Boomdrive) to serve the drive")
+    return (
+        f"no runner answers for {label}: its state repository holds no {runner_branch(label, '<host>')}, so nothing "
+        "would take the bolt's work; a start waits for a runner (Boomdrive) to serve the drive"
+    )
 
 
 REQUESTS = """\
@@ -78,8 +82,34 @@ REQUESTS = """\
 %allowed: Request Act Host Work Repo Kind Name Base Branch Revision Done Stream Priority Intent Recipient Hold After Brief Of Stage Submission Words Delivery Bound Date By
 """
 # A request's fields in the order requests.rec writes them (Decision 4's table).
-FIELDS = ("Request", "Act", "Host", "Work", "Repo", "Kind", "Name", "Base", "Branch", "Revision", "Done", "Stream", "Priority",
-          "Intent", "Recipient", "Hold", "After", "Brief", "Of", "Stage", "Submission", "Words", "Delivery", "Bound", "Date", "By")
+FIELDS = (
+    "Request",
+    "Act",
+    "Host",
+    "Work",
+    "Repo",
+    "Kind",
+    "Name",
+    "Base",
+    "Branch",
+    "Revision",
+    "Done",
+    "Stream",
+    "Priority",
+    "Intent",
+    "Recipient",
+    "Hold",
+    "After",
+    "Brief",
+    "Of",
+    "Stage",
+    "Submission",
+    "Words",
+    "Delivery",
+    "Bound",
+    "Date",
+    "By",
+)
 # What every request carries, and, by its act, what it must carry beside them and what else it may: a launch of a
 # role's work names its Host and Stream, and a launch of a kit's work neither, and a bolt's own launch carries no Brief
 # (request_refusal); a land names the launch it lands and nothing else (crew-lands-each-bolt-through-flumes-base-place,
@@ -90,7 +120,10 @@ FIELDS = ("Request", "Act", "Host", "Work", "Repo", "Kind", "Name", "Base", "Bra
 # a-bolt-waiting-on-the-user-waits-under-words; Boomdrive's core.59).
 COMMON = ("Request", "Act", "Work", "Date", "By")
 ACTS = {
-    "launch": (("Repo", "Kind", "Name", "Base", "Priority", "Intent", "Recipient", "Brief"), ("Hold", "After", "Host", "Stream")),
+    "launch": (
+        ("Repo", "Kind", "Name", "Base", "Priority", "Intent", "Recipient", "Brief"),
+        ("Hold", "After", "Host", "Stream"),
+    ),
     "retry": (("Of",), ("Stage", "Submission", "Words")),
     "drop": (("Of",), ()),
     "priority": (("Of", "Priority"), ()),
@@ -126,7 +159,7 @@ def number(v):
 
 
 # Each requests list's index (indexed), {id of the list: (the list, its length, the index)}, the newest INDEXES_KEPT.
-INDEXES = {}
+INDEXES: dict = {}
 INDEXES_KEPT = 64
 
 
@@ -146,8 +179,12 @@ def indexed(requests):
         of.setdefault((act, o), []).append(r)
         if act == "drop":
             dropped.add(o)
-    idx = {"by": by, "of": of, "dropped": dropped,
-           "standing": [r for r in requests if r.get("Act") == "launch" and r.get("Request") not in dropped]}
+    idx = {
+        "by": by,
+        "of": of,
+        "dropped": dropped,
+        "standing": [r for r in requests if r.get("Act") == "launch" and r.get("Request") not in dropped],
+    }
     if len(INDEXES) >= INDEXES_KEPT:
         del INDEXES[next(iter(INDEXES))]
     INDEXES[id(requests)] = (requests, len(requests), idx)
@@ -196,63 +233,87 @@ def request_refusal(requests, new):
     n, act, work = new.get("Request"), new.get("Act"), new.get("Work")
     want = next_request(requests)
     if number(n) != want:
-        return (f"request {n} is not the next in requests.rec: it holds "
-                + (f"requests 1 to {want - 1}" if want > 2 else "request 1" if want == 2 else "none") + f", so the next is {want}")
+        return (
+            f"request {n} is not the next in requests.rec: it holds "
+            + (f"requests 1 to {want - 1}" if want > 2 else "request 1" if want == 2 else "none")
+            + f", so the next is {want}"
+        )
     if act not in ACTS:
-        return (f"request {n} is a {act}, and a request is a launch, a retry, a drop, a priority, a land, a preview, a confirm "
-                "or a hold")
-    need, may = needs(act, work or ""), ACTS[act][1] + (("Brief",) if act == "launch" and (work or "").startswith("bolt/") else ())
+        return (
+            f"request {n} is a {act}, and a request is a launch, a retry, a drop, a priority, a land, a preview, a confirm "
+            "or a hold"
+        )
+    need, may = (
+        needs(act, work or ""),
+        ACTS[act][1] + (("Brief",) if act == "launch" and (work or "").startswith("bolt/") else ()),
+    )
     if act == "preview" and not new.get("Host"):
-        return (f"preview {n} for {work} names no Host: a preview names the host whose runner brings it up, the one whose "
-                "runner reported the work it serves")
+        return (
+            f"preview {n} for {work} names no Host: a preview names the host whose runner brings it up, the one whose "
+            "runner reported the work it serves"
+        )
     missing = [f for f in COMMON + need if not new.get(f)]
     if missing:
-        return (f"{act} {n} for {work} names no {' and no '.join(missing)}: a {act} carries "
-                + ", ".join(COMMON + need))
+        return f"{act} {n} for {work} names no {' and no '.join(missing)}: a {act} carries " + ", ".join(COMMON + need)
     extra = sorted({f for f, _ in new.fields if f not in COMMON + need + may})
     if extra:
         return f"{act} {n} for {work} carries {', '.join(extra)}, which a {act} does not take"
     if act == "preview" and not PREVIEW_WORK.match(work):
         return f"preview {n} serves {work}, and a preview serves bolt/<bolt>, a landings row's, or unit/<unit>, a batch line's"
     if act != "preview" and not WORK.match(work):
-        return (f"{act} {n} serves {work}, and a request serves bolt/<bolt>, unit/<unit>, chore/<chore>, fix/<bolt>/<name>, "
-                "fix/main/<kit>/<name> or role/<role>/<name>")
+        return (
+            f"{act} {n} serves {work}, and a request serves bolt/<bolt>, unit/<unit>, chore/<chore>, fix/<bolt>/<name>, "
+            "fix/main/<kit>/<name> or role/<role>/<name>"
+        )
     if act == "preview" and new.get("Done") not in (None, "yes"):
         return f"preview {n} for {work} is marked Done: {new.get('Done')}, and a preview is put away by Done: yes alone"
     if act == "launch" and work.startswith("role/") and not (new.get("Host") and new.get("Stream")):
         return f"launch {n} of {work} names no Host or no Stream: a role's work runs on the host and in the stream its role runs in"
     if act == "launch" and not work.startswith("role/") and (new.get("Host") or new.get("Stream")):
-        return (f"launch {n} of {work} names a Host or a Stream: a kit's work is taken by a runner whose configuration "
-                "names its repository, in the stream its host's Flume configuration maps the repository to, and crew names neither")
+        return (
+            f"launch {n} of {work} names a Host or a Stream: a kit's work is taken by a runner whose configuration "
+            "names its repository, in the stream its host's Flume configuration maps the repository to, and crew names neither"
+        )
     if act == "launch" and work.startswith("bolt/"):
         if new.get("Kind") != BOLT_KIND:
-            return f"launch {n} of {work} names Kind {new.get('Kind')}: a bolt's base place is of crew's kind {BOLT_KIND}"
+            return (
+                f"launch {n} of {work} names Kind {new.get('Kind')}: a bolt's base place is of crew's kind {BOLT_KIND}"
+            )
         if new.get("Base") != "main":
             return f"launch {n} of {work} names Base {new.get('Base')}: a bolt's base place is cut from main"
         if new.get("Brief"):
             return f"launch {n} of {work} names a Brief: a bolt's base place runs no agent, so it carries none"
         if new.all("After"):
-            return (f"launch {n} of {work} names After {', '.join(new.all('After'))}: a bolt's base place lands after every "
-                    "place on its branch, so it comes after no launch")
+            return (
+                f"launch {n} of {work} names After {', '.join(new.all('After'))}: a bolt's base place lands after every "
+                "place on its branch, so it comes after no launch"
+            )
     if act == "launch" and not work.startswith("bolt/") and new.get("Kind") == BOLT_KIND:
         return f"launch {n} of {work} names Kind {BOLT_KIND}, which is a bolt's base place's alone, of bolt/<bolt>"
     if act == "confirm" and not ROLE_ADDRESS.match(new.get("Recipient")):
-        return (f"confirm {n} for {work} names {new.get('Recipient')} as its recipient, and a confirm is for the address of one of "
-                "crew's roles, <label>/design, planner, reviewer, ops or operator")
+        return (
+            f"confirm {n} for {work} names {new.get('Recipient')} as its recipient, and a confirm is for the address of one of "
+            "crew's roles, <label>/design, planner, reviewer, ops or operator"
+        )
     by = {r.get("Request"): r for r in requests}
     if act in ("retry", "drop", "priority", "land", "confirm", "hold"):
         of = by.get(new.get("Of"))
         if of is None or of.get("Act") != "launch":
             return f"{act} {n} for {work} names request {new.get('Of')}, which is no launch" + (
-                "" if of is not None else ": requests.rec does not hold it")
+                "" if of is not None else ": requests.rec does not hold it"
+            )
         if of.get("Work") != work:
             return f"{act} {n} for {work} names launch {of.get('Request')}, which is {of.get('Work')}'s"
         if act == "land" and not work.startswith(("bolt/", "fix/main/")):
-            return (f"land {n} for {work} names launch {of.get('Request')}, which is no bolt's or fix of main's: a land is the "
-                    "user's send of a bolt or of a fix of main")
+            return (
+                f"land {n} for {work} names launch {of.get('Request')}, which is no bolt's or fix of main's: a land is the "
+                "user's send of a bolt or of a fix of main"
+            )
         if act == "hold" and not work.startswith("bolt/"):
-            return (f"hold {n} for {work} names launch {of.get('Request')}, which is no bolt's: a hold is of a bolt's "
-                    "base place")
+            return (
+                f"hold {n} for {work} names launch {of.get('Request')}, which is no bolt's: a hold is of a bolt's "
+                "base place"
+            )
     if act == "hold" and not re.fullmatch(r"[0-9]+", new.get("Bound")):
         return f"hold {n} for {work} names Bound {new.get('Bound')}, which is no whole number of seconds"
     for a in new.all("After"):
@@ -260,11 +321,15 @@ def request_refusal(requests, new):
         if l is None or l.get("Act") != "launch":
             return f"launch {n} of {work} comes after request {a}, which is no launch"
         if l.get("Base") != new.get("Base"):
-            return (f"launch {n} of {work} on {new.get('Base')} comes after launch {a}, which is on {l.get('Base')}: an After "
-                    "names work of the same bolt")
+            return (
+                f"launch {n} of {work} on {new.get('Base')} comes after launch {a}, which is on {l.get('Base')}: an After "
+                "names work of the same bolt"
+            )
     if act == "launch" and work.startswith("fix/main/") and new.get("Hold") != "submission":
-        return (f"launch {n} of {work} is a fix of main, which is launched with its submission held (Hold: submission) "
-                "until the user's send (state.3)")
+        return (
+            f"launch {n} of {work} is a fix of main, which is launched with its submission held (Hold: submission) "
+            "until the user's send (state.3)"
+        )
     if act == "retry" and new.get("Stage") and new.get("Submission"):
         return f"retry {n} of {work} names stage {new.get('Stage')} and the submission: a retry starts a stage again or submits again"
     return None
@@ -285,12 +350,15 @@ def append_refusal(before, after):
     for i, old in enumerate(before):
         n = dict(old).get("Request")
         if i >= len(after) or list(after[i]) != list(old):
-            return (f"request {n} would be {'removed from' if i >= len(after) else 'changed in'} requests.rec, and a request "
-                    "is never changed or removed: a later request retries, drops or reprioritises what it launched")
+            return (
+                f"request {n} would be {'removed from' if i >= len(after) else 'changed in'} requests.rec, and a request "
+                "is never changed or removed: a later request retries, drops or reprioritises what it launched"
+            )
     return None
 
 
 # ------------------------------------------------------------------------------------------ the runners' branches
+
 
 def runner_branch(label, host):
     """The branch a host's runner answers a drive's requests on, in the drive's state repository (Decision 4)."""
@@ -374,8 +442,14 @@ DRIVE = """\
 %mandatory: Drive Target
 %allowed: Drive Target
 """
-FILES = {"runner.rec": "Runner", "answers.rec": "Answer", "places.rec": "Place", "repositories.rec": "Repository",
-         "previews.rec": "Preview", "drive.rec": "Drive"}
+FILES = {
+    "runner.rec": "Runner",
+    "answers.rec": "Answer",
+    "places.rec": "Place",
+    "repositories.rec": "Repository",
+    "previews.rec": "Preview",
+    "drive.rec": "Drive",
+}
 
 
 def host_read(label, host, tip, files, refused, decoded=None):
@@ -409,22 +483,38 @@ def host_read(label, host, tip, files, refused, decoded=None):
             return dict(out, why=f"{host}'s runner can't be read: {at}: {name} holds a record before its %rec: {kind}")
     run = files["runner.rec"].recs("Runner") if files.get("runner.rec") is not None else []
     if len(run) != 1 or run[0].get("Host") != host:
-        return dict(out, why=f"{host}'s runner can't be read: {at}: " + (
-            "it holds no runner.rec" if files.get("runner.rec") is None else
-            f"runner.rec holds {len(run)} Runner records, and names one" if len(run) != 1 else
-            f"runner.rec names host {run[0].get('Host')}"))
+        return dict(
+            out,
+            why=f"{host}'s runner can't be read: {at}: "
+            + (
+                "it holds no runner.rec"
+                if files.get("runner.rec") is None
+                else f"runner.rec holds {len(run)} Runner records, and names one"
+                if len(run) != 1
+                else f"runner.rec names host {run[0].get('Host')}"
+            ),
+        )
     named = files["drive.rec"].recs("Drive") if files.get("drive.rec") is not None else []
     if len(named) > 1 or named and named[0].get("Drive") != label:
-        return dict(out, why=f"{host}'s runner can't be read: {at}: " + (
-            f"drive.rec holds {len(named)} Drive records, and names one at most" if len(named) > 1 else
-            f"drive.rec names drive {named[0].get('Drive')}, not {label}"))
+        return dict(
+            out,
+            why=f"{host}'s runner can't be read: {at}: "
+            + (
+                f"drive.rec holds {len(named)} Drive records, and names one at most"
+                if len(named) > 1
+                else f"drive.rec names drive {named[0].get('Drive')}, not {label}"
+            ),
+        )
     answers, places = {}, {}
     for name, kind, into in (("answers.rec", "Answer", answers), ("places.rec", "Place", places)):
         for r in files[name].recs(kind) if files.get(name) is not None else []:
             n = number(r.get("Request"))
             if n is None or n in into:
-                return dict(out, why=f"{host}'s runner can't be read: {at}: {name} holds "
-                            + ("a record with no request's number" if n is None else f"request {n} twice"))
+                return dict(
+                    out,
+                    why=f"{host}'s runner can't be read: {at}: {name} holds "
+                    + ("a record with no request's number" if n is None else f"request {n} twice"),
+                )
             into[n] = r
     for n, r in places.items():
         text = r.get("Status") or ""
@@ -442,8 +532,11 @@ def host_read(label, host, tip, files, refused, decoded=None):
     for r in files["places.rec"].recs("Run") if files.get("places.rec") is not None else []:
         a = r.get("Address")
         if not a or a in runs:
-            return dict(out, why=f"{host}'s runner can't be read: {at}: places.rec holds "
-                        + ("a run with no role's address" if not a else f"the run of {a} twice"))
+            return dict(
+                out,
+                why=f"{host}'s runner can't be read: {at}: places.rec holds "
+                + ("a run with no role's address" if not a else f"the run of {a} twice"),
+            )
         try:
             status, why = (json.loads(r.get("Status")) if r.get("Status") is not None else None), None
         except ValueError as e:
@@ -453,15 +546,27 @@ def host_read(label, host, tip, files, refused, decoded=None):
     for r in files["repositories.rec"].recs("Repository") if files.get("repositories.rec") is not None else []:
         a = r.get("Repository")
         if not a or a in kept or not r.get("Folder"):
-            return dict(out, why=f"{host}'s runner can't be read: {at}: repositories.rec holds " + (
-                "a record with no repository's address" if not a else f"{a} twice" if a in kept else f"{a} with no folder"))
+            return dict(
+                out,
+                why=f"{host}'s runner can't be read: {at}: repositories.rec holds "
+                + (
+                    "a record with no repository's address"
+                    if not a
+                    else f"{a} twice"
+                    if a in kept
+                    else f"{a} with no folder"
+                ),
+            )
         kept[a] = r.get("Folder")
     previews = {}
     for r in files["previews.rec"].recs("Preview") if files.get("previews.rec") is not None else []:
         n = number(r.get("Request"))
         if n is None or n in previews:
-            return dict(out, why=f"{host}'s runner can't be read: {at}: previews.rec holds "
-                        + ("a record with no request's number" if n is None else f"request {n} twice"))
+            return dict(
+                out,
+                why=f"{host}'s runner can't be read: {at}: previews.rec holds "
+                + ("a record with no request's number" if n is None else f"request {n} twice"),
+            )
         parsed, why = {}, None
         for field in ("Text", "Status"):
             try:
@@ -469,12 +574,25 @@ def host_read(label, host, tip, files, refused, decoded=None):
             except ValueError as e:
                 parsed[field] = None
                 why = why or f"{at}: previews.rec's {field} of the preview of request {n} is no JSON ({e})"
-        previews[n] = {"outcome": r.get("Outcome"), "text": parsed["Text"], "status": parsed["Status"],
-                       "listed": {"yes": True, "no": False}.get(r.get("Listed")), "words": r.get("Words"), "at": r.get("At"),
-                       "why": why}
-    return dict(out, runner=run[0], answers=answers, places=places, runs=runs,
-                repositories=kept if files.get("repositories.rec") is not None else None, previews=previews,
-                drive=named[0].get("Target") if named else None)
+        previews[n] = {
+            "outcome": r.get("Outcome"),
+            "text": parsed["Text"],
+            "status": parsed["Status"],
+            "listed": {"yes": True, "no": False}.get(r.get("Listed")),
+            "words": r.get("Words"),
+            "at": r.get("At"),
+            "why": why,
+        }
+    return dict(
+        out,
+        runner=run[0],
+        answers=answers,
+        places=places,
+        runs=runs,
+        repositories=kept if files.get("repositories.rec") is not None else None,
+        previews=previews,
+        drive=named[0].get("Target") if named else None,
+    )
 
 
 def boom_drive(label, host, tip, files, refused):
@@ -487,16 +605,19 @@ def boom_drive(label, host, tip, files, refused):
     since crew can't tell what it reported (read.1), or where the drive it reports is no name (code.4). A decision of
     the facts alone (code.7)."""
     from crew import NAME, fail  # crew imports nothing of this module
+
     if tip is None:
         return "local"
     read = ("runner.rec", "drive.rec")
     r = host_read(label, host, tip, {f: files.get(f) for f in read}, {f: w for f, w in refused.items() if f in read})
-    r["why"] is None or fail(f"no main-level role of {label} starts here, since crew can't tell which drive its runner "
-                             f"reports: {r['why']}")
+    r["why"] is None or fail(
+        f"no main-level role of {label} starts here, since crew can't tell which drive its runner reports: {r['why']}"
+    )
     drive = r["drive"]
     drive is None or NAME.match(drive) or fail(
         f"no main-level role of {label} starts here: {host}'s runner reports drive {drive!r} on {r['branch']} at {tip[:7]}, "
-        "which is no name: a drive is lowercase letters, digits and dashes, beginning with a letter or digit")
+        "which is no name: a drive is lowercase letters, digits and dashes, beginning with a letter or digit"
+    )
     return drive or "local"
 
 
@@ -514,7 +635,12 @@ def role_run(reading, address):
     if r["why"]:
         return {"live": None, "place": r["place"], "words": r["words"], "why": r["why"]}
     facts = flume_facts(r["status"], r["place"]) if r["status"] is not None else None
-    return {"live": bool(facts) and facts["phase"] in ("live", "making"), "place": r["place"], "words": r["words"], "why": None}
+    return {
+        "live": bool(facts) and facts["phase"] in ("live", "making"),
+        "place": r["place"],
+        "words": r["words"],
+        "why": None,
+    }
 
 
 def run_waiting(reading, address):
@@ -539,8 +665,10 @@ def of_host(reads, label, host):
 def takers(reads, n):
     """The runners that took request n, from the drive's runners as crew read them (reads, host_read's by host): (the
     readings whose answers hold it, the readings crew could not read), each by host."""
-    return ([r for _, r in sorted(reads.items()) if not r["why"] and n in r["answers"]],
-            [r for _, r in sorted(reads.items()) if r["why"]])
+    return (
+        [r for _, r in sorted(reads.items()) if not r["why"] and n in r["answers"]],
+        [r for _, r in sorted(reads.items()) if r["why"]],
+    )
 
 
 def taken(reads, n):
@@ -550,11 +678,16 @@ def taken(reads, n):
     no host on a kit's launch: a runner whose configuration names its repository takes it (the user's ruling of
     2026-11-01)."""
     if not reads:
-        return None, f"no runner answers for the drive: no <label>/runner/<host> branch exists, so nothing takes request {n}"
+        return (
+            None,
+            f"no runner answers for the drive: no <label>/runner/<host> branch exists, so nothing takes request {n}",
+        )
     hits, unread = takers(reads, n)
     if len(hits) > 1:
-        return None, (f"request {n} was taken by the runners on {' and '.join(r['host'] for r in hits)}, whose configurations "
-                      "each name its repository, so crew can't tell which place is its work")
+        return None, (
+            f"request {n} was taken by the runners on {' and '.join(r['host'] for r in hits)}, whose configurations "
+            "each name its repository, so crew can't tell which place is its work"
+        )
     if hits:
         return hits[0], None
     if unread:
@@ -576,12 +709,17 @@ def kept_folder(reading, kit, what):
     named = [a for a in kept if a.split("/")[-1] == kit.split("/")[-1]]
     found = [a for a in named if a == kit] or named
     if len(found) > 1:
-        return None, (f"the runner on {reading['host']} keeps {' and '.join(found)} by the name {kit}, so crew can't tell "
-                      f"which holds {what}'s work")
+        return None, (
+            f"the runner on {reading['host']} keeps {' and '.join(found)} by the name {kit}, so crew can't tell "
+            f"which holds {what}'s work"
+        )
     if not found:
-        return None, (f"the runner on {reading['host']} took {what}'s work and keeps no {kit}: it keeps "
-                      + (", ".join(sorted(kept)) or "no repository") + f", so crew can't tell where {kit} is there; if "
-                      f"{kit} was renamed on its host, crew kit rename {kit} <new> names it so in the plan")
+        return None, (
+            f"the runner on {reading['host']} took {what}'s work and keeps no {kit}: it keeps "
+            + (", ".join(sorted(kept)) or "no repository")
+            + f", so crew can't tell where {kit} is there; if "
+            f"{kit} was renamed on its host, crew kit rename {kit} <new> names it so in the plan"
+        )
     return kept[found[0]], None
 
 
@@ -602,10 +740,22 @@ def where(reads, launches, what, kit):
     folder, why = kept_folder(reading, kit, what)
     if why:
         return None, why
-    mine = sorted((number(x.get("Request")) for x in launches if number(x.get("Request")) in reading["places"]), reverse=True)
-    facts = [f for n in mine for p in [reading["places"][n]] if not p["why"] for f in [flume_facts(p["status"], p["place"])] if f]
-    return {"host": reading["host"], "dir": folder or next((f["repository"] for f in facts if f["repository"]), None),
-            "stream": next((f["stream"] for f in facts if f["stream"]), None)}, None
+    mine = sorted(
+        (number(x.get("Request")) for x in launches if number(x.get("Request")) in reading["places"]), reverse=True
+    )
+    facts = [
+        f
+        for n in mine
+        for p in [reading["places"][n]]
+        if not p["why"]
+        for f in [flume_facts(p["status"], p["place"])]
+        if f
+    ]
+    return {
+        "host": reading["host"],
+        "dir": folder or next((f["repository"] for f in facts if f["repository"]), None),
+        "stream": next((f["stream"] for f in facts if f["stream"]), None),
+    }, None
 
 
 def newest_taker(reads, launches, what):
@@ -617,21 +767,31 @@ def newest_taker(reads, launches, what):
     for l in sorted(launches, key=lambda l: -(number(l.get("Request")) or 0)):
         hits, _ = takers(reads, number(l.get("Request")))
         if len(hits) > 1:
-            return None, (f"crew can't tell where {what}'s work runs: request {l.get('Request')} was taken by the runners on "
-                          f"{' and '.join(r['host'] for r in hits)}, whose configurations each name its repository")
+            return None, (
+                f"crew can't tell where {what}'s work runs: request {l.get('Request')} was taken by the runners on "
+                f"{' and '.join(r['host'] for r in hits)}, whose configurations each name its repository"
+            )
         if hits:
             return hits[0], None
-    return None, (f"no runner has reported taking {what}'s work yet, so crew can't tell where it runs"
-                  + "".join(f"; {why}" for _, why in unread)) if unread else None
+    return None, (
+        f"no runner has reported taking {what}'s work yet, so crew can't tell where it runs"
+        + "".join(f"; {why}" for _, why in unread)
+    ) if unread else None
 
 
 # ------------------------------------------------------------------------------------------- a name's branch
 
+
 def kit_launches(requests, kit):
     """Every launch of a drive's work in a kit's repository, by its name or forge address, dropped or not, a role's
     left out: what the runners that took them report where the kit's work runs by (where)."""
-    return [r for r in requests if r.get("Act") == "launch" and not (r.get("Work") or "").startswith("role/")
-            and (r.get("Repo") or "").split("/")[-1] == kit.split("/")[-1]]
+    return [
+        r
+        for r in requests
+        if r.get("Act") == "launch"
+        and not (r.get("Work") or "").startswith("role/")
+        and (r.get("Repo") or "").split("/")[-1] == kit.split("/")[-1]
+    ]
 
 
 def launch_repositories(reads, launches, kit):
@@ -648,16 +808,20 @@ def launch_repositories(reads, launches, kit):
     if why:
         return [], why
     if at and not at["dir"]:
-        return [], (f"the runner on {at['host']} took {kit}'s work, reports no repositories it keeps and carries no place of "
-                    f"it naming its folder, so crew can't tell where a launch of it would be made")
+        return [], (
+            f"the runner on {at['host']} took {kit}'s work, reports no repositories it keeps and carries no place of "
+            f"it naming its folder, so crew can't tell where a launch of it would be made"
+        )
     out = [{"host": at["host"], "dir": at["dir"]}] if at else []
     for reading in sorted(reads.values(), key=lambda r: r["host"]):
         kept = reading.get("repositories") or {}
         named = [a for a in kept if a.split("/")[-1] == kit.split("/")[-1]]
         found = [a for a in named if a == kit] or named
         if len(found) > 1:
-            return [], (f"the runner on {reading['host']} keeps {' and '.join(found)} by the name {kit}, so crew can't tell "
-                        "which a launch of its work would be made in")
+            return [], (
+                f"the runner on {reading['host']} keeps {' and '.join(found)} by the name {kit}, so crew can't tell "
+                "which a launch of its work would be made in"
+            )
         if found and {"host": reading["host"], "dir": kept[found[0]]} not in out:
             out.append({"host": reading["host"], "dir": kept[found[0]]})
     return out, None
@@ -682,11 +846,13 @@ def branch_refusal(kit, kind, names, found):
         for r in found:
             c = r["refs"].get(b)
             if c:
-                return (f"{kind} {n} can't be planned in {kit}: Flume's branch {b} stands in {r['dir']} on {r['host']}, at "
-                        f"{c[:7]}, where a launch of {n} would make its place, and Flume refuses a launch that would make "
-                        f"it again while it stands; propose the {kind} under a fresh name, or have the planner or the user "
-                        f"remove the branch first, which may hold work and which crew never removes (git -C {r['dir']} "
-                        f"branch -D {b}, on {r['host']})")
+                return (
+                    f"{kind} {n} can't be planned in {kit}: Flume's branch {b} stands in {r['dir']} on {r['host']}, at "
+                    f"{c[:7]}, where a launch of {n} would make its place, and Flume refuses a launch that would make "
+                    f"it again while it stands; propose the {kind} under a fresh name, or have the planner or the user "
+                    f"remove the branch first, which may hold work and which crew never removes (git -C {r['dir']} "
+                    f"branch -D {b}, on {r['host']})"
+                )
     return None
 
 
@@ -695,18 +861,27 @@ def drop_kept_said(kind, name, base):
     place and keeps its branch while that holds work its base lacks (flume 67), and the name stays taken while the
     branch stands, since Flume refuses a launch that would make it again (flume 3; branch_refusal)."""
     b = place_branch(f"{kind}/{name}")
-    return (f"Flume keeps {b} while it holds work {base} lacks, and the name {name} stays taken while that branch stands: "
-            f"a {kind} added as {name} again is refused until the planner or the user removes it")
+    return (
+        f"Flume keeps {b} while it holds work {base} lacks, and the name {name} stays taken while that branch stands: "
+        f"a {kind} added as {name} again is refused until the planner or the user removes it"
+    )
 
 
 # ------------------------------------------------------------------------------------------- a crossed piece's stage
+
 
 def launch_of(requests, work):
     """The launch a piece's stage is read from (Decision 8): the newest launch request of the work that no drop request
     names, None when it has none; requests in requests.rec's order."""
     dropped = indexed(requests)["dropped"]
-    return next((r for r in reversed(requests)
-                 if r.get("Act") == "launch" and r.get("Work") == work and r.get("Request") not in dropped), None)
+    return next(
+        (
+            r
+            for r in reversed(requests)
+            if r.get("Act") == "launch" and r.get("Work") == work and r.get("Request") not in dropped
+        ),
+        None,
+    )
 
 
 def after_work(requests, launch):
@@ -730,7 +905,7 @@ def tagged(v):
     if isinstance(v, str):
         return v, {}
     if isinstance(v, dict) and len(v) == 1:
-        (k, f), = v.items()
+        ((k, f),) = v.items()
         return k, f if isinstance(f, dict) else {}
     return None, {}
 
@@ -766,10 +941,18 @@ def fix_facts(x):
         return None
     if any(not text(cf.get(k)) for k in FIX_CAUSES[cause]) or (FIX_ENDS[ended] and not text(x.get(FIX_ENDS[ended]))):
         return None
-    return {"number": x["number"], "name": x["name"], "place": text(x.get("place")), "cause": cause,
-            "submission": text(cf.get("submission")), "head": text(cf.get("head")), "onto": text(cf.get("onto")),
-            "ended": ended, "commit": text(x.get("commit")) if ended == "landed" else None,
-            "reason": text(x.get("reason")) if ended == "refused" else None}
+    return {
+        "number": x["number"],
+        "name": x["name"],
+        "place": text(x.get("place")),
+        "cause": cause,
+        "submission": text(cf.get("submission")),
+        "head": text(cf.get("head")),
+        "onto": text(cf.get("onto")),
+        "ended": ended,
+        "commit": text(x.get("commit")) if ended == "landed" else None,
+        "reason": text(x.get("reason")) if ended == "refused" else None,
+    }
 
 
 def flume_facts(status, place):
@@ -800,19 +983,34 @@ def flume_facts(status, place):
     folder of the place's repository on its host, and the stream it runs in, which say where the runner that took it
     keeps the kit (where)."""
     places = at(status, "status", "places")
-    mine = [p for p in places if isinstance(p, dict) and isinstance(p.get("place"), str)
-            and (p["place"] == place or p["place"].startswith(f"{place}@"))] if isinstance(places, list) and place else []
+    mine = (
+        [
+            p
+            for p in places
+            if isinstance(p, dict)
+            and isinstance(p.get("place"), str)
+            and (p["place"] == place or p["place"].startswith(f"{place}@"))
+        ]
+        if isinstance(places, list) and place
+        else []
+    )
     if not mine:
         return None
     p = mine[-1]
     phase, pf = tagged(p.get("phase"))
     over, of = tagged(pf.get("over")) if phase in ("over", "gone", "tidied") else (None, {})
     current = text(p.get("current"))
-    stage = next((s for s in p.get("stages") or [] if isinstance(s, dict) and s.get("name") == current), None) \
-        if isinstance(p.get("stages"), list) else None
+    stage = (
+        next((s for s in p.get("stages") or [] if isinstance(s, dict) and s.get("name") == current), None)
+        if isinstance(p.get("stages"), list)
+        else None
+    )
     tasks = p.get("tasks")
-    tasks = (sum(1 for t in tasks if t["ticked"]), len(tasks)) if isinstance(tasks, list) and all(
-        isinstance(t, dict) and isinstance(t.get("ticked"), bool) for t in tasks) else None
+    tasks = (
+        (sum(1 for t in tasks if t["ticked"]), len(tasks))
+        if isinstance(tasks, list) and all(isinstance(t, dict) and isinstance(t.get("ticked"), bool) for t in tasks)
+        else None
+    )
     sub = p.get("submission") if isinstance(p.get("submission"), dict) else {}
     read, rf = tagged(sub.get("read"))
     entry = at(rf, "submission") if read == "found" else None
@@ -822,28 +1020,65 @@ def flume_facts(status, place):
     fixes = [fix_facts(x) for x in listed]
     entry_state, ef = tagged(at(entry, "state"))
     return {
-        "repository": text(p.get("repository")), "stream": text(at(p, "stream", "name")), "head": text(p.get("head")),
-        "phase": phase, "over": over, "commit": text(of.get("commit")) if over == "landed" else None,
-        "current": current, "state": text(at(stage, "state")), "end": at(stage, "end") if isinstance(at(stage, "end"), dict) else {},
+        "repository": text(p.get("repository")),
+        "stream": text(at(p, "stream", "name")),
+        "head": text(p.get("head")),
+        "phase": phase,
+        "over": over,
+        "commit": text(of.get("commit")) if over == "landed" else None,
+        "current": current,
+        "state": text(at(stage, "state")),
+        "end": at(stage, "end") if isinstance(at(stage, "end"), dict) else {},
         "tasks": tasks,
-        "entry": text(at(entry, "id")), "entry_state": entry_state,
+        "entry": text(at(entry, "id")),
+        "entry_state": entry_state,
         "entry_base": text(ef.get("base")) if entry_state == "conflict" else None,
-        "files": tuple(f for f in (vf.get("files") if isinstance(vf.get("files"), list) else ef.get("files") if isinstance(ef.get("files"), list)
-                                   else []) if isinstance(f, str)) if verdict == "conflict" or entry_state == "conflict" else (),
+        "files": tuple(
+            f
+            for f in (
+                vf.get("files")
+                if isinstance(vf.get("files"), list)
+                else ef.get("files")
+                if isinstance(ef.get("files"), list)
+                else []
+            )
+            if isinstance(f, str)
+        )
+        if verdict == "conflict" or entry_state == "conflict"
+        else (),
         "unread": text(rf.get("reason")) if read == "could_not_read" else None,
-        "request": text(sub.get("request")), "submits": count(sub.get("submits")), "send_backs": count(sub.get("send_backs")),
-        "verdict": verdict, "verdict_words": text(vf.get("words")) or text(vf.get("reason")), "held": sub.get("held") is True,
-        "waiting": text(waiting.get("why")), "waiting_stage": text(waiting.get("stage")), "waiting_words": text(waiting.get("words")),
-        "waiting_since": count(waiting.get("since")), "stalled": p.get("stalled") is True,
-        "fix_kind": text(at(p, "fix_kind", "identity", "spelled")), "fix_limit": count(p.get("fix_limit")),
+        "request": text(sub.get("request")),
+        "submits": count(sub.get("submits")),
+        "send_backs": count(sub.get("send_backs")),
+        "verdict": verdict,
+        "verdict_words": text(vf.get("words")) or text(vf.get("reason")),
+        "held": sub.get("held") is True,
+        "waiting": text(waiting.get("why")),
+        "waiting_stage": text(waiting.get("stage")),
+        "waiting_words": text(waiting.get("words")),
+        "waiting_since": count(waiting.get("since")),
+        "stalled": p.get("stalled") is True,
+        "fix_kind": text(at(p, "fix_kind", "identity", "spelled")),
+        "fix_limit": count(p.get("fix_limit")),
         "fixes": tuple(x for x in fixes if x is not None),
-        "fixes_unread": tuple((text(at(x, "name")) or f"fix {i + 1} of {len(listed)}") for i, x in enumerate(listed) if fixes[i] is None),
-        "on_branch": tuple(text(x) or UNREAD_PLACE for x in p["on_branch"]) if isinstance(p.get("on_branch"), list) else None,
+        "fixes_unread": tuple(
+            (text(at(x, "name")) or f"fix {i + 1} of {len(listed)}") for i, x in enumerate(listed) if fixes[i] is None
+        ),
+        "on_branch": tuple(text(x) or UNREAD_PLACE for x in p["on_branch"])
+        if isinstance(p.get("on_branch"), list)
+        else None,
         "waiting_hold": waiting_hold(p.get("holds")),
-        "running": tuple(s["name"] for s in p["stages"] if isinstance(s, dict) and isinstance(s.get("name"), str)
-                         and s.get("state") in RUNNING) if isinstance(p.get("stages"), list) else None,
-        "stages": tuple(s["name"] for s in p["stages"]) if isinstance(p.get("stages"), list) and all(
-            isinstance(s, dict) and isinstance(s.get("name"), str) for s in p["stages"]) else None,
+        "running": tuple(
+            s["name"]
+            for s in p["stages"]
+            if isinstance(s, dict) and isinstance(s.get("name"), str) and s.get("state") in RUNNING
+        )
+        if isinstance(p.get("stages"), list)
+        else None,
+        "stages": tuple(s["name"] for s in p["stages"])
+        if isinstance(p.get("stages"), list)
+        and all(isinstance(s, dict) and isinstance(s.get("name"), str) for s in p["stages"])
+        else None,
     }
 
 
@@ -857,8 +1092,11 @@ def waiting_hold(holds):
     them ({on: waiting, words, since, bound, lapsed}; flume-seams held.rs Hold, the first on the waiting move not
     lapsed, as Flume's own waiting_hold reads it): {words, since, bound}, bound None where it gives none; None where
     none stands, or its words or since are absent or of another shape (read.2)."""
-    h = next((h for h in holds if isinstance(h, dict) and h.get("on") == "waiting" and h.get("lapsed") is None),
-             None) if isinstance(holds, list) else None
+    h = (
+        next((h for h in holds if isinstance(h, dict) and h.get("on") == "waiting" and h.get("lapsed") is None), None)
+        if isinstance(holds, list)
+        else None
+    )
     if h is None or not text(h.get("words")) or seconds(h.get("since")) is None:
         return None
     return {"words": h["words"], "since": h["since"], "bound": seconds(h.get("bound"))}
@@ -889,8 +1127,11 @@ def stage_of(work, launch, answer, place, read, after=()):
         return {"stage": "unknown", "why": f"{work} has no launch in requests.rec"}
     n, outcome = launch.get("Request"), answer.get("Outcome") if answer is not None else None
     if work.startswith("bolt/") and outcome in (None, "held", "refused"):
-        return dict({"stage": "unlaunched"}, **({"words": answer.get("Words")} if answer is not None and answer.get("Words") else {}),
-                    **({"refused": True} if outcome == "refused" else {}))
+        return dict(
+            {"stage": "unlaunched"},
+            **({"words": answer.get("Words")} if answer is not None and answer.get("Words") else {}),
+            **({"refused": True} if outcome == "refused" else {}),
+        )
     if answer is None:
         return {"stage": "launching"}
     if outcome == "held" and not launch.all("After"):
@@ -900,7 +1141,10 @@ def stage_of(work, launch, answer, place, read, after=()):
     if outcome == "refused":
         return {"stage": "refused", "words": answer.get("Words")}
     if outcome != "launched":
-        return {"stage": "unknown", "why": f"the runner answered launch {n} of {work} {outcome}, and a launch is answered held, launched or refused"}
+        return {
+            "stage": "unknown",
+            "why": f"the runner answered launch {n} of {work} {outcome}, and a launch is answered held, launched or refused",
+        }
     if place is None:
         return {"stage": "launching", "place": answer.get("Place")}
     res = {"place": place["place"]}
@@ -908,7 +1152,11 @@ def stage_of(work, launch, answer, place, read, after=()):
         return dict(res, stage="unknown", why=place["why"])
     f = flume_facts(place["status"], place["place"])
     if f is None:
-        return dict(res, stage="unknown", why=f"Flume's status of {work}'s place, as the runner carried it, holds no place {place['place']}")
+        return dict(
+            res,
+            stage="unknown",
+            why=f"Flume's status of {work}'s place, as the runner carried it, holds no place {place['place']}",
+        )
     if f["tasks"] is not None:
         res["tasks"] = f["tasks"]
     if f["over"] == "landed":
@@ -919,25 +1167,49 @@ def stage_of(work, launch, answer, place, read, after=()):
         return dict(res, stage="launching")
     if f["phase"] != "live":
         said = f"Flume's status of {work}'s place {place['place']}"
-        return dict(res, stage="unknown", why=(
-            f"{said} says its work is {f['over']}, and a place of a kind that lands ends landed or dropped" if f["over"] else
-            f"{said} gives phase {f['phase']}, which crew does not read" if f["phase"] else f"{said} gives no phase crew reads"))
+        return dict(
+            res,
+            stage="unknown",
+            why=(
+                f"{said} says its work is {f['over']}, and a place of a kind that lands ends landed or dropped"
+                if f["over"]
+                else f"{said} gives phase {f['phase']}, which crew does not read"
+                if f["phase"]
+                else f"{said} gives no phase crew reads"
+            ),
+        )
     if work.startswith("bolt/"):
         return dict(res, stage="live")
     if f["state"] == "waiting_for_room":
         return dict(res, stage="queued", of=f["current"])
     if f["waiting"] == "answer":
-        return dict(res, stage="needs", of=f["waiting_stage"] or f["current"], words=text(f["end"].get("words")) or f["waiting_words"],
-                    found=f["end"].get("needs") == "found_work", stalled=f["stalled"])
+        return dict(
+            res,
+            stage="needs",
+            of=f["waiting_stage"] or f["current"],
+            words=text(f["end"].get("words")) or f["waiting_words"],
+            found=f["end"].get("needs") == "found_work",
+            stalled=f["stalled"],
+        )
     if f["waiting"]:
-        return dict(res, stage="stalled" if f["stalled"] else "waits", of=f["waiting_stage"], why=f["waiting"], words=f["waiting_words"],
-                    held=f["held"] and not f["waiting_stage"])
-    if f["entry_state"] in ("waiting", "under_test", "landed") or (f["request"] and f["entry"] is None and f["submits"]):
+        return dict(
+            res,
+            stage="stalled" if f["stalled"] else "waits",
+            of=f["waiting_stage"],
+            why=f["waiting"],
+            words=f["waiting_words"],
+            held=f["held"] and not f["waiting_stage"],
+        )
+    if f["entry_state"] in ("waiting", "under_test", "landed") or (
+        f["request"] and f["entry"] is None and f["submits"]
+    ):
         return dict(res, stage="submitted", submission=f["entry"] or f["request"])
     if f["unread"] and f["submits"]:
         return dict(res, stage="unknown", why=f"Flume could not read {work}'s submission: {f['unread']}")
     if f["current"] is None:
-        return dict(res, stage="unknown", why=f"Flume's status of {work}'s place {place['place']} names no current stage")
+        return dict(
+            res, stage="unknown", why=f"Flume's status of {work}'s place {place['place']} names no current stage"
+        )
     if f["send_backs"] and f["verdict"] in ("failed", "conflict"):
         return dict(res, stage=f["current"], words=f["verdict_words"], sent_back=f["send_backs"], verdict=f["verdict"])
     return dict(res, stage=f["current"])
@@ -959,9 +1231,18 @@ def base_said(s):
     if st == "legacy":
         return s.get("words") or ""
     if st == "unlaunched":
-        return ("its base place is unlaunched: " + ("the runner refused its launch" if s.get("refused") else
-                "the runner holds its launch" if first else "no runner has answered its launch yet")
-                + (f": {first}" if first else "") + ("; crew bolt start runs it again" if s.get("refused") else ""))
+        return (
+            "its base place is unlaunched: "
+            + (
+                "the runner refused its launch"
+                if s.get("refused")
+                else "the runner holds its launch"
+                if first
+                else "no runner has answered its launch yet"
+            )
+            + (f": {first}" if first else "")
+            + ("; crew bolt start runs it again" if s.get("refused") else "")
+        )
     if st == "launching":
         return "its base place is launching"
     if st == "dropped":
@@ -1009,8 +1290,10 @@ def verification(head, pieces, landing=None):
         if s.get("stage") in ("merged", "landed") and s.get("commit") and s["commit"] == head:
             return "green", f"its head {head[:7]} is {bare(work)}'s landing, as the runner reports it"
     if isinstance(landing, dict) and landing.get("error"):
-        return "unknown", (f"its head {head[:7]} is no landing of its work that the runner reports, and crew can't read "
-                           f"whether sluice landed it passed: {landing['error']}")
+        return "unknown", (
+            f"its head {head[:7]} is no landing of its work that the runner reports, and crew can't read "
+            f"whether sluice landed it passed: {landing['error']}"
+        )
     passed = passed_landing(landing)
     if passed is not None:
         return "green", f"its head {head[:7]} is sluice's landing{passed} on the bolt, which passed"
@@ -1029,9 +1312,15 @@ def passed_landing(landing):
     if not isinstance(landing, dict):
         return None
     results, subs = landing.get("results"), landing.get("submissions")
-    if not (isinstance(results, list) and len(results) == 1 and isinstance(results[0], str) and PASSED.match(results[0])):
+    if not (
+        isinstance(results, list) and len(results) == 1 and isinstance(results[0], str) and PASSED.match(results[0])
+    ):
         return None
-    return f" #{subs[0]}" if isinstance(subs, list) and len(subs) == 1 and isinstance(subs[0], str) and subs[0].isdigit() else ""
+    return (
+        f" #{subs[0]}"
+        if isinstance(subs, list) and len(subs) == 1 and isinstance(subs[0], str) and subs[0].isdigit()
+        else ""
+    )
 
 
 def working(reading):
@@ -1049,6 +1338,7 @@ def working(reading):
 
 
 # --------------------------------------------------------------------------- a bolt given through Flume as it is shown
+
 
 def stream_said(stream):
     """The Flume stream a started bolt's work runs in, in the words of its head line (Decision 14), as Flume's status
@@ -1074,19 +1364,31 @@ def piece_said(s):
     stage = f"submitted #{s['submission']}" if st == "submitted" and s.get("submission") else st + tasks
     first = (s.get("words") or "").strip().splitlines()[0] if (s.get("words") or "").strip() else ""
     detail = (
-        "on " + ", ".join(bare(w) for w in s.get("after", [])) if st == "waiting" else
-        (f"found at {s.get('of')}: {first}" if s.get("found") else f"asks at {s.get('of')}: {first}") if st == "needs" else
-        f"sent back by sluice: {first}" if s.get("sent_back") else
-        "its submission waits held for the user's send" if st in ("waits", "stalled") and s.get("held") else
-        f"waits on its caller at {s.get('of') or 'its submission'}: {first or s.get('why') or 'no words'}" if st in ("waits", "stalled") else
-        f"for room at {s['of']}" if st == "queued" and s.get("of") else
-        f"refused by the runner: {first or 'no words'}" if st == "refused" else
-        f"held by the runner: {first}" if st == "launching" and first else
-        s.get("why") or "" if st == "unknown" else "")
+        "on " + ", ".join(bare(w) for w in s.get("after", []))
+        if st == "waiting"
+        else (f"found at {s.get('of')}: {first}" if s.get("found") else f"asks at {s.get('of')}: {first}")
+        if st == "needs"
+        else f"sent back by sluice: {first}"
+        if s.get("sent_back")
+        else "its submission waits held for the user's send"
+        if st in ("waits", "stalled") and s.get("held")
+        else f"waits on its caller at {s.get('of') or 'its submission'}: {first or s.get('why') or 'no words'}"
+        if st in ("waits", "stalled")
+        else f"for room at {s['of']}"
+        if st == "queued" and s.get("of")
+        else f"refused by the runner: {first or 'no words'}"
+        if st == "refused"
+        else f"held by the runner: {first}"
+        if st == "launching" and first
+        else s.get("why") or ""
+        if st == "unknown"
+        else ""
+    )
     return stage, detail
 
 
 # ------------------------------------------------------------------------------------- a started bolt's launches
+
 
 def work_of(u):
     """How a request names a unit or chore of the plan (Decision 4): unit/<unit>, or chore/<chore> for one marked
@@ -1111,7 +1413,9 @@ def priority_of(requests, bolt):
     mine = {r.get("Request") for r in requests if r.get("Act") == "launch" and base in (r.get("Work"), r.get("Base"))}
     newest = None
     for r in requests:
-        if (r.get("Request") in mine or (r.get("Act") == "priority" and r.get("Of") in mine)) and r.get("Priority") is not None:
+        if (r.get("Request") in mine or (r.get("Act") == "priority" and r.get("Of") in mine)) and r.get(
+            "Priority"
+        ) is not None:
             n, p = number(r.get("Request")), whole(r.get("Priority"))
             if p is not None and n is not None and (newest is None or n > newest[0]):
                 newest = (n, p)
@@ -1144,14 +1448,19 @@ def numbering(plan, requests, bolt):
     have = {b: priority_of(requests, b) for b in order}
     i = order.index(bolt)
     above = next((have[b] for b in reversed(order[:i]) if have[b] is not None), None)
-    below = next((have[b] for b in order[i + 1:] if have[b] is not None), None)
+    below = next((have[b] for b in order[i + 1 :] if have[b] is not None), None)
     own, top, bottom = have[bolt], MAIN_PRIORITY if above is None else above, 0 if below is None else below
     if own is not None and bottom < own < top:
         return {}
-    placed = (FIRST if above is None and below is None else
-              below + SPACING if above is None else
-              above - SPACING if below is None else
-              (above + below) // 2)
+    placed = (
+        FIRST
+        if above is None and below is None
+        else below + SPACING
+        if above is None
+        else above - SPACING
+        if below is None
+        else (above + below) // 2
+    )
     if bottom < placed < top:
         return {bolt: placed}
     fresh = {b: FIRST + SPACING * (len(order) - 1 - k) for k, b in enumerate(order)}
@@ -1174,8 +1483,10 @@ def built_order(work):
     leaves the rest in the file's order."""
     names, order, placed = {u.name() for u in work}, [], set()
     while len(order) < len(work):
-        u = next((u for u in work if u.name() not in placed and all(d in placed or d not in names for d in u.all("After"))),
-                 next(u for u in work if u.name() not in placed))
+        u = next(
+            (u for u in work if u.name() not in placed and all(d in placed or d not in names for d in u.all("After"))),
+            next(u for u in work if u.name() not in placed),
+        )
         order.append(u)
         placed.add(u.name())
     return order
@@ -1189,9 +1500,19 @@ def bolt_launch(plan, bolt, label, priority):
     intent the bolt's, main-level ops as its recipient, since what follows a landing is ops's (plan.16), and no Brief,
     since a base place runs no agent, and no After, since it lands after every place on its branch. A start appends it
     before its pieces' launches (reach), which read the bolt's priority from it."""
-    return ("launch", f"bolt/{bolt}", {
-        "Repo": plan.bolt(bolt).get("Repo"), "Kind": BOLT_KIND, "Name": bolt, "Base": "main",
-        "Priority": priority, "Intent": f"{label}/{bolt}", "Recipient": f"{label}/ops"})
+    return (
+        "launch",
+        f"bolt/{bolt}",
+        {
+            "Repo": plan.bolt(bolt).get("Repo"),
+            "Kind": BOLT_KIND,
+            "Name": bolt,
+            "Base": "main",
+            "Priority": priority,
+            "Intent": f"{label}/{bolt}",
+            "Recipient": f"{label}/ops",
+        },
+    )
 
 
 def restart(plan, requests, reads, bolt, label):
@@ -1251,11 +1572,19 @@ def reach(plan, requests, bolt, label, again=(), priority=None):
     fresh = set()
     for u in order:
         wk, l, deps = names[u.name()], newest.get(names[u.name()]), [d for d in u.all("After") if d in names]
-        if l is None or wk in again or any(names[d] in fresh for d in deps) or \
-                sorted(l.all("After")) != sorted(newest[names[d]].get("Request") for d in deps):
+        if (
+            l is None
+            or wk in again
+            or any(names[d] in fresh for d in deps)
+            or sorted(l.all("After")) != sorted(newest[names[d]].get("Request") for d in deps)
+        ):
             fresh.add(wk)
-    left = [r for r in on if r.get("Work") not in names.values()
-            and (plan.bolt(bolt) is None or r.get("Work").startswith(("unit/", "chore/")))]
+    left = [
+        r
+        for r in on
+        if r.get("Work") not in names.values()
+        and (plan.bolt(bolt) is None or r.get("Work").startswith(("unit/", "chore/")))
+    ]
     drops = [r for r in on if newest[r.get("Work")] is not r or r.get("Work") in fresh or r in left]
     out = [("drop", r.get("Work"), {"Of": r.get("Request")}) for r in drops]
     n, num = next_request(requests) + len(out), {}
@@ -1266,10 +1595,23 @@ def reach(plan, requests, bolt, label, again=(), priority=None):
             num[u.name()] = number(newest[wk].get("Request"))
             continue
         num[u.name()], n = n, n + 1
-        out.append(("launch", wk, {
-            "Repo": plan.bolt(bolt).get("Repo"), "Kind": "chore" if u.get("Kind") == "chore" else "change", "Name": u.name(),
-            "Base": base, "Priority": priority, "Intent": f"{label}/{bolt}", "Recipient": f"{label}/planner",
-            "After": [num[d] for d in u.all("After") if d in num], "Brief": brief(u)}))
+        out.append(
+            (
+                "launch",
+                wk,
+                {
+                    "Repo": plan.bolt(bolt).get("Repo"),
+                    "Kind": "chore" if u.get("Kind") == "chore" else "change",
+                    "Name": u.name(),
+                    "Base": base,
+                    "Priority": priority,
+                    "Intent": f"{label}/{bolt}",
+                    "Recipient": f"{label}/planner",
+                    "After": [num[d] for d in u.all("After") if d in num],
+                    "Brief": brief(u),
+                },
+            )
+        )
     return out
 
 
@@ -1292,7 +1634,13 @@ def priorities(requests, reads, numbers):
     out = []
     for r in standing(requests):
         work, base = r.get("Work") or "", r.get("Base") or ""
-        bolt = work[len("bolt/"):] if work.startswith("bolt/") else base[len("bolt/"):] if base.startswith("bolt/") else None
+        bolt = (
+            work[len("bolt/") :]
+            if work.startswith("bolt/")
+            else base[len("bolt/") :]
+            if base.startswith("bolt/")
+            else None
+        )
         p = numbers.get(bolt) if bolt is not None else MAIN_PRIORITY if work.startswith("fix/main/") else None
         if p is not None and p != last.get(r.get("Request")) and not finished(requests, reads, r):
             out.append((r, p))
@@ -1305,7 +1653,9 @@ def finished(requests, reads, launch):
     a base place the runner refused (unlaunched, refused). A launch whose stage reads unknown is not finished (read.1);
     one crew dropped is left out by standing."""
     s = piece_stage(requests, reads, launch)
-    return s["stage"] in ("merged", "landed", "dropped", "refused") or (s["stage"] == "unlaunched" and bool(s.get("refused")))
+    return s["stage"] in ("merged", "landed", "dropped", "refused") or (
+        s["stage"] == "unlaunched" and bool(s.get("refused"))
+    )
 
 
 def amending(work, launch, answer, place, read):
@@ -1324,7 +1674,10 @@ def amending(work, launch, answer, place, read):
         return "refused", f"can't tell how far {work}'s place has got, so the amendment can't reach it: {s['why']}"
     if s["stage"] in ("merged", "landed", "dropped"):
         how = {"merged": "merged into its bolt", "landed": "landed on main", "dropped": "been dropped"}[s["stage"]]
-        return "refused", f"{work}'s place {s['place']} has {how}, so it is not amended: a defect in it is a fix, and new work is a new unit"
+        return (
+            "refused",
+            f"{work}'s place {s['place']} has {how}, so it is not amended: a defect in it is a fix, and new work is a new unit",
+        )
     return "retry", None
 
 
@@ -1394,7 +1747,11 @@ def amendment_retries_due(requests, reads):
         if why or reading is None:
             continue
         answer = reading["answers"].get(number(asked[-1].get("Request")))
-        if answer is None or answer.get("Outcome") != "refused" or not any(w in (answer.get("Words") or "") for w in LIVE_REFUSALS):
+        if (
+            answer is None
+            or answer.get("Outcome") != "refused"
+            or not any(w in (answer.get("Words") or "") for w in LIVE_REFUSALS)
+        ):
             continue
         place = reading["places"].get(n)
         if place is None or place.get("why"):
@@ -1405,7 +1762,9 @@ def amendment_retries_due(requests, reads):
         f = flume_facts(place["status"], place["place"])
         if f is None or f["phase"] != "live" or f["running"] is None or f["running"]:
             continue
-        out.append(("retry", work, {"Of": l.get("Request"), "Stage": asked[-1].get("Stage"), "Words": asked[-1].get("Words")}))
+        out.append(
+            ("retry", work, {"Of": l.get("Request"), "Stage": asked[-1].get("Stage"), "Words": asked[-1].get("Words")})
+        )
     return out
 
 
@@ -1419,12 +1778,15 @@ def launched_refusal(requests, work, how, own=()):
     if l is None or number(l.get("Request")) in own:
         return None
     kind, name = work.split("/", 1)
-    return (f"{kind} {name} is launched as Flume place {l.get('Name')} on {l.get('Base')} (request {l.get('Request')}), whose "
-            f"base and order are fixed at its launch, so it is not {how}: drop it (crew {kind} drop {name}) and add it "
-            f"again as it should be (crew {kind} add)")
+    return (
+        f"{kind} {name} is launched as Flume place {l.get('Name')} on {l.get('Base')} (request {l.get('Request')}), whose "
+        f"base and order are fixed at its launch, so it is not {how}: drop it (crew {kind} drop {name}) and add it "
+        f"again as it should be (crew {kind} add)"
+    )
 
 
 # ------------------------------------------------------------------------------------------ answers and fixes
+
 
 def piece_stage(requests, reads, launch):
     """A launch's piece's stage (stage_of), from requests.rec's records and the drive's runners as crew read them
@@ -1441,8 +1803,11 @@ def named_launch(requests, work):
     requests name it (unit/<u>, chore/<c>, fix/<bolt>/<name>, fix/main/<kit>/<name>), by its place's name (<u>,
     <bolt>--<name>, main--<name>), or a unit or chore by its own name. None stands for work Flume
     does not build, and a name two works answer to is said with both."""
-    hits = {r.get("Work"): r for r in standing(requests)
-            if work in (r.get("Work"), r.get("Name")) or r.get("Work") in (f"unit/{work}", f"chore/{work}")}
+    hits = {
+        r.get("Work"): r
+        for r in standing(requests)
+        if work in (r.get("Work"), r.get("Name")) or r.get("Work") in (f"unit/{work}", f"chore/{work}")
+    }
     if not hits:
         return None, no_launch(work)
     if len(hits) > 1:
@@ -1452,8 +1817,10 @@ def named_launch(requests, work):
 
 def no_launch(work):
     """named_launch's why for work no launch of which stands."""
-    return (f"no launch of {work} stands in requests.rec, so no Flume place of it waits on an answer: crew answer "
-            "answers a place of work Flume builds, by its unit's, chore's or place's name")
+    return (
+        f"no launch of {work} stands in requests.rec, so no Flume place of it waits on an answer: crew answer "
+        "answers a place of work Flume builds, by its unit's, chore's or place's name"
+    )
 
 
 def unfound_launch(work, whys, unread):
@@ -1469,16 +1836,26 @@ def unfound_launch(work, whys, unread):
     unread_said = [f"{l}/main could not be read: {e}" for l, e in unread.items()]
     if not whys:
         return f"can't tell whether a launch of {work} stands: " + "; ".join(unread_said)
-    return "; ".join(([f"no launch of {work} stands in the requests of " + ", ".join(none)] if none else [])
-                     + [f"in {l}, {why}" for l, why in whys.items() if l not in none] + unread_said)
+    return "; ".join(
+        ([f"no launch of {work} stands in the requests of " + ", ".join(none)] if none else [])
+        + [f"in {l}, {why}" for l, why in whys.items() if l not in none]
+        + unread_said
+    )
 
 
 def stage_said(s):
     """A crossed piece's stage (stage_of) in a few words, for a refusal to name."""
     st = s["stage"]
-    return {"launching": "launching", "waiting": "held for its After work", "refused": "refused by the runner",
-            "queued": f"queued for room at {s.get('of')}", "submitted": f"submitted to sluice ({s.get('submission')})",
-            "merged": "merged", "landed": "landed", "dropped": "dropped"}.get(st, f"at {st}")
+    return {
+        "launching": "launching",
+        "waiting": "held for its After work",
+        "refused": "refused by the runner",
+        "queued": f"queued for room at {s.get('of')}",
+        "submitted": f"submitted to sluice ({s.get('submission')})",
+        "merged": "merged",
+        "landed": "landed",
+        "dropped": "dropped",
+    }.get(st, f"at {st}")
 
 
 def answer_retry(work, s, carried=None):
@@ -1501,23 +1878,36 @@ def answer_retry(work, s, carried=None):
         return None, f"can't tell whether {work}'s place waits on an answer: {s['why']}"
     if st == "launching":
         return None, f"can't tell whether {place} waits on an answer: " + (
-            "the runner that took it has carried none of Flume's status of it yet" if s.get("place") else
-            f"the runner holds its launch, in its words: {s['words']}" if s.get("words") else
-            "no runner has answered its launch yet")
+            "the runner that took it has carried none of Flume's status of it yet"
+            if s.get("place")
+            else f"the runner holds its launch, in its words: {s['words']}"
+            if s.get("words")
+            else "no runner has answered its launch yet"
+        )
     if st == "needs" or (st in ("waits", "stalled") and s.get("of")):
         return "stage", s["of"]
     if st in ("waits", "stalled") and s.get("held"):
         send = "crew main fix {} {} --send".format(*work.split("/")[2:]) if work.startswith("fix/main/") else "its send"
-        return None, (f"{place} has delivered, and its submission waits held for the user's send, which no answer gives: "
-                      f"{send}, on the user's word")
+        return None, (
+            f"{place} has delivered, and its submission waits held for the user's send, which no answer gives: "
+            f"{send}, on the user's word"
+        )
     if st in ("waits", "stalled"):
         return "submission", None
     if st in ("merged", "landed", "dropped", "waiting", "refused"):
-        return None, (f"{place} is {stage_said(s)}, with no question and nothing it waits on its caller for, so there is nothing "
-                      "to answer: crew bolts shows its stage")
-    when = f"when {carried[0]}'s runner carried it, at {carried[1]}" if carried and all(carried) else "when its runner last carried it"
-    return None, (f"{place} was {stage_said(s)} {when}, with no question and nothing it waited on its caller for: a wait Flume "
-                  "has told of since reaches crew with that runner's next carry, so answer again once crew bolts shows the place waiting")
+        return None, (
+            f"{place} is {stage_said(s)}, with no question and nothing it waits on its caller for, so there is nothing "
+            "to answer: crew bolts shows its stage"
+        )
+    when = (
+        f"when {carried[0]}'s runner carried it, at {carried[1]}"
+        if carried and all(carried)
+        else "when its runner last carried it"
+    )
+    return None, (
+        f"{place} was {stage_said(s)} {when}, with no question and nothing it waited on its caller for: a wait Flume "
+        "has told of since reaches crew with that runner's next carry, so answer again once crew bolts shows the place waiting"
+    )
 
 
 def fix_launch(plan, requests, bolt, label, name, words):
@@ -1530,11 +1920,24 @@ def fix_launch(plan, requests, bolt, label, name, words):
     work, base = f"fix/{bolt}/{name}", f"bolt/{bolt}"
     l = launch_of(requests, work)
     if l is not None:
-        return None, (f"fix {name} is in use on bolt {bolt}: it is launched as Flume place {l.get('Name')} (request "
-                      f"{l.get('Request')}), so name this fix differently")
-    return ("launch", work, {
-        "Repo": plan.bolt(bolt).get("Repo"), "Kind": "fix", "Name": f"{bolt}--{name}", "Base": base,
-        "Priority": priority_of(requests, bolt), "Intent": f"{label}/{bolt}", "Recipient": f"{label}/planner", "Brief": words}), None
+        return None, (
+            f"fix {name} is in use on bolt {bolt}: it is launched as Flume place {l.get('Name')} (request "
+            f"{l.get('Request')}), so name this fix differently"
+        )
+    return (
+        "launch",
+        work,
+        {
+            "Repo": plan.bolt(bolt).get("Repo"),
+            "Kind": "fix",
+            "Name": f"{bolt}--{name}",
+            "Base": base,
+            "Priority": priority_of(requests, bolt),
+            "Intent": f"{label}/{bolt}",
+            "Recipient": f"{label}/planner",
+            "Brief": words,
+        },
+    ), None
 
 
 def take_main_name(main, request=None):
@@ -1552,10 +1955,20 @@ def take_main(plan, requests, bolt, label, main, words, request=None):
     name = take_main_name(main, request)
     if launch_of(requests, f"fix/{bolt}/{name}") is not None:
         return None
-    return fix_launch(plan, requests, bolt, label, name, (
-        f"Take main into the bolt: merge origin/main" + (f", at {main[:7]}," if main else "") + f" into this place, cut from "
-        f"bolt/{bolt}, resolving each conflicting path keeping both intents, main's and the bolt's; the merge queue refused "
-        f"the bolt's landing for its conflict with main: {words}"))[0]
+    return fix_launch(
+        plan,
+        requests,
+        bolt,
+        label,
+        name,
+        (
+            "Take main into the bolt: merge origin/main"
+            + (f", at {main[:7]}," if main else "")
+            + f" into this place, cut from "
+            f"bolt/{bolt}, resolving each conflicting path keeping both intents, main's and the bolt's; the merge queue refused "
+            f"the bolt's landing for its conflict with main: {words}"
+        ),
+    )[0]
 
 
 def fix_drop_refusal(of, work, launch, s):
@@ -1566,10 +1979,14 @@ def fix_drop_refusal(of, work, launch, s):
     if launch is None:
         return f"{of} has no fix {work}: no launch of it stands in requests.rec"
     if s["stage"] == "unknown":
-        return f"can't tell whether {work}'s place has merged into {launch.get('Base')}, so it is not dropped: {s['why']}"
+        return (
+            f"can't tell whether {work}'s place has merged into {launch.get('Base')}, so it is not dropped: {s['why']}"
+        )
     if s["stage"] in ("merged", "landed"):
-        return (f"{work} has merged into {launch.get('Base')}, so it is not dropped: what it changed is "
-                f"{'main' if launch.get('Base') == 'main' else 'the bolt'}'s, and a new fix undoes it")
+        return (
+            f"{work} has merged into {launch.get('Base')}, so it is not dropped: what it changed is "
+            f"{'main' if launch.get('Base') == 'main' else 'the bolt'}'s, and a new fix undoes it"
+        )
     return None
 
 
@@ -1588,11 +2005,15 @@ def unlanded(bolt, kit, work, held):
             return f"{kind} {name} has not merged into bolt/{bolt}: it is {s['stage']}"
         c = s.get("commit")
         if not c:
-            return (f"cannot tell whether {kind} {name} has landed on {kit}'s main: Flume's status of its place, as the runner "
-                    "carried it, names no commit it landed at")
+            return (
+                f"cannot tell whether {kind} {name} has landed on {kit}'s main: Flume's status of its place, as the runner "
+                "carried it, names no commit it landed at"
+            )
         if held.get(c) == 1:
-            return (f"{kind} {name} has not landed on {kit}'s main: its place landed on bolt/{bolt} at {c[:7]}, which main does "
-                    "not hold")
+            return (
+                f"{kind} {name} has not landed on {kit}'s main: its place landed on bolt/{bolt} at {c[:7]}, which main does "
+                "not hold"
+            )
         if held.get(c) != 0:
             return f"cannot tell whether {kind} {name} has landed on {kit}'s main: git could not read {c[:7]} there"
     return None
@@ -1601,8 +2022,11 @@ def unlanded(bolt, kit, work, held):
 def fixes_on(requests, reads, base):
     """Each fix whose launch stands on a base, bolt/<bolt> or main, in requests.rec's order, as (its launch, its stage),
     read from the runner that took it (reads, by host; piece_stage)."""
-    return [(l, piece_stage(requests, reads, l)) for l in standing(requests)
-            if l.get("Base") == base and (l.get("Work") or "").startswith("fix/")]
+    return [
+        (l, piece_stage(requests, reads, l))
+        for l in standing(requests)
+        if l.get("Base") == base and (l.get("Work") or "").startswith("fix/")
+    ]
 
 
 def fixes_in_flight(fixes, bolt, requests=(), reads=None):
@@ -1615,8 +2039,11 @@ def fixes_in_flight(fixes, bolt, requests=(), reads=None):
     <bolt>-<n>, which no fix of crew's shares, with its note (landing_fix_note). A fix in flight holds the bolt's
     landing as today's does (plan.landing_unready, landing_rows); one the runner reports merged, a record Flume holds
     for the runner among them, holds it no longer (bolt-plan "A fix the runner reports merged holds nothing")."""
-    own = {w: l.get("Brief") for w, l, s in fixes
-           if w.startswith(f"fix/{bolt}/") and s["stage"] not in ("merged", "landed", "dropped")}
+    own = {
+        w: l.get("Brief")
+        for w, l, s in fixes
+        if w.startswith(f"fix/{bolt}/") and s["stage"] not in ("merged", "landed", "dropped")
+    }
     live = (landing_fix(base_facts(launch_of(requests, f"bolt/{bolt}"), reads)) or {}).get("live") if reads else None
     return dict(own, **{live["name"]: live["note"]}) if live else own
 
@@ -1633,15 +2060,22 @@ def landing_fix_note(f, fix):
         first = words.splitlines()[0] if words else ""
         return f"Flume's landing fix {fix['name']} makes the failed checks pass" + (f": {first}" if first else "")
     main = fix.get("onto") if fix["cause"] == "forecast" else f.get("entry_base")
-    return f"Take main into the bolt: Flume's landing fix {fix['name']} merges main" + (f" at {main[:7]}" if main else "")
+    return f"Take main into the bolt: Flume's landing fix {fix['name']} merges main" + (
+        f" at {main[:7]}" if main else ""
+    )
 
 
 def base_drop_asked(plan, requests):
     """Whether base_drop_due has anything to judge, from requests.rec and the plan alone: a launch of bolt/<bolt> whose
     bolt has left the plan, that a drop names. A plan write reads the runners for base_drop_due only then."""
     drops = {r.get("Of") for r in requests if r.get("Act") == "drop"}
-    return any(l.get("Act") == "launch" and (l.get("Work") or "").startswith("bolt/") and l.get("Request") in drops
-               and plan.bolt(l.get("Work")[5:]) is None for l in requests)
+    return any(
+        l.get("Act") == "launch"
+        and (l.get("Work") or "").startswith("bolt/")
+        and l.get("Request") in drops
+        and plan.bolt(l.get("Work")[5:]) is None
+        for l in requests
+    )
 
 
 def base_drop_due(plan, requests, reads):
@@ -1678,13 +2112,16 @@ def base_drop_due(plan, requests, reads):
         if f and f["on_branch"]:  # and while any place it names on the branch is being made or live (flume 203)
             continue
         pieces = [p for p in requests if p.get("Act") == "launch" and p.get("Base") == work]
-        if any(piece_stage(requests, reads, p)["stage"] not in ("dropped", "merged", "landed", "refused") for p in pieces):
+        if any(
+            piece_stage(requests, reads, p)["stage"] not in ("dropped", "merged", "landed", "refused") for p in pieces
+        ):
             continue
         out.append(("drop", work, {"Of": l.get("Request")}))
     return out
 
 
 # ------------------------------------------------------------------------------------- a landing through the runner
+
 
 def lands_of(requests, launch):
     """The land requests of a launch (Decision 4 of crew-lands-each-bolt-through-flumes-base-place), in requests.rec's
@@ -1751,12 +2188,20 @@ def hold_due(launch, words, requests, reads, now):
         return None
     standing = f["waiting_hold"]
     if words is not None:
-        held = (standing is not None and standing["words"] == words and standing["bound"] is not None
-                and standing["since"] + standing["bound"] - now > standing["bound"] // 2)
+        held = (
+            standing is not None
+            and standing["words"] == words
+            and standing["bound"] is not None
+            and standing["since"] + standing["bound"] - now > standing["bound"] // 2
+        )
         return None if held else ("hold", words)
     newest = holds[-1] if holds else None
-    if (newest is not None and standing is not None and standing["words"] == newest.get("Words")
-            and (number(newest.get("Bound")) or 0) > 0):
+    if (
+        newest is not None
+        and standing is not None
+        and standing["words"] == newest.get("Words")
+        and (number(newest.get("Bound")) or 0) > 0
+    ):
         return ("end", HOLD_ENDED)
     return None
 
@@ -1773,8 +2218,13 @@ def landing_fix(f):
         return None
     fixes = list(f.get("fixes") or ())
     live = next((x for x in fixes if x["ended"] == "live"), None)
-    return {"kind": f["fix_kind"], "limit": f.get("fix_limit"), "ran": len(fixes),
-            "live": dict(live, note=landing_fix_note(f, live)) if live else None, "fixes": fixes}
+    return {
+        "kind": f["fix_kind"],
+        "limit": f.get("fix_limit"),
+        "ran": len(fixes),
+        "live": dict(live, note=landing_fix_note(f, live)) if live else None,
+        "fixes": fixes,
+    }
 
 
 def landing_way(lf, entry):
@@ -1788,7 +2238,9 @@ def landing_way(lf, entry):
     so, with that fix as named, the base place then waiting on its caller."""
     if lf is None:
         return {"by": "crew"}
-    named = [x for x in lf["fixes"] if entry and x["cause"] in ("failed", "conflicted") and x["submission"] == str(entry)]
+    named = [
+        x for x in lf["fixes"] if entry and x["cause"] in ("failed", "conflicted") and x["submission"] == str(entry)
+    ]
     last = named[-1] if named else None
     if lf["live"]:
         return dict(lf, by="flume", **({"named": last} if last else {}))
@@ -1810,11 +2262,15 @@ def caller_said(l, bolt):
     if fix.get("why") == "dropped":
         return f"Flume's landing fix {named.get('name')} was dropped, and bolt {bolt}'s landing was refused: {words}"
     if fix.get("why") == "refused":
-        return (f"Flume's landing fix {named.get('name')} could not be launched: {named.get('reason')}, and bolt {bolt}'s "
-                f"landing was refused: {words}")
+        return (
+            f"Flume's landing fix {named.get('name')} could not be launched: {named.get('reason')}, and bolt {bolt}'s "
+            f"landing was refused: {words}"
+        )
     of = f"of its {fix['limit']} " if fix.get("limit") is not None else ""
     bound = "" if of else ", and crew can't read how many its kind allows"
-    return f"Flume ran {fix.get('ran', 0)} {of}landing fixes on bolt {bolt}{bound}, and its landing was refused: {words}"
+    return (
+        f"Flume ran {fix.get('ran', 0)} {of}landing fixes on bolt {bolt}{bound}, and its landing was refused: {words}"
+    )
 
 
 def landing_of(launch, lands, reads, waited=()):
@@ -1862,21 +2318,36 @@ def landing_outcome(launch, lands, reads, waited=()):
         return {"outcome": "unknown", "why": why}
     answer = reading["answers"].get(n) if reading else None
     if answer is None or answer.get("Outcome") in ("held", "refused"):
-        return dict({"outcome": "unlaunched"}, **({"words": answer.get("Words")} if answer is not None and answer.get("Words") else {}),
-                    **({"refused": True} if answer is not None and answer.get("Outcome") == "refused" else {}))
+        return dict(
+            {"outcome": "unlaunched"},
+            **({"words": answer.get("Words")} if answer is not None and answer.get("Words") else {}),
+            **({"refused": True} if answer is not None and answer.get("Outcome") == "refused" else {}),
+        )
     if answer.get("Outcome") != "launched":
-        return {"outcome": "unknown", "why": f"the runner answered launch {n} of {work} {answer.get('Outcome')}, and a launch is "
-                                             "answered held, launched or refused"}
+        return {
+            "outcome": "unknown",
+            "why": f"the runner answered launch {n} of {work} {answer.get('Outcome')}, and a launch is "
+            "answered held, launched or refused",
+        }
     place = reading["places"].get(n)
     if place is not None and place.get("why"):
         return {"outcome": "unknown", "why": place["why"]}
     f = flume_facts(place["status"], place["place"]) if place is not None else None
     if place is not None and f is None:
-        return {"outcome": "unknown", "why": f"Flume's status of {work}'s place, as the runner carried it, holds no place {place['place']}"}
+        return {
+            "outcome": "unknown",
+            "why": f"Flume's status of {work}'s place, as the runner carried it, holds no place {place['place']}",
+        }
     if f and f["over"] == "landed":
-        return dict({"outcome": "landed", "commit": f["commit"]}, **({"entry": f["entry"]} if f["entry"] else {}),
-                    **({"request": number(lands[-1].get("Request"))} if lands else {})) if f["commit"] else {
-            "outcome": "unknown", "why": f"Flume's status of {work}'s place says it landed and names no commit"}
+        return (
+            dict(
+                {"outcome": "landed", "commit": f["commit"]},
+                **({"entry": f["entry"]} if f["entry"] else {}),
+                **({"request": number(lands[-1].get("Request"))} if lands else {}),
+            )
+            if f["commit"]
+            else {"outcome": "unknown", "why": f"Flume's status of {work}'s place says it landed and names no commit"}
+        )
     if f and f["over"] == "dropped":
         return {"outcome": "dropped"}
     if not lands:
@@ -1893,7 +2364,11 @@ def landing_outcome(launch, lands, reads, waited=()):
         if str(asked["request"]) in {str(x) for x in waited}:
             return {"outcome": "none"}
         return dict(asked, outcome="stopped", by="runner", words=words)
-    carried = sum(1 for l in lands if (reading["answers"].get(number(l.get("Request"))) or {}).get("Outcome") not in (None, "refused"))
+    carried = sum(
+        1
+        for l in lands
+        if (reading["answers"].get(number(l.get("Request"))) or {}).get("Outcome") not in (None, "refused")
+    )
     if f is None or (f["submits"] is not None and f["submits"] < carried):
         return asked
     if f["unread"]:
@@ -1902,13 +2377,27 @@ def landing_outcome(launch, lands, reads, waited=()):
         return dict(asked, outcome="submitted", entry=f["entry"], state=f["entry_state"])
     entry = {"entry": f["entry"]} if f["entry"] else {}
     if f["verdict"] == "failed":
-        return dict(asked, outcome="refused", why="failed", words=f["verdict_words"] or f["waiting_words"] or "", **entry)
+        return dict(
+            asked, outcome="refused", why="failed", words=f["verdict_words"] or f["waiting_words"] or "", **entry
+        )
     if f["verdict"] == "conflict":
-        return dict(asked, outcome="refused", why="conflict", words=f["verdict_words"] or f["waiting_words"] or "",
-                    files=list(f["files"]), main=f["entry_base"], **entry)
+        return dict(
+            asked,
+            outcome="refused",
+            why="conflict",
+            words=f["verdict_words"] or f["waiting_words"] or "",
+            files=list(f["files"]),
+            main=f["entry_base"],
+            **entry,
+        )
     if f["verdict"] in ("withdrawn", "refused"):
-        return dict(asked, outcome="stopped", by="flume", words=f["waiting_words"] or f["verdict_words"] or f"the merge queue {f['verdict']} it",
-                    **entry)
+        return dict(
+            asked,
+            outcome="stopped",
+            by="flume",
+            words=f["waiting_words"] or f["verdict_words"] or f"the merge queue {f['verdict']} it",
+            **entry,
+        )
     if f["entry_state"] == "landed":
         return dict(asked, outcome="submitted", entry=f["entry"], state="landed")
     return asked
@@ -1924,8 +2413,11 @@ def landed_held(l, held, why=None):
     if l.get("outcome") != "landed" or l.get("by") == "main" or held == 0:
         return l
     c = (l.get("commit") or "")[:7]
-    said = (f"Flume reports it landed at {c}, which GitHub's main, as crew last fetched it, does not hold" if held == 1 else
-            f"Flume reports it landed at {c}, and crew can't tell whether GitHub's main holds it")
+    said = (
+        f"Flume reports it landed at {c}, which GitHub's main, as crew last fetched it, does not hold"
+        if held == 1
+        else f"Flume reports it landed at {c}, and crew can't tell whether GitHub's main holds it"
+    )
     return {"outcome": "unknown", "commit": l.get("commit"), "why": said + (f": {why}" if why and held != 1 else "")}
 
 
@@ -1938,14 +2430,19 @@ def fix_clause(l):
     takes main in or makes the failed checks pass while one is live."""
     fix = l.get("fix") or {}
     live, named = fix.get("live"), fix.get("named") or {}
-    does = lambda x: f"Flume's landing fix {x['name']} " + ("makes the failed checks pass" if x["cause"] == "failed" else "takes main in")
+    does = lambda x: (
+        f"Flume's landing fix {x['name']} "
+        + ("makes the failed checks pass" if x["cause"] == "failed" else "takes main in")
+    )
     if l.get("outcome") != "refused":
         return does(live) if live else ""
     if fix.get("by") == "flume":
         if live:
             return does(live)
         if named:
-            return f"Flume's landing fix {named['name']} has landed" + (f" at {named['commit'][:7]}" if named.get("commit") else "")
+            return f"Flume's landing fix {named['name']} has landed" + (
+                f" at {named['commit'][:7]}" if named.get("commit") else ""
+            )
         return "Flume launches its landing fix"
     if fix.get("by") == "caller":
         if fix.get("why") == "dropped":
@@ -1978,16 +2475,20 @@ def landing_said(l, bolt=None, head=None):
             return f"landing refused in conflict with main{main}: {first}" + (f"; {clause}" if clause else "")
         if clause:
             return f"takes main first: its landing{at} was refused in conflict with main{main}: {first}; {clause}"
-        return (f"takes main first: its landing{at} was refused in conflict with main{main}: {first}; crew launches the "
-                "fix that takes main into it, ops starting nothing, and it lands again once that fix moves its head")
+        return (
+            f"takes main first: its landing{at} was refused in conflict with main{main}: {first}; crew launches the "
+            "fix that takes main into it, ops starting nothing, and it lands again once that fix moves its head"
+        )
     if o == "refused":
         if bolt is None:
             return f"landing refused, a check failed: {first}" + (f"; {clause}" if clause else "")
         if clause:
             return f"landing refused{at}, a check failed, the bolt's, open for work: {first}; {clause}"
-        return (f"landing refused{at}, a check failed, the bolt's, open for work: {first}; it waits for a fix on the bolt, "
-                f"which ops starts with Flume's words, crew fix {bolt} <name> \"{first}\", and lands again once that fix "
-                "moves its head")
+        return (
+            f"landing refused{at}, a check failed, the bolt's, open for work: {first}; it waits for a fix on the bolt, "
+            f'which ops starts with Flume\'s words, crew fix {bolt} <name> "{first}", and lands again once that fix '
+            "moves its head"
+        )
     words = outcome_said(l, o, first, at)
     return f"{words}; {clause}" if words and clause else words or clause
 
@@ -2000,15 +2501,21 @@ def outcome_said(l, o, first, at):
     if o == "asked":
         return f"landing asked, request {l['request']}"
     if o == "submitted":
-        state = {"under_test": "under test", "waiting": "waiting in the merge queue", "landed": "landed in the merge queue"}.get(l.get("state"), l.get("state") or "")
+        state = {
+            "under_test": "under test",
+            "waiting": "waiting in the merge queue",
+            "landed": "landed in the merge queue",
+        }.get(l.get("state"), l.get("state") or "")
         return f"landing #{l['entry']} {state}" if l.get("entry") else f"landing submitted, request {l['request']}"
     if o == "landed":
         return f"landed at {(l.get('commit') or '')[:7]}"
     if o == "stopped":
         return f"landing stopped{at}, nothing of the bolt's: {first}"
     if o == "waiting":
-        return (f"landing{at} waits on {places_said(l.get('places'))} on its branch, nothing of the bolt's: crew asks the "
-                "runner to land it once none is live")
+        return (
+            f"landing{at} waits on {places_said(l.get('places'))} on its branch, nothing of the bolt's: crew asks the "
+            "runner to land it once none is live"
+        )
     if o == "unknown":
         return f"can't tell its landing: {l.get('why')}"
     return ""
@@ -2069,15 +2576,20 @@ def lands_due(rows, sent, requests, reads, posted=(), work=None, on_main=()):
         mine = [p for p in posted if p.get("work") == w and not p.get("waited")]
         if card is not None and any(p.get("card") == card and p.get("stopped") for p in mine):
             continue  # a land this send posted was stopped: the send is spent for good, at this head or any
-        here = [p for p in mine if p.get("head") and head and (head.startswith(p["head"]) or p["head"].startswith(head))]
+        here = [
+            p for p in mine if p.get("head") and head and (head.startswith(p["head"]) or p["head"].startswith(head))
+        ]
         l = landing_of(launch, lands_of(requests, launch), reads, waited)
-        if l["outcome"] in ("asked", "submitted", "unknown", "unlaunched", "landed", "dropped", "waiting") or l.get("places"):
+        if l["outcome"] in ("asked", "submitted", "unknown", "unlaunched", "landed", "dropped", "waiting") or l.get(
+            "places"
+        ):
             continue
         if l["outcome"] == "stopped" and card is not None:
             # every land posted at this head is decided, the last stopped: one this send posted spends it, at this head
             # or any, and one posted on proof or on another send bars nothing of this one
             if any(p.get("card") == card for p in here) or any(
-                    p.get("card") == card and str(p.get("request")) == str(l.get("request")) for p in mine):
+                p.get("card") == card and str(p.get("request")) == str(l.get("request")) for p in mine
+            ):
                 continue
         elif here:
             continue
@@ -2094,6 +2606,7 @@ def send_stood(sent, head, work):
 
 
 # ------------------------------------------------------------------------------------------------ a fix of main
+
 
 def main_priority():
     """A fix of main's priority (a-bolt-keeps-its-priority-until-it-is-moved, Decision 6): MAIN_PRIORITY, above every
@@ -2114,17 +2627,33 @@ def main_fix_launch(requests, label, repo, name, words, served):
     is in use there."""
     kit = repo.split("/")[-1]
     if not served:
-        return None, (f"no runner answers for {label}: its state repository holds no {runner_branch(label, '<host>')}, so nothing "
-                      f"would take the fix; until a runner (Boomdrive) serves {label}, a fix of {kit}'s red main is a bolt "
-                      f"of one chore, proposed first among the planned (state.3); tell {label}-planner, who proposes it")
+        return None, (
+            f"no runner answers for {label}: its state repository holds no {runner_branch(label, '<host>')}, so nothing "
+            f"would take the fix; until a runner (Boomdrive) serves {label}, a fix of {kit}'s red main is a bolt "
+            f"of one chore, proposed first among the planned (state.3); tell {label}-planner, who proposes it"
+        )
     work = f"fix/main/{kit}/{name}"
     l = launch_of(requests, work)
     if l is not None:
-        return None, (f"fix {name} of {kit}'s main is in use: it is launched as Flume place {l.get('Name')} (request "
-                      f"{l.get('Request')}), so name this fix differently")
-    return ("launch", work, {
-        "Repo": repo, "Kind": "fix", "Name": f"main--{name}", "Base": "main", "Priority": main_priority(),
-        "Intent": f"{label}/main/{kit}", "Recipient": f"{label}/ops", "Hold": "submission", "Brief": words}), None
+        return None, (
+            f"fix {name} of {kit}'s main is in use: it is launched as Flume place {l.get('Name')} (request "
+            f"{l.get('Request')}), so name this fix differently"
+        )
+    return (
+        "launch",
+        work,
+        {
+            "Repo": repo,
+            "Kind": "fix",
+            "Name": f"main--{name}",
+            "Base": "main",
+            "Priority": main_priority(),
+            "Intent": f"{label}/main/{kit}",
+            "Recipient": f"{label}/ops",
+            "Hold": "submission",
+            "Brief": words,
+        },
+    ), None
 
 
 def sent_of(requests, reads, launch):
@@ -2174,10 +2703,21 @@ def main_fixes_waiting(requests, reads):
         f = flume_facts(place["status"], place["place"]) if place and not place.get("why") else None
         sent = None if (landing or {}).get("outcome") == "stopped" else sent_of(requests, reads, l)
         _, _, kit, name = work.split("/", 3)
-        out.append(dict(kit=(l.get("Repo") or kit).split("/")[-1], repo=l.get("Repo") or kit, name=name,
-                        host=reading["host"] if reading else None, brief=l.get("Brief") or "",
-                        since=(f or {}).get("waiting_since"), carried=place["at"] if place else None, head=(f or {}).get("head"),
-                        launch=n, sent=number(sent.get("Request")) if sent is not None else None, landing=landing))
+        out.append(
+            dict(
+                kit=(l.get("Repo") or kit).split("/")[-1],
+                repo=l.get("Repo") or kit,
+                name=name,
+                host=reading["host"] if reading else None,
+                brief=l.get("Brief") or "",
+                since=(f or {}).get("waiting_since"),
+                carried=place["at"] if place else None,
+                head=(f or {}).get("head"),
+                launch=n,
+                sent=number(sent.get("Request")) if sent is not None else None,
+                landing=landing,
+            )
+        )
     return out
 
 
@@ -2200,20 +2740,41 @@ def role_launch(requests, named, label, role, host, stream, repo, name, brief):
     drive's kits, plan.land_named), for a brief with no words, and
     while a launch of role/<role>/<name> stands, since the name is in use there."""
     if not FORGE.match(repo):
-        return None, f"a repository is named by its forge address, <owner>/<name>, which the runner resolves to its clone, not {repo}"
+        return (
+            None,
+            f"a repository is named by its forge address, <owner>/<name>, which the runner resolves to its clone, not {repo}",
+        )
     if repo not in named:
-        return None, (f"crew names no repository {repo}: a role's work lands in a blueprints repository the teams file names or "
-                      "a kit the drive's plan or landings name, and it names " + ", ".join(sorted(n for n in named if FORGE.match(n))))
+        return None, (
+            f"crew names no repository {repo}: a role's work lands in a blueprints repository the teams file names or "
+            "a kit the drive's plan or landings name, and it names "
+            + ", ".join(sorted(n for n in named if FORGE.match(n)))
+        )
     if not brief.strip():
         return None, f"the brief for {name} holds no words, and a chore's agent starts fresh with its brief alone"
     work = f"role/{role}/{name}"
     l = launch_of(requests, work)
     if l is not None:
-        return None, (f"{name} is in use for {label}/{role}: request {l.get('Request')} launched it in {l.get('Repo')} as Flume "
-                      f"place chore--{l.get('Name')}, so name this work differently")
-    return ("launch", work, {
-        "Repo": repo, "Kind": "chore", "Name": name, "Base": ROLE_BASE, "Host": host, "Stream": stream, "Priority": 0,
-        "Intent": f"{label}-{role}", "Recipient": f"{label}/{role}", "Brief": brief}), None
+        return None, (
+            f"{name} is in use for {label}/{role}: request {l.get('Request')} launched it in {l.get('Repo')} as Flume "
+            f"place chore--{l.get('Name')}, so name this work differently"
+        )
+    return (
+        "launch",
+        work,
+        {
+            "Repo": repo,
+            "Kind": "chore",
+            "Name": name,
+            "Base": ROLE_BASE,
+            "Host": host,
+            "Stream": stream,
+            "Priority": 0,
+            "Intent": f"{label}-{role}",
+            "Recipient": f"{label}/{role}",
+            "Brief": brief,
+        },
+    ), None
 
 
 # ------------------------------------------------------------------------------------------------ a card's preview
@@ -2223,8 +2784,18 @@ def role_launch(requests, named, label, role, host, stream, repo, name, brief):
 PREVIEW_STATES = ("waiting", "starting", "up", "failed")
 # Each state of a card's preview in one word (Decision 4 of a-cards-preview-is-asked-of-the-runner), for a change
 # note and for what a card was told (preview_word).
-PREVIEW_WORDS = {"ask": "ask", "asked": "asked", "held": "held", "waiting": "coming", "starting": "coming", "up": "up",
-                 "failed": "failed", "refused": "refused", "unlisted": "unlisted", "unread": "unread"}
+PREVIEW_WORDS = {
+    "ask": "ask",
+    "asked": "asked",
+    "held": "held",
+    "waiting": "coming",
+    "starting": "coming",
+    "up": "up",
+    "failed": "failed",
+    "refused": "refused",
+    "unlisted": "unlisted",
+    "unread": "unread",
+}
 
 
 def preview_requests(requests):
@@ -2242,11 +2813,24 @@ def sluice_preview(doc, at):
     if not (isinstance(name, str) and name):
         return None, None, None, f"{at}: sluice's preview, as the runner carried it, gives no name crew reads"
     if state not in PREVIEW_STATES:
-        return None, None, None, f"{at}: sluice's preview {name}, as the runner carried it, gives state {json.dumps(state)}, which crew does not read"
+        return (
+            None,
+            None,
+            None,
+            f"{at}: sluice's preview {name}, as the runner carried it, gives state {json.dumps(state)}, which crew does not read",
+        )
     if state == "failed":
         return name, state, {}, None
-    if not (isinstance(addresses, dict) and all(isinstance(k, str) and k and isinstance(v, str) and v for k, v in addresses.items())):
-        return None, None, None, f"{at}: sluice's preview {name}, as the runner carried it, gives addresses that are no object of text"
+    if not (
+        isinstance(addresses, dict)
+        and all(isinstance(k, str) and k and isinstance(v, str) and v for k, v in addresses.items())
+    ):
+        return (
+            None,
+            None,
+            None,
+            f"{at}: sluice's preview {name}, as the runner carried it, gives addresses that are no object of text",
+        )
     return name, state, dict(addresses), None
 
 
@@ -2275,14 +2859,22 @@ def preview_report(reads, request):
         if p["outcome"] == "refused":
             return dict(out, state="refused", words=p.get("words"))
         if p["outcome"] != "done":
-            return dict(out, state="unread", why=f"{host}'s runner answered preview {n} {p['outcome']}, which crew does not read")
+            return dict(
+                out,
+                state="unread",
+                why=f"{host}'s runner answered preview {n} {p['outcome']}, which crew does not read",
+            )
         if p.get("why"):
             return dict(out, state="unread", why=p["why"])
         if p.get("listed") is False:
             return dict(out, state="unlisted")
         doc = p["status"] if p.get("status") is not None else p.get("text")
         if doc is None:
-            return dict(out, state="unread", why=f"{host}'s runner answered preview {n} done, carrying neither sluice's answer nor its listing")
+            return dict(
+                out,
+                state="unread",
+                why=f"{host}'s runner answered preview {n} done, carrying neither sluice's answer nor its listing",
+            )
         name, state, addresses, why = sluice_preview(doc, f"{reading['branch']}'s previews.rec, request {n}")
         if why:
             return dict(out, state="unread", why=why)
@@ -2340,7 +2932,9 @@ def preview_word(shown):
 def asked_at(request):
     """When a request was written, from its Date, as an aware datetime; None where it holds none crew reads."""
     try:
-        return datetime.datetime.strptime(request.get("Date") or "", "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=datetime.timezone.utc)
+        return datetime.datetime.strptime(request.get("Date") or "", "%Y-%m-%dT%H:%M:%SZ").replace(
+            tzinfo=datetime.timezone.utc
+        )
     except ValueError:
         return None
 

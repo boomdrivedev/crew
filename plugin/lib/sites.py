@@ -6,12 +6,13 @@ bolt whose work runs there, as the runner that took it reported (plan.bolt_at), 
 work runs in Flume's places, until the runner reports a place's addresses (crew-sites). Each host is read
 once, for whether it answers (read.3). crew gives no worktree a URL of its own and names no fleet's domain (record
 0071): a place's address, once the runner reports it, is its portless name on its host."""
-import argparse, json, os, pathlib, sys
+
+import argparse, json, pathlib, sys
 
 LIB = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(LIB))
 import crew, plan  # noqa: E402
-from crew import Refusal, fail  # noqa: E402
+from crew import Refusal  # noqa: E402
 
 
 # What crew sites says of a started bolt: its places are Flume's, where crew finds no server, until the runner reports
@@ -24,8 +25,15 @@ def sites(fleet, labels):
     found, errors = [], {}
     found = plan.plans(fleet, labels, errors)
     runs = plan.rail_runs(found)
-    at = {(l, b.name()): t for l, _, _, p in found if p and l in runs for b in p.bolts() if plan.started(b)
-          for t in [plan.known_at(fleet, l, b, runs[l])] if t}
+    at = {
+        (l, b.name()): t
+        for l, _, _, p in found
+        if p and l in runs
+        for b in p.bolts()
+        if plan.started(b)
+        for t in [plan.known_at(fleet, l, b, runs[l])]
+        if t
+    }
     sv = plan.survey(fleet, [(t, bolt) for (_, bolt), t in at.items()], sites=True)
     out = {"from": here, "drives": [], "unread": errors}
     for l in labels:
@@ -37,8 +45,18 @@ def sites(fleet, labels):
                 t = at.get((l, b.name()))
                 if not t:
                     continue
-                h = hosts.setdefault(t["machine"], {"host": t["machine"], "reachable": True, "error": None, "bolts": []})
-                entry = {"bolt": b.name(), "repo": b.get("Repo"), "worktree": None, "url": None, "note": None, "units": [], "fixes": []}
+                h = hosts.setdefault(
+                    t["machine"], {"host": t["machine"], "reachable": True, "error": None, "bolts": []}
+                )
+                entry = {
+                    "bolt": b.name(),
+                    "repo": b.get("Repo"),
+                    "worktree": None,
+                    "url": None,
+                    "note": None,
+                    "units": [],
+                    "fixes": [],
+                }
                 h["bolts"].append(entry)
                 got = sv.get(t["machine"])
                 if not got or not got["ok"]:
@@ -62,8 +80,12 @@ def text(data):
                 continue
             lines.append(f"  {h['host']}" + ("" if h["bolts"] else "  no bolt in flight"))
             for b in h["bolts"]:
-                mark = lambda x: show(x) + ("  (open from a Mac)" if x["note"] == "open from a Mac" and x["url"] else "")
-                lines.append(f"    {b['bolt']:<38} {rel(b['worktree']):<44} {mark(b) if b['worktree'] else (b['note'] or 'no worktree')}  [{b['repo']}]")
+                mark = lambda x: (
+                    show(x) + ("  (open from a Mac)" if x["note"] == "open from a Mac" and x["url"] else "")
+                )
+                lines.append(
+                    f"    {b['bolt']:<38} {rel(b['worktree']):<44} {mark(b) if b['worktree'] else (b['note'] or 'no worktree')}  [{b['repo']}]"
+                )
                 for u in b["units"] + b["fixes"]:
                     lines.append(f"      {u.get('unit') or u.get('fix'):<36} {rel(u['worktree']):<44} {mark(u)}")
     for what, why in data["unread"].items():

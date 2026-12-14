@@ -32,6 +32,7 @@ as answered, and a tell to that agent is refused until its next start.
 
 It writes nothing, and needs nothing but python3's standard library, since it is sent to hosts whose crew may be
 older."""
+
 import json, pathlib, re, sys
 
 MARKS = pathlib.Path.home() / ".local/state/crew/questions"
@@ -89,8 +90,12 @@ def read(sid):
 def session_in(records, agent, session, pane):
     """The session crew recorded of the agent starting in that herdr session and pane, from its records, each (its
     file's time, its session id, its fields): the newest that names all three, or None."""
-    held = [(t, sid) for t, sid, fields in records
-            if (fields.get("CREW_AGENT"), fields.get("CREW_HERDR_SESSION"), fields.get("CREW_PANE")) == (agent, session, pane)]
+    held = [
+        (t, sid)
+        for t, sid, fields in records
+        if (fields.get("CREW_AGENT"), fields.get("CREW_HERDR_SESSION"), fields.get("CREW_PANE"))
+        == (agent, session, pane)
+    ]
     return max(held)[1] if held else None
 
 

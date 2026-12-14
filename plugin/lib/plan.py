@@ -134,10 +134,13 @@ signal's id takes its full id, <capture>/<NN>-<slug>, or its short one, <capture
 
 A command that names no drive reads them all, or the agent's own (CREW_LABEL); --label names one.
 """
-import argparse, base64, bisect, contextlib, datetime, fcntl, io, json, os, pathlib, re, shlex, subprocess, sys, threading, time
+
+import argparse, bisect, contextlib, datetime, fcntl, io, json, os, pathlib, re, shlex, subprocess, sys, threading, time
+
 # getpass, hashlib, shutil, tempfile and urllib.parse are imported where they are used: every crew command starts this
 # module afresh, and those five (OpenSSL, the compression modules) were a third of its start.
 from signal import SIGTERM
+
 # Run as the command, this module is the plan the modules it imports import, so the command holds one reading of the
 # branch, its entries' pushes among its steps, and fetches it once (plan.12), rather than a second copy fetching anew.
 if __name__ == "__main__":
@@ -174,7 +177,7 @@ WRITE_WAIT = 60.0
 # once, then at a doubling interval up to this, so a turn freed is taken within it at a few looks a second.
 WRITE_LOOK = 0.25
 # What a command found out before it wrote or was refused: the drive whose run record its entry goes in.
-CONTEXT = {}
+CONTEXT: dict = {}
 CACHE = pathlib.Path.home() / ".cache/crew/git"
 HEADER = """\
 # The drive's bolts and their units and chores: what is to be built, in
@@ -230,8 +233,10 @@ def need_recutils():
     """Every plan command checks for recutils before anything else."""
     for c in ("recsel", "recfix"):
         if not any(os.access(os.path.join(d, c), os.X_OK) for d in os.environ.get("PATH", "").split(os.pathsep) if d):
-            sys.exit(f"crew's plan needs recutils, and {c} is not on PATH: install the recutils package "
-                     "(crew's devenv.nix declares it; on a host, the host's configuration)")
+            sys.exit(
+                f"crew's plan needs recutils, and {c} is not on PATH: install the recutils package "
+                "(crew's devenv.nix declares it; on a host, the host's configuration)"
+            )
 
 
 # ---------------------------------------------------------------------------------------------------- records
@@ -491,6 +496,7 @@ def relaxed(old, new):
     """Whether a descriptor (new) refuses no record its earlier text (old) passed: the same lines but %doc, %allowed and
     %mandatory, its %allowed allowing every field old's did, or allowing any, and its %mandatory asking no field old's
     did not, as crew's own descriptors change when a field is allowed (in_step, record.DESCRIPTOR)."""
+
     def split(p):
         rest, sets = [], {}
         for n, v in directives(p):
@@ -499,6 +505,7 @@ def relaxed(old, new):
             elif n != "%doc":
                 rest.append((n, v))
         return rest, sets
+
     (rest_old, old_sets), (rest_new, new_sets) = split(old), split(new)
     allowed = "%allowed" not in new_sets or ("%allowed" in old_sets and old_sets["%allowed"] <= new_sets["%allowed"])
     return rest_old == rest_new and allowed and new_sets.get("%mandatory", set()) <= old_sets.get("%mandatory", set())
@@ -517,7 +524,12 @@ def changed_records(was, now):
     import collections
 
     def set_of(ps, p):
-        return next((v.split()[0] for n, v in directives(ps[p.under]) if n == "%rec" and v), None) if p.under is not None else None
+        return (
+            next((v.split()[0] for n, v in directives(ps[p.under]) if n == "%rec" and v), None)
+            if p.under is not None
+            else None
+        )
+
     have = collections.Counter((set_of(was, p), tuple(p.lines)) for p in was if p.kind == "record")
     out = []
     for i, p in enumerate(now):
@@ -535,12 +547,19 @@ def key_clash(paras, chosen, what):
     """Why the chosen records of a file's paragraphs (indexes) break a key, or None: the value of its set's %key field
     one of them holds is held by another record of that set, which recfix checks only among the records it is given, in
     recfix's words, the record's line the file's. A decision on plain paragraphs (code.7)."""
-    keys = {i: v.split()[0] for i, p in enumerate(paras) if p.kind == "descriptor" for n, v in directives(p) if n == "%key" and v}
+    keys = {
+        i: v.split()[0]
+        for i, p in enumerate(paras)
+        if p.kind == "descriptor"
+        for n, v in directives(p)
+        if n == "%key" and v
+    }
     if not keys or not chosen:
         return None
 
     def value(p, key):
         return next((m.group(2).strip() for m in map(FIELD.match, p.lines) if m and m.group(1) == key), None)
+
     held = {}
     for i, p in enumerate(paras):
         if p.kind == "record" and p.under in keys:
@@ -552,8 +571,10 @@ def key_clash(paras, chosen, what):
         if p.under in keys:
             v = value(p, keys[p.under])
             if v is not None and len(held[(p.under, v)]) > 1:
-                return (f"{what} fails recfix --check: {pathlib.Path(what).name}: {p.at}: error: duplicated key value in field "
-                        f"'{keys[p.under]}' in record")
+                return (
+                    f"{what} fails recfix --check: {pathlib.Path(what).name}: {p.at}: error: duplicated key value in field "
+                    f"'{keys[p.under]}' in record"
+                )
     return None
 
 
@@ -564,7 +585,7 @@ def check_parts(paras, chosen, size=RECFIX_RECORDS):
     when none is chosen. A decision on plain paragraphs (code.7)."""
     descriptors = [i for i, p in enumerate(paras) if p.kind == "descriptor"]
     parts = []
-    for part in [chosen[k:k + size] for k in range(0, len(chosen), size)] or [[]]:
+    for part in [chosen[k : k + size] for k in range(0, len(chosen), size)] or [[]]:
         order = [i for i in part if paras[i].under is None]
         for d in descriptors:
             order += [d] + [i for i in part if paras[i].under == d]
@@ -590,7 +611,9 @@ def file_check(path, text, was=None):
         m = re.match(r"^---\n(.*?\n)---\n", text, re.S)
         if not m:
             return f"{path} has no frontmatter", []
-        return None, [("#\n" + m.group(1), None)]  # the comment stands in for the opening ---, so the lines are the file's
+        return None, [
+            ("#\n" + m.group(1), None)
+        ]  # the comment stands in for the opening ---, so the lines are the file's
     now = paras_of(text)
     if not per_record(now):
         return None, [(text, None)]
@@ -626,6 +649,7 @@ def relined(said, what, lines):
     def line(m):
         n = int(m.group(3))
         return f"{m.group(1)}{m.group(2)}{lines[n - 1] if 0 < n <= len(lines) else n}:"
+
     return re.sub(rf"(?m)(^|fails recfix --check: )({name}:\s*)(\d+):", line, said)
 
 
@@ -658,6 +682,7 @@ def escaped(name):
 def blob_of(text):
     """The id git gives a file's text as a blob, made with no process."""
     import hashlib  # here, as the module's rarer imports are
+
     data = text.encode()
     return hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
 
@@ -735,7 +760,9 @@ def read_checked(repo, ref, path, text, was=None):
                 base = newest.read_text().strip()
             except OSError:
                 base = ""
-            held = crew.SHA.fullmatch(base) and (CACHE / f"{repo}.git" / "HEAD").exists()  # its text, where the cache has it
+            held = (
+                crew.SHA.fullmatch(base) and (CACHE / f"{repo}.git" / "HEAD").exists()
+            )  # its text, where the cache has it
             was = cat_file(repo, [base])[0] if held else None
         check_file(path, text, was)
         with contextlib.suppress(OSError):
@@ -797,8 +824,10 @@ def still_allowed(have, want):
     """crew's descriptor of a record set (want), still allowing each field the branch's own (have) allowed and crew's
     no longer does, a Bolt's Team and a Proposal's Agreed among them, so records that carry one pass recfix --check
     with nothing stripped from them (Decision 9 of the-team-machinery-leaves; plan.1, state.2)."""
+
     def allowed(p):
         return next((l.split()[1:] for l in p if l.startswith("%allowed:")), [])
+
     extra = [f for f in allowed(have) if f not in allowed(want)]
     return [l + "".join(f" {f}" for f in extra) if extra and l.startswith("%allowed:") else l for l in want]
 
@@ -813,13 +842,18 @@ def check(plan):
         b, k = u.get("Bolt"), kind_of(u)
         if b:
             b in bolts or fail(f"{k} {u.name()} names bolt {b}, which the plan does not hold")
-            bolts[b].get("Repo") == u.get("Repo") or fail(f"{k} {u.name()} is in {u.get('Repo')} and its bolt {b} in {bolts[b].get('Repo')}")
-        not (is_chore(u) and u.get("Amended")) or fail(f"chore {u.name()} is marked amended, and a chore has no amendment: "
-                                                      "its words change by a drop and an add")
+            bolts[b].get("Repo") == u.get("Repo") or fail(
+                f"{k} {u.name()} is in {u.get('Repo')} and its bolt {b} in {bolts[b].get('Repo')}"
+            )
+        not (is_chore(u) and u.get("Amended")) or fail(
+            f"chore {u.name()} is marked amended, and a chore has no amendment: its words change by a drop and an add"
+        )
         for a in u.all("After"):
             a in units or fail(f"{k} {u.name()} comes after {a}, which the plan does not hold")
             b or fail(f"{k} {u.name()} is queued, so it can come after nothing; dependencies are within a bolt")
-            units[a].get("Bolt") == b or fail(f"{k} {u.name()} comes after {a}, which is in {units[a].get('Bolt') or 'the queue'}, not {b}")
+            units[a].get("Bolt") == b or fail(
+                f"{k} {u.name()} comes after {a}, which is in {units[a].get('Bolt') or 'the queue'}, not {b}"
+            )
     seen, done = set(), set()
 
     def visit(n, path):
@@ -830,6 +864,7 @@ def check(plan):
         for a in units[n].all("After"):
             visit(a, path + [n])
         done.add(n)
+
     for n in units:
         visit(n, [])
     holds_once(plan)
@@ -841,11 +876,15 @@ def holds_once(plan):
     since recfix's %unique is per record and passes two."""
     held = [h.get("Kit") for h in plan.holds()]
     for k in dict.fromkeys(held):
-        held.count(k) == 1 or fail(f"the plan holds {held.count(k)} holds on " + (f"kit {k}" if k else "the whole drive")
-                                   + ", and it may hold one at most: crew plan hold changes the words of the one standing")
+        held.count(k) == 1 or fail(
+            f"the plan holds {held.count(k)} holds on "
+            + (f"kit {k}" if k else "the whole drive")
+            + ", and it may hold one at most: crew plan hold changes the words of the one standing"
+        )
 
 
 # -------------------------------------------------------------------------------------------------- transport
+
 
 def url(repo):
     """Every plan read and write goes over https: gh's credential helper on a Mac, the token helper on a box.
@@ -854,8 +893,19 @@ def url(repo):
 
 
 def gitenv(extra=None):
-    env = {k: v for k, v in os.environ.items() if k not in (
-        "GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_QUARANTINE_PATH")}
+    env = {
+        k: v
+        for k, v in os.environ.items()
+        if k
+        not in (
+            "GIT_DIR",
+            "GIT_WORK_TREE",
+            "GIT_INDEX_FILE",
+            "GIT_OBJECT_DIRECTORY",
+            "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+            "GIT_QUARANTINE_PATH",
+        )
+    }
     env["GIT_TERMINAL_PROMPT"] = "0"
     return dict(env, **(extra or {}))
 
@@ -867,6 +917,7 @@ def cache(repo):
     c = CACHE / f"{repo}.git"
     if not (c / "HEAD").exists():
         import shutil, tempfile
+
         c.parent.mkdir(parents=True, exist_ok=True)
         new = pathlib.Path(tempfile.mkdtemp(dir=c.parent, prefix=f".{c.name}."))
         try:
@@ -977,11 +1028,16 @@ class Reading:
         goes once it is a day old."""
         root = pathlib.Path.home() / ".cache/crew/reads"
         try:
-            old = [d for d in root.iterdir() if re.fullmatch(r".{8}", d.name) and d.is_dir() and time.time() - d.stat().st_mtime >= 86400]
+            old = [
+                d
+                for d in root.iterdir()
+                if re.fullmatch(r".{8}", d.name) and d.is_dir() and time.time() - d.stat().st_mtime >= 86400
+            ]
         except OSError:
             return
         if old:
             import shutil
+
             for d in old:
                 shutil.rmtree(d, ignore_errors=True)
 
@@ -1041,8 +1097,11 @@ def kit_served(kept, stamp, req):
 # The state branch's paths whose blobs a refresh reads at a moved tip in one cat-file: its plan, proposals and moves,
 # its signals and its run record's days the rail reads (BATCH_DAYS); a path past them is read when asked.
 def wanted(path, since):
-    return ("/" not in path and path.endswith(".rec")) or path.startswith("signals/") or (
-        path.startswith("runs/") and path.endswith(".rec") and pathlib.PurePath(path).stem >= since)
+    return (
+        ("/" not in path and path.endswith(".rec"))
+        or path.startswith("signals/")
+        or (path.startswith("runs/") and path.endswith(".rec") and pathlib.PurePath(path).stem >= since)
+    )
 
 
 class Kept:
@@ -1087,7 +1146,9 @@ class Kept:
         self.tips.add(key)
         if key not in self.listings:
             self.listings[key] = files = blobs_at(repo, tip)
-            since = (datetime.datetime.now(datetime.timezone.utc).date() - datetime.timedelta(days=BATCH_DAYS + 1)).isoformat()
+            since = (
+                datetime.datetime.now(datetime.timezone.utc).date() - datetime.timedelta(days=BATCH_DAYS + 1)
+            ).isoformat()
             new = sorted({b for p, b in files.items() if wanted(p, since) and b not in self.blobs})
             self.blobs.update(zip(new, cat_file(repo, new)))
         return self.listings[key]
@@ -1103,8 +1164,12 @@ class Kept:
         if blob not in self.parsed:
             paras = record.records_of(self.text(repo, blob) or "")
             held = self.records
-            self.parsed[blob] = [e for p in paras for e in [held[p] if p in held else held.setdefault(p, record.entry_of(p))]
-                                 if e is not None]
+            self.parsed[blob] = [
+                e
+                for p in paras
+                for e in [held[p] if p in held else held.setdefault(p, record.entry_of(p))]
+                if e is not None
+            ]
             self.paras[blob] = paras
         return self.parsed[blob]
 
@@ -1116,7 +1181,9 @@ class Kept:
         self.listings = {k: v for k, v in self.listings.items() if k in self.tips}
         self.tips = set()
         live = {b for files in self.listings.values() for b in files.values()}
-        self.blobs = {b: t for b, t in self.blobs.items() if b in live or any(f["blob"] == b for f in self.runner_files.values())}
+        self.blobs = {
+            b: t for b, t in self.blobs.items() if b in live or any(f["blob"] == b for f in self.runner_files.values())
+        }
         self.checked &= live
         self.parsed = {b: es for b, es in self.parsed.items() if b in live}
         self.requests = {b: rq for b, rq in self.requests.items() if b in live}
@@ -1150,9 +1217,15 @@ def cat_file(repo, names):
     a list in order, None for one that is not there or is no blob."""
     if not names:
         return []
-    r = subprocess.run(["git", "-C", str(cache(repo)), "cat-file", "--batch"], input="".join(f"{n}\n" for n in names).encode(),
-                       capture_output=True, env=gitenv())
-    r.returncode == 0 or fail(f"git cat-file in crew's cache of {repo} failed: {r.stderr.decode(errors='replace').strip()}")
+    r = subprocess.run(
+        ["git", "-C", str(cache(repo)), "cat-file", "--batch"],
+        input="".join(f"{n}\n" for n in names).encode(),
+        capture_output=True,
+        env=gitenv(),
+    )
+    r.returncode == 0 or fail(
+        f"git cat-file in crew's cache of {repo} failed: {r.stderr.decode(errors='replace').strip()}"
+    )
     out, data, i = [], r.stdout, 0
     for _ in names:
         nl = data.index(b"\n", i)
@@ -1161,7 +1234,7 @@ def cat_file(repo, names):
             out.append(None)
             continue
         _, kind, size = head.rsplit(b" ", 2)
-        out.append(data[i:i + int(size)].decode("utf-8", "replace") if kind == b"blob" else None)
+        out.append(data[i : i + int(size)].decode("utf-8", "replace") if kind == b"blob" else None)
         i += int(size) + 1
     return out
 
@@ -1187,8 +1260,17 @@ def tip_of(repo, ref, fresh=False):
         return held or None
     with_it = beside(ref)
     for n in range(LOCK_TRIES):
-        r = git(repo, "fetch", "--quiet", "--no-tags", *(["--prune"] if with_it else []), url(repo), f"+refs/heads/{ref}:refs/crew/{ref}",
-                *with_it, check=False)
+        r = git(
+            repo,
+            "fetch",
+            "--quiet",
+            "--no-tags",
+            *(["--prune"] if with_it else []),
+            url(repo),
+            f"+refs/heads/{ref}:refs/crew/{ref}",
+            *with_it,
+            check=False,
+        )
         if was_stopped(r) or not (r.returncode and "cannot lock ref" in r.stderr):
             break
         time.sleep(0.1 * (n + 1))
@@ -1216,7 +1298,9 @@ def tips_of(repo, refs):
         specs = [s for ref in refs for s in [f"+refs/heads/{ref}:refs/crew/{ref}", *beside(ref)]]
         prune = any(beside(ref) for ref in refs)
         for n in range(LOCK_TRIES):
-            r = git(repo, "fetch", "--quiet", "--no-tags", *(["--prune"] if prune else []), url(repo), *specs, check=False)
+            r = git(
+                repo, "fetch", "--quiet", "--no-tags", *(["--prune"] if prune else []), url(repo), *specs, check=False
+            )
             if was_stopped(r) or not (r.returncode and "cannot lock ref" in r.stderr):
                 break
             time.sleep(0.1 * (n + 1))
@@ -1226,7 +1310,14 @@ def tips_of(repo, refs):
             break
         if "couldn't find remote ref" not in r.stderr:
             fail(f"could not fetch {', '.join(refs)} of {repo} over https: {r.stderr.strip()}")
-        gone = next((ref for ref in refs if re.search(rf"couldn't find remote ref (refs/heads/)?{re.escape(ref)}\s*$", r.stderr, re.M)), None)
+        gone = next(
+            (
+                ref
+                for ref in refs
+                if re.search(rf"couldn't find remote ref (refs/heads/)?{re.escape(ref)}\s*$", r.stderr, re.M)
+            ),
+            None,
+        )
         if gone is None:
             return dict(out, **{ref: tip_of(repo, ref, fresh=True) for ref in refs})
         out[gone] = None
@@ -1255,8 +1346,10 @@ def runner_tips(repo, label, fetch=True):
     c, prefix = CACHE / f"{repo}.git", f"refs/crew/{label}/runner/"
     tips = crew.files_refs(c, prefix) if (c / "HEAD").exists() else {}
     if tips is None:
-        tips = dict(l.split(" ", 1) for l in git(repo, "for-each-ref", "--format=%(refname) %(objectname)", prefix).splitlines())
-    return {name[len(prefix):]: sha for name, sha in tips.items() if crew.NAME.match(name[len(prefix):])}
+        tips = dict(
+            l.split(" ", 1) for l in git(repo, "for-each-ref", "--format=%(refname) %(objectname)", prefix).splitlines()
+        )
+    return {name[len(prefix) :]: sha for name, sha in tips.items() if crew.NAME.match(name[len(prefix) :])}
 
 
 def drive_hosts(fleet, label, fetch=True):
@@ -1285,8 +1378,11 @@ def runners(repo, label):
     if READ.held(name) is not None:
         return READ.held(name)
     k = READ.follower
-    out = {h: k.runner_reads[(repo, label, h)][1] for h in tips
-           if k is not None and k.runner_reads.get((repo, label, h), (None,))[0] == tips[h]}
+    out = {
+        h: k.runner_reads[(repo, label, h)][1]
+        for h in tips
+        if k is not None and k.runner_reads.get((repo, label, h), (None,))[0] == tips[h]
+    }
     moved = sorted(h for h in tips if h not in out)
     if k is not None and all(crew.SHA.fullmatch(tips[h] or "") for h in moved):
         for h in moved:
@@ -1377,8 +1473,12 @@ def runner_file(k, repo, ref, path, blob):
     read_checked(repo, ref, path, text, was=was)
     recs = dict(held["recs"]) if held is not None else {}
     plan = Plan(text, recs)
-    k.runner_files[(repo, ref, path)] = {"blob": blob, "plan": plan, "decoded": (held or {}).get("decoded", {}),
-                                         "recs": {key: recs[key] for key in plan.held}}
+    k.runner_files[(repo, ref, path)] = {
+        "blob": blob,
+        "plan": plan,
+        "decoded": (held or {}).get("decoded", {}),
+        "recs": {key: recs[key] for key in plan.held},
+    }
     return plan
 
 
@@ -1393,8 +1493,12 @@ def tip_here(repo, ref):
     got = crew.files_ref(c, f"refs/crew/{ref}")
     if got is not None:
         return got
-    r = subprocess.run(["git", "-C", str(c), "rev-parse", "--verify", "-q", f"refs/crew/{ref}^{{commit}}"], capture_output=True,
-                       text=True, env=gitenv())
+    r = subprocess.run(
+        ["git", "-C", str(c), "rev-parse", "--verify", "-q", f"refs/crew/{ref}^{{commit}}"],
+        capture_output=True,
+        text=True,
+        env=gitenv(),
+    )
     return r.stdout.strip() if r.returncode == 0 else "" if r.returncode == 1 and not r.stderr.strip() else None
 
 
@@ -1411,6 +1515,7 @@ def commit(repo, parent, files, message):
     """A commit of files' new text ({path: text}) on top of parent, made through a temporary index: no working tree
     is touched, and no other path changes."""
     import tempfile
+
     with tempfile.TemporaryDirectory() as d:
         idx = {"GIT_INDEX_FILE": str(pathlib.Path(d) / "index")}
         git(repo, "read-tree", *([parent] if parent else ["--empty"]), env=idx)
@@ -1420,14 +1525,21 @@ def commit(repo, parent, files, message):
             texts.append(pathlib.Path(d) / f"blob-{i}")
             texts[-1].write_text(files[path])
         blobs = git(repo, "hash-object", "-w", "--stdin-paths", input="".join(f"{t}\n" for t in texts)).split("\n")
-        git(repo, "update-index", "--add", "--index-info", input="".join(f"100644 {b}\t{p}\n" for b, p in zip(blobs, paths)), env=idx)
+        git(
+            repo,
+            "update-index",
+            "--add",
+            "--index-info",
+            input="".join(f"100644 {b}\t{p}\n" for b, p in zip(blobs, paths)),
+            env=idx,
+        )
         tree = git(repo, "write-tree", env=idx)
     return git(repo, "commit-tree", tree, *(["-p", parent] if parent else []), "-F", "-", input=message)
 
 
 # This process's hold of each branch's write lock (one_writer), by (repo, ref): [its thread lock, how deep its holder
 # is in it, the lock file it holds open].
-WRITING = {}
+WRITING: dict = {}
 WRITING_GUARD = threading.Lock()
 
 
@@ -1448,8 +1560,10 @@ def turn_refused(ref, repo, waited, held):
     names (holder_line's text, or "" when it names none). A decision on plain facts (code.7)."""
     pid, since, words = (held.split(" ", 2) + ["", ""])[:3] if held.strip() else ("", "", "")
     who = f", process {pid} (crew {words.strip()}) writing since {since}" if pid and since else ""
-    return (f"another crew command on this host is writing {ref} of {repo}{who}, and this write waited {waited:.0f} s for its "
-            f"turn, the most a write waits: nothing was written")
+    return (
+        f"another crew command on this host is writing {ref} of {repo}{who}, and this write waited {waited:.0f} s for its "
+        f"turn, the most a write waits: nothing was written"
+    )
 
 
 def turn_look(n):
@@ -1499,7 +1613,13 @@ def one_writer(repo, ref, wait=True):
                 return
             f.seek(0)
             f.truncate()
-            f.write(holder_line(os.getpid(), datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), sys.argv[1:]))
+            f.write(
+                holder_line(
+                    os.getpid(),
+                    datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                    sys.argv[1:],
+                )
+            )
             f.flush()
             held[2] = f
         held[1] += 1
@@ -1596,7 +1716,10 @@ def land(repo, ref, path, make, wait=True):
         tip = newest_here(repo, ref, tip if wait else tip_of(repo, ref))
         for n in range(1 + REPLAYS):
             made = make(tip)
-            steps = [(text if path is None else {path: text}, message) for text, message in (made if isinstance(made, list) else [made])]
+            steps = [
+                (text if path is None else {path: text}, message)
+                for text, message in (made if isinstance(made, list) else [made])
+            ]
             if not steps:
                 return tip  # nothing left to write: a write before it on this host carried it
             sha, parent = tip, AtParent(repo, tip)
@@ -1619,10 +1742,13 @@ def land(repo, ref, path, make, wait=True):
                 # No refusal of the branch: the push may have landed, so it is never made again here, and the next read
                 # fetches to see (weir C.3).
                 READ.forget_tip(repo, ref)
-                fail(f"the push of {ref} to {repo} failed: {r.stderr.strip()}; it is not pushed again, and the next write "
-                     "reads whether it landed")
+                fail(
+                    f"the push of {ref} to {repo} failed: {r.stderr.strip()}; it is not pushed again, and the next write "
+                    "reads whether it landed"
+                )
             if n < REPLAYS:  # the last refusal waits for no replay, and is still fetched to tell a moved branch
                 import random  # here, as the module's rarer imports are: only a refused push draws
+
                 wait = replay_wait(n, random.random())
                 time.sleep(wait)
                 waited += wait
@@ -1630,18 +1756,22 @@ def land(repo, ref, path, make, wait=True):
             if moved == tip:
                 fail(f"the push of {ref} to {repo} failed: {r.stderr.strip()}")
             tip = moved
-        fail(f"{ref} of {repo} kept moving: the write was applied {1 + REPLAYS} times, waiting {waited:.1f} s in all "
-             "between them, and each push was refused")
+        fail(
+            f"{ref} of {repo} kept moving: the write was applied {1 + REPLAYS} times, waiting {waited:.1f} s in all "
+            "between them, and each push was refused"
+        )
 
 
 def agent():
     """Who is writing: the agent crew started (CREW_AGENT), or the role's run the command's Flume place is, named as
     the role (crew.caller), else the user at this host."""
     import getpass
+
     return crew.caller() or f"{getpass.getuser()}@{crew.this_host()}"
 
 
 # ---------------------------------------------------------------------------------------------------- the plan
+
 
 def state_of(fleet, label):
     """A drive's state repository and its branch there: <owner>/<name> and <label>/main."""
@@ -1682,12 +1812,18 @@ class Write:
         self.repo, self.label, self.tip, self.plan, self.subject = repo, label, tip, plan, None
         self.files = {}  # every other file the change replaced, {path: text}, committed with the plan
         self.on, self.frm = [], []  # objects only the change can name, for the write's run-record entry
-        self.asked, self.held = [], []  # the asks the change wrote in its commit (ask_lines), and the keys it found held
+        self.asked, self.held = (
+            [],
+            [],
+        )  # the asks the change wrote in its commit (ask_lines), and the keys it found held
         # the act its entry is, where the change decides it at the tip it is applied to, and each further entry of its
         # one commit, (id, act, on, fields), its fields with its "why" and "frm" where it has its own and its id None
         # where the write makes it, carried in the commit and named there beside the act's (carried)
         self.act, self.also = None, []
-        self.why, self.fields = None, {}  # the entry's Why and fields where only the tip the change is applied to says them
+        self.why, self.fields = (
+            None,
+            {},
+        )  # the entry's Why and fields where only the tip the change is applied to says them
         self.renaming = []  # each rename this write makes, (old, new), through which appended reads requests.rec
         self.requested = []  # the number of each request the change appended (request), which no runner can have read yet
 
@@ -1697,13 +1833,18 @@ class Write:
 
     def paths(self, prefix):
         """The branch's files under prefix as the change has left them: at the tip (paths_at), with any it added, sorted."""
-        return sorted(set(paths_at(self.repo, self.tip, prefix) if self.tip else []) | {p for p in self.files if p.startswith(prefix)})
+        return sorted(
+            set(paths_at(self.repo, self.tip, prefix) if self.tip else [])
+            | {p for p in self.files if p.startswith(prefix)}
+        )
 
     def texts(self, paths):
         """Files of the branch as the change has left them (text), those at the tip read in one cat-file, as landings_at reads
         the run record whole (plan.12); None for one that is not there."""
         at = [p for p in paths if p not in self.files]
-        got = dict(zip(at, cat_file(self.repo, [f"{self.tip}:{p}" for p in at]) if at and self.tip else [None] * len(at)))
+        got = dict(
+            zip(at, cat_file(self.repo, [f"{self.tip}:{p}" for p in at]) if at and self.tip else [None] * len(at))
+        )
         return [self.files[p] if p in self.files else got[p] for p in paths]
 
     def replace(self, path, text):
@@ -1724,7 +1865,9 @@ class Write:
         each entry once, oldest first, as drive_entries reads it from the branch's tip (read.5), so a check of it
         is made again on each replay (plan.1)."""
         if getattr(self, "_entries", None) is None:
-            since = (datetime.datetime.now(datetime.timezone.utc).date() - datetime.timedelta(days=BATCH_DAYS)).isoformat()
+            since = (
+                datetime.datetime.now(datetime.timezone.utc).date() - datetime.timedelta(days=BATCH_DAYS)
+            ).isoformat()
             seen = {}
             for e in record.at(self.repo, self.tip, since):
                 seen.setdefault(e["Id"], e)
@@ -1754,14 +1897,22 @@ class Write:
 
     def gone(self, kind, name, word=None):
         by = removed_by(self.repo, self.tip, kind, name)
-        fail(f"no {word or kind.lower()} {name} in {self.label}/main of {self.repo}" + (f": {by} removed it" if by else ""))
+        fail(
+            f"no {word or kind.lower()} {name} in {self.label}/main of {self.repo}"
+            + (f": {by} removed it" if by else "")
+        )
 
 
 def message(subject, body, eid):
     """A commit message: the subject, the body where there is one, and the Crew-Entry trailer naming the run-record
     entry that describes the commit, or one trailer for each of several, an act's and each ask written with it."""
     eids = [e for e in (eid if isinstance(eid, list) else [eid]) if e]
-    return subject + (f"\n\n{body}" if body else "") + ("\n\n" + "\n".join(f"Crew-Entry: {e}" for e in eids) if eids else "") + "\n"
+    return (
+        subject
+        + (f"\n\n{body}" if body else "")
+        + ("\n\n" + "\n".join(f"Crew-Entry: {e}" for e in eids) if eids else "")
+        + "\n"
+    )
 
 
 def unacted(act, subject):
@@ -1769,8 +1920,10 @@ def unacted(act, subject):
     its commit would name a run-record entry that nothing writes."""
     if act:
         return None
-    return (f"crew does not write \"{subject}\": a write names its act, whose run-record entry its commit names and the "
-            "write itself records, and this one names none (plan.2)")
+    return (
+        f'crew does not write "{subject}": a write names its act, whose run-record entry its commit names and the '
+        "write itself records, and this one names none (plan.2)"
+    )
 
 
 def write(fleet, label, change, subject, body="", act=None, on=(), frm=(), fields=None, by=None, why=None):
@@ -1803,12 +1956,18 @@ def write(fleet, label, change, subject, body="", act=None, on=(), frm=(), field
         if "requests.rec" in w.files:
             appended(w)
         seen.update(touched=touched, label=label, subject=f"{w.subject or subject} ({agent()})", held=w.held)
-        own = dict(act=w.act or act, on=list(on) + w.on, frm=list(frm) + w.frm, why=why or w.why or record.subject(seen["subject"]),
-                   **{**(fields or {}), **w.fields})
+        own = dict(
+            act=w.act or act,
+            on=list(on) + w.on,
+            frm=list(frm) + w.frm,
+            why=why or w.why or record.subject(seen["subject"]),
+            **{**(fields or {}), **w.fields},
+        )
         seen["day"], seen["carried"] = carried(w, label, seen["eid"], own, by)
         seen["asked"] = w.asked
         files = {"plan.rec": w.plan.text(), **w.files}
         return files, message(seen["subject"], body, [eid for eid, _ in seen["carried"]])
+
     sha = land(repo, ref, None, make)
     print(f"{ref} {sha[:7]}: {seen['subject']}")
     for _, lines in seen["carried"]:
@@ -1828,12 +1987,29 @@ def carried(w, label, eid, own, by=None):
     now = datetime.datetime.now(datetime.timezone.utc)
     entries = [(eid, record.fields_of(eid, now, by=by, **own))]
     for e, rec in w.asked:
-        entries.append((e, record.fields_of(e, now, **record.ask_entry(f"{label}-{rec.get('Role')}", rec.get("What"), rec.get("Names"),
-                                                                        rec.get("Words")))))
+        entries.append(
+            (
+                e,
+                record.fields_of(
+                    e,
+                    now,
+                    **record.ask_entry(
+                        f"{label}-{rec.get('Role')}", rec.get("What"), rec.get("Names"), rec.get("Words")
+                    ),
+                ),
+            )
+        )
     for e, act, on, more in w.also:
         e = e or record.new_id()  # an id the change left to the write, made in the order of its acts
         rest = {k: v for k, v in more.items() if k not in ("why", "frm")}
-        entries.append((e, record.fields_of(e, now, act, on, more.get("frm") or [], why=more.get("why") or own["why"], by=by, **rest)))
+        entries.append(
+            (
+                e,
+                record.fields_of(
+                    e, now, act, on, more.get("frm") or [], why=more.get("why") or own["why"], by=by, **rest
+                ),
+            )
+        )
     lines = [(e, record.entry_text(f)) for e, f in entries]
     day = now.date().isoformat()
     path = f"runs/{crew.this_host()}/{day}.rec"
@@ -1902,7 +2078,9 @@ def appended_refusal(was, now, renaming=()):
     through each rename of renaming, (old, new) in order, as the write's rename left it (rename_rec)."""
     for old, new in renaming:
         was = rename_rec(was, RENAMED_FIELDS["requests.rec"], old, new)[0]
-    return runner.append_refusal([r.fields for r in Plan(was).recs("Request")], [r.fields for r in Plan(now).recs("Request")])
+    return runner.append_refusal(
+        [r.fields for r in Plan(was).recs("Request")], [r.fields for r in Plan(now).recs("Request")]
+    )
 
 
 def either(rows):
@@ -1918,6 +2096,7 @@ def push_now(fleet, label):
 
 
 # --------------------------------------------------------------------------------------------- crew state init
+
 
 def state_init(fleet, a):
     """Create the drive's branch, adopting what the drive had: the first blueprints repo's plan/<label> is
@@ -1951,10 +2130,23 @@ def state_init(fleet, a):
             r.returncode == 0 or fail(f"could not push plan/{label} of {bp} to {repo} as {ref}: {r.stderr.strip()}")
             tip = tip_of(repo, ref, fresh=True)
             did.append(f"adopted plan/{label} of {bp} at {t[:7]}, with its history")
-            record.emit(label, "state.init", [f"plan/{label}"], commit=[f"{repo}@{tip}"], why=f"state({label}): adopt plan/{label} of {bp}")
+            record.emit(
+                label,
+                "state.init",
+                [f"plan/{label}"],
+                commit=[f"{repo}@{tip}"],
+                why=f"state({label}): adopt plan/{label} of {bp}",
+            )
         else:
-            tip = init_step(repo, ref, label, f"state({label}): start the drive's plan",
-                            lambda w_tip, files: files.update({"plan.rec": HEADER}) if w_tip is None else fail(f"{repo} has {ref} since {w_tip[:7]}"))
+            tip = init_step(
+                repo,
+                ref,
+                label,
+                f"state({label}): start the drive's plan",
+                lambda w_tip, files: (
+                    files.update({"plan.rec": HEADER}) if w_tip is None else fail(f"{repo} has {ref} since {w_tip[:7]}")
+                ),
+            )
             did.append("started an empty plan")
     for bp, t, plan in joins:
         mark = f"join plan/{label} of {bp} at {t[:7]}"
@@ -1965,13 +2157,16 @@ def state_init(fleet, a):
             have = read(repo, ref, w_tip)
             joined_into(have, plan, bp, f"{ref} of {repo}", label)
             files["plan.rec"] = have.text()
+
         tip = init_step(repo, ref, label, f"state({label}): {mark}", join)
         did.append(f"joined plan/{label} of {bp} at {t[:7]}")
     if in_step(read(repo, ref, tip)):
+
         def step(w_tip, files):
             have = read(repo, ref, w_tip)
             in_step(have)
             files["plan.rec"] = have.text()
+
         tip = init_step(repo, ref, label, f"state({label}): the plan's record descriptors in step with crew's", step)
         did.append("brought the plan's record descriptors in step with crew's")
     if show(repo, tip, "moves.rec") is None:
@@ -1986,9 +2181,22 @@ def state_init(fleet, a):
             files["moves.rec"] = moves_file(recs)
             if show(repo, w_tip, "proposals.rec") is None:
                 files["proposals.rec"] = PROPOSALS
-        tip = init_step(repo, ref, label, f"state({label}): moves.rec, with the {len(recs)} moves of {src}'s signals/moves.rec{at}", start_moves)
+
+        tip = init_step(
+            repo,
+            ref,
+            label,
+            f"state({label}): moves.rec, with the {len(recs)} moves of {src}'s signals/moves.rec{at}",
+            start_moves,
+        )
         did.append(f"added moves.rec with {len(recs)} moves of {src}{at}")
-    return {"repository": repo, "branch": ref, "tip": tip, "outcome": "made" if absent else "finished" if did else "exists", "did": did}
+    return {
+        "repository": repo,
+        "branch": ref,
+        "tip": tip,
+        "outcome": "made" if absent else "finished" if did else "exists",
+        "did": did,
+    }
 
 
 def state_init_cmd(fleet, a):
@@ -1997,6 +2205,7 @@ def state_init_cmd(fleet, a):
 
 
 # ------------------------------------------------------------------------------------------- crew drive set
+
 
 def drive_set(a):
     """crew drive set <label> (drive-setup; design of crew-makes-a-new-drives-state, Decision 6): the drive its flags
@@ -2027,9 +2236,16 @@ def drive_set(a):
     with open(teams.parent / ".teams.lock", "a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         linked = teams.is_symlink()
-        step = crew.teams_step({"linked": linked, "target": os.readlink(teams) if linked else None,
-                                "text": teams.read_bytes() if teams.exists() else None, "aside_taken": os.path.lexists(aside),
-                                "given": given, "here": here})
+        step = crew.teams_step(
+            {
+                "linked": linked,
+                "target": os.readlink(teams) if linked else None,
+                "text": teams.read_bytes() if teams.exists() else None,
+                "aside_taken": os.path.lexists(aside),
+                "given": given,
+                "here": here,
+            }
+        )
         if step["step"] in ("write", "aside"):
             new = teams.with_name(f"{teams.name}.{os.getpid()}.new")
             new.write_text(step["text"])
@@ -2038,22 +2254,37 @@ def drive_set(a):
                     os.link(teams, aside)
                 except FileExistsError:
                     new.unlink()
-                    fail(f"{aside}, where crew drive set moves a teams file it cannot read at all once, is taken: {teams} and it are "
-                         "left as they are, and nothing was written")
+                    fail(
+                        f"{aside}, where crew drive set moves a teams file it cannot read at all once, is taken: {teams} and it are "
+                        "left as they are, and nothing was written"
+                    )
             os.replace(new, teams)
     crew.load.cache_clear()
     CONTEXT["teams_done"] = True
     changed = step.get("changed") or []
-    eid = record.emit(label, "drive.set", [f"drive/{label}"], why="set " + ", ".join(changed), push=False) if changed else None
+    eid = (
+        record.emit(label, "drive.set", [f"drive/{label}"], why="set " + ", ".join(changed), push=False)
+        if changed
+        else None
+    )
     try:
         st = state_init(crew.load(), a)
     except Refusal as e:
         fail(crew.state_unmade(label, str(e)))
     record.reach(label, eid, said=True)
     outcome = {"write": "written", "aside": "written", "unchanged": "unchanged", "linked": "linked"}[step["step"]]
-    done = {"label": label, "state": st,
-            "teams": {"file": str(teams), "outcome": outcome, "aside": str(aside) if step["step"] == "aside" else None,
-                      "reason": step.get("reason"), "target": step.get("target"), "changed": changed}}
+    done = {
+        "label": label,
+        "state": st,
+        "teams": {
+            "file": str(teams),
+            "outcome": outcome,
+            "aside": str(aside) if step["step"] == "aside" else None,
+            "reason": step.get("reason"),
+            "target": step.get("target"),
+            "changed": changed,
+        },
+    }
     print(crew.drive_said(done, a.json))
 
 
@@ -2082,8 +2313,10 @@ def shared_name(label, plans):
         for r in plan.bolts() + plan.work():
             other = owner.setdefault((r.kind, r.name()), bp)
             if other != bp:
-                return (f"plan/{label} of {other} and plan/{label} of {bp} both hold {r.kind.lower()} {r.name()}: "
-                        "rename one in its plan first; nothing was written")
+                return (
+                    f"plan/{label} of {other} and plan/{label} of {bp} both hold {r.kind.lower()} {r.name()}: "
+                    "rename one in its plan first; nothing was written"
+                )
     return None
 
 
@@ -2092,7 +2325,8 @@ def joined_into(have, plan, bp, where, label):
     made to name bp, refused when the branch (where) already holds one by that name; then crew's own rules checked."""
     for r in plan.bolts() + plan.work():
         (have.bolt if r.kind == "Bolt" else have.item)(r.name()) is None or fail(
-            f"{where} already holds {r.kind.lower()} {r.name()}, which plan/{label} of {bp} also holds; nothing was joined")
+            f"{where} already holds {r.kind.lower()} {r.name()}, which plan/{label} of {bp} also holds; nothing was joined"
+        )
         have.insert(Rec(r.kind, [(n, v if n != "Source" or ":" in v else f"{bp}:{v}") for n, v in r.fields]))
     check(have)
 
@@ -2118,9 +2352,12 @@ def init_step(repo, ref, label, subject, make_files):
         now = datetime.datetime.now(datetime.timezone.utc)
         lines = record.entry_text(record.fields_of(eid, now, "state.init", [f"plan/{label}"], why=subject))
         path = f"runs/{crew.this_host()}/{now.date().isoformat()}.rec"
-        files[path] = record.with_entries(files[path] if path in files else show(repo, tip, path) if tip else None, {eid: lines})
+        files[path] = record.with_entries(
+            files[path] if path in files else show(repo, tip, path) if tip else None, {eid: lines}
+        )
         seen.update(day=now.date().isoformat(), lines=lines)
         return files, message(f"{subject} ({agent()})", "", eid)
+
     sha = land(repo, ref, None, make)
     record.append(label, seen["day"], seen["lines"])
     record.reach(label, said=True)
@@ -2138,7 +2375,9 @@ def gathered(fleet, host, req):
     it is read in this process, as the same JSON, sparing a Python start each read; on another it is piped to that
     host's python3, since its crew may be older (code.1)."""
     if host == crew.this_host():
-        if os.environ.get("CREW_TEST_READS"):  # crew's tests count a command's reads of the kits, a piped one by its python3
+        if os.environ.get(
+            "CREW_TEST_READS"
+        ):  # crew's tests count a command's reads of the kits, a piped one by its python3
             with open(os.environ["CREW_TEST_READS"], "a") as f:
                 f.write(f"{host} {'stamp' if req.get('stamp') else 'gather'}\n")
         try:
@@ -2146,6 +2385,7 @@ def gathered(fleet, host, req):
             return json.loads(json.dumps(gather.read(req, running))), None
         except Exception as e:
             import traceback
+
             return None, traceback.format_exception_only(e)[-1].strip()
     r = crew.on_machine(fleet, host, ["python3", "-", json.dumps(req)], input=GATHER)
     if r.returncode:
@@ -2160,7 +2400,9 @@ def stamped(fleet, host, kits, labels=(), routes=False):
     another, the follower's check that nothing moved there (plan.12). At the follower's clock's tick, with routes, it
     also asks the host's portless routes, {"routes": routes}: one portless here, and the same ssh there. It asks no
     sluice."""
-    return gathered(fleet, host, {"kits": kits, "stamp": True, "labels": sorted(labels), **({"routes": True} if routes else {})})
+    return gathered(
+        fleet, host, {"kits": kits, "stamp": True, "labels": sorted(labels), **({"routes": True} if routes else {})}
+    )
 
 
 def open_bolts(plan_, repo):
@@ -2213,7 +2455,9 @@ def survey(fleet, held, sites=False, board=False, fetch=False, plans=None):
         kt = t["kit"]
         # a kit in the runner's clone is read as the runner last fetched it, with no fetch (crew.fetches_in)
         asked = {"fetch": crew.fetches_in(fleet, t["machine"], kt["main"])} if fetch else {}
-        k = hosts.setdefault(t["machine"], {}).setdefault(kt["main"], {"main": kt["main"], "dir": kt["dir"], "bolts": [], **asked})
+        k = hosts.setdefault(t["machine"], {}).setdefault(
+            kt["main"], {"main": kt["main"], "dir": kt["dir"], "bolts": [], **asked}
+        )
         if bolt and bolt not in k["bolts"]:
             k["bolts"].append(bolt)
     for (host, main), names in kits_open(held, plans).items():
@@ -2221,9 +2465,15 @@ def survey(fleet, held, sites=False, board=False, fetch=False, plans=None):
     out, kept = {}, READ.follower if board and not fetch else None  # the follower's read is the board's survey
     for host, kits in sorted(hosts.items()):
         # a kit already read serves only a read of the bolts it was read for: one asked for another bolt is read again
-        have = {} if sites or fetch else {m: k for m, k in READ.kits(host).items()
-                                          if m in kits and all(b in (k.get("bolts") or {}) for b in kits[m]["bolts"])
-                                          and open_served(k, kits[m])}
+        have = (
+            {}
+            if sites or fetch
+            else {
+                m: k
+                for m, k in READ.kits(host).items()
+                if m in kits and all(b in (k.get("bolts") or {}) for b in kits[m]["bolts"]) and open_served(k, kits[m])
+            }
+        )
         if kept is not None:
             have.update({m: a for m, k in kits.items() if (a := kept.served(host, m, k)) is not None})
             for m in have:
@@ -2232,12 +2482,23 @@ def survey(fleet, held, sites=False, board=False, fetch=False, plans=None):
             # a sweep of the follower's read: each kit its board survey read this refresh for every bolt asked is
             # served, nothing gathered again (plan.12)
             used = READ.follower.used.get(host, {})
-            have.update({m: a for m, k in kits.items() if m not in have for a in [(used.get(m) or (None, None))[1]]
-                         if a and a.get("ok") and all(b in (a.get("bolts") or {}) for b in k["bolts"]) and open_served(a, k)})
+            have.update(
+                {
+                    m: a
+                    for m, k in kits.items()
+                    if m not in have
+                    for a in [(used.get(m) or (None, None))[1]]
+                    if a and a.get("ok") and all(b in (a.get("bolts") or {}) for b in k["bolts"]) and open_served(a, k)
+                }
+            )
         ask = [k for m, k in kits.items() if m not in have]
         if ask:
-            req = {"kits": list(ask), "sites": sites,
-                   **({"board": True} if board else {}), **({"stamped": True} if kept is not None else {})}
+            req = {
+                "kits": list(ask),
+                "sites": sites,
+                **({"board": True} if board else {}),
+                **({"stamped": True} if kept is not None else {}),
+            }
             got, error = gathered(fleet, host, req)
             for k in ask if kept is not None else ():
                 kept.use(host, k["main"], k, None if error else got.get(k["main"]))
@@ -2306,7 +2567,14 @@ class Stages:
     the runner that took its work reported it (at, bolt_at)."""
 
     def __init__(self, fleet, plan, survey, runs=None, label=None):
-        self.fleet, self.plan, self.survey, self.memo, self.runs, self.label = fleet, plan, survey, {}, dict(runs or {}), label
+        self.fleet, self.plan, self.survey, self.memo, self.runs, self.label = (
+            fleet,
+            plan,
+            survey,
+            {},
+            dict(runs or {}),
+            label,
+        )
         self.mains, self.drive = {}, None  # each bolt's reading on main (main_landing), and the drive's run record
 
     def runner(self, label):
@@ -2333,7 +2601,11 @@ class Stages:
         else:
             requests, reads = run
             launch = runner.launch_of(requests, work)
-            s = runner.piece_stage(requests, reads, launch) if launch is not None else runner.stage_of(work, None, None, None, True)
+            s = (
+                runner.piece_stage(requests, reads, launch)
+                if launch is not None
+                else runner.stage_of(work, None, None, None, True)
+            )
             n = runner.number(launch.get("Request")) if launch is not None else None
             reading = runner.taken(reads, n)[0] if launch is not None else None
             place = reading["places"].get(n) if reading else None
@@ -2361,7 +2633,11 @@ class Stages:
         launch = runner.launch_of(requests, f"bolt/{bolt.name()}")
         if launch is None:
             # one whose work its kit's main holds has landed, and says nothing of the crew that started it (Decision 3)
-            return {"stage": "landed"} if self.main_landing(bolt)[0] else {"stage": "legacy", "words": runner.legacy_said(bolt.name())}
+            return (
+                {"stage": "landed"}
+                if self.main_landing(bolt)[0]
+                else {"stage": "legacy", "words": runner.legacy_said(bolt.name())}
+            )
         return runner.piece_stage(requests, reads, launch)
 
     def landing(self, bolt):
@@ -2387,11 +2663,16 @@ class Stages:
             try:
                 l = landing_waited(launch, requests, reads, self.entries)
             except Refusal as e:
-                l = {"outcome": "unknown", "why": f"crew can't tell whether bolt {bolt.name()}'s land waited on its branch: {e}"}
+                l = {
+                    "outcome": "unknown",
+                    "why": f"crew can't tell whether bolt {bolt.name()}'s land waited on its branch: {e}",
+                }
         l = landing_held(self.fleet, self.label, bolt, l, run)
         if l.get("outcome") == "landed":
             return l
-        m, _ = self.main_landing(bolt)  # read against its kit's main where the report does not read it landed (Decision 3)
+        m, _ = self.main_landing(
+            bolt
+        )  # read against its kit's main where the report does not read it landed (Decision 3)
         return {"outcome": "landed", "commit": m["commit"]} if m else l
 
     def landed_on_main(self, bolt):
@@ -2431,13 +2712,19 @@ class Stages:
             return None, on_main(name, kit, work, None, {})
         repo = main_repository(self.fleet, self.label, bolt, run)
         if not repo:
-            return None, f"crew can't tell {kit or 'its kit'}'s repository on GitHub, so it reads nothing of its main for bolt {name}"
+            return (
+                None,
+                f"crew can't tell {kit or 'its kit'}'s repository on GitHub, so it reads nothing of its main for bolt {name}",
+            )
         try:
             tip = main_tip(repo)
         except Refusal as e:
             return None, str(e)
         if not tip:
-            return None, f"crew holds no tip of {repo}'s main: GitHub holds no main of it, or the follower's fetch has not brought it yet"
+            return (
+                None,
+                f"crew holds no tip of {repo}'s main: GitHub holds no main of it, or the follower's fetch has not brought it yet",
+            )
         try:
             lh = landing_head(self.entries(), name) or {}
         except Refusal as e:
@@ -2448,8 +2735,16 @@ class Stages:
             return None, why
         commit = landed_by(repo, tip, asks)
         if not commit:
-            return None, f"cannot tell which commit of {kit}'s main landed bolt {name}: git could not read its first-parent line"
-        return {"commit": commit, "head": lh.get("head"), "submission": lh.get("submission"), "request": lh.get("request")}, None
+            return (
+                None,
+                f"cannot tell which commit of {kit}'s main landed bolt {name}: git could not read its first-parent line",
+            )
+        return {
+            "commit": commit,
+            "head": lh.get("head"),
+            "submission": lh.get("submission"),
+            "request": lh.get("request"),
+        }, None
 
     def fixes(self, bolt):
         """Each fix standing on a started bolt, in requests.rec's order, as (its work, fix/<bolt>/<name>, its launch, its
@@ -2465,8 +2760,10 @@ class Stages:
     def pieces(self, bolt):
         """A started bolt's units, chores and fixes as runner.verification takes them, [(work, its stage)], its units and
         chores in build order with their stages as crossed reads them, then its fixes as fixes reads them."""
-        work = [(runner.work_of(u), self.of(u.name()).get("flume") or {"stage": self.of(u.name())["stage"]})
-                for u in self.plan.work_of(bolt.name())]
+        work = [
+            (runner.work_of(u), self.of(u.name()).get("flume") or {"stage": self.of(u.name())["stage"]})
+            for u in self.plan.work_of(bolt.name())
+        ]
         return work + [(w, s) for w, _, s in self.fixes(bolt)]
 
     def verification(self, bolt, head, landing=None):
@@ -2484,8 +2781,9 @@ class Stages:
         if isinstance(run, str):
             return f"the requests and runners of {self.label}", run
         if not run[1]:
-            return f"{self.label}'s runners", (f"no runner answers for {self.label}: its state repository holds no "
-                                               f"{self.label}/runner/<host>")
+            return f"{self.label}'s runners", (
+                f"no runner answers for {self.label}: its state repository holds no {self.label}/runner/<host>"
+            )
         if self.at(bolt)[0]:
             return None
         bad = [(f"{h}'s runner", r["why"]) for h, r in sorted(run[1].items()) if r["why"]]
@@ -2562,7 +2860,11 @@ class Stages:
         facts = k["bolts"].get(b.name(), {})
         if facts.get("error"):
             return "unknown"
-        if units and all(x in ("merged", "landed") for x in stages) and self.verification(b, facts.get("head"), facts.get("head_landing"))[0] == "green":
+        if (
+            units
+            and all(x in ("merged", "landed") for x in stages)
+            and self.verification(b, facts.get("head"), facts.get("head_landing"))[0] == "green"
+        ):
             return "waits"
         return "active"
 
@@ -2575,8 +2877,14 @@ def main_repository(fleet, label, b, run):
     it (main_kit_read); None where none names it by its owner. It reads nothing but the teams file crew has loaded
     (code.7)."""
     kit = (b.get("Repo") or "").split("/")[-1]
-    return kit_repository(fleet, label, b.get("Repo"), run, lambda: bolt_launches(run[0], b.name()) or runner.kit_launches(run[0], kit),
-                          f"bolt {b.name()}")
+    return kit_repository(
+        fleet,
+        label,
+        b.get("Repo"),
+        run,
+        lambda: bolt_launches(run[0], b.name()) or runner.kit_launches(run[0], kit),
+        f"bolt {b.name()}",
+    )
 
 
 def kit_repository(fleet, label, named, run, launches, what):
@@ -2611,8 +2919,15 @@ def main_work(plan_, requests, reads, bolt):
     for u in plan_.work_of(bolt):
         work = runner.work_of(u)
         launch = runner.launch_of(requests, work)
-        out.append((u.name(), kind_of(u), runner.piece_stage(requests, reads, launch) if launch is not None
-                    else runner.stage_of(work, None, None, None, True)))
+        out.append(
+            (
+                u.name(),
+                kind_of(u),
+                runner.piece_stage(requests, reads, launch)
+                if launch is not None
+                else runner.stage_of(work, None, None, None, True),
+            )
+        )
     return out
 
 
@@ -2629,6 +2944,7 @@ def stages_for(fleet, label, plan, bolts, fetch=False):
 
 
 # ------------------------------------------------------------------------------------------- finding the plans
+
 
 def default_label(fleet, a):
     """The drive a command means: --label, else the agent's own (CREW_LABEL, or its run's: crew.caller_label),
@@ -2661,10 +2977,19 @@ def plans(fleet, labels, errors=None):
 def locate(fleet, kind, name, label, word=None):
     """The one plan holding a bolt, or a record of the Unit set, a unit or a chore (said as word), by name."""
     labels, errors, word = [label] if label else list(fleet["drives"]), {}, word or kind.lower()
-    hits = [h for h in plans(fleet, labels, errors) if h[3] and (h[3].bolt(name) if kind == "Bolt" else h[3].item(name))]
-    hits or fail(f"no {word} {name} in the plans of " + ", ".join(labels)
-                 + "".join(f"; {k} could not be read: {v}" for k, v in errors.items()))
-    len(hits) == 1 or fail(f"{word} {name} is in more than one plan: " + ", ".join(f"{h[0]}/main of {h[1]}" for h in hits) + "; add --label")
+    hits = [
+        h for h in plans(fleet, labels, errors) if h[3] and (h[3].bolt(name) if kind == "Bolt" else h[3].item(name))
+    ]
+    hits or fail(
+        f"no {word} {name} in the plans of "
+        + ", ".join(labels)
+        + "".join(f"; {k} could not be read: {v}" for k, v in errors.items())
+    )
+    len(hits) == 1 or fail(
+        f"{word} {name} is in more than one plan: "
+        + ", ".join(f"{h[0]}/main of {h[1]}" for h in hits)
+        + "; add --label"
+    )
     CONTEXT["label"] = hits[0][0]
     return hits[0]
 
@@ -2701,8 +3026,10 @@ def main_kit_said(fleet, label, kit, what):
     and, since a kit renamed on its host is kept there by its new name alone, the way on when it was (Decision 2 of
     a-kit-renamed-on-its-host-is-renamed-across-the-plan)."""
     host = crew.drive_of(fleet, label)["machine"]
-    return (f"{label}'s main level runs on {host}, and the teams file keeps no {kit} there, so crew can't {what}; if it was "
-            f"renamed on its host, crew kit rename {kit} <new> names it so in the plan")
+    return (
+        f"{label}'s main level runs on {host}, and the teams file keeps no {kit} there, so crew can't {what}; if it was "
+        f"renamed on its host, crew kit rename {kit} <new> names it so in the plan"
+    )
 
 
 def kit_in(kit, kits):
@@ -2748,11 +3075,13 @@ def renamed_source(source, old, new):
     """A Source line after a rename of old to new (Decision 1 of a-repository-is-renamed-by-one-explicit-command): each
     decision-record reference whose repository names old, <owner>/<old> before docs/adr/<n> (RECORD_REF), naming it by
     the new name in its form (renamed_kit); the rest of the line, its words, as written."""
+
     def one(m):
         repo = m.group(1)
         if not repo or not kit_in(repo, [old]):
             return m.group(0)
-        return renamed_kit(repo, old, new) + m.group(0)[len(repo):]
+        return renamed_kit(repo, old, new) + m.group(0)[len(repo) :]
+
     return RECORD_REF.sub(one, source or "")
 
 
@@ -2811,7 +3140,9 @@ def rename_branch(w, old, new):
     n = 0
     for r in w.plan.bolts() + w.plan.work():
         was = list(r.fields)
-        r.fields[:] = [(f, renamed_field(f, v, old, new) if f in RENAMED_FIELDS["plan.rec"] else v) for f, v in r.fields]
+        r.fields[:] = [
+            (f, renamed_field(f, v, old, new) if f in RENAMED_FIELDS["plan.rec"] else v) for f, v in r.fields
+        ]
         n += r.fields != was
     for h in w.plan.holds():
         was = list(h.fields)
@@ -2841,7 +3172,9 @@ def proposal_names(do, old):
     except ValueError:
         words = (do or "").split()
     words = words[1:] if words[:1] == ["crew"] else words
-    return any(kit_in(w, [old]) or renamed_object(w, old, "-") != w or renamed_source(w, old, "-") != w for w in words[2:])
+    return any(
+        kit_in(w, [old]) or renamed_object(w, old, "-") != w or renamed_source(w, old, "-") != w for w in words[2:]
+    )
 
 
 def rename_standing(old, plan, requests, reads, entries, proposals, own):
@@ -2887,7 +3220,9 @@ def rename_standing(old, plan, requests, reads, entries, proposals, own):
                 continue
             f = runner.flume_facts(p.get("status"), p.get("place"))
             if f is None:
-                unread.append(f"Flume's status of the place of request {n}, as {host}'s runner carried it, holds no place {p.get('place')}")
+                unread.append(
+                    f"Flume's status of the place of request {n}, as {host}'s runner carried it, holds no place {p.get('place')}"
+                )
             elif f["phase"] in ("live", "making"):
                 stands.append(f"place {p.get('place')} of request {n} ({l.get('Work')}) is {f['phase']} on {host}")
     newest = {}
@@ -2895,14 +3230,25 @@ def rename_standing(old, plan, requests, reads, entries, proposals, own):
         newest[c["key"]] = c
     for key, c in newest.items():
         parts = key.split("/")
-        mine = len(parts) >= 2 and kit_in(parts[1], [old]) and (
-            (parts[0] == "land" and len(parts) == 2) or (parts[0] == "record" and len(parts) in (3, 4) and parts[2].isdigit()))
+        mine = (
+            len(parts) >= 2
+            and kit_in(parts[1], [old])
+            and (
+                (parts[0] == "land" and len(parts) == 2)
+                or (parts[0] == "record" and len(parts) in (3, 4) and parts[2].isdigit())
+            )
+        )
         if mine and c["state"] is None:
             stands.append(f"{c['by']}'s card {key} is open")
         elif mine and c["state"] == "lost":
             stands.append(f"{c['by']}'s card {key} was lost to its owner, and the rail raises it again")
-    olds = {u.name() for u in plan.work() if of(u)} | {o[5:] for e in entries if e.get("Act") == "bolt.land" and not e.get("Refused")
-                                                       and of(e) for o in e.get("On") or [] if o.startswith("unit/")}
+    olds = {u.name() for u in plan.work() if of(u)} | {
+        o[5:]
+        for e in entries
+        if e.get("Act") == "bolt.land" and not e.get("Refused") and of(e)
+        for o in e.get("On") or []
+        if o.startswith("unit/")
+    }
     closed, settled, posts, held = batch_closed(entries), batch_settled(entries), batch_posts(entries), []
     for n, _, units in batches(entries):
         for key, part in batch_cards(n, units, posts):
@@ -2937,8 +3283,10 @@ def rename_kept(old, hosts):
         elif report is not None:
             kept += [f"{host}'s runner keeps {r}" for r in sorted(report) if names(r)]
         elif filed is None:
-            unread.append(f"{host}'s runner reports no repositories, and {host} is neither the host the teams file is "
-                          f"written on nor one a drive runs on, so crew can't read whether it keeps {old}")
+            unread.append(
+                f"{host}'s runner reports no repositories, and {host} is neither the host the teams file is "
+                f"written on nor one a drive runs on, so crew can't read whether it keeps {old}"
+            )
         else:
             kept += [f"{host}'s teams file keeps {r}" for r in sorted(set(filed)) if names(r)]
     return kept, unread
@@ -2953,7 +3301,9 @@ def kit_name(text):
     """A kit's name as crew's parser takes it (KIT), refused otherwise, as the parser refuses any argument it can't
     read."""
     if not KIT.match(text):
-        raise argparse.ArgumentTypeError(f"a kit is named by its name, lowercase words with dashes, or <owner>/<name>, not {text}")
+        raise argparse.ArgumentTypeError(
+            f"a kit is named by its name, lowercase words with dashes, or <owner>/<name>, not {text}"
+        )
     return text
 
 
@@ -2970,16 +3320,32 @@ def rename_refusal(label, old, new, bolts, stands, unread, kept, unkept, count):
     if old.split("/")[-1] == name:
         return f"{old} and {new} name one repository: a rename gives it another name"
     if name in bolts:
-        return (f"{name} is the name of bolt {name} of {label}, so land/{name} would name the bolt and not the repository: "
-                "a repository and a bolt of one drive take different names")
+        return (
+            f"{name} is the name of bolt {name} of {label}, so land/{name} would name the bolt and not the repository: "
+            "a repository and a bolt of one drive take different names"
+        )
     if stands or unread:
-        said = f"crew can't rename {old} while its work stands: " + "; ".join(stands) + "; its work lands or is dropped first" \
-            if stands else f"crew can't rename {old}: it can't read whether its work stands"
-        return said + ((", and crew can't read whether more of it stands: " if stands else ": ") + "; ".join(unread) if unread else "")
+        said = (
+            f"crew can't rename {old} while its work stands: "
+            + "; ".join(stands)
+            + "; its work lands or is dropped first"
+            if stands
+            else f"crew can't rename {old}: it can't read whether its work stands"
+        )
+        return said + (
+            (", and crew can't read whether more of it stands: " if stands else ": ") + "; ".join(unread)
+            if unread
+            else ""
+        )
     if kept or unkept:
-        said = f"crew can't rename {old} while a host keeps it: " + "; ".join(kept) if kept else \
-            f"crew can't rename {old}: it can't read whether a host keeps it"
-        said += (", and crew can't read whether another keeps it: " if kept else ": ") + "; ".join(unkept) if unkept else ""
+        said = (
+            f"crew can't rename {old} while a host keeps it: " + "; ".join(kept)
+            if kept
+            else f"crew can't rename {old}: it can't read whether a host keeps it"
+        )
+        said += (
+            (", and crew can't read whether another keeps it: " if kept else ": ") + "; ".join(unkept) if unkept else ""
+        )
         return said + f"; {old} is removed from the runner, Flume and sluice before crew renames its records"
     if count == 0:
         return f"no record of {label}'s names {old}: neither its plan's sources, its requests nor its run record"
@@ -3001,7 +3367,9 @@ def plan_for(fleet, kit, label):
     or several do."""
     if not label:
         labels = kit_labels(fleet, kit)
-        labels or fail(f"no drive's plan or landings name {kit}, so crew can't tell which plan its work goes in; add --label")
+        labels or fail(
+            f"no drive's plan or landings name {kit}, so crew can't tell which plan its work goes in; add --label"
+        )
         len(labels) == 1 or fail(f"{kit}'s work could go in the plan of " + ", ".join(labels) + "; add --label")
         label = labels[0]
     CONTEXT["label"] = label
@@ -3038,8 +3406,10 @@ def branches_in(fleet, host, folder, branches):
     r = crew.on_machine(fleet, host, ["bash", "-c", BRANCHES, "crew", folder, *[f"refs/heads/{b}" for b in branches]])
     if r.returncode == 255:
         fail(f"cannot read whether {', '.join(branches)} stands in {folder}: {host} did not answer")
-    r.returncode == 0 or fail(f"cannot read whether {', '.join(branches)} stands in {folder} on {host}: "
-                              + ((r.stderr or r.stdout).strip() or f"git exited {r.returncode}"))
+    r.returncode == 0 or fail(
+        f"cannot read whether {', '.join(branches)} stands in {folder} on {host}: "
+        + ((r.stderr or r.stdout).strip() or f"git exited {r.returncode}")
+    )
     return runner.refs_standing(r.stdout, branches)
 
 
@@ -3087,9 +3457,12 @@ def host_run(fleet, host, script, *args):
 REFS = r"""ref() { git rev-parse --verify -q "$1^{commit}" || echo -; }
 pol() { if [ "$1" != - ] && text=$(git show "$1:$file" 2>/dev/null); then printf '%s\n' "$text" | base64 | tr -d '\n'; else printf -; fi; }
 """
-BOLT_AT = REFS + r"""l=$(ref "refs/heads/bolt/$bolt") o=$(ref "refs/remotes/origin/bolt/$bolt")
+BOLT_AT = (
+    REFS
+    + r"""l=$(ref "refs/heads/bolt/$bolt") o=$(ref "refs/remotes/origin/bolt/$bolt")
 echo "LOCAL=$l"; echo "TRACKED=$o"; echo "AT_LOCAL=$(pol "$l")"; echo "AT_TRACKED=$(pol "$o")"
 """
+)
 
 
 # A script that fetches from origin in a kit's checkout is told so on its first line where crew may not fetch there
@@ -3108,9 +3481,11 @@ echo "LOCAL=$l"; echo "TRACKED=$o"; echo "AT_LOCAL=$(pol "$l")"; echo "AT_TRACKE
 # that ends gives its output, its standard error and its exit as they were; a stopped one prints none of its output,
 # says gather.stopped's words on standard error and returns 124. try_for_ms and grace_ms are filled from gather.TRY_FOR
 # and gather.GRACE here, one line each, and read from nothing else. It runs on bash 3.2, a Mac's /bin/bash, as on 5.
-FETCH = f"""try_for_ms={round(gather.TRY_FOR * 1000)}
+FETCH = (
+    f"""try_for_ms={round(gather.TRY_FOR * 1000)}
 grace_ms={round(gather.GRACE * 1000)}
-""" + r"""bounded() {
+"""
+    + r"""bounded() {
   local call=$1 remote=$2 out err pid code= waited=0 began=$SECONDS stopped= last limit
   shift 2
   out=$(mktemp "${TMPDIR:-/tmp}/crew-try.XXXXXX") || return 2
@@ -3166,12 +3541,16 @@ origin_fetch() {
   esac
 }
 """
+)
 
 # A kit's GitHub fetched in its folder, $1, on the host its work runs on, as one try (FETCH): run through fetch_told and
 # host_run by origin_fetched and landing_opened, so a kit is fetched only by gather or origin_fetch.
-ORIGIN_FETCH = FETCH + r"""cd "$1" || exit 1
+ORIGIN_FETCH = (
+    FETCH
+    + r"""cd "$1" || exit 1
 origin_fetch
 """
+)
 
 
 def fetch_told(fleet, host, main, script):
@@ -3184,7 +3563,9 @@ def fetch_told(fleet, host, main, script):
 # code.7): ORIGIN, whether it has an origin remote, which it then fetches, once for the command, and FETCHED, ok or the
 # fetch's error, or runner where it is the runner's clone, which crew fetches nothing in (FETCH), its origin/main as the
 # runner last fetched it; GITHUB and OWN, the commits origin/main and its own main are at, or -.
-MAINS = FETCH + r"""if git remote get-url origin >/dev/null 2>&1; then
+MAINS = (
+    FETCH
+    + r"""if git remote get-url origin >/dev/null 2>&1; then
   echo ORIGIN=yes
   if [ "${fetch-yes}" = no ]; then echo FETCHED=runner
   elif err=$(origin_fetch 2>&1); then echo FETCHED=ok; else echo "FETCHED=$(printf '%s' "$err" | tr '\n' ' ')"; fi
@@ -3192,16 +3573,21 @@ else echo ORIGIN=no; fi
 echo "GITHUB=$(git rev-parse --verify -q 'refs/remotes/origin/main^{commit}' || echo -)"
 echo "OWN=$(git rev-parse --verify -q 'refs/heads/main^{commit}' || echo -)"
 """
+)
 
 # What a kit's main checkout holds of its mains, on its host (MAINS), for the commit its main is at now, which a
 # landing records (plan.14), and the number of sluice's submission each main's head landed, SUBMISSION_GITHUB and
 # SUBMISSION_OWN, its Sluice-Submission trailer, empty for a head sluice did not make.
-MAIN = r"""main=$1
+MAIN = (
+    r"""main=$1
 cd "$main" || exit 1
-""" + MAINS + r"""n() { git log -1 --format='%(trailers:key=Sluice-Submission,valueonly,separator=%x20)' "$1" 2>/dev/null; }
+"""
+    + MAINS
+    + r"""n() { git log -1 --format='%(trailers:key=Sluice-Submission,valueonly,separator=%x20)' "$1" 2>/dev/null; }
 echo "SUBMISSION_GITHUB=$(n refs/remotes/origin/main)"
 echo "SUBMISSION_OWN=$(n refs/heads/main)"
 """
+)
 
 
 COMMIT = re.compile(r"^[0-9a-f]{7,64}$")
@@ -3234,17 +3620,27 @@ def sweep_on(fleet, t, what, landed=None, units=()):
         return
     more = ["--landed", bolt, "--outcome", outcome] if landed else []
     more += ["--units", *units] if units else []
-    r = crew.on_machine(fleet, t["machine"], crew.crew_argv(fleet, t["machine"], "_sweep", t["label"], kit_name, "--dir",
-                                                            t["kit"]["dir"], *more))
+    r = crew.on_machine(
+        fleet,
+        t["machine"],
+        crew.crew_argv(fleet, t["machine"], "_sweep", t["label"], kit_name, "--dir", t["kit"]["dir"], *more),
+    )
     READ.drop_kit(t["machine"], t["kit"]["main"])
     if r.returncode:
-        why = "did not answer" if r.returncode == 255 else "failed (" + ((r.stderr or r.stdout).strip().splitlines() or [f"exit {r.returncode}"])[-1] + ")"
-        print(f"{kit_name}'s host {t['machine']} {why}, so what crew made for {what} is not swept yet: the kit's next read sweeps it")
+        why = (
+            "did not answer"
+            if r.returncode == 255
+            else "failed (" + ((r.stderr or r.stdout).strip().splitlines() or [f"exit {r.returncode}"])[-1] + ")"
+        )
+        print(
+            f"{kit_name}'s host {t['machine']} {why}, so what crew made for {what} is not swept yet: the kit's next read sweeps it"
+        )
     elif (r.stdout + r.stderr).strip():
         print((r.stdout + r.stderr).strip())
 
 
 # --------------------------------------------------------------------------------------------------- bolts
+
 
 def launched_said(repo, bolt, launched, base=None):
     """What a start says once the plan starts the bolt (Decision 5; crew-lands-each-bolt-through-flumes-base-place,
@@ -3252,10 +3648,16 @@ def launched_said(repo, bolt, launched, base=None):
     for the runner whose configuration names the bolt's repository to take in the stream its host maps it to (the user's
     ruling of 2026-11-01), and that no agent starts and no branch is made, crew bolts showing the places."""
     work = ", ".join(f"{w} (request {n})" for n, w in launched) or "nothing, the bolt holding no unit or chore yet"
-    place = (f"{bolt}'s base place, bolt/{bolt}, is asked of the runner (request {base}), which has sluice make its branch "
-             "from main; " if base else "")
-    return (f"{place}no agent starts: {work} is launched in {repo}, for a runner whose configuration names it to take, in "
-            "the stream its host maps it to, and crew bolts shows their places")
+    place = (
+        f"{bolt}'s base place, bolt/{bolt}, is asked of the runner (request {base}), which has sluice make its branch "
+        "from main; "
+        if base
+        else ""
+    )
+    return (
+        f"{place}no agent starts: {work} is launched in {repo}, for a runner whose configuration names it to take, in "
+        "the stream its host maps it to, and crew bolts shows their places"
+    )
 
 
 def crossed_bolt(plan, bolt):
@@ -3278,8 +3680,10 @@ def reach_places(fleet, w, bolt, again=(), priority=None):
     launched = []
     asked = runner.reach(w.plan, requests_of(w).recs("Request"), bolt, w.label, again, priority)
     unset = [work for act, work, given in asked if act == "launch" and given.get("Priority") is None]
-    not unset or fail(f"crew can't launch {', '.join(unset)}: no request of bolt {bolt}'s sets its priority, which its start "
-                      "sets with its base place's launch, so the priority its work launches at can't be read")
+    not unset or fail(
+        f"crew can't launch {', '.join(unset)}: no request of bolt {bolt}'s sets its priority, which its start "
+        "sets with its base place's launch, so the priority its work launches at can't be read"
+    )
     for act, work, given in asked:
         n = request(w, act, work, **given)
         if act == "launch":
@@ -3318,7 +3722,9 @@ def launch_label(fleet, work, label):
         except Refusal as e:
             errors[l] = str(e)
             continue
-        launch, why = runner.named_launch(Plan(show(repo, tip, "requests.rec") or runner.REQUESTS).recs("Request") if tip else [], work)
+        launch, why = runner.named_launch(
+            Plan(show(repo, tip, "requests.rec") or runner.REQUESTS).recs("Request") if tip else [], work
+        )
         if launch is not None:
             hits.append(l)
         else:
@@ -3346,9 +3752,12 @@ def answer(fleet, a):
     def change(w):
         seen.update(answer_place(w, a.work, a.words))
         return []
+
     write(fleet, label, change, "plan: answer a place", act="stage.answer")
-    print(f"{seen['work']}'s place {seen['place']} is asked to run {seen['what']} again with the answer (request {seen['n']}): "
-          f"the runner on {seen['host']} retries it")
+    print(
+        f"{seen['work']}'s place {seen['place']} is asked to run {seen['what']} again with the answer (request {seen['n']}): "
+        f"the runner on {seen['host']} retries it"
+    )
 
 
 def answer_place(w, named, words):
@@ -3383,8 +3792,12 @@ def land_refusal(bolt, units, stage_of, outside, label, held=None, kit_name=None
     each merged from the runner's records and lands once main holds the commit each place landed at on the bolt, a
     chore asked for no trailer (runner.unlanded; Decision 12 of teams-cross-to-flume-as-their-bolts-land)."""
     if held is not None:
-        why = runner.unlanded(bolt, kit_name, [(u, stage_of(u).get("kind", "unit"), stage_of(u).get("flume") or stage_of(u))
-                                               for u in units], held)
+        why = runner.unlanded(
+            bolt,
+            kit_name,
+            [(u, stage_of(u).get("kind", "unit"), stage_of(u).get("flume") or stage_of(u)) for u in units],
+            held,
+        )
         if why:
             return why
     for u in units if held is None else ():
@@ -3395,8 +3808,11 @@ def land_refusal(bolt, units, stage_of, outside, label, held=None, kit_name=None
         if s["stage"] != "landed":
             return f"{k} {u} has not landed on main: it is {s['stage']}"
     if outside:
-        return (f"bolt {bolt} lands only once every unit's latest change has been in a batch, and {either(outside)} "
-                + ("has" if len(outside) == 1 else "have") + f" not: a batch is due for them (crew review {label})")
+        return (
+            f"bolt {bolt} lands only once every unit's latest change has been in a batch, and {either(outside)} "
+            + ("has" if len(outside) == 1 else "have")
+            + f" not: a batch is due for them (crew review {label})"
+        )
     return None
 
 
@@ -3420,7 +3836,11 @@ def runs_at(repo, tip):
     if held is not None:
         return held
     paths = [p for p in paths_at(repo, tip, "runs/") if p.endswith(".rec")]
-    texts = [show(repo, tip, p) for p in paths] if kept_listing(repo, tip) is not None else cat_file(repo, [f"{tip}:{p}" for p in paths])
+    texts = (
+        [show(repo, tip, p) for p in paths]
+        if kept_listing(repo, tip) is not None
+        else cat_file(repo, [f"{tip}:{p}" for p in paths])
+    )
     out = {"landings": [e for t in texts for e in record.acts_in(t or "", "bolt.land")]}
     READ.keep(name, out)
     return out
@@ -3468,8 +3888,10 @@ def kit_named(bolt, kits, label):
     kit's"): it is the name of one of the drive's kits (drive_kits, the repositories its plan and its landings
     name), whose landings card is land/<kit>, so land/<bolt> would name the kit's card and not the bolt."""
     if bolt in kits:
-        return (f"a bolt of {label} may not be named {bolt}: that is the name of a kit {label}'s plan or landings name, "
-                f"whose landings card is land/{bolt}")
+        return (
+            f"a bolt of {label} may not be named {bolt}: that is the name of a kit {label}'s plan or landings name, "
+            f"whose landings card is land/{bolt}"
+        )
     return None
 
 
@@ -3477,11 +3899,17 @@ def unheld_stages(k, why, other, chores=()):
     """Each unit's and chore's stage for the landing of a bolt no team holds: landed when main holds it on its kit as
     read there (k), a unit's change open or archived and a chore's trailer (chores, the bolt's chores' names), unknown
     with why when the kit could not be read, else its stage in the plan (other(name))."""
+
     def of(name):
         kind = "chore" if name in chores else "unit"
         if k is None:
             return {"stage": "unknown", "why": why, "kind": kind}
-        return {"stage": "landed", "kind": kind} if name in (k.get("chores", []) if kind == "chore" else k["main"]) else dict(other(name), kind=kind)
+        return (
+            {"stage": "landed", "kind": kind}
+            if name in (k.get("chores", []) if kind == "chore" else k["main"])
+            else dict(other(name), kind=kind)
+        )
+
     return of
 
 
@@ -3506,8 +3934,15 @@ def landed_words(head, submission):
 def landing_card_keys(entries, bolt, owner):
     """The keys under which owner holds an open landing card of the bolt's own, from its host's run record:
     land/<bolt>, as crew raised it (record 0031), and land/<bolt>/<head>, as a conductor posted one before."""
-    keys = sorted({e.get("Key") for e in entries if e.get("Act") == "card.post" and e.get("By") == owner
-                   and re.fullmatch(rf"land/{re.escape(bolt)}(/[0-9a-f]{{7}})?", e.get("Key") or "")})
+    keys = sorted(
+        {
+            e.get("Key")
+            for e in entries
+            if e.get("Act") == "card.post"
+            and e.get("By") == owner
+            and re.fullmatch(rf"land/{re.escape(bolt)}(/[0-9a-f]{{7}})?", e.get("Key") or "")
+        }
+    )
     return [k for k in keys if cards.card_under(entries, k, owner)]
 
 
@@ -3556,8 +3991,17 @@ def landing_facts(bolt, kit_name, work, head, at, due, unanswered, read_in, move
     units = [n for n, kind, _ in work if kind == "unit"]
     if any(u in due or u in unanswered for u in units):
         return None
-    return dict(bolt=bolt, kit=kit_name, units=units, chores=[n for n, kind, _ in work if kind == "chore"],
-                batches={u: read_in[u] for u in units if u in read_in}, head=head, at=at, moved=moved, pr=pr)
+    return dict(
+        bolt=bolt,
+        kit=kit_name,
+        units=units,
+        chores=[n for n, kind, _ in work if kind == "chore"],
+        batches={u: read_in[u] for u in units if u in read_in},
+        head=head,
+        at=at,
+        moved=moved,
+        pr=pr,
+    )
 
 
 def pull_of(sluice_from, repo):
@@ -3600,8 +4044,12 @@ def sent_back(entries):
         for b in [o[5:] for o in e.get("On") or [] if o.startswith("bolt/")]:
             if e.get("Refused") and e.get("Head"):
                 out[b] = dict(head=e["Head"], words=e["Refused"], n=e.get("Submission") or None)
-            elif b in out and (e.get("Refused") or e.get("Outcome") == "stopped" and not e.get("Submission")
-                               and at_head(out[b]["head"], e.get("Head"))):
+            elif b in out and (
+                e.get("Refused")
+                or e.get("Outcome") == "stopped"
+                and not e.get("Submission")
+                and at_head(out[b]["head"], e.get("Head"))
+            ):
                 continue
             else:
                 out.pop(b, None)
@@ -3627,8 +4075,11 @@ def stops(entries):
     one whose refusal Flume's verdict sent back still stands (sent_back), which a stop that landed nothing at its head
     leaves the bolt's fix."""
     held = sent_back(entries)
-    return {b: (e["Head"], e.get("Why") or "") for b, e in last_submits(entries).items()
-            if e.get("Outcome") == "stopped" and e.get("Head") and not e.get("Refused") and b not in held}
+    return {
+        b: (e["Head"], e.get("Why") or "")
+        for b, e in last_submits(entries).items()
+        if e.get("Outcome") == "stopped" and e.get("Head") and not e.get("Refused") and b not in held
+    }
 
 
 def stopped_by(entries, bolt, head):
@@ -3638,8 +4089,15 @@ def stopped_by(entries, bolt, head):
     there spends only the send that posted it: one on proof or on another card's send spends none of a card's, whose
     send then lands the row (rail-cards "A landings row is due one land for each send and head"). A decision of facts
     alone (code.7)."""
-    asked = [e for e in entries if e.get("Act") == "bolt.submit" and not e.get("Refused") and e.get("Outcome") == "asked"
-             and f"bolt/{bolt}" in (e.get("On") or []) and at_head(e.get("Head") or "", head)]
+    asked = [
+        e
+        for e in entries
+        if e.get("Act") == "bolt.submit"
+        and not e.get("Refused")
+        and e.get("Outcome") == "asked"
+        and f"bolt/{bolt}" in (e.get("On") or [])
+        and at_head(e.get("Head") or "", head)
+    ]
     if not asked:
         return None
     return "proof" if asked[-1].get("Form") == "proof" else asked[-1].get("Card")
@@ -3679,7 +4137,9 @@ def stopped_lands(entries):
             if e.get("Refused") and e.get("Head"):
                 refused[b] = e["Head"]
                 continue
-            nothing = e.get("Outcome") == "stopped" and not e.get("Submission") and at_head(refused.get(b), e.get("Head"))
+            nothing = (
+                e.get("Outcome") == "stopped" and not e.get("Submission") and at_head(refused.get(b), e.get("Head"))
+            )
             if b in refused and (e.get("Refused") or nothing):
                 continue  # the refusal stands through it, as sent_back reads it
             refused.pop(b, None)
@@ -3687,8 +4147,11 @@ def stopped_lands(entries):
                 continue
             mine = [a for a in asked if f"bolt/{b}" in (a.get("On") or [])]
             n = str(e.get("Request") or "")
-            land = next((a for a in reversed(mine) if str(a.get("Request") or "") == n), None) if n else next(
-                (a for a in reversed(mine) if at_head(a.get("Head") or "", e["Head"])), None)
+            land = (
+                next((a for a in reversed(mine) if str(a.get("Request") or "") == n), None)
+                if n
+                else next((a for a in reversed(mine) if at_head(a.get("Head") or "", e["Head"])), None)
+            )
             out.append((b, e["Head"], e.get("Why") or "", land, e))
     return out
 
@@ -3761,16 +4224,22 @@ def work_said(bolt, sent, head, work):
     def listed(commits):
         more = len(commits) - SAID_COMMITS
         return "; ".join([s for _, s in commits[:SAID_COMMITS]] + ([f"and {more} more"] if more > 0 else []))
+
     if work.get("why"):
-        return ", but ".join(([now] if now else []) + [
-            f"crew could not tell whether {bolt}'s own work changed since your send at {sent[:7]}: {work['why']}"])
+        return ", but ".join(
+            ([now] if now else [])
+            + [f"crew could not tell whether {bolt}'s own work changed since your send at {sent[:7]}: {work['why']}"]
+        )
     gained, lost = list(work.get("gained") or []), list(work.get("lost") or [])
     said = [now or f"{bolt}'s head has moved"]
     if gained:
         said.append(f"with work of its own since your send at {sent[:7]}: {listed(gained)}")
     if lost:
-        said.append(f"and no longer holding: {listed(lost)}" if gained else
-                    f"no longer holding work of its own your send at {sent[:7]} held: {listed(lost)}")
+        said.append(
+            f"and no longer holding: {listed(lost)}"
+            if gained
+            else f"no longer holding work of its own your send at {sent[:7]} held: {listed(lost)}"
+        )
     return ", ".join(said)
 
 
@@ -3790,15 +4259,21 @@ def carries_said(carries, error=None):
         return f"crew can't tell whether it carries another bolt's work, so it does not land: {error}"
     if not carries:
         return None
-    return (f"carries {carried_named(carries)}, which main lacks; a bolt never carries another bolt's work to main, so "
-            f"it lands once main holds that work, by the landing of {joined([f'bolt {b}' for b in sorted(carries)])}")
+    return (
+        f"carries {carried_named(carries)}, which main lacks; a bolt never carries another bolt's work to main, so "
+        f"it lands once main holds that work, by the landing of {joined([f'bolt {b}' for b in sorted(carries)])}"
+    )
 
 
 def carried_named(carries):
     """Each bolt whose work a branch carries, with that bolt's landings it holds by their short shas, as words:
     `bolt <b>'s work, its landing <sha>` (carries, {bolt: [commits]}, gather.carried_bolts)."""
-    return joined([f"bolt {b}'s work, its " + ("landing " if len(cs) == 1 else "landings ") + ", ".join(c[:7] for c in cs)
-                   for b, cs in sorted(carries.items())])
+    return joined(
+        [
+            f"bolt {b}'s work, its " + ("landing " if len(cs) == 1 else "landings ") + ", ".join(c[:7] for c in cs)
+            for b, cs in sorted(carries.items())
+        ]
+    )
 
 
 def landing_rows(order, rows, held, stopped=None, takes_main=None, left=()):
@@ -3833,19 +4308,31 @@ def landing_rows(order, rows, held, stopped=None, takes_main=None, left=()):
         elif carry:  # another bolt's work it carries holds it as a conflict does, whatever else holds it (plan.8)
             why, main_first = f"held: {carry}", False
         elif fixes:
-            why = "; ".join(f'takes main first: {fix.rsplit("/", 1)[-1]} taking main in: "{note}"' if (note or "").startswith(TAKE_MAIN)
-                            else f"held for a fix: {note} ({fix})" if note else f"held for {fix} until it merges or is dropped"
-                            for fix, note in sorted(fixes.items()))
+            why = "; ".join(
+                f'takes main first: {fix.rsplit("/", 1)[-1]} taking main in: "{note}"'
+                if (note or "").startswith(TAKE_MAIN)
+                else f"held for a fix: {note} ({fix})"
+                if note
+                else f"held for {fix} until it merges or is dropped"
+                for fix, note in sorted(fixes.items())
+            )
         elif at and (at.startswith(f["head"]) or f["head"].startswith(at)):
             why = f"landing rejected at {f['head'][:7]}, open for work: it waits for a fix on the bolt: {words}"
         elif b in takes_main and b not in left:
             main, paths = takes_main[b]
-            why, main_first = (f"takes main first: forecast to conflict with main on {joined(list(paths))} at {main[:7]}, "
-                               "until a fix taking main in moves its head"), True
+            why, main_first = (
+                (
+                    f"takes main first: forecast to conflict with main on {joined(list(paths))} at {main[:7]}, "
+                    "until a fix taking main in moves its head"
+                ),
+                True,
+            )
         else:
             stop = stopped_at(stopped, b, f["head"])
-            marks = dict(**({"stopped": (stopped[b][0], stop)} if stop else {}),
-                         **({"would_main": (takes_main[b][0][:7], list(takes_main[b][1]))} if b in takes_main else {}))
+            marks = dict(
+                **({"stopped": (stopped[b][0], stop)} if stop else {}),
+                **({"would_main": (takes_main[b][0][:7], list(takes_main[b][1]))} if b in takes_main else {}),
+            )
             out.append(dict(bolt=b, box=True, facts=dict(f, **marks) if marks else f))
             continue
         out.append(dict(bolt=b, box=False, why=why, facts=f, **({"takes_main": True} if main_first else {})))
@@ -3884,23 +4371,35 @@ def card_heads(text):
 def heads_taking(text):
     """The rows a kit's landings card's post or change recorded as taking main first, marked :main (cards.landings_card,
     rail-cards "A row taking main first stays on the card"), with no box or one: their bolts."""
-    return {m.group(1) for w in (text or "").split()
-            for m in [re.fullmatch(r"([a-z0-9][a-z0-9-]*)@[0-9a-f]{7,40}:main(:next)?", w)] if m}
+    return {
+        m.group(1)
+        for w in (text or "").split()
+        for m in [re.fullmatch(r"([a-z0-9][a-z0-9-]*)@[0-9a-f]{7,40}:main(:next)?", w)]
+        if m
+    }
 
 
 def heads_next(text):
     """The rows a kit's landings card's post or change recorded with no box, marked :next (cards.landings_card,
     rail-cards "A landings card holds five boxes and the rest of its rows wait on its face"): their bolts."""
-    return {m.group(1) for w in (text or "").split()
-            for m in [re.fullmatch(r"([a-z0-9][a-z0-9-]*)@[0-9a-f]{7,40}(?::left|:main)?:next", w)] if m}
+    return {
+        m.group(1)
+        for w in (text or "").split()
+        for m in [re.fullmatch(r"([a-z0-9][a-z0-9-]*)@[0-9a-f]{7,40}(?::left|:main)?:next", w)]
+        if m
+    }
 
 
 def heads_landed(text):
     """The bolts landed on proof a kit's landings card's post or change recorded it told, marked :landed
     (cards.told_heads; a-proven-bolt-lands-on-proof, Decision 4), [(bolt, commit)] in the card's order; card_heads,
     heads_taking and heads_next read past them, since a told bolt is no row."""
-    return [(m.group(1), m.group(2)) for w in (text or "").split()
-            for m in [re.fullmatch(r"([a-z0-9][a-z0-9-]*)@([0-9a-f]{7,40}):landed", w)] if m]
+    return [
+        (m.group(1), m.group(2))
+        for w in (text or "").split()
+        for m in [re.fullmatch(r"([a-z0-9][a-z0-9-]*)@([0-9a-f]{7,40}):landed", w)]
+        if m
+    ]
 
 
 # The outcome a kit's landings notice is closed with once the user tapped it (landings_step), which spends the bolts it
@@ -3924,13 +4423,22 @@ def told_on(entries, key, owner, kit):
             continue
         if act == "bolt.submit" and bolt and e.get("Request") and e.get("Outcome") == "asked":
             form[bolt] = e.get("Form")
-        elif (act == "bolt.land" and bolt and (e.get("Repo") or "").split("/")[-1] == kit and form.get(bolt) == "proof"
-              and bolt not in {t[0] for t in landed}):  # a bolt lands once, read once from the branch and this host's record
+        elif (
+            act == "bolt.land"
+            and bolt
+            and (e.get("Repo") or "").split("/")[-1] == kit
+            and form.get(bolt) == "proof"
+            and bolt not in {t[0] for t in landed}
+        ):  # a bolt lands once, read once from the branch and this host's record
             landed.append((bolt, e.get("Head") or "", e.get("At") or ""))
         elif act in ("card.post", "card.update") and e.get("Key") == key and e.get("By") == owner and e.get("Card"):
             told.setdefault(e["Card"], set()).update(b for b, _ in heads_landed(e.get("Heads")))
-        elif e.get("Card") in told and (act == "card.answer" or act == "card.close" and e.get("State") == "closed"
-                                        and e.get("Outcome") in (ENDED_ELSEWHERE, TAPPED)):
+        elif e.get("Card") in told and (
+            act == "card.answer"
+            or act == "card.close"
+            and e.get("State") == "closed"
+            and e.get("Outcome") in (ENDED_ELSEWHERE, TAPPED)
+        ):
             spent |= told[e["Card"]]
     return [t for t in landed if t[0] not in spent]
 
@@ -3978,8 +4486,9 @@ def left_now(card, ticked, heads, recorded, stops):
     for b, h, marked in (card or {}).get("heads") or []:
         if b in taking:
             continue
-        if at_head(h, heads.get(b)) and (marked if status == "waiting" else
-                                         status == "answered" and b not in ticks and (marked or b not in waited)):
+        if at_head(h, heads.get(b)) and (
+            marked if status == "waiting" else status == "answered" and b not in ticks and (marked or b not in waited)
+        ):
             out[b] = heads[b][:7]
     for b, h in list(recorded.items()) + list(stops):
         if b not in ticks and at_head(h, heads.get(b)):
@@ -4137,21 +4646,38 @@ def landings_step(rows, card, ticked, in_plan, landed=None, note=None, work=None
         return ("close", TAPPED, [] if boxed else None, [])
     if card["status"] != "answered":
         if not boxed and not told:
-            return ("withdraw", "every bolt waiting to land is held: "
-                    + "; ".join(f"{b}, {w}" for b, w in held.items()) if held else "no bolt waits to land on its main")
+            return (
+                "withdraw",
+                "every bolt waiting to land is held: " + "; ".join(f"{b}, {w}" for b, w in held.items())
+                if held
+                else "no bolt waits to land on its main",
+            )
         shows = card_rows(rows)
         shown = [(r["bolt"], r["facts"]["head"][:7]) for r in shows]
         taking, took = {r["bolt"] for r in shows if not r["box"]}, set(card.get("taking") or ())
         was = {b: (h, left) for b, h, left in heads}
         left = [b for b, h in now if b in was and was[b][1] and was[b][0] == h]
-        said = [f"{b} joins the card and {held[b]}" if b in taking else f"{b} reads proven and joins the card"
-                for b, _ in shown if b not in was]
+        said = [
+            f"{b} joins the card and {held[b]}" if b in taking else f"{b} reads proven and joins the card"
+            for b, _ in shown
+            if b not in was
+        ]
         said += [f"{b}'s head is now {h}" for b, h in shown if b in was and was[b][0] != h]
         said += [f"{b} {held[b]}" for b, _ in shown if b in was and b in taking and b not in took]
         said += [f"{b} can land again" for b, _ in shown if b in was and b not in taking and b in took]
-        said += [(f"{b} {held[b]}" if held[b].startswith("takes main first") else f"{b}'s {held[b]}" if held[b].startswith("landing ")
-                  else f"{b} is {held[b]}") if b in held
-                 else f"{b} no longer waits to land" for b, _, _ in heads if b not in dict(shown)]
+        said += [
+            (
+                f"{b} {held[b]}"
+                if held[b].startswith("takes main first")
+                else f"{b}'s {held[b]}"
+                if held[b].startswith("landing ")
+                else f"{b} is {held[b]}"
+            )
+            if b in held
+            else f"{b} no longer waits to land"
+            for b, _, _ in heads
+            if b not in dict(shown)
+        ]
         # a row coming to a box or losing one, as rows join, leave or are left (cards.landings_boxed)
         boxes = set(cards.landings_boxed([dict(bolt=b, left=b in left, taking=b in taking) for b, _ in shown]))
         waited = set(card.get("next") or ())
@@ -4162,58 +4688,116 @@ def landings_step(rows, card, ticked, in_plan, landed=None, note=None, work=None
         said = ([note] if note else []) + said
         if not said:
             return ("leave",)
-        return ("change", "; ".join(said), cards.landings_form(len(heads), was_told) != cards.landings_form(len(shown), told), left)
+        return (
+            "change",
+            "; ".join(said),
+            cards.landings_form(len(heads), was_told) != cards.landings_form(len(shown), told),
+            left,
+        )
     ticked, work = list(ticked or []), work or {}
     was, took = {b: h for b, h, _ in heads}, set(card.get("taking") or ())
-    waited = set(card.get("next") or ())  # shown with no box, so no word of the send's: the card that follows asks for it
+    waited = set(
+        card.get("next") or ()
+    )  # shown with no box, so no word of the send's: the card that follows asks for it
     at = {r["bolt"]: r["facts"]["head"] for r in rows}
 
     def stands(b):  # the user's send still stands for a bolt they ticked, at its head now
         return b in ticked and b in was and send_stands(was[b], at[b], work.get(b))
+
     # proven since the send: on no row of the card, at a new head their send does not stand at, or shown taking main
     # first and left unticked by crew, or shown with no box
     anew = [(b, h) for b, h in now if (was.get(b) != h or b in took or b in waited) and not stands(b)]
     moved = {b for b, _ in anew}
-    main_first = {r["bolt"] for r in rows if not r["box"] and r.get("takes_main")}  # its send stands while it takes main in
+    main_first = {
+        r["bolt"] for r in rows if not r["box"] and r.get("takes_main")
+    }  # its send stands while it takes main in
     # a ticked bolt whose land on this send the runner or Flume stopped: the send is spent, so the card closes naming it
     # and the card that follows asks for it again (crew-lands-each-bolt-through-flumes-base-place, Decision 7)
     spent = {r["bolt"] for r in rows if r["box"] and r["facts"].get("stopped")}
-    landing = [b for b in ticked if b in in_plan and (b not in held or b in main_first and stands(b)) and b not in moved
-               and b not in spent]  # in flight or not yet submitted
+    landing = [
+        b
+        for b in ticked
+        if b in in_plan and (b not in held or b in main_first and stands(b)) and b not in moved and b not in spent
+    ]  # in flight or not yet submitted
     # a held fix of main is no send kept: Flume's fix round moves its head, and a card asks for it again
-    standing = [b for b in ticked if b in in_plan and b in held and b not in landing and stands(b) and not b.startswith("main--")]
+    standing = [
+        b
+        for b in ticked
+        if b in in_plan and b in held and b not in landing and stands(b) and not b.startswith("main--")
+    ]
     if landing and not anew:
         return ("leave",)
     on = [b for b, _, _ in heads]
     gone = [b for b in ticked if b not in in_plan]
-    said = ([f"Landed on GitHub's main: " + joined([f"{b} at {landed[b][:7]}" if b in (landed or {}) else b for b in gone])
-             + "; each host's folder follows as that host updates it."]
-            if gone and all(b in (landed or {}) for b in gone) else
-            [f"Landed or left the plan: {joined(gone)}."] if gone else [])
+    said = (
+        [
+            "Landed on GitHub's main: "
+            + joined([f"{b} at {landed[b][:7]}" if b in (landed or {}) else b for b in gone])
+            + "; each host's folder follows as that host updates it."
+        ]
+        if gone and all(b in (landed or {}) for b in gone)
+        else [f"Landed or left the plan: {joined(gone)}."]
+        if gone
+        else []
+    )
     lands = [b for b in landing if b not in main_first]
-    said += ([f"Your send stands for {joined(lands)}: no land is asked while {hold} stands, and crew asks the runner to land "
-              f"{'it' if len(lands) == 1 else 'them'} once it is lifted."] if hold else
-             [f"Asked of the runner as you ticked: {joined(lands)}."]) if lands else []
+    said += (
+        (
+            [
+                f"Your send stands for {joined(lands)}: no land is asked while {hold} stands, and crew asks the runner to land "
+                f"{'it' if len(lands) == 1 else 'them'} once it is lifted."
+            ]
+            if hold
+            else [f"Asked of the runner as you ticked: {joined(lands)}."]
+        )
+        if lands
+        else []
+    )
     stopped = {r["bolt"]: r["facts"]["stopped"] for r in boxed if r["facts"].get("stopped")}
-    said += [f"{b}'s landing at {stopped[b][0][:7]} was stopped, nothing of the {'fix' if b.startswith('main--') else 'bolt'}'s: "
-             f"{stopped[b][1].rstrip('.')}; your send of it is spent, and the card that follows asks for it again."
-             for b in ticked if b in spent and b not in moved]
-    said += [f"Taking main in first, your send standing for it: {joined([b for b in landing if b in main_first])}."] if len(lands) < len(landing) else []
-    said += [f"Held: {b}, {held[b]}; your send stands for it: it lands once a fix on it has only taken main in and "
-             "it reads proven at its new head, with nothing asked." if b in standing else
-             f"Held: {b}, {held[b]}; a card asks for it again once it can land." if b.startswith("main--") else
-             f"Held: {b}, {held[b]}; {work_said(b, was[b], at[b], work.get(b))}, so a card asks for it again once it reads "
-             "proven." for b in ticked if b in held and b not in landing]
+    said += [
+        f"{b}'s landing at {stopped[b][0][:7]} was stopped, nothing of the {'fix' if b.startswith('main--') else 'bolt'}'s: "
+        f"{stopped[b][1].rstrip('.')}; your send of it is spent, and the card that follows asks for it again."
+        for b in ticked
+        if b in spent and b not in moved
+    ]
+    said += (
+        [f"Taking main in first, your send standing for it: {joined([b for b in landing if b in main_first])}."]
+        if len(lands) < len(landing)
+        else []
+    )
+    said += [
+        f"Held: {b}, {held[b]}; your send stands for it: it lands once a fix on it has only taken main in and "
+        "it reads proven at its new head, with nothing asked."
+        if b in standing
+        else f"Held: {b}, {held[b]}; a card asks for it again once it can land."
+        if b.startswith("main--")
+        else f"Held: {b}, {held[b]}; {work_said(b, was[b], at[b], work.get(b))}, so a card asks for it again once it reads "
+        "proven."
+        for b in ticked
+        if b in held and b not in landing
+    ]
     # crew unticked a row taking main first, and gave a row with no box, not they
     cleared = [b for b in on if b not in ticked and b not in took and b not in waited]
     said += [f"Left: {joined(cleared)}."] if cleared else []
-    proven = [work_said(b, was[b], at[b], work.get(b)) if b in was and b in ticked else
-              f"{b}'s head is now {h}" if b in was and was[b] != h else f"{b} reads proven"
-              for b, h in anew if b not in waited]
+    proven = [
+        work_said(b, was[b], at[b], work.get(b))
+        if b in was and b in ticked
+        else f"{b}'s head is now {h}"
+        if b in was and was[b] != h
+        else f"{b} reads proven"
+        for b, h in anew
+        if b not in waited
+    ]
     boxless = [b for b, _ in anew if b in waited]
-    said += [("Since your send, " if proven else "")
-             + "; ".join(proven + ([f"{joined(boxless)} had no box on this card"] if boxless else []))
-             + f", and the card that follows asks for {'it' if len(anew) == 1 else 'them'}."] if anew else []
+    said += (
+        [
+            ("Since your send, " if proven else "")
+            + "; ".join(proven + ([f"{joined(boxless)} had no box on this card"] if boxless else []))
+            + f", and the card that follows asks for {'it' if len(anew) == 1 else 'them'}."
+        ]
+        if anew
+        else []
+    )
     if not ticked:
         said = ["Sent with no bolt ticked, so nothing lands."] + said
     left = [b for b in cleared if b in dict(now) and b not in moved]
@@ -4232,14 +4816,32 @@ def landings_since(earlier, rows, waited=()):
     for a box is followed at once by a card asking for them"); sentences."""
     was, waited = {b: h for b, h, _ in earlier}, set(waited)
     joins = [r["bolt"] for r in rows if r["bolt"] not in was]
-    moved = [(r["bolt"], r["facts"]["head"][:7]) for r in rows if r["bolt"] in was
-             and not (r["facts"]["head"].startswith(was[r["bolt"]]) or was[r["bolt"]].startswith(r["facts"]["head"]))]
+    moved = [
+        (r["bolt"], r["facts"]["head"][:7])
+        for r in rows
+        if r["bolt"] in was
+        and not (r["facts"]["head"].startswith(was[r["bolt"]]) or was[r["bolt"]].startswith(r["facts"]["head"]))
+    ]
     stay = [r["bolt"] for r in rows if r["bolt"] in was and r["bolt"] not in dict(moved)]
     waits, boxless = [b for b in stay if b not in waited], [b for b in stay if b in waited]
-    return ([f"{joined(joins)} {'reads' if len(joins) == 1 else 'read'} proven and {'joins' if len(joins) == 1 else 'join'} the card."]
-            if joins else []) + [f"{b}'s head is now {h}." for b, h in moved] + (left_waits(waits) if waits else []) + (
-        [f"{joined(boxless)}, which had no box on your last card, {'waits' if len(boxless) == 1 else 'wait'} on this card."]
-        if boxless else [])
+    return (
+        (
+            [
+                f"{joined(joins)} {'reads' if len(joins) == 1 else 'read'} proven and {'joins' if len(joins) == 1 else 'join'} the card."
+            ]
+            if joins
+            else []
+        )
+        + [f"{b}'s head is now {h}." for b, h in moved]
+        + (left_waits(waits) if waits else [])
+        + (
+            [
+                f"{joined(boxless)}, which had no box on your last card, {'waits' if len(boxless) == 1 else 'wait'} on this card."
+            ]
+            if boxless
+            else []
+        )
+    )
 
 
 def left_waits(left):
@@ -4259,8 +4861,14 @@ def row_forecasts(order, pairs, held=()):
     the rest are forecast among themselves, pairwise, as units are (teams.12)."""
     mains = {b: pairs(b, "main") for b in order}
     rest = [b for b in order if not mains[b] and b not in held]
-    return {b: [(w, p) for w, p in [("main", mains[b])] + ([(w, pairs(b, w)) for w in rest[:rest.index(b)]] if b in rest else [])
-                if p is None or p] for b in order}
+    return {
+        b: [
+            (w, p)
+            for w, p in [("main", mains[b])] + ([(w, pairs(b, w)) for w in rest[: rest.index(b)]] if b in rest else [])
+            if p is None or p
+        ]
+        for b in order
+    }
 
 
 def tree_paths(rc, out):
@@ -4290,7 +4898,9 @@ def forecast_rows(fleet, label, kit, bolts, held=()):
         origin = origin_fetched(fleet, t, main)
         name = "refs/remotes/origin/main" if origin else "refs/heads/main"
         rc, sha = kit_git(fleet, t, main, "rev-parse", "--verify", "-q", f"{name}^{{commit}}", ok=(0, 1))
-        rc == 0 and sha or fail(f"{main} on {host} has no {'origin/main' if origin else 'branch main'} to forecast against")
+        rc == 0 and sha or fail(
+            f"{main} on {host} has no {'origin/main' if origin else 'branch main'} to forecast against"
+        )
     except Refusal as e:
         return {b: [("main", None)] for b in bolts}, {b: str(e) for b in bolts}, None
     at, why = bolts_where(fleet, t, main, origin, bolts)
@@ -4300,10 +4910,23 @@ def forecast_rows(fleet, label, kit, bolts, held=()):
         if ours in why or theirs in why:
             return None
         try:
-            return tree_paths(*kit_git(fleet, t, main, "merge-tree", "--write-tree", "--name-only", "--no-messages",
-                                       refs[theirs], refs[ours], ok=(0, 1)))
+            return tree_paths(
+                *kit_git(
+                    fleet,
+                    t,
+                    main,
+                    "merge-tree",
+                    "--write-tree",
+                    "--name-only",
+                    "--no-messages",
+                    refs[theirs],
+                    refs[ours],
+                    ok=(0, 1),
+                )
+            )
         except Refusal:
             return None
+
     got = row_forecasts(bolts, pairs, held)
     for b, fs in got.items():
         for w, paths in fs:
@@ -4335,8 +4958,12 @@ def bolts_where(fleet, t, main, origin, bolts):
                 rc, out = kit_git(fleet, t, main, "rev-parse", "--verify", "-q", f"{ref}^{{commit}}", ok=(0, 1))
                 if rc == 0 and out:
                     at[ref] = out
-            rc, text = kit_git(fleet, t, main, "show", f"{github}:{gather.POLICY}", ok=(0, 128)) if github in at else (1, None)
-            ref = gather.bolt_at(b, github in at, own in at, gather.policy_remote(text if rc == 0 else None, f"bolt/{b}"))
+            rc, text = (
+                kit_git(fleet, t, main, "show", f"{github}:{gather.POLICY}", ok=(0, 128)) if github in at else (1, None)
+            )
+            ref = gather.bolt_at(
+                b, github in at, own in at, gather.policy_remote(text if rc == 0 else None, f"bolt/{b}")
+            )
         except Refusal as e:
             why[b] = str(e)
             continue
@@ -4364,8 +4991,10 @@ def bolt_work(fleet, label, kit, moves):
     one read where the bolt lives (bolts_where). Returns {bolt: {head, gained, lost, why}}, gained and lost
     [(sha, subject)], why set when crew could not tell, the fetch, the head sent or now, or git having failed, or where
     the kit's work runs (read.1)."""
+
     def told(head, why):
         return dict(head=head, gained=[], lost=[], why=why)
+
     try:
         t = kit_at(fleet, label, kit)
         main, host = t["kit"]["main"], t["machine"]
@@ -4384,8 +5013,12 @@ def bolt_work(fleet, label, kit, moves):
             for what, rev in (("your send's head", sent), ("its head now", head)):
                 rc, _ = kit_git(fleet, t, main, "rev-parse", "--verify", "-q", f"{rev}^{{commit}}", ok=(0, 1, 128))
                 rc == 0 or fail(f"{what}, {rev[:7]}, names no one commit in {main} on {host}")
-            gained = commits_listed(kit_git(fleet, t, main, "log", "--no-merges", "--format=%h %s", head, f"^{sent}", f"^{mains}")[1])
-            lost = commits_listed(kit_git(fleet, t, main, "log", "--no-merges", "--format=%h %s", sent, f"^{head}", f"^{mains}")[1])
+            gained = commits_listed(
+                kit_git(fleet, t, main, "log", "--no-merges", "--format=%h %s", head, f"^{sent}", f"^{mains}")[1]
+            )
+            lost = commits_listed(
+                kit_git(fleet, t, main, "log", "--no-merges", "--format=%h %s", sent, f"^{head}", f"^{mains}")[1]
+            )
         except Refusal as e:
             out[b] = told(head, str(e))
             continue
@@ -4399,8 +5032,13 @@ def batch_waits(units, due, unanswered):
     has not answered (unanswered, {unit: batch}); None when neither holds it."""
     late = [u for u in units if u in due]
     held = sorted({unanswered[u] for u in units if u in unanswered and u not in due})
-    said = ([f"{either(late)} {'has' if len(late) == 1 else 'have'} not been in a batch, which is due"] if late else []) + (
-        [f"the user has not answered batch{'' if len(held) == 1 else 'es'} {joined([str(n) for n in held])}"] if held else [])
+    said = (
+        [f"{either(late)} {'has' if len(late) == 1 else 'have'} not been in a batch, which is due"] if late else []
+    ) + (
+        [f"the user has not answered batch{'' if len(held) == 1 else 'es'} {joined([str(n) for n in held])}"]
+        if held
+        else []
+    )
     return "; ".join(said) or None
 
 
@@ -4408,7 +5046,9 @@ def land_held(fleet, label, bolt):
     """The drive's plan, the bolt and where its work runs (bolt_at), as a landing reads them: the bolt None when
     the plan holds none by that name, where None when it is not started. Refused when the plan can't be read, or crew
     can't tell where its work runs (read.1)."""
-    plan = plan_of(fleet, label) or fail(f"{label}/main could not be read, so whether bolt {bolt} reads proven can't be told")
+    plan = plan_of(fleet, label) or fail(
+        f"{label}/main could not be read, so whether bolt {bolt} reads proven can't be told"
+    )
     b = plan.bolt(bolt)
     return plan, b, bolt_at(fleet, label, b) if b else None
 
@@ -4432,7 +5072,9 @@ def land_facts(fleet, label, plan, b, t, fixes_hold=True):
     bolt = b.name()
     st = stages_for(fleet, label, plan, [b])
     landing = st.landing(b) or {}
-    if landing.get("outcome") == "landed":  # landed, as the runner reports it or as its kit's main holds it: no row (Decision 6)
+    if (
+        landing.get("outcome") == "landed"
+    ):  # landed, as the runner reports it or as its kit's main holds it: no row (Decision 6)
         return None, f"landed at {(landing.get('commit') or '')[:7]}: crew closes it at its next read"
     k, why = st.kit(b)
     not why or fail(f"bolt {bolt}'s kit could not be read: {why}")
@@ -4448,7 +5090,9 @@ def land_facts(fleet, label, plan, b, t, fixes_hold=True):
     # a bolt started before bolts were base places lands under the crew that started it, and has no box (Decision 9)
     legacy = runner.legacy_said(bolt) if run and runner.launch_of(run[0], f"bolt/{bolt}") is None else None
     fixes = sorted(flume)
-    why = landing_unready(work, st.verification(b, facts.get("head"), facts.get("head_landing")), fixes if fixes_hold else [])
+    why = landing_unready(
+        work, st.verification(b, facts.get("head"), facts.get("head_landing")), fixes if fixes_hold else []
+    )
     if why:
         return None, why
     entries = drive_entries(fleet, label)
@@ -4464,16 +5108,39 @@ def land_facts(fleet, label, plan, b, t, fixes_hold=True):
     crossed = crossed_changes(plan, st)  # a crossed unit's change, once landed on its bolt (Decision 13)
     due, unanswered = {u for u, *_ in due_changes(plan, entries, crossed)}, awaiting_answer(entries, crossed)
     came = came.strip()
-    card = landing_facts(bolt, t["kit"]["name"], work, head, facts.get("head_at"), due, unanswered, read_in, int(moved),
-                         pull_of(came, forge(fleet, t)) if pull_of(came, "") else None)
+    card = landing_facts(
+        bolt,
+        t["kit"]["name"],
+        work,
+        head,
+        facts.get("head_at"),
+        due,
+        unanswered,
+        read_in,
+        int(moved),
+        pull_of(came, forge(fleet, t)) if pull_of(came, "") else None,
+    )
     if not card:
         return None, batch_waits([n for n, kind, _ in work if kind == "unit"], due, unanswered)
-    held = {} if fixes_hold else dict(fixes={f: flume[f] for f in fixes}, refusal=refusals(entries).get(bolt),
-                                      stop=stops(entries).get(bolt))
+    held = (
+        {}
+        if fixes_hold
+        else dict(
+            fixes={f: flume[f] for f in fixes}, refusal=refusals(entries).get(bolt), stop=stops(entries).get(bolt)
+        )
+    )
     # Another bolt's work it carries, or why that can't be read (gather.carried_bolts), for landing_rows to hold it by (plan.8).
     carry = {x: facts[x] for x in ("carries", "carries_error") if facts.get(x)}
-    return dict(card, host=t["machine"], main=t["kit"]["main"], repo=t["kit"]["repo"], base=base, **held, **carry,
-                **({"legacy": legacy} if legacy else {})), None
+    return dict(
+        card,
+        host=t["machine"],
+        main=t["kit"]["main"],
+        repo=t["kit"]["repo"],
+        base=base,
+        **held,
+        **carry,
+        **({"legacy": legacy} if legacy else {}),
+    ), None
 
 
 def landing_retry(why, fresh, fresh_why):
@@ -4505,9 +5172,12 @@ def landing_opened(fleet, label, plan, b, t, card, acts):
         why = str(e)
     fetch = crew.fetches_in(fleet, t["machine"], main)
     name = t["kit"]["name"]
-    print(f"card {key}: its reading could not be opened: {why}; crew "
-          + (f"fetches {name}'s main" if fetch else f"reads {name}'s main as its runner last fetched it")
-          + " and tries once more", file=sys.stderr)
+    print(
+        f"card {key}: its reading could not be opened: {why}; crew "
+        + (f"fetches {name}'s main" if fetch else f"reads {name}'s main as its runner last fetched it")
+        + " and tries once more",
+        file=sys.stderr,
+    )
     try:
         if fetch and gather.has_origin(main):
             host_run(fleet, t["machine"], fetch_told(fleet, t["machine"], main, ORIGIN_FETCH), main)
@@ -4542,8 +5212,12 @@ def land_read(fleet, label, plan, b, t):
     facts, why = land_facts(fleet, label, plan, b, t, fixes_hold=False)
     if why:
         return None, why
-    return landing_rows([b.name()], {b.name(): facts}, {b.name(): facts["refusal"]} if facts.get("refusal") else {},
-                        {b.name(): facts["stop"]} if facts.get("stop") else {})[0], None
+    return landing_rows(
+        [b.name()],
+        {b.name(): facts},
+        {b.name(): facts["refusal"]} if facts.get("refusal") else {},
+        {b.name(): facts["stop"]} if facts.get("stop") else {},
+    )[0], None
 
 
 def land_row(fleet, label, bolt, acts=None):
@@ -4561,7 +5235,9 @@ def land_row(fleet, label, bolt, acts=None):
         return dict(bolt=bolt, why=f"{label}'s plan holds no bolt {bolt}")
     if not t:
         return dict(bolt=bolt, why=f"bolt {bolt} is not started")
-    t["machine"] == acts.host() or fail(f"bolt {bolt}'s row is read on {t['machine']}, where the runner that took its work runs")
+    t["machine"] == acts.host() or fail(
+        f"bolt {bolt}'s row is read on {t['machine']}, where the runner that took its work runs"
+    )
     row, why = land_read(fleet, label, plan, b, t)
     if row and row["box"]:
         facts = landing_opened(fleet, label, plan, b, t, row["facts"], acts)
@@ -4600,9 +5276,16 @@ def lands_posted(entries):
             continue
         work = next((o for o in e.get("On") or [] if o.startswith(("bolt/", "fix/main/"))), None)
         if work:
-            out.append(dict(work=work, card=e.get("Card"), head=e.get("Head"), request=e["Request"],
-                            **({"waited": True} if e["Request"] in waited else {}),
-                            **({"stopped": True} if str(e["Request"]) in stopped else {})))
+            out.append(
+                dict(
+                    work=work,
+                    card=e.get("Card"),
+                    head=e.get("Head"),
+                    request=e["Request"],
+                    **({"waited": True} if e["Request"] in waited else {}),
+                    **({"stopped": True} if str(e["Request"]) in stopped else {}),
+                )
+            )
     return out
 
 
@@ -4612,8 +5295,11 @@ def lands_waited(entries):
     Request, as text. A land that waited on the places Flume named on its bolt's branch is no land standing once Flume
     names none (runner.landing_outcome), and bars no land and spends no send (runner.lands_due). A decision of facts
     alone (code.7)."""
-    return {e["Request"] for e in entries if e.get("Act") == "bolt.submit" and e.get("Outcome") == "waiting"
-            and not e.get("Refused") and e.get("Request")}
+    return {
+        e["Request"]
+        for e in entries
+        if e.get("Act") == "bolt.submit" and e.get("Outcome") == "waiting" and not e.get("Refused") and e.get("Request")
+    }
 
 
 def waits(entries):
@@ -4623,8 +5309,11 @@ def waits(entries):
     words, from each bolt's last bolt.submit when it is marked Outcome waiting; a bolt whose last one is anything else,
     or that has none, is not in it. A wait is no stop and no landing in flight: the send that posted it stands. A
     decision of facts alone (code.7)."""
-    return {b: (e.get("Head") or "", e.get("Request") or "", e.get("Why") or "") for b, e in last_submits(entries).items()
-            if e.get("Outcome") == "waiting" and not e.get("Refused")}
+    return {
+        b: (e.get("Head") or "", e.get("Request") or "", e.get("Why") or "")
+        for b, e in last_submits(entries).items()
+        if e.get("Outcome") == "waiting" and not e.get("Refused")
+    }
 
 
 def lands_sent(entries, key, owner, card=None, shown=(), ticked=()):
@@ -4635,7 +5324,8 @@ def lands_sent(entries, key, owner, card=None, shown=(), ticked=()):
     kit = key.split("/", 1)[-1]
 
     def work(b):
-        return f"fix/main/{kit}/{b[len('main--'):]}" if b.startswith("main--") else f"bolt/{b}"
+        return f"fix/main/{kit}/{b[len('main--') :]}" if b.startswith("main--") else f"bolt/{b}"
+
     out = {}
     for e in entries:
         if e.get("Act") == "card.close" and not e.get("Refused") and e.get("Key") == key and e.get("By") == owner:
@@ -4663,8 +5353,16 @@ def lands_change(w, kit, rows, sent, reads, work=None, proof=False, on_main=()):
     if hold_on(w.plan, kit):
         raise Unposted()
     if proof:
-        rows = [r for r in rows if (w.plan.bolt(r["bolt"]) or Rec("Bolt", [])).get("Stays") != "yes" and w.plan.bolt(r["bolt"])]
-    due = runner.lands_due(rows, sent, requests_of(w).recs("Request"), reads, lands_posted(w.entries()), work, on_main) if rows else []
+        rows = [
+            r
+            for r in rows
+            if (w.plan.bolt(r["bolt"]) or Rec("Bolt", [])).get("Stays") != "yes" and w.plan.bolt(r["bolt"])
+        ]
+    due = (
+        runner.lands_due(rows, sent, requests_of(w).recs("Request"), reads, lands_posted(w.entries()), work, on_main)
+        if rows
+        else []
+    )
     if not due:
         raise Unposted()
     heads = {r.get("work") or f"bolt/{r['bolt']}": (r.get("facts") or {}).get("head") or "" for r in rows}
@@ -4672,15 +5370,20 @@ def lands_change(w, kit, rows, sent, reads, work=None, proof=False, on_main=()):
     for i, (wk, n) in enumerate(due):
         m = request(w, "land", wk, Of=n)
         act = "fix.merge" if wk.startswith("fix/main/") else "bolt.submit"
-        fields = (dict(Form="proof", Head=heads[wk], Request=str(m), Outcome="asked") if proof else
-                  dict(Card=sent[wk][0], Head=heads[wk], Request=str(m), Outcome="asked"))
+        fields = (
+            dict(Form="proof", Head=heads[wk], Request=str(m), Outcome="asked")
+            if proof
+            else dict(Card=sent[wk][0], Head=heads[wk], Request=str(m), Outcome="asked")
+        )
         if i == 0:
             w.act, w.fields = act, dict(w.fields, **fields)
             w.on.append(wk)
         else:
             w.also.append((record.new_id(), act, [wk], fields))
         out.append((wk, m, heads[wk]))
-    w.subject = f"plan({kit}): land {joined([row_name(wk) for wk, _, _ in out])} " + ("on proof" if proof else "on the user's send")
+    w.subject = f"plan({kit}): land {joined([row_name(wk) for wk, _, _ in out])} " + (
+        "on proof" if proof else "on the user's send"
+    )
     return out
 
 
@@ -4694,8 +5397,16 @@ def lands_post(fleet, label, kit, owner, rows, sent, reads, work=None, proof=Fal
     def change(w):
         posted[:] = lands_change(w, kit, rows, sent, reads, work, proof, on_main)
         return []
+
     try:
-        write(fleet, label, change, f"plan({kit}): land " + ("on proof" if proof else "on the user's send"), act="bolt.submit", by=owner)
+        write(
+            fleet,
+            label,
+            change,
+            f"plan({kit}): land " + ("on proof" if proof else "on the user's send"),
+            act="bolt.submit",
+            by=owner,
+        )
     except Unposted:
         return []
     return posted
@@ -4708,7 +5419,9 @@ def landed_on_main(fleet, label, rows, reads):
     a bolt the first act that reads it closes (a-bolt-keeps-its-priority-until-it-is-moved, Decision 7). A bolt whose main
     crew can't read is not landed, and none is where the plan or the requests can't be read (read.1); a fix of main's row
     is no bolt's."""
-    boxed = [r["bolt"] for r in rows if r.get("box") and r.get("bolt") and not (r.get("work") or "").startswith("fix/main/")]
+    boxed = [
+        r["bolt"] for r in rows if r.get("box") and r.get("bolt") and not (r.get("work") or "").startswith("fix/main/")
+    ]
     pl = plan_of(fleet, label) if boxed else None
     if pl is None:
         return set()
@@ -4737,7 +5450,10 @@ def holds_change(w, label, due, requests):
         b = w.plan.bolt(d["bolt"])
         if b is None or (b.get("Stays") == "yes") != bool(d["stays"]) or hold_on(w.plan, d["kit"]) != d["hold"]:
             continue
-        if any(r.get("Act") in ("land", "hold") and r.get("Of") == str(d["launch"]) and r.get("Request") not in read for r in tip):
+        if any(
+            r.get("Act") in ("land", "hold") and r.get("Of") == str(d["launch"]) and r.get("Request") not in read
+            for r in tip
+        ):
             continue
         work = f"bolt/{d['bolt']}"
         m = request(w, "hold", work, Of=d["launch"], Words=d["words"], Bound=d["bound"])
@@ -4752,8 +5468,10 @@ def holds_change(w, label, due, requests):
         raise Unposted()
     held = [o["bolt"] for o in out if o["form"] != "end"]
     ended = [o["bolt"] for o in out if o["form"] == "end"]
-    w.subject = f"plan({label}): " + "; ".join(([f"hold {joined(held)} while waiting on the user"] if held else [])
-                                                + ([f"end crew's hold of {joined(ended)}"] if ended else []))
+    w.subject = f"plan({label}): " + "; ".join(
+        ([f"hold {joined(held)} while waiting on the user"] if held else [])
+        + ([f"end crew's hold of {joined(ended)}"] if ended else [])
+    )
     return out
 
 
@@ -4766,6 +5484,7 @@ def holds_post(fleet, label, owner, due, requests):
     def change(w):
         posted[:] = holds_change(w, label, due, requests)
         return []
+
     try:
         write(fleet, label, change, f"plan({label}): hold bolts waiting on the user", act="bolt.hold", by=owner)
     except Unposted:
@@ -4795,8 +5514,10 @@ def retries_change(w, label, reads):
         else:
             w.also.append((record.new_id(), "unit.retry", on, dict(Request=str(m))))
         out.append(dict(label=label, work=work, request=m, of=given["Of"]))
-    w.subject = (f"plan({label}): ask again the amendment of {joined([o['work'].split('/', 1)[1] for o in out])}, "
-                 "its place's stage no longer live")
+    w.subject = (
+        f"plan({label}): ask again the amendment of {joined([o['work'].split('/', 1)[1] for o in out])}, "
+        "its place's stage no longer live"
+    )
     return out
 
 
@@ -4808,6 +5529,7 @@ def retries_post(fleet, label, owner, reads):
     def change(w):
         posted[:] = retries_change(w, label, reads)
         return []
+
     try:
         write(fleet, label, change, f"plan({label}): ask again an amendment's retry", act="unit.retry", by=owner)
     except Unposted:
@@ -4821,12 +5543,31 @@ def fix_row(kit, f):
     main--<name> and its work fix/main/<kit>/<name>, a box while Flume's status names the head its place delivered,
     else held saying crew can't tell it (read.1), its facts as a landings row's, with the first line of its brief."""
     name, head = f"main--{f['name']}", f.get("head")
-    facts = dict(bolt=name, kit=kit, fix=True, units=[], chores=[], batches={}, head=head or "", at=f.get("carried"), moved=0,
-                 pr=None, preview=None, brief=(f["brief"].strip().splitlines() or [""])[0], host=f["host"], sent=f.get("sent"))
+    facts = dict(
+        bolt=name,
+        kit=kit,
+        fix=True,
+        units=[],
+        chores=[],
+        batches={},
+        head=head or "",
+        at=f.get("carried"),
+        moved=0,
+        pr=None,
+        preview=None,
+        brief=(f["brief"].strip().splitlines() or [""])[0],
+        host=f["host"],
+        sent=f.get("sent"),
+    )
     work = f"fix/main/{kit}/{f['name']}"
     if not head:
-        return dict(bolt=name, work=work, box=False, facts=facts,
-                    why=f"crew can't tell its head: Flume's status of its place, as the runner on {f['host']} carried it, names none")
+        return dict(
+            bolt=name,
+            work=work,
+            box=False,
+            facts=facts,
+            why=f"crew can't tell its head: Flume's status of its place, as the runner on {f['host']} carried it, names none",
+        )
     return dict(bolt=name, work=work, box=True, facts=facts)
 
 
@@ -4858,7 +5599,9 @@ def fix_rows(kit, fixes, carried, held):
         elif o == "stopped":
             row = fix_row(kit, f)
             words = (l.get("words") or "").strip() or "the runner or Flume stopped it, giving no words"
-            rows.append(dict(row, facts=dict(row["facts"], stopped=(row["facts"]["head"], words))) if row["box"] else row)
+            rows.append(
+                dict(row, facts=dict(row["facts"], stopped=(row["facts"]["head"], words))) if row["box"] else row
+            )
         elif o == "refused":
             rows.append(dict(fix_row(kit, f), box=False, why=runner.landing_said(l)))
         else:
@@ -4869,8 +5612,14 @@ def fix_rows(kit, fixes, carried, held):
 def fix_held(fleet, label, f, run):
     """Whether GitHub's main holds the commit Flume reports a fix of main landed at (fix_rows): forge_holds of its kit's
     repository as its launch names it (kit_repository, from the drive's requests and runners, run)."""
-    repo = kit_repository(fleet, label, f.get("repo") or f["kit"], run, lambda: runner.kit_launches(run[0], f["kit"]),
-                          f"fix main--{f['name']}")
+    repo = kit_repository(
+        fleet,
+        label,
+        f.get("repo") or f["kit"],
+        run,
+        lambda: runner.kit_launches(run[0], f["kit"]),
+        f"fix main--{f['name']}",
+    )
     return forge_holds(repo, f["landing"].get("commit") or "")
 
 
@@ -4902,8 +5651,14 @@ def kit_card_state(acts, label, key, owner, card, entries):
         return {"status": None}, None
     if got.get("status") == "answered":  # the user's answer recorded the first time crew reads it (Decision 1)
         answer_seen(acts, label, owner, key, card, got, entries, heads, offered_boxes(recorded))
-    return {"status": "answered" if got.get("status") == "answered" else "waiting", "heads": heads,
-            "taking": taking, "next": waits, "landed": [b for b, _ in heads_landed(recorded)], "ticked": ticked_of(got, heads)}, None
+    return {
+        "status": "answered" if got.get("status") == "answered" else "waiting",
+        "heads": heads,
+        "taking": taking,
+        "next": waits,
+        "landed": [b for b, _ in heads_landed(recorded)],
+        "ticked": ticked_of(got, heads),
+    }, None
 
 
 def said_heads(entries, left=()):
@@ -4911,8 +5666,17 @@ def said_heads(entries, left=()):
     says once each, one a conductor's wait said before counting as said: a forecast said while its bolt was left
     (Reached: left) counts only while the
     bolt is still left (left, its name among them), so the raise records it held once the user ticks it (main_told)."""
-    return {e["Heads"] for e in entries if e.get("Act") in ("forecast", "amendment") and not e.get("Refused") and e.get("Heads")
-            and (e.get("Reached") != "left" or next((o[5:] for o in e.get("On") or [] if o.startswith("bolt/")), None) in left)}
+    return {
+        e["Heads"]
+        for e in entries
+        if e.get("Act") in ("forecast", "amendment")
+        and not e.get("Refused")
+        and e.get("Heads")
+        and (
+            e.get("Reached") != "left"
+            or next((o[5:] for o in e.get("On") or [] if o.startswith("bolt/")), None) in left
+        )
+    }
 
 
 def left_said(bolt, main, paths):
@@ -4936,8 +5700,15 @@ def main_told(acts, label, rows, found, at, entries, left=()):
         heads = f"bolt/{b}@{f['head'][:7]} main@{at['main'][:7]}"
         if heads in done:
             continue
-        acts.emit(label, "forecast", [f"bolt/{b}"], why=f"bolt({b}): forecast to conflict with main", Heads=heads,
-                  Paths=" ".join(found[b]), Reached="left" if b in left else "held")
+        acts.emit(
+            label,
+            "forecast",
+            [f"bolt/{b}"],
+            why=f"bolt({b}): forecast to conflict with main",
+            Heads=heads,
+            Paths=" ".join(found[b]),
+            Reached="left" if b in left else "held",
+        )
         done.add(heads)
         if b in left:
             said.append(left_said(b, at["main"], found[b]))
@@ -4977,12 +5748,16 @@ def raise_landings(fleet, label, kit, acts=None, note=None, dead=False):
     acts = acts or CardActs(fleet)
     machine = crew.drive_of(fleet, label)["machine"]
     machine == acts.host() or fail(f"{kit}'s landings card is raised on {machine}, where {label}-ops's cards are")
-    acts.read_landings(label, kit)  # each outcome the runner reports recorded and acted on first, out of the card's lock
+    acts.read_landings(
+        label, kit
+    )  # each outcome the runner reports recorded and acted on first, out of the card's lock
     with acts.raising(label, kit):
         return landings_raised(fleet, label, kit, acts, note, dead)
 
 
-LANDINGS_READ = set()  # the kits whose landings this process is reading at a raise, so a close inside it raises no read again
+LANDINGS_READ: set = (
+    set()
+)  # the kits whose landings this process is reading at a raise, so a close inside it raises no read again
 
 
 def kit_landings_read(fleet, label, kit):
@@ -4996,7 +5771,9 @@ def kit_landings_read(fleet, label, kit):
     try:
         plan = plan_of(fleet, label)
         if plan is not None:
-            reap_judged(fleet, label, [dict(bolt=b.name()) for b in plan.bolts() if b.get("Repo") == kit and started(b)])
+            reap_judged(
+                fleet, label, [dict(bolt=b.name()) for b in plan.bolts() if b.get("Repo") == kit and started(b)]
+            )
     except Refusal as e:
         print(f"crew read none of {kit}'s landings: {e}", file=sys.stderr)
     finally:
@@ -5005,7 +5782,7 @@ def kit_landings_read(fleet, label, kit):
 
 # The drive's entries on its branch with this host's own after them, kept (with_host), {(id and length of each):
 # (the branch's list, this host's list, the two as one)}, the newest WITH_HOST_KEPT.
-WITH_HOST = {}
+WITH_HOST: dict = {}
 WITH_HOST_KEPT = 32
 
 
@@ -5038,14 +5815,20 @@ def landings_raised(fleet, label, kit, acts, note, dead):
             continue
         t, why = bolt_taken(fleet, label, b, run)
         if why:
-            print(f"card {key}: crew can't tell where bolt {b.name()} runs ({why}), so its row is left off", file=sys.stderr)
+            print(
+                f"card {key}: crew can't tell where bolt {b.name()} runs ({why}), so its row is left off",
+                file=sys.stderr,
+            )
             unread.add(b.name())
         if not t:  # a bolt no runner has taken work of yet has nothing merged to land
             continue
         hosts[b.name()] = t["machine"]
         row, why = acts.land_row(label, b.name(), t["machine"])
         if row is None:
-            print(f"card {key}: {t['machine']} did not answer for bolt {b.name()} ({why}), so its row is left off", file=sys.stderr)
+            print(
+                f"card {key}: {t['machine']} did not answer for bolt {b.name()} ({why}), so its row is left off",
+                file=sys.stderr,
+            )
             unread.add(b.name())
         elif "box" in row:
             got[b.name()] = row
@@ -5067,8 +5850,11 @@ def landings_raised(fleet, label, kit, acts, note, dead):
     # Decision 5); one in flight holds the card while it lands, and one leaves it landed only once GitHub's main holds
     # the commit Flume reports, read for those the card carries (fix_rows)
     carried = {b for b, _, _ in (state or {}).get("heads") or []} | set(landings_sent(entries, key, owner))
-    held = {f"main--{f['name']}": fix_held(fleet, label, f, run) for f in waiting
-            if (f["landing"] or {}).get("outcome") == "landed" and f"main--{f['name']}" in carried}
+    held = {
+        f"main--{f['name']}": fix_held(fleet, label, f, run)
+        for f in waiting
+        if (f["landing"] or {}).get("outcome") == "landed" and f"main--{f['name']}" in carried
+    }
     fixes, fixing, fixes_landed = fix_rows(kit, waiting, carried, held)
     rows = fixes + [got[b.name()] for b in plan.bolts() if b.name() in got]
     every = {r["bolt"]: r for r in rows}  # each row as read, those an earlier send lands among them (rows_unsent)
@@ -5076,7 +5862,11 @@ def landings_raised(fleet, label, kit, acts, note, dead):
     # a bolt on a row of the card held is that card's to ask for; the rest an earlier send ticked are judged by it, but a
     # fix of main whose newest land was stopped, which spent the send that posted it at its head, is a row again
     stopped_fixes = {r["bolt"] for r in fixes if r["facts"].get("stopped")}
-    sent = {b: h for b, h in landings_sent(entries, key, owner).items() if b not in {s for s, _, _ in shown} and b not in stopped_fixes}
+    sent = {
+        b: h
+        for b, h in landings_sent(entries, key, owner).items()
+        if b not in {s for s, _, _ in shown} and b not in stopped_fixes
+    }
     ticked_at = {b: h for b, h, _ in shown if b in (ticked or [])}
     at = {r["bolt"]: r["facts"]["head"] for r in rows}
     # The bolts the user left (left_now), recorded when they change: a row whose host did not answer is left as recorded
@@ -5084,10 +5874,19 @@ def landings_raised(fleet, label, kit, acts, note, dead):
     was, stops = left_marks(with_host(whole, entries), key)
     left = dict(left_now(state, ticked, at, was, stops), **{b: h for b, h in was.items() if b in unread})
     if left != was:
-        acts.emit(label, "landing.left", [cards.row_object(key, acts.kits(label))], by=owner, Key=key,
-                  Heads=" ".join(f"{b.name()}@{left[b.name()]}" for b in plan.bolts() if b.name() in left))
-    moves = {b: (h, at[b]) for b, h in list(sent.items()) + list(ticked_at.items())
-             if b in at and not b.startswith("main--") and not (at[b].startswith(h) or h.startswith(at[b]))}
+        acts.emit(
+            label,
+            "landing.left",
+            [cards.row_object(key, acts.kits(label))],
+            by=owner,
+            Key=key,
+            Heads=" ".join(f"{b.name()}@{left[b.name()]}" for b in plan.bolts() if b.name() in left),
+        )
+    moves = {
+        b: (h, at[b])
+        for b, h in list(sent.items()) + list(ticked_at.items())
+        if b in at and not b.startswith("main--") and not (at[b].startswith(h) or h.startswith(at[b]))
+    }
     work = acts.work(label, kit, moves) if moves else {}
     rows, landing, asked = rows_unsent(rows, sent, work)
     for b in landing:
@@ -5096,17 +5895,29 @@ def landings_raised(fleet, label, kit, acts, note, dead):
         print(f"card {key}: {words}; the user's send of an earlier card does not stand for it, so it is a row again")
     # Every row that can land is forecast against main first, and each forecast to conflict with it, by this forecast or
     # the run record's at its present head, takes main first; the rest are forecast among themselves (row_forecasts).
-    recorded = {r["bolt"]: c for r in rows if r["box"] and not r.get("work") for c in [main_conflict(whole, r["bolt"], r["facts"]["head"])] if c}
+    recorded = {
+        r["bolt"]: c
+        for r in rows
+        if r["box"] and not r.get("work")
+        for c in [main_conflict(whole, r["bolt"], r["facts"]["head"])]
+        if c
+    }
     boxed = [r["bolt"] for r in rows if r["box"] and not r.get("work")]  # a fix of main is forecast against nothing
     forecast, unmade, onto = acts.forecast(label, kit, boxed, list(recorded)) if boxed else ({}, {}, None)
     if onto:
         acts.keep_main(label, kit, onto["main"])
     found = {b: p for b, fs in forecast.items() for w, p in fs if w == "main" and p}
     takes = dict(recorded, **{b: (onto["main"][:7], p) for b, p in found.items()})
-    rows = [landing_rows([r["bolt"]], {r["bolt"]: r["facts"]}, {}, takes_main=takes, left=left)[0] if r["box"] and not r.get("work") else r
-            for r in rows]
+    rows = [
+        landing_rows([r["bolt"]], {r["bolt"]: r["facts"]}, {}, takes_main=takes, left=left)[0]
+        if r["box"] and not r.get("work")
+        else r
+        for r in rows
+    ]
     # each conflict found is recorded once, telling no one, and a bolt the user left is said in the card's change note
-    lefts = main_told(acts, label, {r["bolt"]: r["facts"] for r in rows if r["bolt"] in found}, found, onto, whole + entries, left)
+    lefts = main_told(
+        acts, label, {r["bolt"]: r["facts"] for r in rows if r["bolt"] in found}, found, onto, whole + entries, left
+    )
     note = "; ".join(([note] if note else []) + lefts) or None
     boxed = [r["bolt"] for r in rows if r["box"]]
     for r in rows:
@@ -5129,35 +5940,66 @@ def landings_raised(fleet, label, kit, acts, note, dead):
     # While a hold stands on the kit or its drive, no land is posted, on a send or on proof: a send stands, and the first
     # raise after the lift posts its lands and those due on proof (a-proven-bolt-lands-on-proof, Decision 6).
     hold = hold_on(plan, kit)
-    standing = lands_sent(entries, key, owner, card if (state or {}).get("status") == "answered" else None, shown, ticked)
+    standing = lands_sent(
+        entries, key, owner, card if (state or {}).get("status") == "answered" else None, shown, ticked
+    )
     if hold:
         print(f"card {key}: no land is posted while the hold on {held_named(label, hold['kit'])} stands: {hold['why']}")
-    for wk, n, h in [] if hold else acts.post_lands(label, kit, owner, rows + [every[b] for b in landing if b in every], standing,
-                                                    run[1], work):
-        print(f"card {key}: {row_name(wk)} is asked of the runner to land at "
-              f"{h[:7]} (request {n}), on the user's send")
+    for wk, n, h in (
+        []
+        if hold
+        else acts.post_lands(
+            label, kit, owner, rows + [every[b] for b in landing if b in every], standing, run[1], work
+        )
+    ):
+        print(f"card {key}: {row_name(wk)} is asked of the runner to land at {h[:7]} (request {n}), on the user's send")
     # Then the lands due on proof, in the plan's order, by one plan write in ops's name: each row lands_by reads "proof"
     # that can land, its forecast made and clear of main, posted at any hour with no card asked (a-proven-bolt-lands-on-
     # proof, Decision 1; rail-cards "A proven bolt not marked to stay lands on proof"). A row whose forecast could not be
     # made lands on nothing until one is (read.1), the next read raising its kit again.
     stays = {b.name() for b in plan.bolts() if b.get("Repo") == kit and b.get("Stays") == "yes"}
-    how = {r["bolt"]: lands_by(r, r["bolt"] in stays, r["bolt"] in left, bool(r["facts"].get("stopped")), hold) for r in rows}
-    unforecast = [r["bolt"] for r in rows if r["box"] and not r.get("work") and how[r["bolt"]] == "proof"
-                  and any(w == "main" and p is None for w, p in r["facts"].get("forecast") or [])]
+    how = {
+        r["bolt"]: lands_by(r, r["bolt"] in stays, r["bolt"] in left, bool(r["facts"].get("stopped")), hold)
+        for r in rows
+    }
+    unforecast = [
+        r["bolt"]
+        for r in rows
+        if r["box"]
+        and not r.get("work")
+        and how[r["bolt"]] == "proof"
+        and any(w == "main" and p is None for w, p in r["facts"].get("forecast") or [])
+    ]
     for b in unforecast:
-        print(f"card {key}: {b}'s forecast against main could not be made"
-              + (f" ({unmade[b]})" if unmade.get(b) else "") + ", so no land on proof is posted for it until one is")
-    proven = [r for r in rows if r["box"] and not r.get("work") and how[r["bolt"]] == "proof" and r["bolt"] not in unforecast]
+        print(
+            f"card {key}: {b}'s forecast against main could not be made"
+            + (f" ({unmade[b]})" if unmade.get(b) else "")
+            + ", so no land on proof is posted for it until one is"
+        )
+    proven = [
+        r for r in rows if r["box"] and not r.get("work") and how[r["bolt"]] == "proof" and r["bolt"] not in unforecast
+    ]
     if proven and not hold:
-        for wk, n, h in acts.post_lands(label, kit, owner, proven, {f"bolt/{r['bolt']}": (None, r["facts"]["head"]) for r in proven},
-                                        run[1], {}, proof=True):
+        for wk, n, h in acts.post_lands(
+            label,
+            kit,
+            owner,
+            proven,
+            {f"bolt/{r['bolt']}": (None, r["facts"]["head"]) for r in proven},
+            run[1],
+            {},
+            proof=True,
+        ):
             print(f"card {key}: {row_name(wk)} is asked of the runner to land at {h[:7]} (request {n}), on proof")
     # The card asks only about the rows a send must land, those lands_by reads "send", each with its rows taking main
     # first and held beside them; a bolt that lands on proof, or waits on a hold to, is no row (Decision 3).
     rows = [r for r in rows if how[r["bolt"]] == "send"]
     boxed = [r["bolt"] for r in rows if r["box"]]
-    landed = {next((o[5:] for o in e.get("On") or [] if o.startswith("bolt/")), None): e.get("Head") or ""
-              for e in whole if e.get("Act") == "bolt.land" and not e.get("Refused")}
+    landed = {
+        next((o[5:] for o in e.get("On") or [] if o.startswith("bolt/")), None): e.get("Head") or ""
+        for e in whole
+        if e.get("Act") == "bolt.land" and not e.get("Refused")
+    }
     landed.update(fixes_landed)
     in_plan = {b.name() for b in plan.bolts() if b.get("Repo") == kit} | {r["bolt"] for r in fixes} | set(fixing)
     told = landings_previews(fleet, label, kit, rows, hosts, unread, run)
@@ -5175,8 +6017,18 @@ def landings_raised(fleet, label, kit, acts, note, dead):
         if r["box"] and not r.get("work") and r["bolt"] in spent and not r["facts"].get("stopped"):
             return dict(r, facts=dict(r["facts"], stopped=spent[r["bolt"]]))
         return r
-    step = landings_step([stepped(r) for r in rows], state, ticked, in_plan, landed, note, work, landing_told,
-                         f"the hold on {held_named(label, hold['kit'])}" if hold else None)
+
+    step = landings_step(
+        [stepped(r) for r in rows],
+        state,
+        ticked,
+        in_plan,
+        landed,
+        note,
+        work,
+        landing_told,
+        f"the hold on {held_named(label, hold['kit'])}" if hold else None,
+    )
     try:
         t = kit_at(fleet, label, kit)
     except Refusal:
@@ -5185,52 +6037,137 @@ def landings_raised(fleet, label, kit, acts, note, dead):
     # the card's rows: each that can land, and each taking main first beside them, which says why (card_rows)
     shows = card_rows(rows)
     on = {r["bolt"] for r in shows}
-    facts = dict(kit=kit, rows=[r["facts"] if r["box"] else dict(r["facts"], taking=r["why"]) for r in shows],
-                 held=[dict(bolt=r["bolt"], why=r["why"]) for r in rows if r["bolt"] not in on], ops=owner,
-                 told=[dict(bolt=b, commit=c, at=at) for b, c, at in landing_told])
+    facts = dict(
+        kit=kit,
+        rows=[r["facts"] if r["box"] else dict(r["facts"], taking=r["why"]) for r in shows],
+        held=[dict(bolt=r["bolt"], why=r["why"]) for r in rows if r["bolt"] not in on],
+        ops=owner,
+        told=[dict(bolt=b, commit=c, at=at) for b, c, at in landing_told],
+    )
     # the rows its answer ticked or left; one it showed taking main first, unticked by crew, is none they left
-    offered = [f"land:{b}" for b, _, _ in (state or {}).get("heads") or []
-               if b not in (state or {}).get("taking", set()) | (state or {}).get("next", set())]
+    offered = [
+        f"land:{b}"
+        for b, _, _ in (state or {}).get("heads") or []
+        if b not in (state or {}).get("taking", set()) | (state or {}).get("next", set())
+    ]
 
     def unticked(cleared):  # the rows a card shows unticked: those the step names cleared, and every bolt the user left
         return [r["bolt"] for r in rows if r["box"] and (r["bolt"] in cleared or r["bolt"] in left)]
+
     said = [w for _, w in asked]  # what changed of each bolt an earlier send ticked that is a row again, said first
     if step[0] == "none":
         return None
     if step[0] == "leave":
-        print(f"card {key}: {card} is left as it is" + (", the user having answered it" if state and state["status"] == "answered" else ""))
+        print(
+            f"card {key}: {card} is left as it is"
+            + (", the user having answered it" if state and state["status"] == "answered" else "")
+        )
         return card
     if step[0] == "withdraw":
         return row_card_close(fleet, label, owner, key, reason=step[1], acts=acts, Rows="0")
     if step[0] == "post":
         facts.update(left=unticked(step[1]), follows=cards.follows_of("land", {"kit": kit}, entries, owner))
-        shown_then = next((e.get("Heads") for e in reversed(entries) if e.get("Card") == facts["follows"] and not e.get("Refused")
-                           and e.get("Act") in ("card.post", "card.update") and e.get("Heads")), None) if facts["follows"] else None
+        shown_then = (
+            next(
+                (
+                    e.get("Heads")
+                    for e in reversed(entries)
+                    if e.get("Card") == facts["follows"]
+                    and not e.get("Refused")
+                    and e.get("Act") in ("card.post", "card.update")
+                    and e.get("Heads")
+                ),
+                None,
+            )
+            if facts["follows"]
+            else None
+        )
         earlier, waited = card_heads(shown_then), heads_next(shown_then)  # its rows, and those it showed with no box
         # following the user's send, what changed of a bolt asked again opens the card with the rest (card_posted)
         build = cards.landings_card if facts["follows"] else built_saying(cards.landings_card, said)
-        since = [f"{w}." for w in said] + landings_since(earlier, [r for r in rows if r["box"] and r["bolt"] not in dict(asked)],
-                                                         waited)
-        return told_kept(label, key, told, row_card_change(fleet, label, owner, built_again(build) if dead else build, facts,
-                                                           "; ".join(said + [note or "Raised as the bolts stand"]), where, acts,
-                                                           since=since if facts["follows"] else None))
+        since = [f"{w}." for w in said] + landings_since(
+            earlier, [r for r in rows if r["box"] and r["bolt"] not in dict(asked)], waited
+        )
+        return told_kept(
+            label,
+            key,
+            told,
+            row_card_change(
+                fleet,
+                label,
+                owner,
+                built_again(build) if dead else build,
+                facts,
+                "; ".join(said + [note or "Raised as the bolts stand"]),
+                where,
+                acts,
+                since=since if facts["follows"] else None,
+            ),
+        )
     if step[0] == "change":
         _, change, kind_changed, cleared = step
-        return told_kept(label, key, told, row_card_change(fleet, label, owner, cards.landings_card, dict(facts, left=unticked(cleared)),
-                                                           "; ".join(said + [change]), where, acts, kind_changed))
+        return told_kept(
+            label,
+            key,
+            told,
+            row_card_change(
+                fleet,
+                label,
+                owner,
+                cards.landings_card,
+                dict(facts, left=unticked(cleared)),
+                "; ".join(said + [change]),
+                where,
+                acts,
+                kind_changed,
+            ),
+        )
     outcome = " ".join([f"{w}." for w in said] + [step[1]])
-    if step[0] == "follow":  # closed with the bolts the send still lands as its Heads (landings_sent), the rest following
+    if (
+        step[0] == "follow"
+    ):  # closed with the bolts the send still lands as its Heads (landings_sent), the rest following
         _, _, cleared, landing = step
         rest, waits = [f for f in facts["rows"] if f["bolt"] not in dict(landing)], unticked(cleared)
-        closed = row_card_close(fleet, label, owner, key, outcome=outcome, acts=acts, offered=offered, Rows=str(len(rest)),
-                                Heads=" ".join(f"{b}@{h}" for b, h in landing)) or follow_owed(acts, label, owner, key)
+        closed = row_card_close(
+            fleet,
+            label,
+            owner,
+            key,
+            outcome=outcome,
+            acts=acts,
+            offered=offered,
+            Rows=str(len(rest)),
+            Heads=" ".join(f"{b}@{h}" for b, h in landing),
+        ) or follow_owed(acts, label, owner, key)
         # the outcome, what changed of each bolt asked again among it (landings_step), opens the card that follows
-        return closed and told_kept(label, key, told, row_card_change(
-            fleet, label, owner, cards.landings_card, dict(facts, rows=rest, left=waits, follows=closed), outcome, where, acts,
-            since=[outcome] + (left_waits(waits) if waits else [])))
+        return closed and told_kept(
+            label,
+            key,
+            told,
+            row_card_change(
+                fleet,
+                label,
+                owner,
+                cards.landings_card,
+                dict(facts, rows=rest, left=waits, follows=closed),
+                outcome,
+                where,
+                acts,
+                since=[outcome] + (left_waits(waits) if waits else []),
+            ),
+        )
     _, _, then, standing = step  # the bolts held whose send stands kept as its close's Heads (landings_sent)
-    closed = row_card_close(fleet, label, owner, key, outcome=outcome, acts=acts, offered=offered, Rows=str(len(boxed)),
-                            Heads=" ".join(f"{b}@{h}" for b, h in standing))  # its own, none when nothing stands (close_kept)
+    closed = row_card_close(
+        fleet,
+        label,
+        owner,
+        key,
+        outcome=outcome,
+        acts=acts,
+        offered=offered,
+        Rows=str(len(boxed)),
+        Heads=" ".join(f"{b}@{h}" for b, h in standing),
+    )  # its own, none when nothing stands (close_kept)
     if step[1] == TAPPED:  # the notice's told bolts are spent by the tap, so the card that follows tells none of them
         facts["told"] = [t for t in facts["told"] if t["bolt"] not in set((state or {}).get("landed") or [])]
     if not (boxed and then is not None or facts["told"]):  # nothing follows the card, closed or left open by a refusal
@@ -5240,10 +6177,22 @@ def landings_raised(fleet, label, kit, acts, note, dead):
     if not closed:
         return None
     waits = unticked(then or [])
-    return told_kept(label, key, told, row_card_change(
-        fleet, label, owner, cards.landings_card,
-        dict(facts, rows=[f for f in facts["rows"] if f["bolt"] not in dict(standing)], left=waits, follows=closed),
-        outcome, where, acts, since=[outcome] + (left_waits(waits) if waits else [])))
+    return told_kept(
+        label,
+        key,
+        told,
+        row_card_change(
+            fleet,
+            label,
+            owner,
+            cards.landings_card,
+            dict(facts, rows=[f for f in facts["rows"] if f["bolt"] not in dict(standing)], left=waits, follows=closed),
+            outcome,
+            where,
+            acts,
+            since=[outcome] + (left_waits(waits) if waits else []),
+        ),
+    )
 
 
 def raise_landings_row(fleet, row, acts=None):
@@ -5251,7 +6200,11 @@ def raise_landings_row(fleet, row, acts=None):
     this host's sign-in can't reach, handed that older copy as the row's dead: raise_landings of its kit; a row of a
     bolt's key, the form before a kit's card, is raised by none."""
     kind = land_key(row.get("key"), kits_read(fleet, row["label"]))
-    return raise_landings(fleet, row["label"], kind[1], acts, dead=bool(row.get("dead"))) if kind and kind[0] == "kit" else None
+    return (
+        raise_landings(fleet, row["label"], kind[1], acts, dead=bool(row.get("dead")))
+        if kind and kind[0] == "kit"
+        else None
+    )
 
 
 def land_hand(fleet, label, kit, note=None):
@@ -5266,7 +6219,9 @@ def land_hand(fleet, label, kit, note=None):
         except Refusal as e:
             print(f"{kit}'s landings card is not raised: {e}", file=sys.stderr)
         return
-    r = crew.on_machine(fleet, machine, crew.crew_argv(fleet, machine, "_land-card", label, kit, *(["--note", note] if note else [])))
+    r = crew.on_machine(
+        fleet, machine, crew.crew_argv(fleet, machine, "_land-card", label, kit, *(["--note", note] if note else []))
+    )
     sys.stdout.write(r.stdout)
     sys.stderr.write(r.stderr)
     if r.returncode:
@@ -5297,9 +6252,11 @@ def reported(fleet, a):
     plan = plan_of(fleet, label) or fail(f"{label}/main could not be read, so no land on proof is asked")
     requests, reads = runner_facts(fleet, label)
     due, failed = reported_due(plan, requests, reads, drive_entries(fleet, label))
-    for kit, bolts in due:
-        print(f"{kit}: {asks.listed(bolts)} {'is' if len(bolts) == 1 else 'are'} due a land on proof, as the runner reports "
-              f"{'it' if len(bolts) == 1 else 'them'}, so its landings card is raised on {machine}")
+    for kit, bolts in due:  # noqa: F402, the kit named, not the module
+        print(
+            f"{kit}: {asks.listed(bolts)} {'is' if len(bolts) == 1 else 'are'} due a land on proof, as the runner reports "
+            f"{'it' if len(bolts) == 1 else 'them'}, so its landings card is raised on {machine}"
+        )
         if machine == crew.this_host():
             try:
                 raise_landings(fleet, label, kit)
@@ -5347,19 +6304,29 @@ def landings_previews(fleet, label, kit, rows, hosts, unread, run):
     gone = runner.previews_put_away(asks, carried, {f"bolt/{b}" for b in unread})
     released = {}
     if gone:
-        things = joined(sorted({r.get("Work")[len("bolt/"):] for r in gone}))
+        things = joined(sorted({r.get("Work")[len("bolt/") :] for r in gone}))
         try:
             preview_written(fleet, label, key, things, gone, done=True, made=[], by=f"{label}-ops")
-            released = {r.get("Work")[len("bolt/"):]: r.get("Revision") for r in gone}
-            print(f"card {key}: put away " + "; ".join(f"{r.get('Work')[len('bolt/'):]}'s preview of {r.get('Revision')[:7]} on "
-                                                       f"{r.get('Host')}" for r in gone))
+            released = {r.get("Work")[len("bolt/") :]: r.get("Revision") for r in gone}
+            print(
+                f"card {key}: put away "
+                + "; ".join(
+                    f"{r.get('Work')[len('bolt/') :]}'s preview of {r.get('Revision')[:7]} on {r.get('Host')}"
+                    for r in gone
+                )
+            )
         except Refusal as e:
-            print(f"card {key}: the previews of {things} are not put away yet, the next raise trying again: {e}", file=sys.stderr)
+            print(
+                f"card {key}: the previews of {things} are not put away yet, the next raise trying again: {e}",
+                file=sys.stderr,
+            )
     asked = runner.previews_asked(requests)
     gone_ids = {r.get("Request") for r in gone} if released else set()
     told = {}
     for r in rows:
-        if not r["box"] or r.get("work"):  # a fix of main's row carries no preview: its facts' preview stays None (fix_row)
+        if not r["box"] or r.get(
+            "work"
+        ):  # a fix of main's row carries no preview: its facts' preview stays None (fix_row)
             continue
         head = r["facts"]["head"]
         ask = asked.get((hosts.get(r["bolt"]), kit, head))
@@ -5368,7 +6335,10 @@ def landings_previews(fleet, label, kit, rows, hosts, unread, run):
             told[ask.get("Request")] = runner.preview_word(p)
         else:
             was = released.get(r["bolt"])
-            p = dict({"branch": f"bolt/{r['bolt']}", "head": head, "state": "ask"}, **({"released": was} if was and was != head else {}))
+            p = dict(
+                {"branch": f"bolt/{r['bolt']}", "head": head, "state": "ask"},
+                **({"released": was} if was and was != head else {}),
+            )
         r["facts"] = dict(r["facts"], preview=p)
     return told
 
@@ -5388,8 +6358,11 @@ def told_read(label):
         got = json.loads(told_path(label).read_text())
     except (OSError, ValueError):
         return {}
-    return {k: {str(n): w for n, w in v.items() if isinstance(w, str)} for k, v in got.items() if isinstance(v, dict)} \
-        if isinstance(got, dict) else {}
+    return (
+        {k: {str(n): w for n, w in v.items() if isinstance(w, str)} for k, v in got.items() if isinstance(v, dict)}
+        if isinstance(got, dict)
+        else {}
+    )
 
 
 def told_keep(label, key, words):
@@ -5412,8 +6385,11 @@ def told_keep(label, key, words):
         tmp.write_text(json.dumps(have, sort_keys=True))
         tmp.replace(p)
     except OSError as e:
-        print(f"card {key}: crew could not keep what it told the card of its previews: {e.strerror or e}; the next rail "
-              "read changes it once more", file=sys.stderr)
+        print(
+            f"card {key}: crew could not keep what it told the card of its previews: {e.strerror or e}; the next rail "
+            "read changes it once more",
+            file=sys.stderr,
+        )
 
 
 def follow_owed(acts, label, owner, key):
@@ -5442,8 +6418,10 @@ def landing_cards_closed(fleet, t, bolt, outcome):
     (landings_previews). A plan that can't be read closes none, saying so (read.1)."""
     pl = plan_of(fleet, t["label"])
     if pl is None or pl.bolt(bolt):
-        print(f"no landing card of bolt {bolt} is closed: " + (f"{t['label']}/main could not be read" if pl is None else
-                                                                f"{t['label']}/main still holds the bolt"))
+        print(
+            f"no landing card of bolt {bolt} is closed: "
+            + (f"{t['label']}/main could not be read" if pl is None else f"{t['label']}/main still holds the bolt")
+        )
         return
     owner, (_, outcome, reason) = reading_owner(t["label"], f"land/{bolt}"), landing_act("landed", words=outcome)
     for key in landing_card_keys(cards.host_entries(record, t["label"], crew.this_host()), bolt, owner):
@@ -5483,8 +6461,12 @@ def bolt_land(fleet, a, by=None, close_why=None, card=True):
     h = survey(fleet, [(t, None)]).get(t["machine"]) or {"ok": False, "error": "it was not asked"}
     k = h["kits"].get(t["kit"]["main"]) if h["ok"] else None
     k = k if k and k.get("ok") else None
-    stage_of = unheld_stages(k, h.get("error") or f"{t['machine']} did not read {t['kit']['main']}", Stages(fleet, plan, {}, label=label).of,
-                             [u.name() for u in plan.work_of(a.bolt) if is_chore(u)])
+    stage_of = unheld_stages(
+        k,
+        h.get("error") or f"{t['machine']} did not read {t['kit']['main']}",
+        Stages(fleet, plan, {}, label=label).of,
+        [u.name() for u in plan.work_of(a.bolt) if is_chore(u)],
+    )
     landed = land_refusal(a.bolt, units, stage_of, [], label, None, t["kit"]["name"]) is None
     entries = drive_entries(fleet, label) if landed else []
     outside = [u for u, *_ in due_changes(plan, entries, None) if u in units] if landed else []
@@ -5494,8 +6476,18 @@ def bolt_land(fleet, a, by=None, close_why=None, card=True):
     def change(w):
         land_pieces(w, fleet, label, a.bolt, units, f"bolt {a.bolt} landed on {t['kit']['name']}'s main at {head[:7]}")
         return [a.bolt]
-    write(fleet, label, change, f"plan({a.bolt}): land the bolt", act="bolt.land", on=[f"bolt/{a.bolt}"],
-          fields=dict(Repo=t["kit"]["name"], Head=head), by=by, why=close_why)
+
+    write(
+        fleet,
+        label,
+        change,
+        f"plan({a.bolt}): land the bolt",
+        act="bolt.land",
+        on=[f"bolt/{a.bolt}"],
+        fields=dict(Repo=t["kit"]["name"], Head=head),
+        by=by,
+        why=close_why,
+    )
     print(f"{a.bolt} has landed at {t['kit']['name']}'s {head[:7]}; it was never started")
 
 
@@ -5518,9 +6510,10 @@ def landing_refused_said(bolt, l):
     o = l.get("outcome")
     said = runner.landing_said(l) or {
         "none": "no land of it has been asked of the runner: it lands on proof once it can land and its forecast is clear of main, "
-                "or, marked to stay, on the user's send of its row on its kit's landings card",
+        "or, marked to stay, on the user's send of its row on its kit's landings card",
         "unlaunched": "its base place is not launched" + (f": {l['words']}" if l.get("words") else ""),
-        "dropped": "its base place was dropped"}.get(o, o)
+        "dropped": "its base place was dropped",
+    }.get(o, o)
     return f"bolt {bolt} has not landed, so crew bolt land closes nothing of it: {said}"
 
 
@@ -5548,8 +6541,10 @@ def started_land(fleet, label, plan, b, units, by, close_why, card):
         st.drive = list(entries)
         m, why = st.main_landing(b)
         if not m and l is None:
-            fail(f"{runner.legacy_said(bolt)}, and {kit_name}'s main does not hold its work: {why}, so crew bolt land closes "
-                 "nothing of it here")
+            fail(
+                f"{runner.legacy_said(bolt)}, and {kit_name}'s main does not hold its work: {why}, so crew bolt land closes "
+                "nothing of it here"
+            )
         m or fail(f"{landing_refused_said(bolt, l)}; nor does {kit_name}'s main hold its work: {why}")
         l = dict(m, outcome="landed", by="main", kit=kit_name)
     head = l["commit"]
@@ -5561,9 +6556,22 @@ def started_land(fleet, label, plan, b, units, by, close_why, card):
         if fields:
             w.also.append((record.new_id(), "bolt.submit", [f"bolt/{bolt}"], outcome_fields(fields)))
         return [bolt]
-    write(fleet, label, change, f"plan({bolt}): land the bolt", act="bolt.land", on=[f"bolt/{bolt}"],
-          fields=dict(Repo=kit_name, Head=head, **spent), by=by, why=close_why)
-    print(f"{bolt} has landed at {kit_name}'s {head[:7]}, " + ("as GitHub's main holds it" if l.get("by") == "main" else "as the runner reports it"))
+
+    write(
+        fleet,
+        label,
+        change,
+        f"plan({bolt}): land the bolt",
+        act="bolt.land",
+        on=[f"bolt/{bolt}"],
+        fields=dict(Repo=kit_name, Head=head, **spent),
+        by=by,
+        why=close_why,
+    )
+    print(
+        f"{bolt} has landed at {kit_name}'s {head[:7]}, "
+        + ("as GitHub's main holds it" if l.get("by") == "main" else "as the runner reports it")
+    )
     if not card:
         return
     try:
@@ -5572,7 +6580,9 @@ def started_land(fleet, label, plan, b, units, by, close_why, card):
         print(f"bolt {bolt}'s readings and previews are not ended: {e}", file=sys.stderr)
         t = None
     if t:
-        sweep_on(fleet, t, f"bolt {bolt}", (bolt, landed_words(head, l.get("entry") or l.get("submission"))), units=units)
+        sweep_on(
+            fleet, t, f"bolt {bolt}", (bolt, landed_words(head, l.get("entry") or l.get("submission"))), units=units
+        )
     else:
         land_hand(fleet, label, kit_name)
 
@@ -5585,6 +6595,7 @@ def landing_spent(entries, plan_, b, label, kit_name, now):
     if "unknown" in tm:
         return {}
     return {"Age": str(tm["age"]), "Split": ", ".join(f"{h.replace('_', '-')} {tm['shares'][h]}" for h in HOLDERS)}
+
 
 def pane_words(acts, words, refusal):
     """The transcript record the user's words in the caller's pane were read from, as the run record names it
@@ -5601,8 +6612,12 @@ def leave_word_refusal(bolt, v):
     """Why crew bolt leave records no stop of the bolt (main-level "A stop said in ops's pane is read as the user's
     words", "A stop crew cannot read as the user's words is refused"), or None, judging the words as words_refusal
     judges every word said in a pane, holding none of them (record.3). A decision of facts alone (code.7)."""
-    return words_refusal(f"crew records no stop of bolt {bolt}", v, "stop a landing",
-                         "the user stops a landing on its kit's landings card or in main-level ops's pane")
+    return words_refusal(
+        f"crew records no stop of bolt {bolt}",
+        v,
+        "stop a landing",
+        "the user stops a landing on its kit's landings card or in main-level ops's pane",
+    )
 
 
 # What a bolt's tip carries of other bolts' work (plan.8, plan.19), for kit.carries_of and gather.carried_bolts, read in
@@ -5615,7 +6630,9 @@ def leave_word_refusal(bolt, v):
 # copy on GitHub read in the host's refs, a ref another command removed while it was read left out, as gone. Read from
 # the branches alone, never a commit's words. In the runner's clone crew fetches nothing (FETCH), and the branches are
 # read as the runner last fetched them.
-CARRIES = FETCH + r"""main=$1 bolt=$2 tip=$3 into=${4:-}
+CARRIES = (
+    FETCH
+    + r"""main=$1 bolt=$2 tip=$3 into=${4:-}
 cd "$main" || exit 1
 now=refs/heads/main
 if git remote get-url origin >/dev/null 2>&1; then
@@ -5641,6 +6658,7 @@ for r in $(git for-each-ref --format='%(refname)' refs/remotes/origin/bolt/) $(g
   echo "LINE $b $(printf '%s' "$l" | tr '\n' ' ')"
 done
 """
+)
 
 
 def bolts_carried(fleet, t, bolt, tip, into=""):
@@ -5648,8 +6666,18 @@ def bolts_carried(fleet, t, bolt, tip, into=""):
     (CARRIES, kit.carries_of): {bolt: [its landings the tip holds]} beyond main that are not on the tip's own
     first-parent line, and beyond into when given. Refused, naming what could not be read, when git could not fetch or
     list it (read.1)."""
-    holds, lines, why = kit.carries_of(host_run(fleet, t["machine"], fetch_told(fleet, t["machine"], t["kit"]["main"], CARRIES),
-                                                 t["kit"]["main"], bolt, tip, into), bolt)
+    holds, lines, why = kit.carries_of(
+        host_run(
+            fleet,
+            t["machine"],
+            fetch_told(fleet, t["machine"], t["kit"]["main"], CARRIES),
+            t["kit"]["main"],
+            bolt,
+            tip,
+            into,
+        ),
+        bolt,
+    )
     not why or fail(f"crew can't tell whether {tip} carries another bolt's work: {why}")
     return gather.carried_bolts(holds, lines, bolt)
 
@@ -5679,14 +6707,17 @@ def take_main_launch(fleet, label, t, bolt, conflict):
         seen.update(n=request(w, act, work, **given), repo=given["Repo"])
         w.subject = f"plan({bolt}): fix {name}"
         return []
+
     try:
         write(fleet, label, change, f"plan({bolt}): fix {name}", act="fix.start", on=on)
     except Refusal as e:
         print(f"crew launched no take-main fix for bolt {bolt}: {e}", file=sys.stderr)
         return
-    print(f"bolt {bolt} takes main first: fix {bolt}--{name} is launched in {seen['repo']} (request {seen['n']}) for the runner "
-          "that keeps it, taking origin/main into the bolt, and the user's send standing for it, crew asks the runner to land "
-          "it again once it reads proven at its new head")
+    print(
+        f"bolt {bolt} takes main first: fix {bolt}--{name} is launched in {seen['repo']} (request {seen['n']}) for the runner "
+        "that keeps it, taking origin/main into the bolt, and the user's send standing for it, crew asks the runner to land "
+        "it again once it reads proven at its new head"
+    )
 
 
 @once_over
@@ -5714,11 +6745,15 @@ def landing_pending(entries, bolt):
         return None
     if mine[i].get("Outcome") == "asked":  # a land crew posted on the user's send, until the runner's report decides it
         n = mine[i].get("Request")
-        return None if not n or any(e.get("Request") == n and e.get("Outcome") != "asked" for e in mine[i + 1:]) else mine[i]
+        return (
+            None
+            if not n or any(e.get("Request") == n and e.get("Outcome") != "asked" for e in mine[i + 1 :])
+            else mine[i]
+        )
     if not mine[i].get("Submission"):
         return None
     n = mine[i]["Submission"]
-    return None if any(e.get("Submission") == n and e.get("Outcome") != "queued" for e in mine[i + 1:]) else mine[i]
+    return None if any(e.get("Submission") == n and e.get("Outcome") != "queued" for e in mine[i + 1 :]) else mine[i]
 
 
 @once_over
@@ -5727,7 +6762,9 @@ def since_start(entries, bolt):
     first, else all of them, a bolt's name being free again once it lands. A decision of facts alone (code.7)."""
     on = lambda e: f"bolt/{bolt}" in (e.get("On") or [])
     i = max((i for i, e in enumerate(entries) if e.get("Act") in ("bolt.start", "bolt.give") and on(e)), default=-1)
-    return record.Gathered(entries[i + 1:]) if isinstance(entries, record.Gathered) else entries[i + 1:]  # kept as its list is
+    return (
+        record.Gathered(entries[i + 1 :]) if isinstance(entries, record.Gathered) else entries[i + 1 :]
+    )  # kept as its list is
 
 
 def landing_head(entries, bolt):
@@ -5738,8 +6775,14 @@ def landing_head(entries, bolt):
     (landing_pending), each None where none stands; None where no bolt.submit of it names a head. A decision of facts
     alone (code.7)."""
     mine = since_start(entries, bolt)
-    last = next((e for e in reversed(mine) if e.get("Act") == "bolt.submit" and f"bolt/{bolt}" in (e.get("On") or [])
-                 and e.get("Head")), None)
+    last = next(
+        (
+            e
+            for e in reversed(mine)
+            if e.get("Act") == "bolt.submit" and f"bolt/{bolt}" in (e.get("On") or []) and e.get("Head")
+        ),
+        None,
+    )
     if last is None:
         return None
     q = landing_pending(mine, bolt) or {}
@@ -5814,7 +6857,7 @@ def main_holds(repo, tip, commits):
 
 
 # What main_holds read of each commit at a tip, {(repo, tip, commit): 0 or 1}, the newest HOLDS_KEPT.
-HOLDS = {}
+HOLDS: dict = {}
 HOLDS_KEPT = 4096
 
 
@@ -5832,8 +6875,13 @@ def forge_holds(repo, commit):
     if not tip:
         return None, f"crew holds no tip of {repo}'s main"
     got = main_holds(repo, tip, [commit]).get(commit)
-    return (got, None) if got == 0 else (1, f"{repo}'s main does not hold {commit[:7]}") if got == 1 else (
-        None, f"git could not tell whether {repo}'s main holds {commit[:7]}")
+    return (
+        (got, None)
+        if got == 0
+        else (1, f"{repo}'s main does not hold {commit[:7]}")
+        if got == 1
+        else (None, f"git could not tell whether {repo}'s main holds {commit[:7]}")
+    )
 
 
 def landing_held(fleet, label, b, l, run):
@@ -5909,7 +6957,9 @@ def landing_phase(entries, bolt):
 def landing_phases(entries):
     """Each bolt's landing as the run record holds it (landing_phase), for every bolt a bolt.submit names, from the
     drive's entries, oldest first: {bolt: phase} for those whose landing is queued, again or rejected."""
-    named = {o[5:] for e in entries if e.get("Act") == "bolt.submit" for o in e.get("On") or [] if o.startswith("bolt/")}
+    named = {
+        o[5:] for e in entries if e.get("Act") == "bolt.submit" for o in e.get("On") or [] if o.startswith("bolt/")
+    }
     return {b: p for b in sorted(named) for p in [landing_phase(entries, b)] if p}
 
 
@@ -5934,11 +6984,16 @@ def phase_said(phase, head):
     if phase["state"] == "again":
         return f"landing again as #{phase['n']}, after {rejected_said(*phase['rejected'])} was rejected"
     if phase["state"] == "stopped":
-        return (f"landing stopped at {phase['head'][:7]}, nothing of the bolt's: {phase['words']}" if at_head(phase["head"], head)
-                else None)
+        return (
+            f"landing stopped at {phase['head'][:7]}, nothing of the bolt's: {phase['words']}"
+            if at_head(phase["head"], head)
+            else None
+        )
     if at_head(phase["head"], head):
-        return (f"landing {'#' + str(phase['n']) + ' ' if phase['n'] else ''}rejected at {phase['head'][:7]}, open for work: "
-                f"{phase['words']}")
+        return (
+            f"landing {'#' + str(phase['n']) + ' ' if phase['n'] else ''}rejected at {phase['head'][:7]}, open for work: "
+            f"{phase['words']}"
+        )
     return None
 
 
@@ -5983,8 +7038,11 @@ def phase_at(w, bolt):
         try:
             requests = requests_of(w).recs("Request")
             launch = runner.launch_of(requests, f"bolt/{bolt}")
-            l = runner.landing_of(launch, runner.lands_of(requests, launch), w.runners(), lands_waited(w.entries())) \
-                if launch is not None else {}
+            l = (
+                runner.landing_of(launch, runner.lands_of(requests, launch), w.runners(), lands_waited(w.entries()))
+                if launch is not None
+                else {}
+            )
         except Refusal:
             l = {}
         if l.get("entry"):
@@ -6003,19 +7061,31 @@ def landing_hold(phase, bolt, what):
     if not phase or phase["state"] not in ("queued", "again", "asked"):
         return None
     if phase["state"] == "asked":  # crew-lands-each-bolt-through-flumes-base-place, Decision 7
-        landing = (f"is landing again as #{phase['entry']} (request {phase['n']})" if phase.get("entry") and phase.get("rejected")
-                   else f"is landing again (request {phase['n']})" if phase.get("rejected")
-                   else f"has its landing #{phase['entry']} in the merge queue (request {phase['n']})" if phase.get("entry")
-                   else f"has its landing asked of the runner (request {phase['n']})")
+        landing = (
+            f"is landing again as #{phase['entry']} (request {phase['n']})"
+            if phase.get("entry") and phase.get("rejected")
+            else f"is landing again (request {phase['n']})"
+            if phase.get("rejected")
+            else f"has its landing #{phase['entry']} in the merge queue (request {phase['n']})"
+            if phase.get("entry")
+            else f"has its landing asked of the runner (request {phase['n']})"
+        )
         before = f", after {rejected_said(*phase['rejected'])} was refused" if phase.get("rejected") else ""
-        return (f"bolt {bolt} {landing}{before}, so {what} does not join it until its outcome is read: Flume lands the "
-                "bolt's branch as it stands, and work merged into it meanwhile would be left out of main; put it on another "
-                "bolt, or into this one once its landing has been refused")
-    landing = (f"is landing again as #{phase['n']}, after {rejected_said(*phase['rejected'])} was rejected"
-               if phase["state"] == "again" else f"has its landing queued on main as #{phase['n']}")
-    return (f"bolt {bolt} {landing}, so {what} does not join it until sluice decides: sluice lands the head it was given, "
-            "and work merged into the bolt meanwhile would be left out of main; put it on another bolt, or into this one "
-            "once sluice has rejected the landing")
+        return (
+            f"bolt {bolt} {landing}{before}, so {what} does not join it until its outcome is read: Flume lands the "
+            "bolt's branch as it stands, and work merged into it meanwhile would be left out of main; put it on another "
+            "bolt, or into this one once its landing has been refused"
+        )
+    landing = (
+        f"is landing again as #{phase['n']}, after {rejected_said(*phase['rejected'])} was rejected"
+        if phase["state"] == "again"
+        else f"has its landing queued on main as #{phase['n']}"
+    )
+    return (
+        f"bolt {bolt} {landing}, so {what} does not join it until sluice decides: sluice lands the head it was given, "
+        "and work merged into the bolt meanwhile would be left out of main; put it on another bolt, or into this one "
+        "once sluice has rejected the landing"
+    )
 
 
 def landing_entry(entries, bolt, l):
@@ -6037,22 +7107,39 @@ def landing_entry(entries, bolt, l):
         on = lambda e: e.get("Act") == "bolt.submit" and f"bolt/{bolt}" in (e.get("On") or [])
         if any(on(e) and e.get("Outcome") == "landed" for e in since_start(entries, bolt)):
             return None
-        return dict(Request=l.get("request") or None, Head=l.get("head") or None, Submission=l.get("submission") or None,
-                    Outcome="landed", Why=f"bolt({bolt}): landed on {l.get('kit') or 'its kit'}'s main at {(l.get('commit') or '')[:7]}, "
-                                          "as GitHub's main holds it")
+        return dict(
+            Request=l.get("request") or None,
+            Head=l.get("head") or None,
+            Submission=l.get("submission") or None,
+            Outcome="landed",
+            Why=f"bolt({bolt}): landed on {l.get('kit') or 'its kit'}'s main at {(l.get('commit') or '')[:7]}, "
+            "as GitHub's main holds it",
+        )
     if l.get("outcome") not in ("landed", "refused", "stopped", "waiting"):
         return None
     asked = next((p for p in reversed(lands_posted(entries)) if p["work"] == f"bolt/{bolt}"), None)
     n = str(l.get("request") or (asked or {}).get("request") or "")
-    mine = [e for e in entries if e.get("Act") == "bolt.submit" and f"bolt/{bolt}" in (e.get("On") or [])
-            and (e.get("Request") or "") == n and (e.get("Outcome") in ("landed", "stopped", "waiting") or e.get("Refused"))]
+    mine = [
+        e
+        for e in entries
+        if e.get("Act") == "bolt.submit"
+        and f"bolt/{bolt}" in (e.get("On") or [])
+        and (e.get("Request") or "") == n
+        and (e.get("Outcome") in ("landed", "stopped", "waiting") or e.get("Refused"))
+    ]
     if mine:
         return None
     fields = dict(Request=n or None, Head=(asked or {}).get("head") or None, Submission=l.get("entry"))
     if l["outcome"] == "waiting":  # nothing of the bolt's and nothing submitted: the send that posted it stands
-        return dict(fields, Submission=None, Outcome="waiting", Why=l.get("words") or "waits on the places on its branch")
+        return dict(
+            fields, Submission=None, Outcome="waiting", Why=l.get("words") or "waits on the places on its branch"
+        )
     if l["outcome"] == "landed":
-        return dict(fields, Outcome="landed", Why=f"bolt({bolt}): landed on main at {(l.get('commit') or '')[:7]}, as the runner reports it")
+        return dict(
+            fields,
+            Outcome="landed",
+            Why=f"bolt({bolt}): landed on main at {(l.get('commit') or '')[:7]}, as the runner reports it",
+        )
     if l["outcome"] == "stopped":
         return dict(fields, Outcome="stopped", Why=l.get("words") or "stopped, nothing of the bolt's")
     return dict(fields, Refused=runner.landing_said(l))
@@ -6080,10 +7167,12 @@ def landing_read(fleet, label, bolt, run=None, entries=None, card=True):
     it reads landed, what is said of it), said too."""
     requests, reads = run or runner_facts(fleet, label)
     launch = runner.launch_of(requests, f"bolt/{bolt}")
+
     def record_now():  # the run record, read once where a wait must be told from a stop (landing_waited)
         nonlocal entries
         entries = drive_entries(fleet, label) if entries is None else entries
         return entries
+
     l = landing_waited(launch, requests, reads, record_now) if launch is not None else None
     if l is not None and l["outcome"] == "landed":  # Flume's word alone marks nothing landed: main must hold its commit
         pl = plan_of(fleet, label)
@@ -6103,7 +7192,11 @@ def landing_read(fleet, label, bolt, run=None, entries=None, card=True):
         print(said)
         return False, said
     entries = drive_entries(fleet, label) if entries is None else entries
-    said = runner.landing_said(l) or runner.base_said(dict(l, stage=l["outcome"])) or f"bolt {bolt}'s landing is not asked yet"
+    said = (
+        runner.landing_said(l)
+        or runner.base_said(dict(l, stage=l["outcome"]))
+        or f"bolt {bolt}'s landing is not asked yet"
+    )
     ops, kit_name = f"{label}-ops", (launch.get("Repo") or "").split("/")[-1]
     print(f"bolt/{bolt}: {said}", file=sys.stdout if l["outcome"] != "unknown" else sys.stderr)
     if l["outcome"] == "landed":
@@ -6117,11 +7210,19 @@ def landing_read(fleet, label, bolt, run=None, entries=None, card=True):
     if l["outcome"] == "waiting":  # nothing for ops to do and no card to close: the send stands
         return False, said
     if recorded and (l["outcome"] == "stopped" or by in ("crew", "caller")):
-        unlanded_ask(fleet, label, bolt, kit_name, landing_request(entries, bolt, l),
-                     runner.caller_said(l, bolt) if l["outcome"] == "refused" and by == "caller" else said)
+        unlanded_ask(
+            fleet,
+            label,
+            bolt,
+            kit_name,
+            landing_request(entries, bolt, l),
+            runner.caller_said(l, bolt) if l["outcome"] == "refused" and by == "caller" else said,
+        )
     if l["outcome"] == "refused" and l.get("why") == "conflict" and by == "crew":
         take_main_launch(fleet, label, None, bolt, (l.get("main") or "", l.get("words") or "", l.get("request")))
-    if recorded and card:  # its kit's card raised on what was recorded, which closes an answered card at a stop (unheld_raise)
+    if (
+        recorded and card
+    ):  # its kit's card raised on what was recorded, which closes an answered card at a stop (unheld_raise)
         unheld_raise(fleet, label, bolt, launch)
     return False, said
 
@@ -6207,6 +7308,7 @@ def landing_record(fleet, label, bolt, l, said, by):
     decided at the tip the write is applied to (landing_entry over the run record there), so a read replayed on a
     tip holding it, or two reads at once, record it once (bolt-teams "Two reads at once"). Whether this write recorded
     it; one crew could not write is said, recording nothing (read.1)."""
+
     def change(w):
         fields = landing_entry(w.entries(), bolt, l)
         if not fields:
@@ -6217,10 +7319,18 @@ def landing_record(fleet, label, bolt, l, said, by):
         w.fields = dict(w.fields, **got, **({"refused": refused} if refused else {}))
         w.subject = f"plan({bolt}): its landing {'refused' if refused else got.get('Outcome')}, {read_from}"
         return []
+
     read_from = "as GitHub's main holds it" if l.get("by") == "main" else "as the runner reports it"
     try:
-        write(fleet, label, change, f"plan({bolt}): its landing, {read_from}", act="bolt.submit",
-              on=[f"bolt/{bolt}"], by=by)
+        write(
+            fleet,
+            label,
+            change,
+            f"plan({bolt}): its landing, {read_from}",
+            act="bolt.submit",
+            on=[f"bolt/{bolt}"],
+            by=by,
+        )
     except Unposted:
         return False
     except Refusal as e:
@@ -6236,7 +7346,9 @@ def close_refused_new(entries, bolt, words):
     carrying others or none being there. A decision of facts alone (code.7)."""
     on = lambda e: f"bolt/{bolt}" in (e.get("On") or [])
     i = max((i for i, e in enumerate(entries) if e.get("Act") == "bolt.submit" and on(e)), default=-1)
-    last = next((e for e in reversed(entries[i + 1:]) if e.get("Act") == "bolt.land" and on(e) and e.get("Refused")), None)
+    last = next(
+        (e for e in reversed(entries[i + 1 :]) if e.get("Act") == "bolt.land" and on(e) and e.get("Refused")), None
+    )
     return not last or last["Refused"] != words
 
 
@@ -6246,7 +7358,7 @@ def closed_already(entries, bolt):
     reads at once"). A decision of facts alone (code.7)."""
     on = lambda e: f"bolt/{bolt}" in (e.get("On") or []) and not e.get("Refused")
     i = max((i for i, e in enumerate(entries) if e.get("Act") in ("bolt.start", "bolt.give") and on(e)), default=-1)
-    return any(e.get("Act") == "bolt.land" and on(e) for e in entries[i + 1:])
+    return any(e.get("Act") == "bolt.land" and on(e) for e in entries[i + 1 :])
 
 
 def landing_close(fleet, label, bolt, l, entries, card=True):
@@ -6260,8 +7372,13 @@ def landing_close(fleet, label, bolt, l, entries, card=True):
     closing = argparse.Namespace(cmd="bolt", sub="land", bolt=bolt, label=label)
     try:
         read_from = "as its kit's main holds it on GitHub" if l.get("by") == "main" else "as the runner reports it"
-        bolt_land(fleet, closing, by=ops, card=card,
-                  close_why=f"plan({bolt}): land the bolt, landed at {(l.get('commit') or '')[:7]} {read_from}, read by {record.who()}")
+        bolt_land(
+            fleet,
+            closing,
+            by=ops,
+            card=card,
+            close_why=f"plan({bolt}): land the bolt, landed at {(l.get('commit') or '')[:7]} {read_from}, read by {record.who()}",
+        )
         return True
     except Refusal as e:
         words = str(e)
@@ -6272,8 +7389,10 @@ def landing_close(fleet, label, bolt, l, entries, card=True):
         if closed_already(now, bolt):  # another read closed it meanwhile (bolt-teams "Two reads at once")
             print(f"bolt/{bolt} landed and is closed already")
             return True
-        print(f"bolt/{bolt} landed and was not closed: {words}; crew's next read of the bolt closes it once that is mended",
-              file=sys.stderr)
+        print(
+            f"bolt/{bolt} landed and was not closed: {words}; crew's next read of the bolt closes it once that is mended",
+            file=sys.stderr,
+        )
         if close_refused_new(now, bolt, words):
             record.emit(label, "bolt.land", [f"bolt/{bolt}"], refused=words, by=ops)
         return False
@@ -6287,16 +7406,20 @@ def submit_refused(bolts=()):
     was given, else a bolt: it lands on proof, crew posting its land, or, marked to stay, on the user's send of its row on
     its kit's landings card, carried to the runner (record 0067)."""
     who, many = (joined(list(bolts)) if bolts else "a bolt"), len(bolts) > 1
-    return (f"crew bolt submit lands nothing: {who} {'land' if many else 'lands'} on proof, crew posting the land itself, or, "
-            f"marked to stay, on the user's send of {'their rows' if many else 'its row'} on {'their' if many else 'its'} kit's "
-            "landings card, which crew carries to the runner as a land")
+    return (
+        f"crew bolt submit lands nothing: {who} {'land' if many else 'lands'} on proof, crew posting the land itself, or, "
+        f"marked to stay, on the user's send of {'their rows' if many else 'its row'} on {'their' if many else 'its'} kit's "
+        "landings card, which crew carries to the runner as a land"
+    )
 
 
 def send_refused(kit, name):
     """What crew main fix <kit> <name> --send says, refusing at once (main-level "A fix of main sent by hand is
     refused, and nothing else submits it"): the fix lands on the user's send of its row, main--<name>, on its kit's landings card, land/<kit>."""
-    return (f"crew main fix --send lands nothing: fix {name} of {kit}'s main lands on the user's send of its row, "
-            f"main--{name}, on {kit}'s landings card, land/{kit}, which crew carries to the runner as a land")
+    return (
+        f"crew main fix --send lands nothing: fix {name} of {kit}'s main lands on the user's send of its row, "
+        f"main--{name}, on {kit}'s landings card, land/{kit}, which crew carries to the runner as a land"
+    )
 
 
 SUBMIT_REFUSED = submit_refused()
@@ -6326,9 +7449,12 @@ def bolt_leave(fleet, a):
     label, _, _, plan = locate(fleet, "Bolt", bolts[0], default_label(fleet, a))
     CONTEXT["label"] = label
     held = {b: plan.bolt(b) or fail(f"{label}'s plan holds no bolt {b}, so it has no landing to stop") for b in bolts}
-    teams = {b: bolt_at(fleet, label, held[b]) or fail(f"bolt {b} is not started, so it has no landing to stop") for b in bolts}
+    teams = {
+        b: bolt_at(fleet, label, held[b]) or fail(f"bolt {b} is not started, so it has no landing to stop")
+        for b in bolts
+    }
     words = a.excerpt or ""
-    words.strip() or fail("crew bolt leave needs the user's words: --excerpt \"<their words, as they wrote them>\"")
+    words.strip() or fail('crew bolt leave needs the user\'s words: --excerpt "<their words, as they wrote them>"')
     frm = [pane_words(CardActs(fleet), words, lambda v: leave_word_refusal(", ".join(bolts), v))]
     heads = {}
     for b in bolts:
@@ -6337,16 +7463,32 @@ def bolt_leave(fleet, a):
         heads[b] = row["facts"]["head"]
     kits = {}
     for b in bolts:
-        record.emit(label, "bolt.leave", [f"bolt/{b}"], frm=frm, why=f"bolt({b}): stopped on the user's words in {record.who()}'s pane",
-                    Head=heads[b], Chars=len(words))
+        record.emit(
+            label,
+            "bolt.leave",
+            [f"bolt/{b}"],
+            frm=frm,
+            why=f"bolt({b}): stopped on the user's words in {record.who()}'s pane",
+            Head=heads[b],
+            Chars=len(words),
+        )
         kits.setdefault(held[b].get("Repo") or teams[b]["kit"]["name"], []).append(b)
-        print(f"bolt {b} is left at {heads[b][:7]} on the user's words in {record.who()}'s pane: no take-main fix starts for it "
-              "until they tick it on its kit's landings card or you land it on their words")
+        print(
+            f"bolt {b} is left at {heads[b][:7]} on the user's words in {record.who()}'s pane: no take-main fix starts for it "
+            "until they tick it on its kit's landings card or you land it on their words"
+        )
     for kit_name, stopped in kits.items():
-        land_hand(fleet, label, kit_name, note=f"{joined(stopped)} {'was' if len(stopped) == 1 else 'were'} stopped on your words "
-                                               f"in {record.who()}'s pane")
+        land_hand(
+            fleet,
+            label,
+            kit_name,
+            note=f"{joined(stopped)} {'was' if len(stopped) == 1 else 'were'} stopped on your words "
+            f"in {record.who()}'s pane",
+        )
+
 
 # ---------------------------------------------------------------------------------------------------- units
+
 
 def group_of(u):
     """Where a unit is, as an object: its bolt, or its kit's queue."""
@@ -6360,16 +7502,22 @@ def unit_stage(fleet, label, plan, name):
 
 
 # Where a bolt lives, read in its kit's main checkout (BOLT_AT).
-BOLT_LIVES = r"""cd "$1" || exit 1
+BOLT_LIVES = (
+    r"""cd "$1" || exit 1
 bolt=$2 file=$3
-""" + BOLT_AT
+"""
+    + BOLT_AT
+)
 
 
 # Where a bolt lives (BOLT_LIVES), and AT_MAIN, the policy at the kit's main now as this host last fetched it, with no
 # fetch (plan.18): origin/main for a kit with an origin, else its own main, base64, or - when it holds none.
-BOLT_HOME = BOLT_LIVES + r"""now=refs/heads/main; if git remote get-url origin >/dev/null 2>&1; then now=refs/remotes/origin/main; fi
+BOLT_HOME = (
+    BOLT_LIVES
+    + r"""now=refs/heads/main; if git remote get-url origin >/dev/null 2>&1; then now=refs/remotes/origin/main; fi
 echo "AT_MAIN=$(pol "$(ref "$now")")"
 """
+)
 
 
 def bolt_local_said(bolt, lives, main_remote):
@@ -6379,8 +7527,10 @@ def bolt_local_said(bolt, lives, main_remote):
     policy names none. Nothing is run for it: sluice has no command that puts a local branch's tip on GitHub, and its
     landing's pull request puts it there."""
     if lives is None and main_remote:
-        return (f"bolt/{bolt} is local until it lands: it was made before bolts were on GitHub, so its places are cut "
-                "from the local branch, and its landing puts it on GitHub")
+        return (
+            f"bolt/{bolt} is local until it lands: it was made before bolts were on GitHub, so its places are cut "
+            "from the local branch, and its landing puts it on GitHub"
+        )
     return None
 
 
@@ -6392,7 +7542,9 @@ def bolts_local_said(fleet, t, plan):
         k = known_at(fleet, t["label"], b)
         if k is None:
             continue
-        r = crew.on_machine(fleet, k["machine"], ["bash", "-c", BOLT_HOME, "crew", k["kit"]["main"], b.name(), kit.DECLARATION])
+        r = crew.on_machine(
+            fleet, k["machine"], ["bash", "-c", BOLT_HOME, "crew", k["kit"]["main"], b.name(), kit.DECLARATION]
+        )
         try:
             lives, main_remote = kit.bolt_home(r.stdout, b.name()) if r.returncode == 0 else (None, None)
         except Refusal:
@@ -6406,10 +7558,29 @@ def bolts_local_said(fleet, t, plan):
 # ------------------------------------------------------------------------------------------ who writes what
 
 # The commands that write the plan directly, and the one role each agent crew started may use them in.
-PLAN_WRITES = {("bolt", "new"), ("bolt", "start"), ("bolt", "unstay"), ("bolt", "order"), ("bolt", "drop"), ("bolt", "land"), ("unit", "add"),
-               ("unit", "split"), ("unit", "amend"), ("unit", "order"), ("unit", "after"), ("unit", "move"), ("unit", "drop"),
-               ("chore", "add"), ("chore", "order"), ("chore", "after"), ("chore", "move"), ("chore", "drop"), ("kit", "rename"),
-               ("plan", "hold"), ("plan", "go")}
+PLAN_WRITES = {
+    ("bolt", "new"),
+    ("bolt", "start"),
+    ("bolt", "unstay"),
+    ("bolt", "order"),
+    ("bolt", "drop"),
+    ("bolt", "land"),
+    ("unit", "add"),
+    ("unit", "split"),
+    ("unit", "amend"),
+    ("unit", "order"),
+    ("unit", "after"),
+    ("unit", "move"),
+    ("unit", "drop"),
+    ("chore", "add"),
+    ("chore", "order"),
+    ("chore", "after"),
+    ("chore", "move"),
+    ("chore", "drop"),
+    ("kit", "rename"),
+    ("plan", "hold"),
+    ("plan", "go"),
+}
 
 
 def role(fleet, name):
@@ -6421,7 +7592,9 @@ def role(fleet, name):
         for kind, n in (("planner", f"{label}-planner"), ("design", f"{label}-design"), ("main-ops", f"{label}-ops")):
             if name == n:
                 return kind, label
-        if name == f"{label}-operator" or name.startswith(f"{label}-operator-"):  # the latter, a host's before record 0035
+        if name == f"{label}-operator" or name.startswith(
+            f"{label}-operator-"
+        ):  # the latter, a host's before record 0035
             return "operator", label
     return "other", None
 
@@ -6445,26 +7618,41 @@ def may_write(fleet, key, a):
     cmd, as_unit = " ".join(key), ("unit", key[1]) if key[0] == "chore" else key
     ops = f"{of}-ops" if of in fleet["drives"] else "the drive's main-level ops"
     if key == ("plan", "go"):  # a lift lets lands be posted, and no word in a pane lands a bolt (record 0067)
-        fail(f"{name} lifts no hold: the lift, crew plan go, is the user's alone, since it lets lands be posted; tell the user")
+        fail(
+            f"{name} lifts no hold: the lift, crew plan go, is the user's alone, since it lets lands be posted; tell the user"
+        )
     if key == ("plan", "hold") and kind == "main-ops":  # on the user's own words in its pane alone (hold_heard)
         (getattr(a, "excerpt", None) or "").strip() or fail(
-            "crew plan hold needs the user's words: --excerpt \"<their words in your pane, as they wrote them>\"; a hold is "
-            "the user's, put in your name only on their own words")
+            'crew plan hold needs the user\'s words: --excerpt "<their words in your pane, as they wrote them>"; a hold is '
+            "the user's, put in your name only on their own words"
+        )
         return
     if key == ("plan", "hold"):
         fail(f"{name} puts no hold on landings: the user puts it, or {ops} on the user's own words in its pane")
     if kind == "planner":
         fail(f"the planner changes the plan through a proposal: crew plan propose, not crew {cmd}")
     if key == ("bolt", "start"):  # the user's choice of what runs (Decision 14 of the-team-machinery-leaves)
-        fail(f"{name} does not start a bolt: the user starts it, or approves {planner_of(fleet, kind, of)}'s proposal holding "
-             f"crew bolt start; tell {planner_of(fleet, kind, of)}, who proposes it")
-    if key == ("bolt", "unstay"):  # a lift lets a land be posted, and no agent's judgment lands a bolt (record 0067, roles.2)
-        fail(f"{name} does not lift a bolt's mark to stay: the user lifts it, or approves {planner_of(fleet, kind, of)}'s "
-             f"proposal holding crew bolt unstay; tell {planner_of(fleet, kind, of)}, who proposes it")
-    if (kind == "design" and as_unit == ("unit", "add") and not a.bolt) or (kind == "main-ops" and key == ("bolt", "land")):
+        fail(
+            f"{name} does not start a bolt: the user starts it, or approves {planner_of(fleet, kind, of)}'s proposal holding "
+            f"crew bolt start; tell {planner_of(fleet, kind, of)}, who proposes it"
+        )
+    if key == (
+        "bolt",
+        "unstay",
+    ):  # a lift lets a land be posted, and no agent's judgment lands a bolt (record 0067, roles.2)
+        fail(
+            f"{name} does not lift a bolt's mark to stay: the user lifts it, or approves {planner_of(fleet, kind, of)}'s "
+            f"proposal holding crew bolt unstay; tell {planner_of(fleet, kind, of)}, who proposes it"
+        )
+    if (kind == "design" and as_unit == ("unit", "add") and not a.bolt) or (
+        kind == "main-ops" and key == ("bolt", "land")
+    ):
         return
-    fail(f"{name} does not write the plan with crew {cmd}" + (" --bolt" if as_unit == ("unit", "add") and a.bolt else "")
-         + f": tell {planner_of(fleet, kind, of)}, who proposes it")
+    fail(
+        f"{name} does not write the plan with crew {cmd}"
+        + (" --bolt" if as_unit == ("unit", "add") and a.bolt else "")
+        + f": tell {planner_of(fleet, kind, of)}, who proposes it"
+    )
 
 
 # The commands that write a request for a runner beyond the plan writes the role table already lets their callers run
@@ -6473,8 +7661,12 @@ def may_write(fleet, key, a):
 # among it, which ops runs only on the user's word (roles.2), and crew card preview, a card's owner's on the user's
 # words on the card (Decision 6 of a-cards-preview-is-asked-of-the-runner). crew role land is a role's run's alone, told by its place
 # and never by a name a standing agent carries too (role_land, run_named; Decision 10 of roles-run-as-flume-kinds).
-REQUESTERS = {"answer": ("planner", "design", "main-ops"), "fix": ("planner", "main-ops"), "main fix": ("main-ops",),
-              "card preview": ("main-ops", "planner")}
+REQUESTERS = {
+    "answer": ("planner", "design", "main-ops"),
+    "fix": ("planner", "main-ops"),
+    "main fix": ("main-ops",),
+    "card preview": ("main-ops", "planner"),
+}
 ROLE_SAID = {"planner": "the planner", "design": "the design agent", "main-ops": "main-level ops"}
 
 
@@ -6488,11 +7680,20 @@ def may_request(fleet, what):
     if kind == "user" or kind in REQUESTERS[what]:
         return
     label, first = of, REQUESTERS[what][0]
-    to = f"{label}-{'ops' if first == 'main-ops' else first}" if label in fleet["drives"] else f"the drive's {ROLE_SAID[first].removeprefix('the ')}"
-    fail(f"{name} does not run crew {what}: " + ", ".join(ROLE_SAID[r] for r in REQUESTERS[what]) + f" and the user do; tell {to}")
+    to = (
+        f"{label}-{'ops' if first == 'main-ops' else first}"
+        if label in fleet["drives"]
+        else f"the drive's {ROLE_SAID[first].removeprefix('the ')}"
+    )
+    fail(
+        f"{name} does not run crew {what}: "
+        + ", ".join(ROLE_SAID[r] for r in REQUESTERS[what])
+        + f" and the user do; tell {to}"
+    )
 
 
 # ----------------------------------------------------------------------------------- plan commands, as ops
+
 
 class Op:
     """One plan command, split so a proposal can check it without writing and an approval can apply several in one
@@ -6506,7 +7707,9 @@ class Op:
         self.on, self.frm = list(on), list(frm)
         self.prepare, self.after = prepare, after
         self.added_on, self.added_frm = [], []
-        self.fields = fields if fields is not None else {}  # its entry's own fields, which its change may fill at the tip it is applied to
+        self.fields = (
+            fields if fields is not None else {}
+        )  # its entry's own fields, which its change may fill at the tip it is applied to
         self.also_at = None  # inside an approval, where its entry goes among the write's further acts (apply_all)
 
 
@@ -6514,6 +7717,7 @@ class Reads:
     """How a plan command reads the kits: its units' stages, whether a change's name is free on a kit's main, and the
     first unit of a held bolt not yet merged. A command run directly or inside a proposal reads them; a proposal's
     card reads none (Drawn)."""
+
     w = None  # the write a command inside a proposal is applied to; a command run directly reads the branch's tip
 
     def stages(self, label, plan, bolts):
@@ -6540,6 +7744,7 @@ class Reads:
 
 class Direct(Reads):
     """What a command run directly sees: the plans of every drive, or of --label (or the agent's own)."""
+
     direct = True
 
     def __init__(self, fleet, a):
@@ -6560,6 +7765,7 @@ class Direct(Reads):
 class Proposed(Reads):
     """What a command inside a proposal sees: the proposal's drive and number, in the plan as the commands before
     it in the proposal have left it."""
+
     direct = False
 
     def __init__(self, fleet, label, w, n):
@@ -6583,6 +7789,7 @@ class Drawn(Proposed):
     left it, and no kit (plan.12). No stage is known, so nothing is refused for one; a change's name is checked only
     for its form; and work a held bolt needs goes ahead of the bolt's first unit, merged or not. The approval reads the
     kits and checks them all."""
+
     UNREAD = {"stage": "unread", "worktree": None}
 
     def stages(self, label, plan, bolts):
@@ -6616,10 +7823,14 @@ def first_open(fleet, label, plan, bolt):
 def unblocking(ctx, plan, label, a, into):
     """--unblocks <bolt>: the unit or chore is work a bolt a team holds needs before it can be proven or land. It goes
     into that bolt, ahead of what waits on it, never into the queue or another bolt. Returns what it goes ahead of."""
-    into == a.unblocks or fail(f"{a.unit} unblocks bolt {a.unblocks}, so it goes into that bolt, ahead of what waits on it, "
-                               f"not into {f'bolt {into}' if into else 'the queue'}")
-    started(plan.bolt(a.unblocks)) or fail(f"{a.unit} unblocks bolt {a.unblocks}, which is not started, so nothing waits on "
-                                           "it: --unblocks names a bolt in flight")
+    into == a.unblocks or fail(
+        f"{a.unit} unblocks bolt {a.unblocks}, so it goes into that bolt, ahead of what waits on it, "
+        f"not into {f'bolt {into}' if into else 'the queue'}"
+    )
+    started(plan.bolt(a.unblocks)) or fail(
+        f"{a.unit} unblocks bolt {a.unblocks}, which is not started, so nothing waits on "
+        "it: --unblocks names a bolt in flight"
+    )
     return ctx.first_open(label, plan, a.unblocks)
 
 
@@ -6630,8 +7841,11 @@ def kind_refusal(kind, cmd, sub, name):
     if kind == cmd:
         return None
     if kind == "chore" and sub in ("split", "amend"):
-        return (f"{name} is a chore, which is never " + ("split" if sub == "split" else "amended")
-                + ": a chore's words change by a proposal that drops it and adds it again (crew chore drop, crew chore add)")
+        return (
+            f"{name} is a chore, which is never "
+            + ("split" if sub == "split" else "amended")
+            + ": a chore's words change by a proposal that drops it and adds it again (crew chore drop, crew chore add)"
+        )
     return f"{name} is a {kind}, not a {cmd}: crew {kind} {sub} acts on it"
 
 
@@ -6660,10 +7874,15 @@ def op_bolt_new(ctx, a):
 
     def change(w):
         w.plan.bolt(a.bolt) is None or fail(f"{label}/main already has bolt {a.bolt}")
-        r = Rec("Bolt", [("Bolt", a.bolt), ("Repo", a.repo), ("Goal", a.goal)] + [("Source", x) for x in a.source]
-                + ([("Stays", "yes")] if getattr(a, "stays", False) else []))
+        r = Rec(
+            "Bolt",
+            [("Bolt", a.bolt), ("Repo", a.repo), ("Goal", a.goal)]
+            + [("Source", x) for x in a.source]
+            + ([("Stays", "yes")] if getattr(a, "stays", False) else []),
+        )
         w.plan.insert(r, before=w.bolt(a.before) if a.before else None)
         return [a.bolt]
+
     return Op(label, change, f"plan({a.bolt}): add the bolt", "bolt.new", on=[f"bolt/{a.bolt}"])
 
 
@@ -6709,6 +7928,7 @@ def op_bolt_start(ctx, a):
 
     def after(repo, sha):
         print(launched_said(b.get("Repo"), a.bolt, seen.get("launched") or [], seen.get("bolt")))
+
     return Op(label, change, f"plan({a.bolt}): start the bolt", "bolt.start", on=[f"bolt/{a.bolt}"], after=after)
 
 
@@ -6724,23 +7944,39 @@ def op_bolt_unstay(ctx, a):
 
     def change(w):
         b = w.bolt(a.bolt)
-        b.get("Stays") == "yes" or fail(f"bolt {a.bolt} is not marked to stay, so it has no mark to lift: it lands on proof already")
+        b.get("Stays") == "yes" or fail(
+            f"bolt {a.bolt} is not marked to stay, so it has no mark to lift: it lands on proof already"
+        )
         b.drop("Stays")
         seen.update(kit=b.get("Repo"), started=started(b))
         return [a.bolt]
 
     def after(repo, sha):
         if seen.get("started"):
-            land_hand(fleet, label, seen["kit"], note=f"{a.bolt}'s mark to stay was lifted, so it lands on its next proof")
-    return Op(label, change, f"plan({a.bolt}): lift the bolt's mark to stay", "bolt.unstay", on=[f"bolt/{a.bolt}"], after=after)
+            land_hand(
+                fleet, label, seen["kit"], note=f"{a.bolt}'s mark to stay was lifted, so it lands on its next proof"
+            )
+
+    return Op(
+        label,
+        change,
+        f"plan({a.bolt}): lift the bolt's mark to stay",
+        "bolt.unstay",
+        on=[f"bolt/{a.bolt}"],
+        after=after,
+    )
 
 
 def hold_word_refusal(held, v):
     """Why crew puts no hold on main-level ops's word (main-level "Main-level ops puts a hold on the user's words in its
     pane, and lifts none"), or None, judging the user's words in ops's pane as words_refusal judges every word said in a
     pane, holding none of them (record.3). A decision of facts alone (code.7)."""
-    return words_refusal(f"crew puts no hold on {held}", v, "put a hold on landings",
-                         "the user puts a hold on landings in main-level ops's pane, or at a shell with crew plan hold")
+    return words_refusal(
+        f"crew puts no hold on {held}",
+        v,
+        "put a hold on landings",
+        "the user puts a hold on landings in main-level ops's pane, or at a shell with crew plan hold",
+    )
 
 
 def hold_heard(fleet, a, held):
@@ -6766,12 +8002,14 @@ def op_plan_hold(ctx, a):
     ops's only on the user's words in its pane, read as theirs (hold_heard), and no proposal's (PROPOSABLE). Refused for a
     kit the drive's plan and landings do not name. It hands no raise: a hold changes nothing on a card."""
     label = ctx.kit(a.repo) if a.repo else (ctx.label or fail("crew plan hold names no drive: add --label <label>"))
-    (a.why or "").strip() or fail("crew plan hold needs its words: what the hold is for, as \"<why>\"")
+    (a.why or "").strip() or fail('crew plan hold needs its words: what the hold is for, as "<why>"')
     held = held_named(label, a.repo)
     frm = hold_heard(ctx.fleet, a, held) if getattr(ctx, "direct", False) else []
 
     def change(w):
-        not a.repo or a.repo in w.kits() or fail(f"{label}'s plan and landings name no kit {a.repo}, so it has no landings to hold")
+        not a.repo or a.repo in w.kits() or fail(
+            f"{label}'s plan and landings name no kit {a.repo}, so it has no landings to hold"
+        )
         holds_declared(w.plan)
         h = next((h for h in w.plan.holds() if h.get("Kit") == (a.repo or None)), None)
         if h is None:
@@ -6781,8 +8019,15 @@ def op_plan_hold(ctx, a):
             h.set("Why", a.why)
             w.subject = f"plan({a.repo or label}): change the words of the hold on {held}"
         return []
-    return Op(label, change, f"plan({a.repo or label}): hold {held}", "plan.hold", on=[f"kit/{a.repo}" if a.repo else f"plan/{label}"],
-              frm=frm)
+
+    return Op(
+        label,
+        change,
+        f"plan({a.repo or label}): hold {held}",
+        "plan.hold",
+        on=[f"kit/{a.repo}" if a.repo else f"plan/{label}"],
+        frm=frm,
+    )
 
 
 def op_plan_go(ctx, a):
@@ -6800,9 +8045,16 @@ def op_plan_go(ctx, a):
         h = next((h for h in w.plan.holds() if h.get("Kit") == (a.repo or None)), None)
         if h is None:
             drive = next((h for h in w.plan.holds() if not h.get("Kit")), None)
-            fail(f"no hold names {a.repo}, so there is none to lift" + (
-                f": the hold on {held_named(label, None)} stands, which crew plan go --label {label} lifts" if drive is not None else "")
-                 if a.repo else f"no hold names the whole drive {label}, so there is none to lift")
+            fail(
+                f"no hold names {a.repo}, so there is none to lift"
+                + (
+                    f": the hold on {held_named(label, None)} stands, which crew plan go --label {label} lifts"
+                    if drive is not None
+                    else ""
+                )
+                if a.repo
+                else f"no hold names the whole drive {label}, so there is none to lift"
+            )
         w.plan.remove(h)
         own = {h.get("Kit") for h in w.plan.holds() if h.get("Kit")}
         seen["kits"] = [a.repo] if a.repo else [k for k in w.kits() if k not in own]
@@ -6811,8 +8063,15 @@ def op_plan_go(ctx, a):
     def after(repo, sha):
         for k in seen.get("kits") or []:
             land_hand(fleet, label, k, note=f"the hold on {held_named(label, a.repo)} was lifted")
-    return Op(label, change, f"plan({a.repo or label}): lift the hold on {held_named(label, a.repo)}", "plan.go",
-              on=[f"kit/{a.repo}" if a.repo else f"plan/{label}"], after=after)
+
+    return Op(
+        label,
+        change,
+        f"plan({a.repo or label}): lift the hold on {held_named(label, a.repo)}",
+        "plan.go",
+        on=[f"kit/{a.repo}" if a.repo else f"plan/{label}"],
+        after=after,
+    )
 
 
 def op_bolt_order(ctx, a):
@@ -6834,6 +8093,7 @@ def op_bolt_order(ctx, a):
             w.plan.insert(b, before=o)
         reprioritise(w, runner.numbering(w.plan, requests_of(w).recs("Request"), a.bolt))
         return [a.bolt]
+
     where = "first" if a.first else "last" if a.last else f"before {a.before}"
     return Op(label, change, f"plan({a.bolt}): order the bolt {where}", "bolt.order", on=[f"bolt/{a.bolt}"])
 
@@ -6865,8 +8125,9 @@ def op_bolt_drop(ctx, a):
             base = runner.launch_of(requests_of(w).recs("Request"), f"bolt/{a.bolt}")
             if base is not None:
                 request(w, "drop", f"bolt/{a.bolt}", Of=base.get("Request"))
-            seen["legacy"] = not any(r.get("Act") == "launch" and r.get("Work") == f"bolt/{a.bolt}"
-                                     for r in requests_of(w).recs("Request"))
+            seen["legacy"] = not any(
+                r.get("Act") == "launch" and r.get("Work") == f"bolt/{a.bolt}" for r in requests_of(w).recs("Request")
+            )
         return [a.bolt]
 
     gone = [] if a.requeue else [u.name() for u in plan.work_of(a.bolt)]
@@ -6877,15 +8138,25 @@ def op_bolt_drop(ctx, a):
             print(dropped)
         if seen.get("legacy"):
             print(legacy_drop_said(a.bolt))
-    return Op(label, change, f"plan({a.bolt}): drop the bolt" + (", its units queued" if a.requeue else ""), "bolt.drop",
-              on=[f"bolt/{a.bolt}"], body=a.reason, after=after)
+
+    return Op(
+        label,
+        change,
+        f"plan({a.bolt}): drop the bolt" + (", its units queued" if a.requeue else ""),
+        "bolt.drop",
+        on=[f"bolt/{a.bolt}"],
+        body=a.reason,
+        after=after,
+    )
 
 
 def legacy_drop_said(bolt):
     """What the drop of a bolt started before bolts were base places says of its branch (bolt-teams "A drop of
     a bolt started before bolts were base places leaves its branch to the user", Decision 9)."""
-    return (f"bolt/{bolt} stays: {bolt} was started before bolts were base places, so it has no base place and crew asks "
-            "nothing for its branch, which is the user's to keep or delete")
+    return (
+        f"bolt/{bolt} stays: {bolt} was started before bolts were base places, so it has no base place and crew asks "
+        "nothing for its branch, which is the user's to keep or delete"
+    )
 
 
 def op_unit_add(ctx, a):
@@ -6918,16 +8189,31 @@ def op_unit_add(ctx, a):
             not why or fail(why)
         if a.signal:  # its one move, route, in the same commit, checked again on each replay, its entry carried there
             move(ctx.fleet, label, w, a.signal, route_move(a.signal, f"{k}/{a.unit}"))
-            w.also.append((None, "signal.move", [f"signals/{a.signal}", f"{k}/{a.unit}"],
-                           {"why": f"signals({a.signal}): route to {k}/{a.unit}"}))
+            w.also.append(
+                (
+                    None,
+                    "signal.move",
+                    [f"signals/{a.signal}", f"{k}/{a.unit}"],
+                    {"why": f"signals({a.signal}): route to {k}/{a.unit}"},
+                )
+            )
         repo = w.bolt(a.bolt).get("Repo") if a.bolt else a.repo
-        r = Rec("Unit", [("Unit", a.unit), ("Repo", repo)] + ([("Bolt", a.bolt)] if a.bolt else []) + ([("Kind", "chore")] if k == "chore" else [])
-                + [("Intent", a.intent)] + [("After", x) for x in a.after] + [("Source", x) for x in sources])
+        r = Rec(
+            "Unit",
+            [("Unit", a.unit), ("Repo", repo)]
+            + ([("Bolt", a.bolt)] if a.bolt else [])
+            + ([("Kind", "chore")] if k == "chore" else [])
+            + [("Intent", a.intent)]
+            + [("After", x) for x in a.after]
+            + [("Source", x) for x in sources],
+        )
         before = a.before or ahead
         o = w.plan.item(before) if before else None
         if a.before:
             o = w.item(a.before)
-            o.get("Bolt") == a.bolt and o.get("Repo") == repo or fail(f"{kind_of(o)} {a.before} is not in {a.bolt or 'the queue of ' + repo}")
+            o.get("Bolt") == a.bolt and o.get("Repo") == repo or fail(
+                f"{kind_of(o)} {a.before} is not in {a.bolt or 'the queue of ' + repo}"
+            )
         if o is not None:
             w.plan.insert(r, before=o)
         else:
@@ -6939,14 +8225,24 @@ def op_unit_add(ctx, a):
     def after(repo, sha):
         if a.signal:
             print(f"signal {a.signal} routed to {k}/{a.unit}, in the same commit")
-    return Op(label, change, f"plan({a.bolt or 'queue'}): add {called(a)}", f"{k}.add",
-              on=[f"{k}/{a.unit}", f"bolt/{a.bolt}" if a.bolt else f"queue/{kit}"], frm=[f"signals/{a.signal}"] if a.signal else [], after=after)
+
+    return Op(
+        label,
+        change,
+        f"plan({a.bolt or 'queue'}): add {called(a)}",
+        f"{k}.add",
+        on=[f"{k}/{a.unit}", f"bolt/{a.bolt}" if a.bolt else f"queue/{kit}"],
+        frm=[f"signals/{a.signal}"] if a.signal else [],
+        after=after,
+    )
 
 
 def op_unit_split(ctx, a):
     label, plan = the_work(ctx, a)
     s = ctx.stage(label, plan, a.unit)
-    s["stage"] not in LATER or fail(f"unit {a.unit} is in {s['stage']}, so it is no longer split; add the remainder as a new unit instead (crew unit add)")
+    s["stage"] not in LATER or fail(
+        f"unit {a.unit} is in {s['stage']}, so it is no longer split; add the remainder as a new unit instead (crew unit add)"
+    )
     s["stage"] != "unknown" or fail(f"cannot tell unit {a.unit}'s stage: {s.get('why')}")
     ctx.free(label, plan.unit(a.unit).get("Repo"), [n for n, _ in a.into])
     bolt = plan.unit(a.unit).get("Bolt")
@@ -6961,15 +8257,27 @@ def op_unit_split(ctx, a):
         for n, intent in a.into:
             had = w.plan.item(n)
             had is None or fail(f"{label}/main already has {kind_of(had)} {n}")
-            r = Rec("Unit", [("Unit", n), ("Repo", u.get("Repo"))] + ([("Bolt", u.get("Bolt"))] if u.get("Bolt") else [])
-                    + [("Intent", intent)] + [("Source", x) for x in u.all("Source")])
+            r = Rec(
+                "Unit",
+                [("Unit", n), ("Repo", u.get("Repo"))]
+                + ([("Bolt", u.get("Bolt"))] if u.get("Bolt") else [])
+                + [("Intent", intent)]
+                + [("Source", x) for x in u.all("Source")],
+            )
             w.plan.insert(r, after=prev)
             prev = r
         if crossed_bolt(w.plan, u.get("Bolt")):  # a unit not launched yet, and what it was split into, launched
             reach_places(ctx.fleet, w, u.get("Bolt"))
         return [u.get("Bolt")] if u.get("Bolt") else []
-    return Op(label, change, f"plan({bolt or 'queue'}): split {a.unit} into " + ", ".join(n for n, _ in a.into), "unit.split",
-              on=[f"unit/{a.unit}"] + [f"unit/{n}" for n, _ in a.into], frm=[f"unit/{a.unit}"])
+
+    return Op(
+        label,
+        change,
+        f"plan({bolt or 'queue'}): split {a.unit} into " + ", ".join(n for n, _ in a.into),
+        "unit.split",
+        on=[f"unit/{a.unit}"] + [f"unit/{n}" for n, _ in a.into],
+        frm=[f"unit/{a.unit}"],
+    )
 
 
 def op_unit_amend(ctx, a):
@@ -6982,8 +8290,10 @@ def op_unit_amend(ctx, a):
     label, plan = the_work(ctx, a)
     s = ctx.stage(label, plan, a.unit)
     s["stage"] not in ("merged", "landed") or fail(
-        f"unit {a.unit} has " + ("merged into its bolt" if s["stage"] == "merged" else "landed on main")
-        + ", so it is not amended: a defect in it is a fix, and new work is a new unit")
+        f"unit {a.unit} has "
+        + ("merged into its bolt" if s["stage"] == "merged" else "landed on main")
+        + ", so it is not amended: a defect in it is a fix, and new work is a new unit"
+    )
     s["stage"] != "unknown" or fail(f"cannot tell unit {a.unit}'s stage: {s.get('why')}")
     bolt = plan.unit(a.unit).get("Bolt")
     mark = f"proposal/{ctx.n}" if not ctx.direct else "intent"
@@ -6994,6 +8304,7 @@ def op_unit_amend(ctx, a):
         if crossed_bolt(w.plan, u.get("Bolt")) and amend_place(ctx.fleet, w, u, mark) == "retry":
             u.set("Amended", mark)
         return [bolt] if bolt else []
+
     return Op(label, change, f"plan({bolt or 'queue'}): amend {a.unit}", "unit.amend", on=[f"unit/{a.unit}"])
 
 
@@ -7016,10 +8327,26 @@ def amend_place(fleet, w, u, by):
     if how == "again":
         reach_places(fleet, w, u.get("Bolt"), again={work})
         return how
-    case = next((p.get("Case") for p in Plan(w.text("proposals.rec") or "").recs("Proposal")
-                 if by == f"proposal/{p.get('Proposal')}"), None) if by.startswith("proposal/") else None
-    request(w, "retry", work, Of=launch.get("Request"), Stage=runner.retried_stage(place),
-            Words=runner.brief(u) + again_words(by, case))
+    case = (
+        next(
+            (
+                p.get("Case")
+                for p in Plan(w.text("proposals.rec") or "").recs("Proposal")
+                if by == f"proposal/{p.get('Proposal')}"
+            ),
+            None,
+        )
+        if by.startswith("proposal/")
+        else None
+    )
+    request(
+        w,
+        "retry",
+        work,
+        Of=launch.get("Request"),
+        Stage=runner.retried_stage(place),
+        Words=runner.brief(u) + again_words(by, case),
+    )
     return "retry"
 
 
@@ -7040,9 +8367,15 @@ def op_unit_order(ctx, a):
             o in g or fail(f"{kind_of(o)} {a.before} is not in {u.get('Bolt') or 'the queue'} with {a.unit}")
             w.plan.insert(u, before=o)
         return [u.get("Bolt")] if u.get("Bolt") else []
+
     where = "first" if a.first else "last" if a.last else f"before {a.before}"
-    return Op(label, change, f"plan({u0.get('Bolt') or 'queue'}): order {called(a)} {where}", f"{k}.order",
-              on=[f"{k}/{a.unit}", group_of(u0)])
+    return Op(
+        label,
+        change,
+        f"plan({u0.get('Bolt') or 'queue'}): order {called(a)} {where}",
+        f"{k}.order",
+        on=[f"{k}/{a.unit}", group_of(u0)],
+    )
 
 
 def op_unit_after(ctx, a):
@@ -7069,9 +8402,15 @@ def op_unit_after(ctx, a):
             not why or fail(why)
             reach_places(ctx.fleet, w, u.get("Bolt"))
         return [u.get("Bolt")] if u.get("Bolt") else []
+
     what = "after nothing" if a.none else "after " + ", ".join(a.deps)
-    return Op(label, change, f"plan({u0.get('Bolt') or 'queue'}): {called(a)} {what}", f"{k}.after",
-              on=[f"{k}/{a.unit}", group_of(u0)])
+    return Op(
+        label,
+        change,
+        f"plan({u0.get('Bolt') or 'queue'}): {called(a)} {what}",
+        f"{k}.after",
+        on=[f"{k}/{a.unit}", group_of(u0)],
+    )
 
 
 def op_unit_move(ctx, a):
@@ -7086,16 +8425,21 @@ def op_unit_move(ctx, a):
     to != src or fail(f"{k} {a.unit} is already in {src or 'the queue'}")
     if to:
         tb = plan.bolt(to) or fail(f"no bolt {to} in {label}/main of {state_of(ctx.fleet, label)[0]}")
-        tb.get("Repo") == u.get("Repo") or fail(f"bolt {to} is in {tb.get('Repo')}; a {k} moves only between bolts of its own repo, {u.get('Repo')}")
+        tb.get("Repo") == u.get("Repo") or fail(
+            f"bolt {to} is in {tb.get('Repo')}; a {k} moves only between bolts of its own repo, {u.get('Repo')}"
+        )
     ahead = unblocking(ctx, plan, label, a, to) if getattr(a, "unblocks", None) else None
     s = ctx.stage(label, plan, a.unit)
     s["stage"] not in ("merged", "landed") or fail(f"{k} {a.unit} has merged into {src}, so it can't move")
     s["stage"] != "unknown" or s.get("place_unread") or fail(f"cannot tell {k} {a.unit}'s stage: {s.get('why')}")
+
     def change(w):
         u = w.of(a)
         u.get("Bolt") == src or fail(f"{k} {a.unit} moved to {u.get('Bolt') or 'the queue'} meanwhile")
         if crossed_bolt(w.plan, src):
-            why = runner.launched_refusal(requests_of(w).recs("Request"), runner.work_of(u), f"moved to {to or 'the queue'}")
+            why = runner.launched_refusal(
+                requests_of(w).recs("Request"), runner.work_of(u), f"moved to {to or 'the queue'}"
+            )
             not why or fail(why)
         stays = {d for d in u.all("After") if to and w.plan.item(d) is not None and w.plan.item(d).get("Bolt") == to}
         u.fields = [(n, v) for n, v in u.fields if n != "After" or v in stays]
@@ -7114,9 +8458,16 @@ def op_unit_move(ctx, a):
         if crossed_bolt(w.plan, to):  # launched as the give launches it (Decision 7)
             reach_places(ctx.fleet, w, to)
         return [b for b in (src, to) if b]
+
     kit = u.get("Repo")
-    return Op(label, change, f"plan({to or 'queue'}): move {called(a)} from {src or 'the queue'}", f"{k}.move",
-              on=[f"{k}/{a.unit}", f"bolt/{to}" if to else f"queue/{kit}"], frm=[f"bolt/{src}" if src else f"queue/{kit}"])
+    return Op(
+        label,
+        change,
+        f"plan({to or 'queue'}): move {called(a)} from {src or 'the queue'}",
+        f"{k}.move",
+        on=[f"{k}/{a.unit}", f"bolt/{to}" if to else f"queue/{kit}"],
+        frm=[f"bolt/{src}" if src else f"queue/{kit}"],
+    )
 
 
 def op_unit_drop(ctx, a):
@@ -7142,13 +8493,17 @@ def op_unit_drop(ctx, a):
                 o.fields = [(n, v) for n, v in o.fields if not (n == "After" and v == a.unit)]
         w.plan.remove(u)
         fields.pop("Note", None)
-        if crossed_bolt(w.plan, u.get("Bolt")):  # its place dropped, and each dependent's held launch made again without it
+        if crossed_bolt(
+            w.plan, u.get("Bolt")
+        ):  # its place dropped, and each dependent's held launch made again without it
             if runner.launch_of(requests_of(w).recs("Request"), runner.work_of(u)) is not None:
                 fields["Note"] = runner.drop_kept_said(k, a.unit, f"bolt/{u.get('Bolt')}")
             reach_places(ctx.fleet, w, u.get("Bolt"))
         return [bolt] if bolt else []
 
-    def after(repo, sha):  # the kit's read where the bolt runs, which closes it once landed (plan.21); crew removes no unit's place
+    def after(
+        repo, sha
+    ):  # the kit's read where the bolt runs, which closes it once landed (plan.21); crew removes no unit's place
         t = known_at(ctx.fleet, label, plan.bolt(bolt)) if bolt else None
         if t:
             sweep_on(ctx.fleet, t, f"{k} {a.unit}")
@@ -7156,8 +8511,17 @@ def op_unit_drop(ctx, a):
             print(f"its worktree stays at {s['worktree']}, on {k}/{a.unit}")
         if fields.get("Note"):
             print(fields["Note"])
-    return Op(label, change, f"plan({bolt or 'queue'}): drop {called(a)}", f"{k}.drop", on=[f"{k}/{a.unit}", group_of(u0)],
-              body=a.reason, after=after, fields=fields)
+
+    return Op(
+        label,
+        change,
+        f"plan({bolt or 'queue'}): drop {called(a)}",
+        f"{k}.drop",
+        on=[f"{k}/{a.unit}", group_of(u0)],
+        body=a.reason,
+        after=after,
+        fields=fields,
+    )
 
 
 def op_kit_rename(ctx, a):
@@ -7188,14 +8552,17 @@ def op_kit_rename(ctx, a):
                 seen.setdefault(e["Id"], e)
         entries = sorted(seen.values(), key=lambda e: (e["At"], e["Id"]))
         reads = w.runners()
-        stands, unread = rename_standing(a.old, w.plan, requests_of(w).recs("Request"), reads, entries,
-                                         proposals(w).recs("Proposal"), own)
+        stands, unread = rename_standing(
+            a.old, w.plan, requests_of(w).recs("Request"), reads, entries, proposals(w).recs("Proposal"), own
+        )
         # What the teams file keeps on a host (record 0064): read for the host it is written on and each a drive
         # runs on, and for no other, whose keeping the file does not give.
         here, machines = crew.this_host(), {p["machine"] for p in fleet["drives"].values()}
         filed = lambda h: [k["repo"] for k in crew.kept(fleet, h)] if h == here or h in machines else None
-        hosts = {h: ((reads[h].get("why") or reads[h].get("repositories")) if h in reads else None, filed(h))
-                 for h in sorted({host, *reads})}
+        hosts = {
+            h: ((reads[h].get("why") or reads[h].get("repositories")) if h in reads else None, filed(h))
+            for h in sorted({host, *reads})
+        }
         kept, unkept = rename_kept(a.old, hosts)
         bolts = [b.name() for b in w.plan.bolts()]
         why = rename_refusal(label, a.old, a.new, bolts, stands, unread, kept, unkept, None)
@@ -7207,37 +8574,66 @@ def op_kit_rename(ctx, a):
         return []
 
     def after(repo, sha):
-        print(f"{a.old} is {a.new} in {label}'s records: {cards.plural(int(fields.get('Count') or 0), 'record')} renamed")
-    return Op(label, change, f"plan(kit): rename {a.old} {a.new}", "kit.rename", on=[f"kit/{a.new.split('/')[-1]}"],
-              frm=[f"kit/{a.old}"], prepare=prepare, after=after, fields=fields)
+        print(
+            f"{a.old} is {a.new} in {label}'s records: {cards.plural(int(fields.get('Count') or 0), 'record')} renamed"
+        )
+
+    return Op(
+        label,
+        change,
+        f"plan(kit): rename {a.old} {a.new}",
+        "kit.rename",
+        on=[f"kit/{a.new.split('/')[-1]}"],
+        frm=[f"kit/{a.old}"],
+        prepare=prepare,
+        after=after,
+        fields=fields,
+    )
 
 
 # The commands a proposal may hold, each built the same way whether run directly or inside a proposal. A chore's five are
 # a unit's, the kind read from the command (plan.11).
 OPS = {
-    ("bolt", "new"): op_bolt_new, ("bolt", "start"): op_bolt_start, ("bolt", "unstay"): op_bolt_unstay, ("bolt", "order"): op_bolt_order,
+    ("bolt", "new"): op_bolt_new,
+    ("bolt", "start"): op_bolt_start,
+    ("bolt", "unstay"): op_bolt_unstay,
+    ("bolt", "order"): op_bolt_order,
     ("bolt", "drop"): op_bolt_drop,
-    ("unit", "add"): op_unit_add, ("unit", "split"): op_unit_split, ("unit", "amend"): op_unit_amend, ("unit", "order"): op_unit_order,
-    ("unit", "after"): op_unit_after, ("unit", "move"): op_unit_move, ("unit", "drop"): op_unit_drop,
-    ("chore", "add"): op_unit_add, ("chore", "order"): op_unit_order, ("chore", "after"): op_unit_after, ("chore", "move"): op_unit_move,
-    ("chore", "drop"): op_unit_drop, ("kit", "rename"): op_kit_rename,
-    ("plan", "hold"): op_plan_hold, ("plan", "go"): op_plan_go,
+    ("unit", "add"): op_unit_add,
+    ("unit", "split"): op_unit_split,
+    ("unit", "amend"): op_unit_amend,
+    ("unit", "order"): op_unit_order,
+    ("unit", "after"): op_unit_after,
+    ("unit", "move"): op_unit_move,
+    ("unit", "drop"): op_unit_drop,
+    ("chore", "add"): op_unit_add,
+    ("chore", "order"): op_unit_order,
+    ("chore", "after"): op_unit_after,
+    ("chore", "move"): op_unit_move,
+    ("chore", "drop"): op_unit_drop,
+    ("kit", "rename"): op_kit_rename,
+    ("plan", "hold"): op_plan_hold,
+    ("plan", "go"): op_plan_go,
 }
 
 
 def direct(key):
     """A plan command run directly: built (its checks), prepared, written, and what follows done, as one write."""
+
     def run(fleet, a):
         op = OPS[key](Direct(fleet, a), a)
         undo = op.prepare() if op.prepare else None
         try:
-            sha = write(fleet, op.label, op.change, op.subject, op.body, act=op.act, on=op.on, frm=op.frm, fields=op.fields)
+            sha = write(
+                fleet, op.label, op.change, op.subject, op.body, act=op.act, on=op.on, frm=op.frm, fields=op.fields
+            )
         except Refusal:
             if undo:
                 undo()
             raise
         if op.after:
             op.after(state_of(fleet, op.label)[0], sha)
+
     return run
 
 
@@ -7309,8 +8705,12 @@ def ask_rec(w, fleet, label, role, what, frm, names=None, key=None, words=None):
     if asks.keyed(held, key, role):
         return None
     at = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    rec = Rec("Ask", [("Id", str(asks.next_id(held))), ("Role", role), ("From", frm), ("What", what)]
-              + [(f, v) for f, v in (("Names", names), ("Key", key), ("Words", words)) if v] + [("At", at)])
+    rec = Rec(
+        "Ask",
+        [("Id", str(asks.next_id(held))), ("Role", role), ("From", frm), ("What", what)]
+        + [(f, v) for f, v in (("Names", names), ("Key", key), ("Words", words)) if v]
+        + [("At", at)],
+    )
     pl.insert(rec)
     w.replace("asks.rec", pl.text())
     roles_lines(w, fleet, label, [role])
@@ -7339,8 +8739,18 @@ def ask_write(fleet, label, role, what, frm, names=None, key=None, words=None):
         if ask_rec(w, fleet, label, role, what, frm, names, key, words) is None:
             raise AskHeld()
         return []
+
     try:
-        return write(fleet, label, change, f"ask({run}): {what} from {frm}", act=e["act"], on=e["on"], why=e["why"], fields={"Chars": e["Chars"]})
+        return write(
+            fleet,
+            label,
+            change,
+            f"ask({run}): {what} from {frm}",
+            act=e["act"],
+            on=e["on"],
+            why=e["why"],
+            fields={"Chars": e["Chars"]},
+        )
     except AskHeld:
         print(f"{label}/main: {run} is already asked by {key}; nothing written")
         return None
@@ -7377,7 +8787,16 @@ def unlanded_ask(fleet, label, bolt, kit_name, n, words):
     if crew.role_runs(fleet, label, "ops") == crew.RUNS_STANDING:
         return
     try:
-        ask_write(fleet, label, "ops", "landed", "crew", names=f"bolt/{bolt}", key=f"request/{kit_name}/{n}" if n else None, words=words)
+        ask_write(
+            fleet,
+            label,
+            "ops",
+            "landed",
+            "crew",
+            names=f"bolt/{bolt}",
+            key=f"request/{kit_name}/{n}" if n else None,
+            words=words,
+        )
     except Refusal as e:
         print(f"could not ask {label}-ops that bolt/{bolt} did not land: {e}", file=sys.stderr)
 
@@ -7386,8 +8805,12 @@ def unlanded_ask(fleet, label, bolt, kit_name, n, words):
 # PENDINGYOU_VERSION (pendingyou 0.39.0, dist/watch.js, read 2026-10-31), and what each of its events says of the card,
 # PENDINGYOU_EVENT (watch.js eventOf), as a card ask's words.
 REQUEST = re.compile(r"req_[A-Za-z0-9-]+")
-CARD_EVENTS = {"answer_ready": "the user answered it", "message_ready": "a message came on it",
-               "fallback_due": "its fallback came due", "delegated_ready": "another of the user's assistants handed it on"}
+CARD_EVENTS = {
+    "answer_ready": "the user answered it",
+    "message_ready": "a message came on it",
+    "fallback_due": "its fallback came due",
+    "delegated_ready": "another of the user's assistants handed it on",
+}
 
 
 def card_ask(fleet, name, request, version, event):
@@ -7399,13 +8822,20 @@ def card_ask(fleet, name, request, version, event):
     start (Decision 7). A request id or version not of Pending You's form is refused (read.2). A decision of plain
     facts (code.7)."""
     REQUEST.fullmatch(request or "") or fail(f"Pending You's notice named no card crew can read: request {request!r}")
-    (version or "").isdigit() or fail(f"Pending You's notice named card {request} at no version crew can read: {version!r}")
+    (version or "").isdigit() or fail(
+        f"Pending You's notice named card {request} at no version crew can read: {version!r}"
+    )
     run = crew.kind_role_of(fleet, name) if isinstance(name, str) else None
     if run is None:
         return None
     label, role = run
-    return dict(label=label, role=role, names=f"card/{request}", key=f"card/{request}/{version}",
-                words=CARD_EVENTS.get(event) or f"Pending You's notice named it {event or 'with no event'}")
+    return dict(
+        label=label,
+        role=role,
+        names=f"card/{request}",
+        key=f"card/{request}/{version}",
+        words=CARD_EVENTS.get(event) or f"Pending You's notice named it {event or 'with no event'}",
+    )
 
 
 def card_answered(fleet, a):
@@ -7416,8 +8846,10 @@ def card_answered(fleet, a):
     alone from crew (card_ask, ask_write), and any other writes nothing. A notice crew can't read is refused, so the
     watch hands it again; one naming no asker writes nothing, said."""
     request, version = os.environ.get("PENDINGYOU_REQUEST_ID"), os.environ.get("PENDINGYOU_VERSION")
-    request or fail("crew _answered runs from Pending You's notice, `pendingyou watch -- crew _answered`, which names the card "
-                    "in PENDINGYOU_REQUEST_ID and PENDINGYOU_VERSION; neither is set")
+    request or fail(
+        "crew _answered runs from Pending You's notice, `pendingyou watch -- crew _answered`, which names the card "
+        "in PENDINGYOU_REQUEST_ID and PENDINGYOU_VERSION; neither is set"
+    )
     try:
         card = json.loads(sys.stdin.read() or "null")
     except ValueError:
@@ -7428,7 +8860,9 @@ def card_answered(fleet, a):
         return
     ask = card_ask(fleet, name, request, version, os.environ.get("PENDINGYOU_EVENT"))
     if ask is not None:
-        ask_write(fleet, ask["label"], ask["role"], "card", "crew", names=ask["names"], key=ask["key"], words=ask["words"])
+        ask_write(
+            fleet, ask["label"], ask["role"], "card", "crew", names=ask["names"], key=ask["key"], words=ask["words"]
+        )
 
 
 def asked(label, made, held):
@@ -7467,8 +8901,10 @@ def roles_lines(w, fleet, label, only=None):
 
 # A role's run is its role's only in its own place, crew-<role>--<label> (design Decision 8): what a start or an end
 # outside one says.
-NOT_A_RUN = ("{cmd} runs only in a run of a crew role, in the place Flume made for it, crew-<role>--<label>, for a role its "
-             "drive runs as its kind; this is none, and nothing is written")
+NOT_A_RUN = (
+    "{cmd} runs only in a run of a crew role, in the place Flume made for it, crew-<role>--<label>, for a role its "
+    "drive runs as its kind; this is none, and nothing is written"
+)
 
 
 class NothingPending(Exception):
@@ -7486,8 +8922,13 @@ def run_named(fleet, cmd):
 def request_dicts(requests):
     """requests.rec's records as asks takes them: each a dict of its fields, a field held more than once by its first
     value, but a confirm's Delivery, the list of its keys."""
-    return [dict(dict((f, v) for f, v in reversed(q.fields)), **({"Delivery": q.all("Delivery")} if q.get("Delivery") else {}))
-            for q in requests]
+    return [
+        dict(
+            dict((f, v) for f, v in reversed(q.fields)),
+            **({"Delivery": q.all("Delivery")} if q.get("Delivery") else {}),
+        )
+        for q in requests
+    ]
 
 
 def run_reads(fleet, label, role):
@@ -7503,7 +8944,11 @@ def run_reads(fleet, label, role):
         if r.get("why"):
             unread.append(r["why"])
             continue
-        places += [{"Request": str(n), "Place": p["place"], "Status": p["status"]} for n, p in sorted(r["places"].items()) if not p["why"]]
+        places += [
+            {"Request": str(n), "Place": p["place"], "Status": p["status"]}
+            for n, p in sorted(r["places"].items())
+            if not p["why"]
+        ]
     reqs = request_dicts(requests)
     address = f"{label}/{role}"
     return asks.waits_on(address, reqs, places), asks.ends_owed(address, reqs, places), reqs, unread
@@ -7537,9 +8982,13 @@ def run_cards_said(fleet, label, run):
         key = f"card/{c}/{v}" if v is not None else f"card/{c}"
         out.append(f"card {key}" + (f" ({crews[c]})" if c in crews else "") + (f": {title}" if title else ""))
         out += cards.answer_lines(crews.get(c, key), c, g)[1:]
-        out.append(f"  crew closes it at the act its answer asks for, as your brief says for {crews[c]}" if c in crews else
-                   f"  once you have acted on it, ack_answer (requestId {c}, expectedVersion {v}, name {run}) with a one-line outcome"
-                   if v is not None else f"  Pending You gave no version for it: read it again with get_request as {run} before you ack it")
+        out.append(
+            f"  crew closes it at the act its answer asks for, as your brief says for {crews[c]}"
+            if c in crews
+            else f"  once you have acted on it, ack_answer (requestId {c}, expectedVersion {v}, name {run}) with a one-line outcome"
+            if v is not None
+            else f"  Pending You gave no version for it: read it again with get_request as {run} before you ack it"
+        )
     return out
 
 
@@ -7574,19 +9023,39 @@ def role_start(fleet, a):
                 t.set("Superseded", str(n))
         took = asks.took(mine, places, ends)
         now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-        pl.insert(Rec("Turn", [("Turn", str(n)), ("Role", role), ("Run", run), ("Place", f"crew-{role}--{label}"),
-                               ("Host", crew.this_host())] + [("Took", t) for t in took] + [("Began", now)]))
+        pl.insert(
+            Rec(
+                "Turn",
+                [
+                    ("Turn", str(n)),
+                    ("Role", role),
+                    ("Run", run),
+                    ("Place", f"crew-{role}--{label}"),
+                    ("Host", crew.this_host()),
+                ]
+                + [("Took", t) for t in took]
+                + [("Began", now)],
+            )
+        )
         w.replace("asks.rec", pl.text())
         k = len(mine) + len(places)
         e = record.turn_begin_entry(run, n, k)
-        w.subject, w.why, w.fields = f"turn({run}): {n} takes {k}" + (f" and {len(ends)} {'end' if len(ends) == 1 else 'ends'}" if ends else "") \
-            + (f", superseding {', '.join(sorted(old, key=int))}" if old else ""), e["why"], {"Took": e["Took"]}
+        w.subject, w.why, w.fields = (
+            f"turn({run}): {n} takes {k}"
+            + (f" and {len(ends)} {'end' if len(ends) == 1 else 'ends'}" if ends else "")
+            + (f", superseding {', '.join(sorted(old, key=int))}" if old else ""),
+            e["why"],
+            {"Took": e["Took"]},
+        )
         taken.update(n=n, asks=mine, places=places, ends=ends, old=sorted(old, key=int))
         return []
+
     try:
         write(fleet, label, change, f"turn({run})", act="turn.begin", on=[f"agent/{run}"])
     except NothingPending:
-        print(f"Nothing waits for {run}: no turn is taken and nothing is recorded. End your turn now with crew role end.")
+        print(
+            f"Nothing waits for {run}: no turn is taken and nothing is recorded. End your turn now with crew role end."
+        )
         for why in unread:
             print(f"{why}: what waits on {run} there is left for its next run")
         return
@@ -7595,7 +9064,9 @@ def role_start(fleet, a):
     brief.write_text(crew.brief(fleet, label, asks.definition_of(role), run))
     print(f"Read {brief} whole first: it is your brief as {run}, filled for {label}.")
     if taken["old"]:
-        print(f"Turn {taken['n']} takes again what turn {', '.join(taken['old'])} took, whose run ended before its end: that turn answers nothing.")
+        print(
+            f"Turn {taken['n']} takes again what turn {', '.join(taken['old'])} took, whose run ended before its end: that turn answers nothing."
+        )
     for x in taken["asks"]:
         print("\n".join(asks.ask_said(x)))
     for x in taken["places"]:
@@ -7634,13 +9105,23 @@ def role_end(fleet, a):
         rec.set("Said", a.words, after="Ended")
         w.replace("asks.rec", pl.text())
         confirms = asks.turn_confirms(t["Took"], request_dicts(requests_of(w).recs("Request")))
-        asked = [request(w, "confirm", work, Of=n, Recipient=f"{label}/{role}", Delivery=keys) for n, work, keys in confirms]
+        asked = [
+            request(w, "confirm", work, Of=n, Recipient=f"{label}/{role}", Delivery=keys) for n, work, keys in confirms
+        ]
         m = sum(len(keys) for _, _, keys in confirms)
         e = record.turn_end_entry(run, t["Turn"])
-        w.subject, w.why = f"turn({run}): {t['Turn']} ends" + (
-            f", asking {len(asked)} {'confirm' if len(asked) == 1 else 'confirms'} of {m} {'end' if m == 1 else 'ends'}" if asked else ""), e["why"]
+        w.subject, w.why = (
+            f"turn({run}): {t['Turn']} ends"
+            + (
+                f", asking {len(asked)} {'confirm' if len(asked) == 1 else 'confirms'} of {m} {'end' if m == 1 else 'ends'}"
+                if asked
+                else ""
+            ),
+            e["why"],
+        )
         ended.update(turn=t, held=held, at=now, asked=asked, ends=m)
         return []
+
     try:
         write(fleet, label, change, f"turn({run})", act="turn.end", on=[f"agent/{run}"])
     except NothingPending:
@@ -7654,8 +9135,10 @@ def role_end(fleet, a):
     print(f"turn {ended['turn']['Turn']} of {run} is ended, and its report is {report}.")
     if ended["asked"]:
         n = len(ended["asked"])
-        print(f"The {ended['ends']} {'end' if ended['ends'] == 1 else 'ends'} it took {'is' if ended['ends'] == 1 else 'are'} confirmed to "
-              f"Flume as {label}/{role} once the runners carry {'request' if n == 1 else 'requests'} {asks.listed([str(x) for x in ended['asked']])}.")
+        print(
+            f"The {ended['ends']} {'end' if ended['ends'] == 1 else 'ends'} it took {'is' if ended['ends'] == 1 else 'are'} confirmed to "
+            f"Flume as {label}/{role} once the runners carry {'request' if n == 1 else 'requests'} {asks.listed([str(x) for x in ended['asked']])}."
+        )
 
 
 def role_open(fleet, a):
@@ -7669,18 +9152,24 @@ def role_open(fleet, a):
     label = default_label(fleet, a) or fail(f"which drive's {a.role}? add --label " + "|".join(fleet["drives"]))
     run, host, place = f"{label}-{a.role}", crew.drive_of(fleet, label)["machine"], f"crew-{a.role}--{label}"
     if crew.role_runs(fleet, label, a.role) == crew.RUNS_STANDING:
-        fail(f"{label} runs its {a.role} as a standing agent, {run}, in its tab of crew main up {label}: crew role open opens "
-             "only a role its drive runs as its kind; nothing is written")
+        fail(
+            f"{label} runs its {a.role} as a standing agent, {run}, in its tab of crew main up {label}: crew role open opens "
+            "only a role its drive runs as its kind; nothing is written"
+        )
     _, reads = runner_facts(fleet, label)
     r = runner.role_run(runner.of_host(reads, label, host), f"{label}/{a.role}")
     if r["why"]:
         fail(f"crew can't tell whether a run of {run} is live: {r['why']}; nothing is written")
     if r["live"]:
-        print(f"{run}'s run is live on {host}, the place {r['place']}: talk to it there now, as {place} in herdr; nothing is written")
+        print(
+            f"{run}'s run is live on {host}, the place {r['place']}: talk to it there now, as {place} in herdr; nothing is written"
+        )
         return
     ask_write(fleet, label, a.role, "open", record.who())
-    print(f"asked {run} to open: its run opens as the place {place} in herdr on {host} once the runner there makes it, "
-          "and greets you in its pane")
+    print(
+        f"asked {run} to open: its run opens as the place {place} in herdr on {host} once the runner there makes it, "
+        "and greets you in its pane"
+    )
     if r["words"]:
         print(f"the runner on {host} could not launch {run}'s last run: {r['words']}")
 
@@ -7718,20 +9207,33 @@ def role_land(fleet, a):
             fail(f"the brief {path} can't be read: {e.strerror or e}")
 
         def change(w):
-            launched, why = runner.role_launch(requests_of(w).recs("Request"), land_named(fleet, label, kits_at(w.repo, w.tip, w.plan)),
-                                               label, role, host, stream,
-                                               a.repo, a.name, brief)
+            launched, why = runner.role_launch(
+                requests_of(w).recs("Request"),
+                land_named(fleet, label, kits_at(w.repo, w.tip, w.plan)),
+                label,
+                role,
+                host,
+                stream,
+                a.repo,
+                a.name,
+                brief,
+            )
             not why or fail(why)
             act, work, given = launched
             seen.update(n=request(w, act, work, **given))
             return []
-        write(fleet, label, change, f"land({run}): {a.name} in {a.repo}", act="role.land", on=on, fields={"Repo": a.repo})
+
+        write(
+            fleet, label, change, f"land({run}): {a.name} in {a.repo}", act="role.land", on=on, fields={"Repo": a.repo}
+        )
     except Refusal as e:
         record.emit(label, "role.land", on, refused=str(e), Repo=a.repo)
         raise
-    print(f"the runner on {host} launches chore {a.name} in {a.repo} on {runner.ROLE_BASE} (request {seen['n']}) in stream {stream}, "
-          f"your brief its brief whole and {label}/{role} its recipient: Flume builds it and submits it through sluice, and its "
-          f"landing, or a wait on you, reaches {run}'s next run")
+    print(
+        f"the runner on {host} launches chore {a.name} in {a.repo} on {runner.ROLE_BASE} (request {seen['n']}) in stream {stream}, "
+        f"your brief its brief whole and {label}/{role} its recipient: Flume builds it and submits it through sluice, and its "
+        f"landing, or a wait on you, reaches {run}'s next run"
+    )
 
 
 # --------------------------------------------------------------------------------------------- proposals
@@ -7798,8 +9300,10 @@ def do_args(label, do):
         a = strict_parser().parse_args(argv)
     except Refusal as e:
         refuse(f"`{do}`: {e}", f"`{' '.join(argv[:2])}` does not parse as crew's parser reads it")
-    getattr(a, "label", None) in (None, label) or refuse(f"`{do}` names drive {a.label}, and the proposal is {label}'s",
-                                                         f"`{do_named(a)}` names drive {a.label}, and the proposal is {label}'s")
+    getattr(a, "label", None) in (None, label) or refuse(
+        f"`{do}` names drive {a.label}, and the proposal is {label}'s",
+        f"`{do_named(a)}` names drive {a.label}, and the proposal is {label}'s",
+    )
     a.label, a.do = label, do
     return a
 
@@ -7812,7 +9316,8 @@ def proposals(w):
 
 def proposal(pl, n, label):
     return next((p for p in pl.recs("Proposal") if p.get("Proposal") == str(n)), None) or fail(
-        f"no proposal {n} in {label}/main")
+        f"no proposal {n} in {label}/main"
+    )
 
 
 def objects(argvs):
@@ -7835,19 +9340,28 @@ def objects(argvs):
 
 def summary(argvs):
     """A proposal's changes in a few words that name things and quote nothing anyone typed, for its subjects."""
-    words = {("bolt", "new"): lambda a: f"new bolt {a.bolt}", ("bolt", "start"): lambda a: f"start bolt {a.bolt}",
-             ("bolt", "unstay"): lambda a: f"lift bolt {a.bolt}'s mark to stay",
-             ("bolt", "order"): lambda a: f"order bolt {a.bolt}",
-             ("bolt", "drop"): lambda a: f"drop bolt {a.bolt}",
-             ("unit", "add"): lambda a: f"add {a.unit} to " + (a.bolt or f"the {a.repo} queue"),
-             ("unit", "split"): lambda a: f"split {a.unit}", ("unit", "amend"): lambda a: f"amend {a.unit}",
-             ("unit", "order"): lambda a: f"order {a.unit}",
-             ("unit", "after"): lambda a: f"set what {a.unit} comes after",
-             ("unit", "move"): lambda a: f"move {a.unit} to " + ("the queue" if a.bolt == "queue" else a.bolt),
-             ("unit", "drop"): lambda a: f"drop {a.unit}", ("kit", "rename"): lambda a: f"rename kit {a.old} {a.new}"}
+    words = {
+        ("bolt", "new"): lambda a: f"new bolt {a.bolt}",
+        ("bolt", "start"): lambda a: f"start bolt {a.bolt}",
+        ("bolt", "unstay"): lambda a: f"lift bolt {a.bolt}'s mark to stay",
+        ("bolt", "order"): lambda a: f"order bolt {a.bolt}",
+        ("bolt", "drop"): lambda a: f"drop bolt {a.bolt}",
+        ("unit", "add"): lambda a: f"add {a.unit} to " + (a.bolt or f"the {a.repo} queue"),
+        ("unit", "split"): lambda a: f"split {a.unit}",
+        ("unit", "amend"): lambda a: f"amend {a.unit}",
+        ("unit", "order"): lambda a: f"order {a.unit}",
+        ("unit", "after"): lambda a: f"set what {a.unit} comes after",
+        ("unit", "move"): lambda a: f"move {a.unit} to " + ("the queue" if a.bolt == "queue" else a.bolt),
+        ("unit", "drop"): lambda a: f"drop {a.unit}",
+        ("kit", "rename"): lambda a: f"rename kit {a.old} {a.new}",
+    }
     # A chore's command is said as the unit's, its name as `chore <name>`.
-    return ", ".join(words[("unit", a.sub)](argparse.Namespace(**dict(vars(a), unit=called(a)))) if a.cmd == "chore"
-                     else words[(a.cmd, a.sub)](a) for a in argvs)
+    return ", ".join(
+        words[("unit", a.sub)](argparse.Namespace(**dict(vars(a), unit=called(a))))
+        if a.cmd == "chore"
+        else words[(a.cmd, a.sub)](a)
+        for a in argvs
+    )
 
 
 def touched_by(plan, argvs):
@@ -7938,7 +9452,9 @@ def read_proposal_file(path):
     except OSError as e:
         fail(f"cannot read {path}: {e.strerror}")
     recs = [p for p in Plan(text).paras if isinstance(p, Rec)]
-    len(recs) == 1 or fail(f"{path} holds {len(recs)} records: a proposal file is one record of a Case and its Do lines")
+    len(recs) == 1 or fail(
+        f"{path} holds {len(recs)} records: a proposal file is one record of a Case and its Do lines"
+    )
     r = recs[0]
     other = sorted({n for n, _ in r.fields if n not in ("Case", "Do", "#")})
     not other or fail(f"{path} has fields a proposal file doesn't: " + ", ".join(other) + "; only Case and Do")
@@ -8038,7 +9554,7 @@ def unaccepted(items, held):
     maps (repo, number) to the files main holds by that number with the one file's status and whether an amendment is
     marked proposed ({"files", "status", "marked"}), or to why it could not be read ({"why"}, read.1)."""
     lines = []
-    for kind, name, kit, repo, number in items:
+    for kind, name, kit, repo, number in items:  # noqa: F402, the kit named, not the module
         h, n = held[(repo, number)], f"{number:04d}"
         if "why" in h:
             says = h["why"]
@@ -8139,7 +9655,9 @@ def boom_held(code, out, err):
         return {"why": "boom show answered with no status crew can read: " + (out.strip()[:200] or "nothing")}
     refused = said.get("refused")
     reason = refused.get("reason") if isinstance(refused, dict) else None
-    return {"why": err.strip() or (reason if isinstance(reason, str) and reason else "") or out.strip() or f"exit {code}"}
+    return {
+        "why": err.strip() or (reason if isinstance(reason, str) and reason else "") or out.strip() or f"exit {code}"
+    }
 
 
 def unproven(items, held):
@@ -8148,12 +9666,15 @@ def unproven(items, held):
     checkout, claim) as claim_items gives them, whose version held, which maps (host, checkout, claim) to what Boom
     holds (boom_held), does not give as accepted, saying its status, or Boom's words where it could not answer."""
     lines = []
-    for kind, name, kit, host, checkout, claim in items:
+    for kind, name, kit, host, checkout, claim in items:  # noqa: F402, the kit named, not the module
         h = held[(host, checkout, claim)]
         if h.get("status") == "accepted":
             continue
-        says = (f"Boom could not answer in {kit}'s checkout on {host}: {h['why']}" if "why" in h
-                else f"Boom holds it {h['status']}")
+        says = (
+            f"Boom could not answer in {kit}'s checkout on {host}: {h['why']}"
+            if "why" in h
+            else f"Boom holds it {h['status']}"
+        )
         lines.append(f"  {kind} {name} names {claim}: {says}")
     return "\n".join([UNPROVEN, *lines, UNPROVEN_AFTER]) if lines else None
 
@@ -8191,8 +9712,14 @@ def plan_propose(fleet, a):
         pl = proposals(w)
         n = next_proposal(pl)
         scratch = check_ops(fleet, label, w, argvs, n)
-        said = [s for s in (unaccepted(*proposal_records(fleet, label, scratch, argvs)),
-                            unproven(*proposal_claims(fleet, label, scratch, argvs))) if s]
+        said = [
+            s
+            for s in (
+                unaccepted(*proposal_records(fleet, label, scratch, argvs)),
+                unproven(*proposal_claims(fleet, label, scratch, argvs)),
+            )
+            if s
+        ]
         not said or fail("\n".join(said))
         seen["old_by"] = open_proposal(pl, n, case, dos, agent(), datetime.date.today().isoformat(), a.replaces, label)
         w.replace("proposals.rec", pl.text())
@@ -8200,6 +9727,7 @@ def plan_propose(fleet, a):
         w.on += [f"proposal/{n}"] + objects(argvs) + ([f"proposal/{a.replaces}"] if a.replaces else [])
         seen.update(n=n, w=w)
         return []
+
     write(fleet, label, change, "plan: propose", act="plan.propose")
     n = seen["n"]
     if a.replaces:
@@ -8232,8 +9760,15 @@ def open_proposal(pl, n, case, dos, by, today, replaces=None, label=None):
         old.set("State", "dropped")
         old.set("Closed", today, after="By")
         old.set("Reason", f"replaced by proposal {n}", after="Closed")
-    pl.insert(Rec("Proposal", [("Proposal", str(n)), ("Case", case)] + [("Do", d) for d in dos]
-                  + [("State", "open"), ("Opened", today), ("By", by)] + ([("Replaces", str(replaces))] if replaces else [])))
+    pl.insert(
+        Rec(
+            "Proposal",
+            [("Proposal", str(n)), ("Case", case)]
+            + [("Do", d) for d in dos]
+            + [("State", "open"), ("Opened", today), ("By", by)]
+            + ([("Replaces", str(replaces))] if replaces else []),
+        )
+    )
     return old_by
 
 
@@ -8261,8 +9796,10 @@ def closed_refusal(p, n):
 def close(p, state, today, reason=None, cleared=()):
     """A proposal closed: approved, with each new unit the user left out of the change as Cleared, or dropped with its
     reason; one that is not open is refused, saying what it is (plan.4)."""
-    p.get("State") == "open" or fail(f"proposal {p.get('Proposal')} is {p.get('State')}, so it can't be " + (
-        "dropped" if state == "dropped" else "approved"))
+    p.get("State") == "open" or fail(
+        f"proposal {p.get('Proposal')} is {p.get('State')}, so it can't be "
+        + ("dropped" if state == "dropped" else "approved")
+    )
     p.set("State", state)
     p.set("Closed", today, after="By")
     if reason:
@@ -8288,6 +9825,7 @@ def plan_approve(fleet, a):
     def opened(p):
         why = closed_refusal(p, a.n)
         not why or refuse(*why)
+
     opened(p0)
     applied = kept(argvs, cleared, a.n)
     ops0 = apply_all(fleet, label, w0, applied, a.n)[0]  # checked at the tip, to know what to prepare
@@ -8303,8 +9841,17 @@ def plan_approve(fleet, a):
             opened(p)
             ops, told = apply_all(fleet, label, w, applied, a.n)
             for op in reversed(ops):  # each applied command's entry, carried and named in the approval's one commit
-                w.also.insert(op.also_at, (None, op.act, op.on + op.added_on, dict(op.fields, why=record.subject(op.subject),
-                                                                                    frm=op.frm + op.added_frm + [f"proposal/{a.n}"])))
+                w.also.insert(
+                    op.also_at,
+                    (
+                        None,
+                        op.act,
+                        op.on + op.added_on,
+                        dict(
+                            op.fields, why=record.subject(op.subject), frm=op.frm + op.added_frm + [f"proposal/{a.n}"]
+                        ),
+                    ),
+                )
             if cleared:  # a branch's proposals.rec keeps the descriptor it was made with, from before Cleared
                 in_step(pl, PROPOSALS)
             close(p, "approved", datetime.date.today().isoformat(), cleared=cleared)
@@ -8313,6 +9860,7 @@ def plan_approve(fleet, a):
             w.on += [f"proposal/{a.n}"] + objects(argvs)
             seen.update(ops=ops, w=w)
             return told
+
         body = f"Left out: {', '.join(cleared)}" if cleared else ""
         sha = write(fleet, label, change, "plan: approve", body, act="plan.approve")
     except Refusal:
@@ -8346,6 +9894,7 @@ def plan_drop(fleet, a):
         w.on += [f"proposal/{a.n}"] + objects(argvs)
         seen["w"] = w
         return []
+
     seen = {}
     write(fleet, label, change, "plan: drop", a.reason, act="plan.drop")
     said = f"Proposal {a.n} was dropped by {agent()}: {a.reason.strip()}"
@@ -8378,7 +9927,9 @@ def amendment(fleet, label, plan, a, alone=False):
     """A unit amend as the user reads it: the unit's bolt, team and stage, its intent as it stands and as it would be,
     and what approval sets in motion. The stage is read from the unit's kit; alone, nothing is read but the plan, and
     only its first line is said."""
-    return amendment_lines(plan, a, None if alone or plan.unit(a.unit) is None else unit_stage(fleet, label, plan, a.unit))
+    return amendment_lines(
+        plan, a, None if alone or plan.unit(a.unit) is None else unit_stage(fleet, label, plan, a.unit)
+    )
 
 
 def amendment_lines(plan, a, s):
@@ -8394,16 +9945,31 @@ def amendment_lines(plan, a, s):
     if s is None:
         return [f"**Amend unit `{a.unit}`** in {where}"]
     st = s["stage"]
-    now = ("" if st == "queued" else f", its stage unknown ({s.get('why')})" if st == "unknown" else
-           f", now in {st}" if st in ("construct", "planned", "code", "verify") else f", now {st}")
+    now = (
+        ""
+        if st == "queued"
+        else f", its stage unknown ({s.get('why')})"
+        if st == "unknown"
+        else f", now in {st}"
+        if st in ("construct", "planned", "code", "verify")
+        else f", now {st}"
+    )
     flume = s.get("flume")
-    then = ("On approval: its launch, which Flume has not started, is dropped and launched again carrying the new intent."
-            if flume and flume.get("stage") in ("launching", "waiting") else
-            "On approval: Flume runs its place's own stage again with the new intent, the one it runs or, where none "
-            "runs, its kind's first, and the unit goes on from there with no approval asked, its revised change due for "
-            "the next batch." if flume and st != "unknown" else
-            "On approval: its intent is replaced; it has no change written yet, so nothing else changes.")
-    return [f"**Amend unit `{a.unit}`** in {where}{now}", f"Intent, as it stands: {u.get('Intent')}", f"Intent, as proposed:  {a.intent}", then]
+    then = (
+        "On approval: its launch, which Flume has not started, is dropped and launched again carrying the new intent."
+        if flume and flume.get("stage") in ("launching", "waiting")
+        else "On approval: Flume runs its place's own stage again with the new intent, the one it runs or, where none "
+        "runs, its kind's first, and the unit goes on from there with no approval asked, its revised change due for "
+        "the next batch."
+        if flume and st != "unknown"
+        else "On approval: its intent is replaced; it has no change written yet, so nothing else changes."
+    )
+    return [
+        f"**Amend unit `{a.unit}`** in {where}{now}",
+        f"Intent, as it stands: {u.get('Intent')}",
+        f"Intent, as proposed:  {a.intent}",
+        then,
+    ]
 
 
 def describe(fleet, label, plan, p, alone=False, signal_of=None):
@@ -8428,6 +9994,7 @@ def describe(fleet, label, plan, p, alone=False, signal_of=None):
     def intent_of(u):
         r = plan.item(u)
         return r.get("Intent") if r else None
+
     for i, a in enumerate(argvs):
         # A chore's command reads as the unit's of the same name, said of a chore and its words (plan.11).
         key, lines = ("unit" if a.cmd == "chore" else a.cmd, a.sub), []
@@ -8435,18 +10002,25 @@ def describe(fleet, label, plan, p, alone=False, signal_of=None):
         if key == ("bolt", "new"):
             new_bolts[a.bolt] = a.goal
             lines = [f"**New bolt `{a.bolt}`** in {a.repo}", f"Goal: {a.goal}"] + [f"Source: {s}" for s in a.source]
-            lines += ["Stays: it stays unlanded until your send of its landings card"] if getattr(a, "stays", False) else []
+            lines += (
+                ["Stays: it stays unlanded until your send of its landings card"] if getattr(a, "stays", False) else []
+            )
         elif key == ("bolt", "start"):
             lines = [f"**Start bolt `{a.bolt}`**: its work launched through Flume", f"Goal: {goal_of(a.bolt)}"]
-            lines += ["Stays: it stays unlanded until your send of its landings card"] if getattr(a, "stays", False) else []
+            lines += (
+                ["Stays: it stays unlanded until your send of its landings card"] if getattr(a, "stays", False) else []
+            )
         elif key == ("bolt", "unstay"):
             lines = [f"**Lift bolt `{a.bolt}`'s mark to stay**: it lands on its next proof", f"Goal: {goal_of(a.bolt)}"]
         elif key == ("bolt", "order"):
             where = "first" if a.first else "last" if a.last else f"before `{a.before}`"
             lines = [f"**Order bolt `{a.bolt}`** {where}", f"Goal: {goal_of(a.bolt)}"]
         elif key == ("bolt", "drop"):
-            lines = [f"**Drop bolt `{a.bolt}`**" + (", its units back to the queue" if a.requeue else ", with its units"),
-                     f"Goal: {goal_of(a.bolt)}", f"Reason: {a.reason}"]
+            lines = [
+                f"**Drop bolt `{a.bolt}`**" + (", its units back to the queue" if a.requeue else ", with its units"),
+                f"Goal: {goal_of(a.bolt)}",
+                f"Reason: {a.reason}",
+            ]
         elif key == ("unit", "add"):
             where = bolt_line(a.bolt) if a.bolt else f"the queue of {a.repo}"
             lines = [f"**New {noun} `{a.unit}`** in {where}", f"{says}: {a.intent}"]
@@ -8456,40 +10030,59 @@ def describe(fleet, label, plan, p, alone=False, signal_of=None):
                 lines.append(f"Unblocks: bolt `{a.unblocks}`, which can't be proven or land without it")
             if a.signal and not alone:
                 assertion, excerpt, grade = signal_of(a.signal)
-                lines.append(f"From: signals/{a.signal}" + (f": \"{assertion}\"" if assertion else ""))
+                lines.append(f"From: signals/{a.signal}" + (f': "{assertion}"' if assertion else ""))
                 if excerpt:
-                    lines.append(f"Excerpt" + (f" ({grade})" if grade else "") + f": {excerpt}")
+                    lines.append("Excerpt" + (f" ({grade})" if grade else "") + f": {excerpt}")
             lines += [f"Source: {s}" for s in a.source]
         elif key == ("unit", "move"):
             src = next((b for b in per[i] if b != a.bolt), None)
             to = None if a.bolt == "queue" else a.bolt
-            lines = [f"**Move {noun} `{a.unit}`** from {bolt_line(src) if src else 'the queue'} to {bolt_line(to) if to else 'the queue'}",
-                     f"{says}: {intent_of(a.unit)}"]
+            lines = [
+                f"**Move {noun} `{a.unit}`** from {bolt_line(src) if src else 'the queue'} to {bolt_line(to) if to else 'the queue'}",
+                f"{says}: {intent_of(a.unit)}",
+            ]
             if to and goal_of(to):
                 lines.append(f"Bolt's goal: {goal_of(to)}")
             if getattr(a, "unblocks", None):
                 lines.append(f"Unblocks: bolt `{a.unblocks}`, which can't be proven or land without it")
         elif key == ("unit", "split"):
-            lines = [f"**Split unit `{a.unit}`**", f"Narrowed intent: {a.intent}"] + [f"New unit `{n}`: {i}" for n, i in a.into]
+            lines = [f"**Split unit `{a.unit}`**", f"Narrowed intent: {a.intent}"] + [
+                f"New unit `{n}`: {i}" for n, i in a.into
+            ]
         elif key == ("unit", "amend"):
             lines = amendment(fleet, label, plan, a, alone)
         elif key == ("unit", "order"):
             where = "first" if a.first else "last" if a.last else f"before `{a.before}`"
             lines = [f"**Order {noun} `{a.unit}`** {where}", f"{says}: {intent_of(a.unit)}"]
         elif key == ("unit", "after"):
-            lines = [f"**{noun.capitalize()} `{a.unit}` comes after** " + ("nothing" if a.none else ", ".join(f"`{d}`" for d in a.deps))]
+            lines = [
+                f"**{noun.capitalize()} `{a.unit}` comes after** "
+                + ("nothing" if a.none else ", ".join(f"`{d}`" for d in a.deps))
+            ]
         elif key == ("unit", "drop"):
             lines = [f"**Drop {noun} `{a.unit}`**", f"{says}: {intent_of(a.unit)}", f"Reason: {a.reason}"]
         elif key == ("kit", "rename"):
             bolts, work = renamed_in(plan, a.old)
-            lines = [f"**Rename kit `{a.old}`** to `{a.new}`, as its host renamed it",
-                     "Bolts: " + (", ".join(f"`{b.name()}`" + (" (started)" if started(b) else "") for b in bolts) or "none"),
-                     "Units and chores: " + (", ".join(f"`{u.name()}`" for u in work) or "none"),
-                     "On approval: each names the kit by its new name; nothing is dropped, added or launched again."]
+            lines = [
+                f"**Rename kit `{a.old}`** to `{a.new}`, as its host renamed it",
+                "Bolts: "
+                + (", ".join(f"`{b.name()}`" + (" (started)" if started(b) else "") for b in bolts) or "none"),
+                "Units and chores: " + (", ".join(f"`{u.name()}`" for u in work) or "none"),
+                "On approval: each names the kit by its new name; nothing is dropped, added or launched again.",
+            ]
         changes.append({"do": a.do, "lines": lines, "bolts": per[i]})
-    return {"proposal": int(p.get("Proposal")), "state": p.get("State"), "by": p.get("By"), "opened": p.get("Opened"),
-            "closed": p.get("Closed"), "reason": p.get("Reason"), "replaces": p.get("Replaces"), "case": p.get("Case"),
-            "changes": changes, "waits": ["the user"] if p.get("State") == "open" else []}
+    return {
+        "proposal": int(p.get("Proposal")),
+        "state": p.get("State"),
+        "by": p.get("By"),
+        "opened": p.get("Opened"),
+        "closed": p.get("Closed"),
+        "reason": p.get("Reason"),
+        "replaces": p.get("Replaces"),
+        "case": p.get("Case"),
+        "changes": changes,
+        "waits": ["the user"] if p.get("State") == "open" else [],
+    }
 
 
 def code_span(text):
@@ -8538,7 +10131,9 @@ def open_proposals(fleet, labels, found=None):
         plan, pl = plan or read(repo, ref, tip), Plan(text)
         for p in pl.recs("Proposal"):
             if p.get("State") == "open":
-                rows.append(dict(describe(fleet, l, plan, p), label=l, first=proposal_chain(pl, int(p.get("Proposal")))[0]))
+                rows.append(
+                    dict(describe(fleet, l, plan, p), label=l, first=proposal_chain(pl, int(p.get("Proposal")))[0])
+                )
     return rows
 
 
@@ -8556,12 +10151,13 @@ def plan_proposed(fleet, a):
         w, _, p, _ = at_tip(fleet, label, a.n)
         d = describe(fleet, label, w.plan, p)
         if a.open:
-            argv = proposal_opened(pathlib.Path.home() / ".local/state/crew/proposals" / f"{label}-{a.n}.md", page(d, label))
+            argv = proposal_opened(
+                pathlib.Path.home() / ".local/state/crew/proposals" / f"{label}-{a.n}.md", page(d, label)
+            )
             sys.exit(subprocess.run(argv).returncode)
         print(json.dumps(d, indent=1) if a.json else page(d, label), end="" if not a.json else "\n")
         return
-    rows = [dict(d, waits=["the user"])
-            for d in open_proposals(fleet, [label] if label else list(fleet["drives"]))]
+    rows = [dict(d, waits=["the user"]) for d in open_proposals(fleet, [label] if label else list(fleet["drives"]))]
     if a.json:
         print(json.dumps(rows, indent=1))
         return
@@ -8569,8 +10165,10 @@ def plan_proposed(fleet, a):
         print("no proposal is open" + (f" in {label}" if label else ""))
         return
     for r in rows:
-        print(f"{r['label']} {r['proposal']:<3} {r['by']:<24} {r['opened']}  {r['case'].splitlines()[0][:70]}  waiting on "
-              + ", then ".join(r["waits"]))
+        print(
+            f"{r['label']} {r['proposal']:<3} {r['by']:<24} {r['opened']}  {r['case'].splitlines()[0][:70]}  waiting on "
+            + ", then ".join(r["waits"])
+        )
 
 
 def open_refusal(n, open_, as_json):
@@ -8588,13 +10186,17 @@ def proposal_opened(f, text):
     (plan-proposals "A proposal opens in crit as crew plan proposed prints it"). Refused, naming crit and the file,
     where crit is not on this host's path, the page written all the same."""
     import shutil
+
     f.parent.mkdir(parents=True, exist_ok=True)
     f.write_text(text)
-    shutil.which("crit") or fail(f"crit is not on this host's path, so the proposal can't open in it; it is written to {f}")
+    shutil.which("crit") or fail(
+        f"crit is not on this host's path, so the proposal can't open in it; it is written to {f}"
+    )
     return ["crit", str(f)]
 
 
 # ------------------------------------------------------------------------------------------- a proposal's card
+
 
 def concerns(a):
     """The unit a proposal's command concerns, its subject, or None for a bolt's or a kit's command."""
@@ -8616,17 +10218,23 @@ def kept(argvs, cleared, n):
     names one refuses the whole, so the planner writes the proposal again without it."""
     new = new_units(argvs)
     wrong = [u for u in cleared if u not in new]
-    not wrong or fail(f"proposal {n} neither adds nor moves into a bolt {either(wrong)}, so the user can't leave "
-                      + ("it" if len(wrong) == 1 else "them") + " out: "
-                      + (f"the units it may leave out are {either(new)}" if new else "it makes no unit new to a bolt"))
+    not wrong or fail(
+        f"proposal {n} neither adds nor moves into a bolt {either(wrong)}, so the user can't leave "
+        + ("it" if len(wrong) == 1 else "them")
+        + " out: "
+        + (f"the units it may leave out are {either(new)}" if new else "it makes no unit new to a bolt")
+    )
     out = []
     for a in argvs:
         if concerns(a) in cleared:
             continue
         hit = [u for u in names_units(a) if u in cleared]
         if hit:
-            refuse(f"`{a.do}` names {either(hit)}, which the user left out: write the proposal again without "
-                   + ("it" if len(hit) == 1 else "them"), f"`{do_named(a)}` names {either(hit)}, which the user left out")
+            refuse(
+                f"`{a.do}` names {either(hit)}, which the user left out: write the proposal again without "
+                + ("it" if len(hit) == 1 else "them"),
+                f"`{do_named(a)}` names {either(hit)}, which the user left out",
+            )
         out.append(a)
     return out
 
@@ -8634,13 +10242,23 @@ def kept(argvs, cleared, n):
 def approved_words(applied, cleared):
     """What an approval did, as the proposal's card is closed with it and the planner told (record 0031 §1): what was
     added, dropped and amended, with a count of the rest, then the new units the user left out."""
+
     def units(subs, xs):
         return [a.unit for a in xs if a.cmd in ("unit", "chore") and a.sub in subs]
+
     added, dropped, amended = new_units(applied), units(("drop",), applied), units(("amend",), applied)
-    rows = [a for a in applied if a.cmd in ("unit", "chore") and (a.sub in ("drop", "amend") or a.sub in ("add", "move") and a.unit in added)]
+    rows = [
+        a
+        for a in applied
+        if a.cmd in ("unit", "chore") and (a.sub in ("drop", "amend") or a.sub in ("add", "move") and a.unit in added)
+    ]
     rest = len(applied) - len(rows)
-    did = ([f"added {joined(added)}"] if added else []) + ([f"dropped {joined(dropped)}"] if dropped else []) \
-        + ([f"amended {joined(amended)}"] if amended else []) + ([cards.plural(rest, "other change")] if rest else [])
+    did = (
+        ([f"added {joined(added)}"] if added else [])
+        + ([f"dropped {joined(dropped)}"] if dropped else [])
+        + ([f"amended {joined(amended)}"] if amended else [])
+        + ([cards.plural(rest, "other change")] if rest else [])
+    )
     said = [("Applied: " + "; ".join(did) + ".") if did else "Nothing applied."]
     said += [f"Left out on your word: {joined(cleared)}."] if cleared else []
     return " ".join(said)
@@ -8689,10 +10307,13 @@ def plan_answer(fleet, a):
         note = held.get("note")
         if held.get("plan") == "decline":
             f.unlink()
-            print(f"proposal {a.n} is declined: nothing is applied, and the answers crew gathered are gone. The decline"
-                  + (f", and the user's note beside it, \"{note}\"," if note else "") + " is the user's word for you to act on: "
-                  f"write the proposal again with crew plan propose <file> --replaces {a.n}, or drop it with "
-                  f"crew plan drop {a.n} \"<the user's reason>\".")
+            print(
+                f"proposal {a.n} is declined: nothing is applied, and the answers crew gathered are gone. The decline"
+                + (f', and the user\'s note beside it, "{note}",' if note else "")
+                + " is the user's word for you to act on: "
+                f"write the proposal again with crew plan propose <file> --replaces {a.n}, or drop it with "
+                f'crew plan drop {a.n} "<the user\'s reason>".'
+            )
             return
         waits, cleared = answered(asks, held, b["boxes"])
         if waits:
@@ -8706,7 +10327,9 @@ def plan_answer(fleet, a):
             raise
         f.unlink()
     if note:
-        print(f"The user's note beside the approval of proposal {a.n}: \"{note}\". Propose what it asks as a new proposal.")
+        print(
+            f'The user\'s note beside the approval of proposal {a.n}: "{note}". Propose what it asks as a new proposal.'
+        )
 
 
 def card_asks(card):
@@ -8773,8 +10396,16 @@ def proposal_facts(fleet, label, w, n):
     p = proposal(pl, n, label)
     argvs = [do_args(label, d) for d in p.all("Do")]
     after = check_ops(fleet, label, w, argvs, n, Drawn).plan if p.get("State") == "open" else w.plan
-    return dict(n=n, first=proposal_chain(pl, n)[0], state=p.get("State"), case=p.get("Case"), before=w.plan,
-                after=after, argvs=argvs, session=None)
+    return dict(
+        n=n,
+        first=proposal_chain(pl, n)[0],
+        state=p.get("State"),
+        case=p.get("Case"),
+        before=w.plan,
+        after=after,
+        argvs=argvs,
+        session=None,
+    )
 
 
 def named_kit(plan, argvs):
@@ -8799,8 +10430,14 @@ def named_kit(plan, argvs):
 def chain_open(pl, first):
     """The open proposal of the chain whose card is keyed proposal/<first>, in proposals.rec (pl): its number, or None
     when the chain has none open, its last one approved or dropped."""
-    return next((int(p.get("Proposal")) for p in pl.recs("Proposal") if p.get("State") == "open"
-                 and proposal_chain(pl, int(p.get("Proposal")))[0] == first), None)
+    return next(
+        (
+            int(p.get("Proposal"))
+            for p in pl.recs("Proposal")
+            if p.get("State") == "open" and proposal_chain(pl, int(p.get("Proposal")))[0] == first
+        ),
+        None,
+    )
 
 
 SWEPT = "Raised again as the plan stands"  # the change note of a proposal's card the rail's sweep raises
@@ -8916,9 +10553,17 @@ def raise_proposal_at(fleet, label, w, n, event, acts=None, outcome=None, reason
     was = replaced.get("By") if replaced else None
     key = f"proposal/{proposal_chain(pl, n)[0]}"
     near = event == "replace"
-    act = proposal_act(event, n, p.get("By") == owner, was == owner,
-                       held=near and cards.card_under(acts.entries(label), key, owner) is not None,
-                       home=acts.host() == part["machine"], outcome=outcome, reason=reason, by=p.get("By"))
+    act = proposal_act(
+        event,
+        n,
+        p.get("By") == owner,
+        was == owner,
+        held=near and cards.card_under(acts.entries(label), key, owner) is not None,
+        home=acts.host() == part["machine"],
+        outcome=outcome,
+        reason=reason,
+        by=p.get("By"),
+    )
     if act is None:
         return None
     if act[0] == "skip":
@@ -8930,8 +10575,13 @@ def raise_proposal_at(fleet, label, w, n, event, acts=None, outcome=None, reason
         facts = proposal_facts(fleet, label, w, n)
         kit_ = named_kit(w.plan, facts["argvs"])
         try:  # where the kit's work runs, from the runners and requests the write read at its tip
-            t = kit_at(fleet, label, kit_, (Plan(w.text("requests.rec") or runner.REQUESTS).recs("Request"),
-                                            w.runners())) if kit_ else None
+            t = (
+                kit_at(
+                    fleet, label, kit_, (Plan(w.text("requests.rec") or runner.REQUESTS).recs("Request"), w.runners())
+                )
+                if kit_
+                else None
+            )
         except Refusal:
             t = None
         where = card_where(card_kit(fleet, t, kit_, {"main": part["checkout"], "repo": part["blueprints"][0]}))
@@ -8940,10 +10590,22 @@ def raise_proposal_at(fleet, label, w, n, event, acts=None, outcome=None, reason
             return row_card_post(fleet, label, owner, build, facts, where, acts)
         old = [do_args(label, d) for d in replaced.all("Do")] if event == "replace" and replaced is not None else None
         moved = old is not None and cards.proposal_form(old) != cards.proposal_form(facts["argvs"])
-        since = cards.proposal_since(old, replaced.get("Case"), facts["argvs"], facts["case"]) if old is not None else None
-        return row_card_change(fleet, label, owner, build, facts, act[1], where, acts, kind_changed=moved,
-                               anew={} if event == "replace" else None,
-                               since=[f"The planner rewrote it as proposal {n}."] + since if since else since)
+        since = (
+            cards.proposal_since(old, replaced.get("Case"), facts["argvs"], facts["case"]) if old is not None else None
+        )
+        return row_card_change(
+            fleet,
+            label,
+            owner,
+            build,
+            facts,
+            act[1],
+            where,
+            acts,
+            kind_changed=moved,
+            anew={} if event == "replace" else None,
+            since=[f"The planner rewrote it as proposal {n}."] + since if since else since,
+        )
     except Refusal as e:
         print(f"card {key} not raised: {e}", file=sys.stderr)
         return None
@@ -8980,7 +10642,8 @@ def signal_in(repo, tip, sig, w=None):
         cap = sig.split("/")[0]
         listed = git(repo, "ls-tree", "--name-only", f"{tip}:signals/{cap}", check=False) if tip else None
         names = (listed.stdout.split() if listed and listed.returncode == 0 else []) + [
-            p.rsplit("/", 1)[1] for p in (w.files if w is not None else ()) if p.startswith(f"signals/{cap}/")]
+            p.rsplit("/", 1)[1] for p in (w.files if w is not None else ()) if p.startswith(f"signals/{cap}/")
+        ]
         sig = signal_named(sig, names)
         if sig is None:
             return None
@@ -9007,15 +10670,25 @@ def signal_id(fleet, label, sig, w=None):
 
 def no_signal(fleet, label, sig):
     cap, _, n = sig.rpartition("/")
-    fail(f"no signal {sig} on {label}/main of {state_of(fleet, label)[0]} or on main of "
-         f"{crew.drive_of(fleet, label)['blueprints'][0]}: "
-         + (f"signals/{cap}/ holds no {n}-<slug>.md in either" if SHORT_ID.match(sig) else f"signals/{sig}.md is in neither"))
+    fail(
+        f"no signal {sig} on {label}/main of {state_of(fleet, label)[0]} or on main of "
+        f"{crew.drive_of(fleet, label)['blueprints'][0]}: "
+        + (
+            f"signals/{cap}/ holds no {n}-<slug>.md in either"
+            if SHORT_ID.match(sig)
+            else f"signals/{sig}.md is in neither"
+        )
+    )
 
 
 def frontmatter(text):
     """The fields of a markdown file's frontmatter, [(name, value)] in order; none when it has none."""
     m = re.match(r"^---\n(.*?)\n---\n", text or "", re.S)
-    return [tuple(l.split(": ", 1)) if ": " in l else (l.rstrip(":"), "") for l in m.group(1).splitlines() if l.strip()] if m else []
+    return (
+        [tuple(l.split(": ", 1)) if ": " in l else (l.rstrip(":"), "") for l in m.group(1).splitlines() if l.strip()]
+        if m
+        else []
+    )
 
 
 def field(text, name):
@@ -9045,8 +10718,16 @@ def unmoved(text, sig):
 
 def route_move(sig, target):
     """A signal's route move to the work that takes it, its target that work's object, unit/<unit> or chore/<chore>."""
-    return Rec("Move", [("Signal", sig), ("Move", "route"), ("Target", target if "/" in target else f"unit/{target}"),
-                        ("Date", datetime.date.today().isoformat()), ("By", agent())])
+    return Rec(
+        "Move",
+        [
+            ("Signal", sig),
+            ("Move", "route"),
+            ("Target", target if "/" in target else f"unit/{target}"),
+            ("Date", datetime.date.today().isoformat()),
+            ("By", agent()),
+        ],
+    )
 
 
 CURATION = ("attach", "challenge", "new-territory", "answered", "drop")
@@ -9059,7 +10740,14 @@ def signal_move(fleet, a):
     label = default_label(fleet, a) or fail("which drive's signals? add --label " + "|".join(fleet["drives"]))
     a.signal = signal_id(fleet, label, a.signal)
     rec, on = curation_move(a.signal, a.move, a.target, a.reason, datetime.date.today().isoformat(), agent())
-    write(fleet, label, lambda w: move(fleet, label, w, a.signal, rec), f"signals({a.signal}): {a.move}", act="signal.move", on=on)
+    write(
+        fleet,
+        label,
+        lambda w: move(fleet, label, w, a.signal, rec),
+        f"signals({a.signal}): {a.move}",
+        act="signal.move",
+        on=on,
+    )
 
 
 def curation_move(sig, kind, target, reason, today, by):
@@ -9067,10 +10755,17 @@ def curation_move(sig, kind, target, reason, today, by):
     pointer, a typed name such as unit/<unit> or a path, never words that could be typed text. Refused when an attach,
     a challenge or an answered names no target, or a drop gives no reason."""
     kind not in ("attach", "challenge", "answered") or target or fail(
-        f"a {kind} move names its target (--target): the intent, claim or record it " + {"attach": "lands on", "challenge": "argues with", "answered": "was settled by"}[kind])
+        f"a {kind} move names its target (--target): the intent, claim or record it "
+        + {"attach": "lands on", "challenge": "argues with", "answered": "was settled by"}[kind]
+    )
     kind != "drop" or reason or fail("a drop gives its reason (--reason)")
-    rec = Rec("Move", [("Signal", sig), ("Move", kind)] + ([("Target", target)] if target else [])
-              + ([("Reason", reason)] if reason else []) + [("Date", today), ("By", by)])
+    rec = Rec(
+        "Move",
+        [("Signal", sig), ("Move", kind)]
+        + ([("Target", target)] if target else [])
+        + ([("Reason", reason)] if reason else [])
+        + [("Date", today), ("By", by)],
+    )
     return rec, [f"signals/{sig}"] + ([target] if target and re.fullmatch(r"[a-z]+/[^\s]+", target) else [])
 
 
@@ -9085,6 +10780,7 @@ def dashed(s):
 
 def sha16(text):
     import hashlib
+
     return hashlib.sha256(text.encode()).hexdigest()[:16]
 
 
@@ -9131,12 +10827,15 @@ def signal(fleet, a):
     v = sid = user = None
     if name:
         excerpt = (excerpt or "").strip()
-        excerpt or fail('a signal quotes the words that show it: add --excerpt "<the exact words the user said or the '
-                        'tool printed>", or --excerpt-file <path>')
+        excerpt or fail(
+            'a signal quotes the words that show it: add --excerpt "<the exact words the user said or the '
+            'tool printed>", or --excerpt-file <path>'
+        )
         v, sid = check_excerpt(fleet, name, a, excerpt, host)
         excerpt_refusal(v) and fail(excerpt_refusal(v))
     else:
         import getpass
+
         excerpt, user = (excerpt or a.asserts).strip(), getpass.getuser()
     by = agent()
     key, cap, date, who, position, kind = capture_named(name, v, sid, excerpt, now, a.kind, user, host, by)
@@ -9144,7 +10843,8 @@ def signal(fleet, a):
     srepo = crew.drive_of(fleet, label)["blueprints"][0]
     btip = tip_of(srepo, "main")
     not (btip and git(srepo, "ls-tree", "--name-only", btip, f"signals/{cap}")) or fail(
-        f"{srepo} has signals/{cap} already, so a capture can't take that name")
+        f"{srepo} has signals/{cap} already, so a capture can't take that name"
+    )
     raw = None
     if v and v.grade != "unverified":
         bank(record.ROOT / label / "raw" / f"{cap}.jsonl", v.raw)
@@ -9170,6 +10870,7 @@ def signal(fleet, a):
         capture_asks(w, fleet, label, [sig])
         seen["id"] = sig
         return []
+
     try:
         write(fleet, label, change, f"signals: {a.slug}", act="capture")
     except Already as e:
@@ -9195,9 +10896,11 @@ def excerpt_refusal(v):
     transcript, reworded or a background task's output the agent has not read yet (signals.2)."""
     if v.grade != "refused":
         return None
-    return ("the excerpt is not in your session's transcript: quote the words as you received them, from the user or "
-            "from a tool's output. A background task's output reaches your transcript only once you read the output file "
-            "its task notification names: read that file, then record the signal again")
+    return (
+        "the excerpt is not in your session's transcript: quote the words as you received them, from the user or "
+        "from a tool's output. A background task's output reaches your transcript only once you read the output file "
+        "its task notification names: read that file, then record the signal again"
+    )
 
 
 def capture_named(name, v, sid, excerpt, now, kind=None, user=None, host=None, by=None):
@@ -9209,7 +10912,14 @@ def capture_named(name, v, sid, excerpt, now, kind=None, user=None, host=None, b
     if not name:
         h = sha16(excerpt)
         date = now.date().isoformat()
-        return f"operator/{by}/{h}", f"{date}-{dashed(user)}-{dashed(host)}-{h[:8]}", date, "user", now.strftime("%H:%M:%SZ"), kind or "ask"
+        return (
+            f"operator/{by}/{h}",
+            f"{date}-{dashed(user)}-{dashed(host)}-{h[:8]}",
+            date,
+            "user",
+            now.strftime("%H:%M:%SZ"),
+            kind or "ask",
+        )
     when = transcript.stamp(v.at) if v.grade == "verified" else None
     date = (transcript.stamp(v.at) or now).date().isoformat()
     rid = re.sub(r"[^a-z0-9]", "", (v.uuid or "").lower()) if v.grade == "verified" else ""
@@ -9221,7 +10931,9 @@ def capture_named(name, v, sid, excerpt, now, kind=None, user=None, host=None, b
     else:
         h = v.line_hash()[:16]
         key, part = f"session/{sid}/line-{h}", h[:8]
-    who = {"user": "user", "crew": "crew"}.get(v.asserted_by) or (v.asserted_by[6:] if v.asserted_by.startswith("agent:") else name)
+    who = {"user": "user", "crew": "crew"}.get(v.asserted_by) or (
+        v.asserted_by[6:] if v.asserted_by.startswith("agent:") else name
+    )
     position = "unverified" if v.grade == "unverified" else when.strftime("%H:%M:%SZ") if when else f"line {v.n}"
     return key, f"{date}-{dashed(name)}-{part}", date, who, position, kind or "constraint"
 
@@ -9233,7 +10945,9 @@ def signal_number(have, key, cap, label, names, slug, quote, text_of):
     its slug and its quote (text_of(name), read only then)."""
     if have is None:
         return 1, 1
-    field(have, "key") == key or fail(f"signals/{cap} on {label}/main is another capture ({field(have, 'key')}), not {key}")
+    field(have, "key") == key or fail(
+        f"signals/{cap} on {label}/main is another capture ({field(have, 'key')}), not {key}"
+    )
     names = [n for n in names if re.match(r"^[0-9]{2}-.*\.md$", n)]
     for n in names:
         if n[3:-3] == slug and quote in (text_of(n) or ""):
@@ -9244,16 +10958,27 @@ def signal_number(have, key, cap, label, names, slug, quote, text_of):
 def signal_md(sig, kind, who, subject, asserts, quote):
     """A signal's file: its frontmatter, what it asserts, and its quote; subject, as typed, a comma-separated list."""
     subject = "[" + ", ".join(x.strip() for x in subject.split(",") if x.strip()) + "]" if subject else None
-    return ("---\n" + f"signal: {sig}\nkind: {kind}\nwho: {who}\n" + (f"subject: {subject}\n" if subject else "")
-            + "---\n\n" + asserts.strip() + "\n\n" + quote + "\n")
+    return (
+        "---\n"
+        + f"signal: {sig}\nkind: {kind}\nwho: {who}\n"
+        + (f"subject: {subject}\n" if subject else "")
+        + "---\n\n"
+        + asserts.strip()
+        + "\n\n"
+        + quote
+        + "\n"
+    )
 
 
 def signal_said(sig, v):
     """What crew signal says once the signal is written: its id and its excerpt's grade, own for the user's note,
     with who asserted a verified one and why one is unverified."""
     grade = "own" if v is None else v.grade
-    return (f"signal {sig}: excerpt {grade}" + (f", asserted by {v.asserted_by}" if v and v.grade == "verified" else "")
-            + (f" ({v.reason})" if v and v.grade == "unverified" else ""))
+    return (
+        f"signal {sig}: excerpt {grade}"
+        + (f", asserted by {v.asserted_by}" if v and v.grade == "verified" else "")
+        + (f" ({v.reason})" if v and v.grade == "unverified" else "")
+    )
 
 
 def check_excerpt(fleet, name, a, excerpt, host):
@@ -9279,25 +11004,48 @@ def capture_text(fleet, name, host, v, sid, key, cap, date, now, raw, plan, by=N
     which each signal that joins it rewrites. The user's note (v None) is captured by by, the user at this host."""
     today = now.date().isoformat()
     if v is None:
-        fields = [("capture", cap), ("source", "operator"), ("key", key), ("captured_by", by), ("host", host),
-                  ("excerpt", "own"), ("asserted_by", "user")]
+        fields = [
+            ("capture", cap),
+            ("source", "operator"),
+            ("key", key),
+            ("captured_by", by),
+            ("host", host),
+            ("excerpt", "own"),
+            ("asserted_by", "user"),
+        ]
         title, body = f"{by}, {date}", "The user's own note, recorded with crew signal at a shell."
     else:
         when = transcript.stamp(v.at) if v.grade != "unverified" else None
         record_name = None if v.grade == "unverified" else v.uuid or f"line {v.n}"
-        fields = [("capture", cap), ("source", "crew-session"), ("key", key), ("captured_by", name), ("host", host),
-                  ("session", sid), ("record", record_name), ("at", when.strftime("%Y-%m-%dT%H:%M:%SZ") if when else None),
-                  ("excerpt", v.grade), ("unverified", v.reason), ("asserted_by", v.asserted_by),
-                  ("where", where_of(fleet, name, plan)), ("raw", raw)]
+        fields = [
+            ("capture", cap),
+            ("source", "crew-session"),
+            ("key", key),
+            ("captured_by", name),
+            ("host", host),
+            ("session", sid),
+            ("record", record_name),
+            ("at", when.strftime("%Y-%m-%dT%H:%M:%SZ") if when else None),
+            ("excerpt", v.grade),
+            ("unverified", v.reason),
+            ("asserted_by", v.asserted_by),
+            ("where", where_of(fleet, name, plan)),
+            ("raw", raw),
+        ]
         title = f"{name}, {date}" + (f" {when.strftime('%H:%M')}Z" if when else "")
-        body = (f"Words {name} quoted, captured with crew signal; crew could not check them against its session."
-                if v.grade == "unverified" else f"One record of {name}'s session, captured with crew signal.")
+        body = (
+            f"Words {name} quoted, captured with crew signal; crew could not check them against its session."
+            if v.grade == "unverified"
+            else f"One record of {name}'s session, captured with crew signal."
+        )
     fields += [("event_date", date), ("imported", today), ("status", "read"), ("signals", "1")]
     return "---\n" + "".join(f"{k}: {x}\n" for k, x in fields if x not in (None, "")) + f"---\n\n# {title}\n\n{body}\n"
 
 
 SIGNAL_FILE = re.compile(r"^[0-9]{2}-[a-z0-9][a-z0-9-]*\.md$")
-SIGNAL_LIMIT = 8 * 1024  # a signal's file larger than this copies its source; a program cuts its excerpt to fit (signals.3)
+SIGNAL_LIMIT = (
+    8 * 1024
+)  # a signal's file larger than this copies its source; a program cuts its excerpt to fit (signals.3)
 
 
 def raw_of(cap_text):
@@ -9326,14 +11074,20 @@ def capture_refusal(cap, files, here, banked):
     sigs = sorted(n for n in files if n != "capture.md")
     if field(c, "capture") != cap:
         return f"{cap}/capture.md names the capture {field(c, 'capture')}, not {cap}"
-    for f, what in (("source", "the program that recorded it"), ("captured_by", "who recorded it"), ("event_date", "its event's date")):
+    for f, what in (
+        ("source", "the program that recorded it"),
+        ("captured_by", "who recorded it"),
+        ("event_date", "its event's date"),
+    ):
         if not field(c, f):
             return f"{cap}/capture.md names no {f}, {what}"
     if not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", field(c, "event_date")):
         return f"{cap}/capture.md: event_date is a date, 2026-10-12, not {field(c, 'event_date')}"
     raw = raw_of(c)
     if not raw:
-        return f"{cap}/capture.md names no raw record, <host>:<path>, banked on the host that ran the program (signals.3)"
+        return (
+            f"{cap}/capture.md names no raw record, <host>:<path>, banked on the host that ran the program (signals.3)"
+        )
     if raw[0] != here:
         return f"{cap}/capture.md's raw record is on {raw[0]}, and a program's capture lands from the host that banked it, not {here}"
     if not banked:
@@ -9370,7 +11124,9 @@ def capture_landing(cap, files, have, label):
         if have.get(n) is None:
             out[f"signals/{cap}/{n}"] = files[n]
         elif have[n] != files[n]:
-            fail(f"signals/{cap}/{n} on {label}/main is not the one landed now, and a capture or signal is never changed (signals.4)")
+            fail(
+                f"signals/{cap}/{n} on {label}/main is not the one landed now, and a capture or signal is never changed (signals.4)"
+            )
     if not out:
         raise Already(cap)
     return out
@@ -9397,7 +11153,8 @@ def signal_land(fleet, a):
     srepo = crew.drive_of(fleet, label)["blueprints"][0]
     btip = tip_of(srepo, "main")
     not (btip and git(srepo, "ls-tree", "--name-only", btip, f"signals/{cap}")) or fail(
-        f"{srepo} has signals/{cap} already, so a capture can't take that name (signals.1)")
+        f"{srepo} has signals/{cap} already, so a capture can't take that name (signals.1)"
+    )
     seen = {}
 
     def change(w):
@@ -9407,8 +11164,11 @@ def signal_land(fleet, a):
         seen["ids"] = [p[8:-3] for p in out if not p.endswith("/capture.md")]
         w.on += [f"signals/{i}" for i in seen["ids"]]
         capture_asks(w, fleet, label, seen["ids"])
-        w.subject = f"signals({cap}): land " + (f"{len(seen['ids'])} signal" + ("" if len(seen["ids"]) == 1 else "s") if seen["ids"] else "the capture")
+        w.subject = f"signals({cap}): land " + (
+            f"{len(seen['ids'])} signal" + ("" if len(seen["ids"]) == 1 else "s") if seen["ids"] else "the capture"
+        )
         return []
+
     try:
         write(fleet, label, change, f"signals({cap}): land", act="capture")
     except Already:
@@ -9434,8 +11194,12 @@ def signal_show(fleet, a):
         if h:
             hit = (l, h)
             break
-    hit or fail(f"no signal {a.signal} on the branches of " + ", ".join(f"{l}/main" for l in labels)
-                + " or on main of their first blueprints repos" + "".join(f"; {l} could not be read: {e}" for l, e in errors.items()))
+    hit or fail(
+        f"no signal {a.signal} on the branches of "
+        + ", ".join(f"{l}/main" for l in labels)
+        + " or on main of their first blueprints repos"
+        + "".join(f"; {l} could not be read: {e}" for l, e in errors.items())
+    )
     found_in, (where, repo, tip, text, sig) = hit
     # A signal in the state is its drive's alone; one in a blueprints repo is read by each drive it is first for.
     readers = [found_in] if where != "main" else [l for l in labels if crew.drive_of(fleet, l)["blueprints"][0] == repo]
@@ -9459,12 +11223,19 @@ def shown_signal(sig, where, repo, text, cap, moves):
         out += [f"  {k}: {x}" for k, x in frontmatter(cap)]
     out.append("")
     for l, m in moves:
-        out.append(f"No move yet in {l}." if not m else f"Its move in {l}: {m.get('Move')}" + (f" {m.get('Target')}" if m.get("Target") else "")
-                   + f", by {m.get('By')} on {m.get('Date')}" + (f": {m.get('Reason')}" if m.get("Reason") else ""))
+        out.append(
+            f"No move yet in {l}."
+            if not m
+            else f"Its move in {l}: {m.get('Move')}"
+            + (f" {m.get('Target')}" if m.get("Target") else "")
+            + f", by {m.get('By')} on {m.get('Date')}"
+            + (f": {m.get('Reason')}" if m.get("Reason") else "")
+        )
     return "\n".join(out)
 
 
 # ---------------------------------------------------------------------- a team's state and this host's run record
+
 
 def local_entries(label, days=30):
     """This host's run record of the label, from days back, oldest first."""
@@ -9483,8 +11254,10 @@ def again_words(mark, case=None):
     if mark == "intent":
         return f"{runner.AMENDED}the user; revise the existing change to it."
     if amended(mark):
-        return (f"{runner.AMENDED}proposal {mark.split('/', 1)[1]}; revise the existing change to it. "
-                f"The planner's case, as the user approved it: {' '.join((case or '').split())}")
+        return (
+            f"{runner.AMENDED}proposal {mark.split('/', 1)[1]}; revise the existing change to it. "
+            f"The planner's case, as the user approved it: {' '.join((case or '').split())}"
+        )
     return ""
 
 
@@ -9497,7 +11270,11 @@ def started(b):
 def bolt_launches(requests, bolt):
     """Every launch of a bolt's work, its base place's and each on its branch, dropped or not, in requests.rec's order:
     what the runners that took them report where the bolt's work runs by (runner.where)."""
-    return [r for r in requests if r.get("Act") == "launch" and (r.get("Base") == f"bolt/{bolt}" or r.get("Work") == f"bolt/{bolt}")]
+    return [
+        r
+        for r in requests
+        if r.get("Act") == "launch" and (r.get("Base") == f"bolt/{bolt}" or r.get("Work") == f"bolt/{bolt}")
+    ]
 
 
 def kit_of(repo, folder):
@@ -9557,8 +11334,10 @@ def launched_at(fleet, label, bolt, repo, run=None):
             k = None
         if k and k["machine"] == at["host"]:
             return dict(k, stream=at["stream"] or k["stream"])
-    at["dir"] or fail(f"the runner on {at['host']} took bolt {bolt}'s work, reports no repositories it keeps and carries no "
-                      f"place of {repo}'s work naming its folder, so crew can't tell where it keeps {repo} there")
+    at["dir"] or fail(
+        f"the runner on {at['host']} took bolt {bolt}'s work, reports no repositories it keeps and carries no "
+        f"place of {repo}'s work naming its folder, so crew can't tell where it keeps {repo} there"
+    )
     return {"label": label, "machine": at["host"], "stream": at["stream"], "kit": kit_of(repo, at["dir"])}
 
 
@@ -9575,7 +11354,9 @@ def bolt_host(fleet, label, b, runs):
     """The host a started bolt's work runs on (known_at) from the drive's runners as a read holds them (runs, {label:
     (requests, readings)}, rail_runs), None for one not started, one whose drive the read holds no runners of, or
     one whose host crew can't tell; reading nothing (code.7)."""
-    return (known_at(fleet, label, b, runs[label]) or {}).get("machine") if started(b) and label in (runs or {}) else None
+    return (
+        (known_at(fleet, label, b, runs[label]) or {}).get("machine") if started(b) and label in (runs or {}) else None
+    )
 
 
 def bolts_on(fleet, label, plan, host, run=None):
@@ -9595,8 +11376,10 @@ def kit_at(fleet, label, kit, run=None):
     at, why = runner.where(reads, runner.kit_launches(requests, kit), kit, kit)
     not why or fail(why)
     at or fail(f"no runner has reported taking {kit}'s work yet, so crew can't tell where it runs")
-    at["dir"] or fail(f"the runner on {at['host']} took {kit}'s work, reports no repositories it keeps and carries no place "
-                      f"of it naming its folder, so crew can't tell where it keeps {kit} there")
+    at["dir"] or fail(
+        f"the runner on {at['host']} took {kit}'s work, reports no repositories it keeps and carries no place "
+        f"of it naming its folder, so crew can't tell where it keeps {kit} there"
+    )
     return {"label": label, "machine": at["host"], "stream": at["stream"], "kit": kit_of(kit, at["dir"])}
 
 
@@ -9619,7 +11402,9 @@ def unit_at(fleet, label, unit):
     u = plan.item(unit) or fail(f"{label}/main holds no unit {unit}")
     b = plan.bolt(u.get("Bolt")) if u.get("Bolt") else None
     b or fail(f"{unit} is in no bolt of {label}/main, so where it was built can't be told")
-    return bolt_at(fleet, label, b) or fail(f"bolt {b.name()} is not started, so {unit} was built nowhere crew can read")
+    return bolt_at(fleet, label, b) or fail(
+        f"bolt {b.name()} is not started, so {unit} was built nowhere crew can read"
+    )
 
 
 def batch_unit_at(fleet, label, bolt, unit, run=None):
@@ -9640,9 +11425,13 @@ def forge(fleet, t):
     repo = t["kit"]["repo"]
     if "/" in repo:
         return repo
-    _, url = kit_git(fleet, t, t["kit"]["main"], "config", "--get", "remote.origin.url")  # as configured, before any insteadOf
+    _, url = kit_git(
+        fleet, t, t["kit"]["main"], "config", "--get", "remote.origin.url"
+    )  # as configured, before any insteadOf
     m = re.search(r"github\.com[:/]([^/\s]+/[^/\s]+?)(?:\.git)?/?$", url)
-    m or fail(f"{t['kit']['name']}'s origin in {t['kit']['main']} on {t['machine']} is {url}, which names no GitHub repository")
+    m or fail(
+        f"{t['kit']['name']}'s origin in {t['kit']['main']} on {t['machine']} is {url}, which names no GitHub repository"
+    )
     return m.group(1)
 
 
@@ -9650,8 +11439,10 @@ def kit_git(fleet, t, where, *args, ok=(0,)):
     """git in a checkout of the team's kit, on the team's host: (exit status, output); refused in git's words when it
     exits with a status outside ok."""
     r = crew.on_machine(fleet, t["machine"], ["git", "-C", where, *args])
-    r.returncode in ok or fail(f"git {args[0]} in {where} on {t['machine']} failed: "
-                               + ((r.stderr or r.stdout).strip() or f"exit {r.returncode}"))
+    r.returncode in ok or fail(
+        f"git {args[0]} in {where} on {t['machine']} failed: "
+        + ((r.stderr or r.stdout).strip() or f"exit {r.returncode}")
+    )
     return r.returncode, r.stdout.strip()
 
 
@@ -9688,13 +11479,24 @@ def leftover_said(path, branch, kdir):
     the commands that remove it, sluice's release of it and then the kit's own wt remove, the user's to run, since crew
     calls neither. A decision of facts alone (code.7)."""
     folder, parent = os.path.basename(path), os.path.basename(os.path.dirname(path))
-    land = parent == "places" and os.path.dirname(os.path.dirname(path)) == kdir and branch.startswith("bolt/") and folder == f"land-{branch[5:]}"
+    land = (
+        parent == "places"
+        and os.path.dirname(os.path.dirname(path)) == kdir
+        and branch.startswith("bolt/")
+        and folder == f"land-{branch[5:]}"
+    )
     legacy = parent == "bolts" and os.path.dirname(os.path.dirname(path)) == kdir
     if not (land or legacy):
         return None
-    what = f"a landing's place of bolt {branch[5:]}" if land else f"bolt {folder}'s worktree from before bolts lived on GitHub"
-    return (f"{path} is {what}, which crew makes no more and removes no more: it is yours to remove, with "
-            f"sluice release --worktree {path} and then wt -C {os.path.join(kdir, 'main')} remove {path}")
+    what = (
+        f"a landing's place of bolt {branch[5:]}"
+        if land
+        else f"bolt {folder}'s worktree from before bolts lived on GitHub"
+    )
+    return (
+        f"{path} is {what}, which crew makes no more and removes no more: it is yours to remove, with "
+        f"sluice release --worktree {path} and then wt -C {os.path.join(kdir, 'main')} remove {path}"
+    )
 
 
 # ------------------------------------------------ a kit's read after a landing or a drop, and a bolt's conflict with main
@@ -9708,8 +11510,13 @@ def kit_sweep(fleet, a):
     point 5)."""
     here = crew.this_host()
     arrived(fleet, here)
-    kit_read(fleet, {"label": a.label, "machine": here, "stream": None, "kit": kit_of(a.kit, a.dir)}, a.landed, a.outcome,
-             a.units)
+    kit_read(
+        fleet,
+        {"label": a.label, "machine": here, "stream": None, "kit": kit_of(a.kit, a.dir)},
+        a.landed,
+        a.outcome,
+        a.units,
+    )
 
 
 def kit_read(fleet, t, landed=None, outcome=None, units=()):
@@ -9756,9 +11563,15 @@ def main_conflict(entries, bolt, head):
     at = f"bolt/{bolt}@{head[:7]} main@"
     for e in reversed(entries):
         words = (e.get("Heads") or "").split()
-        if (e.get("Act") == "forecast" and not e.get("Refused") and e.get("On") == [f"bolt/{bolt}"] and len(words) == 2
-                and (e.get("Heads") or "").startswith(at) and (e.get("Paths") or "").split()):
-            return words[1][len("main@"):], e["Paths"].split()
+        if (
+            e.get("Act") == "forecast"
+            and not e.get("Refused")
+            and e.get("On") == [f"bolt/{bolt}"]
+            and len(words) == 2
+            and (e.get("Heads") or "").startswith(at)
+            and (e.get("Paths") or "").split()
+        ):
+            return words[1][len("main@") :], e["Paths"].split()
     return None
 
 
@@ -9792,6 +11605,7 @@ def session_ended(pid):
 
 
 # ------------------------------------------------------------------------------ a team's commands, one process each
+
 
 def sh(**pairs):
     return "\n".join(f"{k}={__import__('shlex').quote(str(v))}" for k, v in pairs.items())
@@ -9858,9 +11672,14 @@ def landings_judged(fleet, label, plan, sv, runs):
         t = known_at(fleet, label, b, runs[label]) if decided else None
         if t or main:
             stages = [of(u.name())["stage"] for u in plan.work_of(b.name())]
-            g = dict(bolt=b.name(), kit=t["kit"]["name"], dir=t["kit"]["dir"], stages=stages) if t else dict(
-                bolt=b.name(), kit=None, dir=None, stages=stages)
-            out.setdefault(t["machine"] if t else crew.drive_of(fleet, label)["machine"], []).append(dict(g, main=True) if main else g)
+            g = (
+                dict(bolt=b.name(), kit=t["kit"]["name"], dir=t["kit"]["dir"], stages=stages)
+                if t
+                else dict(bolt=b.name(), kit=None, dir=None, stages=stages)
+            )
+            out.setdefault(t["machine"] if t else crew.drive_of(fleet, label)["machine"], []).append(
+                dict(g, main=True) if main else g
+            )
     return out
 
 
@@ -9894,7 +11713,9 @@ def reap_judged(fleet, label, landings, run=None):
         return
     asked = {p["work"] for p in lands_posted(entries)}
     for g in landings:
-        if f"bolt/{g['bolt']}" not in asked and not g.get("main"):  # one read landed on main, posted or not (Decision 5)
+        if f"bolt/{g['bolt']}" not in asked and not g.get(
+            "main"
+        ):  # one read landed on main, posted or not (Decision 5)
             continue
         try:
             landing_read(fleet, label, g["bolt"], run, entries, card=not LANDINGS_READ)
@@ -9915,15 +11736,21 @@ def fix(fleet, a):
     (teams.3)."""
     crew.NAME.match(a.name) or fail("a fix is named with lowercase words and dashes")
     mode = "drop" if a.drop else "start"
-    (a.words is not None) != a.drop or fail('crew fix takes the fix\'s words or --drop: crew fix <bolt> <name> "<words>" | --drop')
+    (a.words is not None) != a.drop or fail(
+        'crew fix takes the fix\'s words or --drop: crew fix <bolt> <name> "<words>" | --drop'
+    )
     label, repo, tip, plan = locate(fleet, "Bolt", a.bolt, default_label(fleet, a))
     on, act, seen = [f"fix/{a.bolt}/{a.name}", f"bolt/{a.bolt}"], f"fix.{mode}", {}
     try:
         may_request(fleet, "fix")
-        mode == "drop" or (a.words or "").strip() or fail(f'crew fix needs what is wrong: crew fix {a.bolt} {a.name} "<words>"')
+        mode == "drop" or (a.words or "").strip() or fail(
+            f'crew fix needs what is wrong: crew fix {a.bolt} {a.name} "<words>"'
+        )
+
         def change(w):
             seen.update(fix_flume(fleet, w, a.bolt, mode, a.name, a.words))
             return []
+
         write(fleet, label, change, f"plan({a.bolt}): fix {a.name}", act=act, on=on)
     except Refusal as e:
         record.emit(label, act, on, refused=str(e))
@@ -9931,8 +11758,10 @@ def fix(fleet, a):
     if mode == "drop":
         print(f"fix/{a.bolt}/{a.name} is dropped (request {seen['n']}): {took(seen['host'])} drops its place")
         return
-    print(f"fix {a.bolt}--{a.name} is launched on bolt/{a.bolt} in {seen['repo']} (request {seen['n']}) for a runner whose "
-          f"configuration names it to take, and crew bolts shows its place; {a.bolt}'s landing waits until it has merged or been dropped")
+    print(
+        f"fix {a.bolt}--{a.name} is launched on bolt/{a.bolt} in {seen['repo']} (request {seen['n']}) for a runner whose "
+        f"configuration names it to take, and crew bolts shows its place; {a.bolt}'s landing waits until it has merged or been dropped"
+    )
     land_hand(fleet, label, plan.bolt(a.bolt).get("Repo"), f"{a.bolt} is held for a fix: {a.words}")
 
 
@@ -9983,12 +11812,19 @@ def main_fix(fleet, a):
     not (a.send or a.excerpt is not None) or fail(send_refused(a.kit, a.name))  # before anything is read (Decision 5)
     mode = "drop" if a.drop else "start"
     (a.words is not None) + a.drop == 1 or fail(
-        'crew main fix takes the failure\'s words or --drop: crew main fix <kit> <name> "<words>" | --drop')
+        'crew main fix takes the failure\'s words or --drop: crew main fix <kit> <name> "<words>" | --drop'
+    )
     crew.NAME.match(a.name) or fail("a fix is named with lowercase words and dashes")
     label = default_label(fleet, a)
     labels = [l for l in ([label] if label else sorted(fleet["drives"])) if kit_in(a.kit, kits_read(fleet, l))]
-    labels or fail((f"{label} plans no work of {a.kit} and records no landing of it" if label else
-                    f"no drive plans work of {a.kit} or records a landing of it") + ", so crew has no main of it to fix")
+    labels or fail(
+        (
+            f"{label} plans no work of {a.kit} and records no landing of it"
+            if label
+            else f"no drive plans work of {a.kit} or records a landing of it"
+        )
+        + ", so crew has no main of it to fix"
+    )
     len(labels) == 1 or fail(f"{a.kit} is planned in {' and '.join(labels)}: add --label")
     CONTEXT["label"] = label = labels[0]
     kit_name = a.kit.split("/")[-1]
@@ -9996,20 +11832,27 @@ def main_fix(fleet, a):
     on, act, seen = [f"fix/main/{kit_name}/{a.name}"], {"start": "fix.start", "drop": "fix.drop"}[mode], {}
     frm, fields = [], {}
     try:
-        (a.words or "").strip() or mode != "start" or fail(f"crew main fix needs the failure's words: crew main fix {kit_name} {a.name} \"<words>\"")
+        (a.words or "").strip() or mode != "start" or fail(
+            f'crew main fix needs the failure\'s words: crew main fix {kit_name} {a.name} "<words>"'
+        )
 
         def change(w):
             seen.update(main_fix_change(fleet, w, repo, a.name, mode, a.words))
             return []
+
         write(fleet, label, change, f"plan(main): fix {a.name} of {kit_name}", act=act, on=on, frm=frm, fields=fields)
     except Refusal as e:
         record.emit(label, act, on, frm, refused=str(e))
         raise
     if mode == "drop":
-        print(f"fix main--{a.name} of {kit_name}'s main is dropped (request {seen['n']}): {took(seen['host'])} drops its place")
+        print(
+            f"fix main--{a.name} of {kit_name}'s main is dropped (request {seen['n']}): {took(seen['host'])} drops its place"
+        )
         return
-    print(f"fix main--{a.name} is launched on {kit_name}'s main in {repo} (request {seen['n']}) for a runner whose configuration "
-          f"names it to take, its submission held for the user's send: once its code has delivered, {kit_name}'s landings row carries it")
+    print(
+        f"fix main--{a.name} is launched on {kit_name}'s main in {repo} (request {seen['n']}) for a runner whose configuration "
+        f"names it to take, its submission held for the user's send: once its code has delivered, {kit_name}'s landings row carries it"
+    )
 
 
 def main_fix_change(fleet, w, repo, name, mode, words):
@@ -10046,6 +11889,7 @@ def greeting(fleet, agents, roles):
             crew.greet_standing(fleet, name)
         except Refusal as e:
             print(e, file=sys.stderr)
+
     out = [threading.Thread(target=greet, args=(agents.agent_of(r),)) for r in roles]
     for th in out:
         th.start()
@@ -10065,8 +11909,10 @@ def moved_role(fleet, label, ms):
     for m in ms:
         for role, *_ in m.lines("panes"):
             if role in crew.MAIN_STANDING and not crew.on_demand(p, role) and role not in m.standing and m.status(role):
-                return (f"{label}-{role} still runs in session {m.session} ({m.pane(role)}), and its drive names it another session "
-                        f"now: crew main down {label} ends it, then crew main up {label} starts it there")
+                return (
+                    f"{label}-{role} still runs in session {m.session} ({m.pane(role)}), and its drive names it another session "
+                    f"now: crew main down {label} ends it, then crew main up {label} starts it there"
+                )
     return None
 
 
@@ -10088,20 +11934,30 @@ def kinds_up(fleet, label, ms):
         try:
             tip = tip_of(repo, ref)
         except Refusal as e:
-            print(f"{e}: crew can't tell whether {label}'s roles.rec holds a role that stands again, and removes nothing",
-                  file=sys.stderr)
+            print(
+                f"{e}: crew can't tell whether {label}'s roles.rec holds a role that stands again, and removes nothing",
+                file=sys.stderr,
+            )
             return
         if not tip:
             return
     metas = {r: crew.definition(asks.definition_of(r))[0] for r in kinds}
     due, gone = asks.roles_due(asks.parse_roles(show(repo, tip, "roles.rec")), p, metas)
+
     def change(w):
         roles_lines(w, fleet, label)
         return []
+
     if due or gone:
-        write(fleet, label, change, f"roles({label}): to match the teams file",
-              act="main.up", on=[f"agent/{label}-{r}" for r in [d["Role"] for d in due] + gone],
-              why=f"main({label}): roles.rec to match the teams file")
+        write(
+            fleet,
+            label,
+            change,
+            f"roles({label}): to match the teams file",
+            act="main.up",
+            on=[f"agent/{label}-{r}" for r in [d["Role"] for d in due] + gone],
+            why=f"main({label}): roles.rec to match the teams file",
+        )
     for role in kinds:
         m = next((m for m in ms if m.session == crew.role_session(p, role)), None)
         if not m or not m.status(role):
@@ -10130,8 +11986,11 @@ def kind_said(stream, waiting, run, now):
     else:
         ran = "no run stands" + (f" (the runner could not launch its last: {run['words']})" if run["words"] else "")
     n = len(waiting)
-    waits = (f"{n} ask{'' if n == 1 else 's'} wait{'s' if n == 1 else ''}, the oldest asked {age(utc(waiting[0]['At']), now)} ago"
-             if waiting else "no ask waits")
+    waits = (
+        f"{n} ask{'' if n == 1 else 's'} wait{'s' if n == 1 else ''}, the oldest asked {age(utc(waiting[0]['At']), now)} ago"
+        if waiting
+        else "no ask waits"
+    )
     return f"{crew.RUNS_ON_DEMAND} in stream {stream}; {ran}; {waits}"
 
 
@@ -10150,8 +12009,10 @@ def kinds_said(fleet, label):
     held, turns = asks.parse(show(repo, tip, "asks.rec") if tip else None)
     reading = runner.of_host(runner_facts(fleet, label)[1], label, p["machine"])
     now = datetime.datetime.now(datetime.timezone.utc)
-    return {role: kind_said(label, asks.pending(held, [], turns, role)[0],
-                            runner.role_run(reading, f"{label}/{role}"), now) for role in kinds}
+    return {
+        role: kind_said(label, asks.pending(held, [], turns, role)[0], runner.role_run(reading, f"{label}/{role}"), now)
+        for role in kinds
+    }
 
 
 def main_cmd(fleet, a):
@@ -10197,8 +12058,10 @@ def main_cmd(fleet, a):
         # is standing"): a standing role's before its agent's status, an on-demand role's from kind_said.
         for m in ms:
             for role in m.standing:
-                print("%-34s %-8s %-14s %s; %s" % (m.agent_of(role), m.pane(role), m.session, crew.RUNS_STANDING,
-                                                   m.status(role) or "not up"))
+                print(
+                    "%-34s %-8s %-14s %s; %s"
+                    % (m.agent_of(role), m.pane(role), m.session, crew.RUNS_STANDING, m.status(role) or "not up")
+                )
         for role, said in kinds_said(fleet, label).items():
             print("%-34s %-8s %-14s %s" % (f"{label}-{role}", "-", "-", said))
 
@@ -10226,7 +12089,9 @@ def review_cmd(fleet, a):
     m.ensure()
     label, agent = p["label"], m.agent_of("reviewer")
     if a.wait:
-        summary = review_wait(fleet, argparse.Namespace(label=label, timeout=a.timeout), agent, reviewer_up(fleet, label, m))
+        summary = review_wait(
+            fleet, argparse.Namespace(label=label, timeout=a.timeout), agent, reviewer_up(fleet, label, m)
+        )
         why = m.stop("reviewer")
         if why:
             print(why, file=sys.stderr)
@@ -10242,7 +12107,9 @@ def review_cmd(fleet, a):
     start, recorded, written, _ = last_batch(label)
     how, said = review_next(label, agent, False, start, recorded, written, up)
     how != "refuse" or fail(said)
-    m.get("layout", crew.ws_key(label)) or fail(f"{label}'s main level is not up in session {m.session}: crew main up {label}")
+    m.get("layout", crew.ws_key(label)) or fail(
+        f"{label}'s main level is not up in session {m.session}: crew main up {label}"
+    )
     b = review_start(fleet, argparse.Namespace(label=label))
     if how == "afresh":
         why = m.stop("reviewer")
@@ -10263,8 +12130,11 @@ def review_cmd(fleet, a):
         fail(f"{said}; once it is idle, {afresh}")
     record.emit(label, "review.start", on, why=f"batch({n}): start review", Batch=n, Units=b["UNITS"])
     if how == "unread":
-        print(f"{crew.untaken_said(agent, f'batch {n}', how, why)}; crew review {label} --wait waits for its summary, and "
-              f"should {agent} sit idle having taken none, {afresh}", file=sys.stderr)
+        print(
+            f"{crew.untaken_said(agent, f'batch {n}', how, why)}; crew review {label} --wait waits for its summary, and "
+            f"should {agent} sit idle having taken none, {afresh}",
+            file=sys.stderr,
+        )
         print(f"batch {n} of {label} is recorded started, into {b['FILE']}: crew review {label} --wait waits for it")
         return
     print(f"{agent} is reviewing batch {n} of {label}, into {b['FILE']}: crew review {label} --wait waits for it")
@@ -10280,12 +12150,18 @@ def reviewer_up_said(label, agent, status, asking, took, written):
     its summary; one at a question waits on the user; and one crew can't read is never ended on a guess (read.1)."""
     still = f"{agent} is still reviewing a batch: crew review {label} --wait waits for its summary"
     if status == "blocked" or (asking and status in ("idle", "done")):
-        return "refuse", f"{agent} is waiting on a question in its pane: answer it there; crew ends no reviewer at a question"
+        return (
+            "refuse",
+            f"{agent} is waiting on a question in its pane: answer it there; crew ends no reviewer at a question",
+        )
     if status not in ("idle", "done") or took is True or written:
         return "refuse", still
     if took is not False:
         return "refuse", f"crew can't tell whether {agent} took a batch: {took}; it is left as it is"
-    return "afresh", f"{agent} sat {status} having taken no batch and written no summary: crew ends it and starts the batch's reviewer afresh"
+    return (
+        "afresh",
+        f"{agent} sat {status} having taken no batch and written no summary: crew ends it and starts the batch's reviewer afresh",
+    )
 
 
 def review_next(label, agent, wait, start, recorded, written, up):
@@ -10308,7 +12184,10 @@ def review_next(label, agent, wait, start, recorded, written, up):
         if up and up[0] == "refuse":
             return up
         if start and written and not recorded:
-            return "refuse", f"batch {n}'s summary is written: crew review {label} --wait records it and raises its card"
+            return (
+                "refuse",
+                f"batch {n}'s summary is written: crew review {label} --wait records it and raises its card",
+            )
         return ("afresh", up[1]) if up else ("start", None)
     if not start:
         return "refuse", f"no batch of {label} has been started: crew review {label} starts one"
@@ -10317,10 +12196,15 @@ def review_next(label, agent, wait, start, recorded, written, up):
     if written:
         return "record", None
     if up and up[0] == "afresh":
-        return "refuse", (f"{agent} took no batch, so no summary is coming: crew review {label} ends it and starts the "
-                          "batch's reviewer afresh")
+        return "refuse", (
+            f"{agent} took no batch, so no summary is coming: crew review {label} ends it and starts the "
+            "batch's reviewer afresh"
+        )
     if start.get("Refused") and not up:
-        return "refuse", f"batch {n} of {label} was not started: {start['Refused']}; crew review {label} starts it again"
+        return (
+            "refuse",
+            f"batch {n} of {label} was not started: {start['Refused']}; crew review {label} starts it again",
+        )
     return "wait", None
 
 
@@ -10329,7 +12213,9 @@ def last_batch(label):
     or not, None when this host recorded none in BATCH_DAYS; whether a review.batch records it; whether its summary is
     written since that start (batch_written); and its summary's file, None with no start."""
     entries = local_entries(label, BATCH_DAYS)
-    start = next((e for e in reversed(entries) if e.get("Act") == "review.start" and (e.get("Batch") or "").isdigit()), None)
+    start = next(
+        (e for e in reversed(entries) if e.get("Act") == "review.start" and (e.get("Batch") or "").isdigit()), None
+    )
     if not start:
         return None, False, False, None
     f = batch_file(label, start["Batch"])
@@ -10355,8 +12241,13 @@ def reviewer_up(fleet, label, m):
     pane = crew.Pane(fleet, agent)
     status, asking, sid, unread = pane.reading()
     got = unread or (pane.received(sid, 0, REVIEW_OPENS) if sid else "crew found no session for it")
-    took = got if isinstance(got, str) else got.get("received") if isinstance(got.get("received"), bool) else (
-        f"crew's reading of its transcript on {pane.host} gave no answer crew reads")
+    took = (
+        got
+        if isinstance(got, str)
+        else got.get("received")
+        if isinstance(got.get("received"), bool)
+        else (f"crew's reading of its transcript on {pane.host} gave no answer crew reads")
+    )
     return reviewer_up_said(label, agent, status, asking, took, last_batch(label)[2])
 
 
@@ -10382,8 +12273,11 @@ def console_tabs(asked, recorded, follower):
     wanted, since the user closed it."""
     wanted = {"shell"} | set(asked) | (set() if follower == "job" else {"rail"})
     live = {t for t, up in recorded.items() if up}
-    return ([t for t in CONSOLE_TABS if t in wanted and t not in live], [t for t in CONSOLE_TABS if t in live],
-            [t for t in CONSOLE_TABS if t in recorded and t not in live and t not in wanted])
+    return (
+        [t for t in CONSOLE_TABS if t in wanted and t not in live],
+        [t for t in CONSOLE_TABS if t in live],
+        [t for t in CONSOLE_TABS if t in recorded and t not in live and t not in wanted],
+    )
 
 
 def console_cmd(fleet, a):
@@ -10401,6 +12295,7 @@ def console_cmd(fleet, a):
     agent this host's console held before the operator was a main-level role is ended and its workspace closed once it
     is not working (retire_operator). Down closes the console's tabs."""
     import board  # board imports this module
+
     c = crew.standing(fleet, "console", a.label)
     c.ensure()
     installed = crew.crew_command()
@@ -10414,7 +12309,9 @@ def console_cmd(fleet, a):
     retire_operator(fleet, label)
     words = {"flow": ["events", "--follow", "--label", label], "rail": ["_rail", label], "board": ["_board", label]}
     path = f"export PATH={shlex.quote(os.path.dirname(installed))}:$PATH"
-    opens, keeps, forgets = console_tabs(asked, {t: c.herdr.live(c.pane(t)) for t in CONSOLE_TABS if c.pane(t)}, board.follower_here())
+    opens, keeps, forgets = console_tabs(
+        asked, {t: c.herdr.live(c.pane(t)) for t in CONSOLE_TABS if c.pane(t)}, board.follower_here()
+    )
 
     def shell_below():
         if not c.herdr.live(c.pane("rail-shell")):
@@ -10431,6 +12328,7 @@ def console_cmd(fleet, a):
             print(f"{label}'s {tab} tab ({pane}) runs {what}, not crew's {tab}; crew left it", file=sys.stderr)
         elif held is None:
             print(f"{label}'s {tab} tab ({pane}): {what}; crew left it", file=sys.stderr)
+
     for tab in CONSOLE_TABS:
         if tab in forgets:
             c.drop("panes", tab)
@@ -10438,7 +12336,9 @@ def console_cmd(fleet, a):
                 c.drop("panes", "rail-shell")
         elif tab in opens:
             c.opened("console", tab, c.cwd, tab)
-            c.herdr.run("pane", "run", c.pane(tab), path if tab == "shell" else f"bash {crew_cmd} {shlex.join(words[tab])}")
+            c.herdr.run(
+                "pane", "run", c.pane(tab), path if tab == "shell" else f"bash {crew_cmd} {shlex.join(words[tab])}"
+            )
         elif tab in keeps and tab != "shell":
             keep(tab)
         if tab == "rail" and tab in opens + keeps:
@@ -10456,8 +12356,11 @@ def retire_operator(fleet, label):
     old = crew.Agents(fleet, "retired", label, label, label, state, ("operator",), str(state), host, host)
     old.agent_of = lambda role: f"{label}-operator-{host}"
     if old.status("operator") == "working":
-        print(f"{label}-operator-{host} is working; it is no longer started (the operator is {label}-operator, at the main level), "
-              f"and once it is not working the console ends it", file=sys.stderr)
+        print(
+            f"{label}-operator-{host} is working; it is no longer started (the operator is {label}-operator, at the main level), "
+            f"and once it is not working the console ends it",
+            file=sys.stderr,
+        )
         return
     why = old.stop("operator")
     if why:
@@ -10469,7 +12372,9 @@ def retire_operator(fleet, label):
         if old.herdr.live(pane):
             old.herdr.run("pane", "close", pane)
     os.replace(state, state.with_name(f"{label}-operator.retired-{int(time.time())}"))
-    print(f"{label}-operator-{host} is ended and its operator tabs closed: the operator is {label}-operator, at {label}'s main level")
+    print(
+        f"{label}-operator-{host} is ended and its operator tabs closed: the operator is {label}-operator, at {label}'s main level"
+    )
 
 
 def revive_cmd(fleet, a):
@@ -10515,14 +12420,22 @@ def revive_main(fleet, label, agents):
 
 # ----------------------------------------------------------------------------------------------- crew bolts
 
+
 def bolts_view(fleet, a):
     label = default_label(fleet, a)
     labels = [label] if label else list(fleet["drives"])
     errors = {}
     found = plans(fleet, labels, errors)
     runs = rail_runs(found)
-    held = [(t, b.name()) for l, _, _, p in found if p and l in runs
-            for b in p.bolts() if started(b) and a.bolt in (None, b.name()) for t in [known_at(fleet, l, b, runs[l])] if t]
+    held = [
+        (t, b.name())
+        for l, _, _, p in found
+        if p and l in runs
+        for b in p.bolts()
+        if started(b) and a.bolt in (None, b.name())
+        for t in [known_at(fleet, l, b, runs[l])]
+        if t
+    ]
     logs = {}  # each drive's run record, its bolts' landings read from it (landing_phase), or why it can't be read
     for l, _, _, p in found:
         if p:
@@ -10531,8 +12444,16 @@ def bolts_view(fleet, a):
             except Refusal as e:
                 logs[l] = str(e)
     # Each kit's GitHub fetched once on its host before it is read: what has merged into a bolt is on GitHub (plan.19).
-    data = bolts_data(fleet, labels, found, survey(fleet, held, fetch=True, plans={l: p for l, _, _, p in found if p}),
-                      errors, a.bolt, runs, logs)
+    data = bolts_data(
+        fleet,
+        labels,
+        found,
+        survey(fleet, held, fetch=True, plans={l: p for l, _, _, p in found if p}),
+        errors,
+        a.bolt,
+        runs,
+        logs,
+    )
     if a.bolt and not any(b for p in data["drives"] for pl in p["plans"] for b in pl["bolts"]):
         fail(f"no bolt {a.bolt} in the plans of " + ", ".join(labels))
     if a.json:
@@ -10557,7 +12478,12 @@ def bolts_data(fleet, labels, found, sv, errors, bolt=None, runs=None, logs=None
     holds it (logs, {label: entries, or why they can't be read}; landing_phase), queued, again or rejected, each its
     own state (landing_record), and a drive whose record can't be read says why (record_error). With bolt, that
     bolt alone."""
-    data = {"drives": [], "unreachable": {h: v["error"] for h, v in sv.items() if not v["ok"]}, "unread": errors, "runners_unread": {}}
+    data = {
+        "drives": [],
+        "unreachable": {h: v["error"] for h, v in sv.items() if not v["ok"]},
+        "unread": errors,
+        "runners_unread": {},
+    }
     for l in labels:
         log = (logs or {}).get(l)
         part = {"label": l, "plans": [], **({"record_error": log} if isinstance(log, str) else {})}
@@ -10574,23 +12500,64 @@ def bolts_data(fleet, labels, found, sv, errors, bolt=None, runs=None, logs=None
                     continue
                 t = st.at(b)[0] if started(b) else None
                 k, _ = st.kit(b) if t else (None, None)
-                units = [dict(unit=u.name(), kind=kind_of(u), after=u.all("After"), sources=u.all("Source"), **{
-                    x: st.of(u.name())[x] for x in ("stage", "tasks", "worktree")}, flume=st.of(u.name()).get("flume"))
-                    for u in plan.work_of(b.name())]
+                units = [
+                    dict(
+                        unit=u.name(),
+                        kind=kind_of(u),
+                        after=u.all("After"),
+                        sources=u.all("Source"),
+                        **{x: st.of(u.name())[x] for x in ("stage", "tasks", "worktree")},
+                        flume=st.of(u.name()).get("flume"),
+                    )
+                    for u in plan.work_of(b.name())
+                ]
                 crossed = started(b)
-                fixes = [dict(fix=w, worktree=None, merged=s["stage"] in ("merged", "landed"), flume=s) for w, _, s in st.fixes(b)] if crossed else []
+                fixes = (
+                    [
+                        dict(fix=w, worktree=None, merged=s["stage"] in ("merged", "landed"), flume=s)
+                        for w, _, s in st.fixes(b)
+                    ]
+                    if crossed
+                    else []
+                )
                 silent = st.unread(b) if crossed else None
                 if silent:
                     data["runners_unread"][silent[0]] = silent[1]
                 bk = (k or {}).get("bolts", {}).get(b.name()) or {}
-                verified = dict(zip(("state", "said"), st.verification(b, bk.get("head"), bk.get("head_landing")))) if k and bk.get("exists") else None
-                bolts.append(dict(bolt=b.name(), repo=b.get("Repo"), goal=b.get("Goal"), sources=b.all("Source"),
-                                  host=st.host(b) if crossed else None, state=st.bolt_state(b), base=st.base(b), landing=st.landing(b), verification=verified, units=units, fixes=fixes,
-                                  given=b.get("Path"), stream=t["stream"] if t else None,
-                                  head=bk.get("head"), landing_record=landing_phase(log, b.name()) if crossed and isinstance(log, list) else None,
-                                  carries=bk.get("carries") or {}, carries_error=bk.get("carries_error")))
-            queue = [] if bolt else [dict(unit=u.name(), kind=kind_of(u), repo=u.get("Repo"), stage="queued", sources=u.all("Source"))
-                                     for u in plan.queue()]
+                verified = (
+                    dict(zip(("state", "said"), st.verification(b, bk.get("head"), bk.get("head_landing"))))
+                    if k and bk.get("exists")
+                    else None
+                )
+                bolts.append(
+                    dict(
+                        bolt=b.name(),
+                        repo=b.get("Repo"),
+                        goal=b.get("Goal"),
+                        sources=b.all("Source"),
+                        host=st.host(b) if crossed else None,
+                        state=st.bolt_state(b),
+                        base=st.base(b),
+                        landing=st.landing(b),
+                        verification=verified,
+                        units=units,
+                        fixes=fixes,
+                        given=b.get("Path"),
+                        stream=t["stream"] if t else None,
+                        head=bk.get("head"),
+                        landing_record=landing_phase(log, b.name()) if crossed and isinstance(log, list) else None,
+                        carries=bk.get("carries") or {},
+                        carries_error=bk.get("carries_error"),
+                    )
+                )
+            queue = (
+                []
+                if bolt
+                else [
+                    dict(unit=u.name(), kind=kind_of(u), repo=u.get("Repo"), stage="queued", sources=u.all("Source"))
+                    for u in plan.queue()
+                ]
+            )
             part["plans"].append({"repo": repo, "plan": tip, "bolts": bolts, "queue": queue})
         data["drives"].append(part)
     return data
@@ -10613,10 +12580,17 @@ def bolts_text(data):
                 continue
             lines.append(f"{p['label']}/main {pl['plan'][:7]}  {pl['repo']}")
             for b in pl["bolts"]:
-                who = (f"@ {b['host']}" if b["host"] else "not started" if not b.get("given") else "where it runs can't be told") + (
-                    f", {runner.stream_said(b['stream'])}" if b.get("stream") else "")
+                who = (
+                    f"@ {b['host']}"
+                    if b["host"]
+                    else "not started"
+                    if not b.get("given")
+                    else "where it runs can't be told"
+                ) + (f", {runner.stream_said(b['stream'])}" if b.get("stream") else "")
                 record_said = landing_line(b.get("landing"), b.get("landing_record"), b.get("head"), b.get("bolt"))
-                lines.append(f"{b['bolt']}  {b['repo']}  {who}  {b['state']}" + (f"  {record_said}" if record_said else ""))
+                lines.append(
+                    f"{b['bolt']}  {b['repo']}  {who}  {b['state']}" + (f"  {record_said}" if record_said else "")
+                )
                 base = runner.base_said(b.get("base") or {})
                 if base:
                     lines.append(f"  {base}")
@@ -10631,14 +12605,23 @@ def bolts_text(data):
                         stage = ("chore " if u.get("kind") == "chore" else "") + stage
                         lines.append(f"  {u['unit']:<40} {stage:<12} {flume_place(u['flume'])}  {detail}".rstrip())
                         continue
-                    stage = ("chore " if u.get("kind") == "chore" else "") + u["stage"] + (
-                        f" {u['tasks'][0]}/{u['tasks'][1]}" if u["stage"] in ("code", "verify") and u["tasks"] else "")
+                    stage = (
+                        ("chore " if u.get("kind") == "chore" else "")
+                        + u["stage"]
+                        + (
+                            f" {u['tasks'][0]}/{u['tasks'][1]}"
+                            if u["stage"] in ("code", "verify") and u["tasks"]
+                            else ""
+                        )
+                    )
                     where = "places/" + os.path.basename(u["worktree"]) if u["worktree"] else ""
                     lines.append(f"  {u['unit']:<40} {stage:<12} {where}".rstrip())
                 for f in b["fixes"]:
                     if f.get("flume"):
                         stage, detail = runner.piece_said(f["flume"])
-                        lines.append(f"  {f['fix']:<40} {'fix ' + stage:<12} {flume_place(f['flume'])}  {detail}".rstrip())
+                        lines.append(
+                            f"  {f['fix']:<40} {'fix ' + stage:<12} {flume_place(f['flume'])}  {detail}".rstrip()
+                        )
                         continue
                     fixed = "fix merged" if f["merged"] else "fix"
                     lines.append(f"  {f['fix']:<40} {fixed:<12} places/{os.path.basename(f['worktree'])}")
@@ -10649,7 +12632,9 @@ def bolts_text(data):
                     queued = "chore queued" if u.get("kind") == "chore" else "queued"
                     lines.append(f"  {u['unit']:<40} {queued:<12} {', '.join(u['sources'])}".rstrip())
         if p.get("record_error"):
-            lines.append(f"{p['label']}'s run record can't be read ({p['record_error']}): no bolt's landing is said from it")
+            lines.append(
+                f"{p['label']}'s run record can't be read ({p['record_error']}): no bolt's landing is said from it"
+            )
     for h, why in data["unreachable"].items():
         lines.append(f"{h} did not answer ({why}): the stages of its bolts are unknown")
     for what, why in data.get("runners_unread", {}).items():
@@ -10693,11 +12678,17 @@ def bolt_time(start, end, stages, submissions, cards, holds):
         a, b = max(a, start), min(b or end, end)
         if a < b:
             facts.append((rank, a, b, holder, what))
+
     for s in stages:
         if not s.get("merge"):
             put(s["start"], s.get("end"), 1, "team", s.get("what"))
-        elif s.get("end") and not any(x.get("submitted") and x.get("worktree") is not None and x.get("worktree") == s.get("work")
-                                      and s["start"] <= x["submitted"] <= s["end"] for x in submissions):
+        elif s.get("end") and not any(
+            x.get("submitted")
+            and x.get("worktree") is not None
+            and x.get("worktree") == s.get("work")
+            and s["start"] <= x["submitted"] <= s["end"]
+            for x in submissions
+        ):
             put(s["start"], s["end"], 3, "team_or_kit", s.get("what"))
         else:
             put(s["start"], s.get("end"), 4, "team", s.get("what"))
@@ -10725,7 +12716,7 @@ def bolt_time(start, end, stages, submissions, cards, holds):
         pieces.append((a, holder, what))
     age = int(max(0.0, (end - start).total_seconds()) // 60)
     shares = {h: int(secs[h] // 60) for h in HOLDERS}
-    for h in sorted(HOLDERS, key=lambda h: -(secs[h] / 60 - shares[h]))[:age - sum(shares.values())]:
+    for h in sorted(HOLDERS, key=lambda h: -(secs[h] / 60 - shares[h]))[: age - sum(shares.values())]:
         shares[h] += 1  # the minutes the floors left, to the largest parts left over, so the shares sum to the age
     holder, what, since = (pieces[-1][1], pieces[-1][2], pieces[-1][0]) if pieces else ("nobody", None, start)
     for a, h, _ in reversed(pieces):
@@ -10756,9 +12747,19 @@ def bolt_facts(entries, plan, bolt, label, host, kit_name, unread=None):
     takes them, submissions always none, or {unknown: why} when the start or the run record can't be read, so no share
     is guessed (read.1)."""
     if unread:
-        return {"unknown": "its age can't be told: " + "; ".join(f"{k} could not be read ({v})" for k, v in unread.items())}
-    give = next((e for e in reversed(entries) if e.get("Act") in ("bolt.start", "bolt.give") and not e.get("Refused")
-                 and f"bolt/{bolt}" in (e.get("On") or [])), None)
+        return {
+            "unknown": "its age can't be told: " + "; ".join(f"{k} could not be read ({v})" for k, v in unread.items())
+        }
+    give = next(
+        (
+            e
+            for e in reversed(entries)
+            if e.get("Act") in ("bolt.start", "bolt.give")
+            and not e.get("Refused")
+            and f"bolt/{bolt}" in (e.get("On") or [])
+        ),
+        None,
+    )
     if give is None:
         return {"unknown": f"its age can't be told: the run record of the last {BATCH_DAYS} days holds no start of it"}
     start = utc(give["At"])
@@ -10770,6 +12771,7 @@ def bolt_facts(entries, plan, bolt, label, host, kit_name, unread=None):
 
     def agent_of(on):
         return next((o for o in on if o.startswith("agent/")), None)
+
     ends = {}
     for i, e in enumerate(entries):
         if e.get("Act") == "stage.end" and not e.get("Refused"):
@@ -10796,8 +12798,15 @@ def bolt_facts(entries, plan, bolt, label, host, kit_name, unread=None):
             what, branch = f"merge of {obj}" if merge else f"fix {obj}", obj
         later = ends.get((obj, agent_of(on)), [])
         j = bisect.bisect_right(later, i)
-        stages.append({"start": utc(e["At"]), "end": utc(entries[later[j]]["At"]) if j < len(later) else None, "merge": merge, "what": what,
-                       "work": branch})
+        stages.append(
+            {
+                "start": utc(e["At"]),
+                "end": utc(entries[later[j]]["At"]) if j < len(later) else None,
+                "merge": merge,
+                "what": what,
+                "work": branch,
+            }
+        )
     last_merge = max((s["end"] for s in stages if s["merge"] and s["end"]), default=None)
 
     chain, named = {}, set()
@@ -10806,6 +12815,7 @@ def bolt_facts(entries, plan, bolt, label, host, kit_name, unread=None):
         while chain.get(p, p) != p:
             p = chain[p]
         return p
+
     for e in entries:
         if e.get("Act") == "plan.propose" and not e.get("Refused"):
             ps = [first(o) for o in e.get("On") or [] if o.startswith("proposal/")]
@@ -10824,9 +12834,19 @@ def bolt_facts(entries, plan, bolt, label, host, kit_name, unread=None):
             k = e.get("Key") or card
             key_of[card] = k
             if k not in open_:
-                open_[k] = dict(lost.pop(k), cards=set(), answered=None) if k in lost else {  # an answer to a lost copy reached nobody
-                    "at": utc(e["At"]), "key": e.get("Key"), "by": e.get("By"), "on": e.get("On") or [], "cards": set(), "all": set(),
-                    "answered": None}
+                open_[k] = (
+                    dict(lost.pop(k), cards=set(), answered=None)
+                    if k in lost
+                    else {  # an answer to a lost copy reached nobody
+                        "at": utc(e["At"]),
+                        "key": e.get("Key"),
+                        "by": e.get("By"),
+                        "on": e.get("On") or [],
+                        "cards": set(),
+                        "all": set(),
+                        "answered": None,
+                    }
+                )
             open_[k]["cards"].add(card)
             open_[k]["all"].add(card)
         elif act == "card.answer" and card and not e.get("Refused"):  # the user's answer ends the card's wait on them
@@ -10850,9 +12870,15 @@ def bolt_facts(entries, plan, bolt, label, host, kit_name, unread=None):
     for c in spans + list(lost.values()) + [dict(c, until=None) for c in open_.values()]:
         key, at = c["key"] or "", c["at"]
         until = min((u for u in (c["until"], c["answered"]) if u is not None), default=None)  # its answer or its close
-        if key == f"land/{kit_name}" and kit_name != bolt:  # the bolt's only while its rows name it, from its last merge
-            cards_ += [{"at": a, "until": u, "key": c["key"]} for a, u in landings_spans(
-                sorted(x for card in c["all"] for x in shows.get(card, [])), bolt, last_merge, until)]
+        if (
+            key == f"land/{kit_name}" and kit_name != bolt
+        ):  # the bolt's only while its rows name it, from its last merge
+            cards_ += [
+                {"at": a, "until": u, "key": c["key"]}
+                for a, u in landings_spans(
+                    sorted(x for card in c["all"] for x in shows.get(card, [])), bolt, last_merge, until
+                )
+            ]
             continue
         if key.startswith("batch/"):
             mine = any(u in units for u in card_part(key, held_units.get(key.partition("-")[0], [])))
@@ -10871,8 +12897,13 @@ def bolt_facts(entries, plan, bolt, label, host, kit_name, unread=None):
             elif e.get("Act") == "host.go" and held is not None:
                 holds.append(dict(held, until=utc(e["At"])))
                 held = None
-    return {"start": start, "stages": stages, "submissions": [], "cards": cards_,
-            "holds": holds + ([dict(held, until=None)] if held else [])}
+    return {
+        "start": start,
+        "stages": stages,
+        "submissions": [],
+        "cards": cards_,
+        "holds": holds + ([dict(held, until=None)] if held else []),
+    }
 
 
 def landings_spans(shown, bolt, last_merge, until):
@@ -10896,8 +12927,11 @@ def landings_spans(shown, bolt, last_merge, until):
     if since is not None:
         out.append((since, until))
     out = [(max(a, last_merge), u) for a, u in out]
-    return [(a, u if until is None or u is None else min(u, until)) for a, u in out
-            if (u is None or u > a) and (until is None or until > a)]
+    return [
+        (a, u if until is None or u is None else min(u, until))
+        for a, u in out
+        if (u is None or u > a) and (until is None or until > a)
+    ]
 
 
 def span(m):
@@ -10925,10 +12959,24 @@ def time_said(tm, now):
     shares = ", ".join(f"{HOLDER_SAID.get(h, h)} {span(tm['shares'][h])}" for h in HOLDERS if tm["shares"][h])
     n = tm["now"]
     since = utc(n["since"]) if isinstance(n["since"], str) else n["since"]
-    at = f"{since.astimezone():%H:%M}" if since.astimezone().date() == now.astimezone().date() else f"{since.astimezone():%Y-%m-%d %H:%M}"
-    who = (f"held since {at}: {n['what']}" if n["holder"] == "hold" else
-           f"nobody since {at}" if n["holder"] == "nobody" else f"{HOLDER_SAID.get(n['holder'], n['holder'])} since {at}, {n['what'] or 'a question'}")
-    return span(tm["age"]) + (f": {shares}" if shares else "") + f"; {who}" + (f"; {UNSPLIT}" if tm["shares"]["team_or_kit"] else "")
+    at = (
+        f"{since.astimezone():%H:%M}"
+        if since.astimezone().date() == now.astimezone().date()
+        else f"{since.astimezone():%Y-%m-%d %H:%M}"
+    )
+    who = (
+        f"held since {at}: {n['what']}"
+        if n["holder"] == "hold"
+        else f"nobody since {at}"
+        if n["holder"] == "nobody"
+        else f"{HOLDER_SAID.get(n['holder'], n['holder'])} since {at}, {n['what'] or 'a question'}"
+    )
+    return (
+        span(tm["age"])
+        + (f": {shares}" if shares else "")
+        + f"; {who}"
+        + (f"; {UNSPLIT}" if tm["shares"]["team_or_kit"] else "")
+    )
 
 
 def held_time(fleet, entries, unread, plan_, b, k, now):
@@ -10938,11 +12986,23 @@ def held_time(fleet, entries, unread, plan_, b, k, now):
     placed by a submission, since the runner's report carries no time of one (bolt_facts); since as ISO 8601, so the board's JSON carries it, and the words its lines end with (time_said). The board and the rail each call it at the time they draw, from the same read, so
     the two never differ for one bolt and a redraw from a kept read ages it reading nothing."""
     t = (k or {}).get("at") or {}  # where its work runs (Stages.kit)
-    facts = bolt_facts(entries, plan_, b.name(), t.get("label"), t.get("machine"), b.get("Repo") or ((k or {}).get("kit") or {}).get("name"),
-                       unread)
+    facts = bolt_facts(
+        entries,
+        plan_,
+        b.name(),
+        t.get("label"),
+        t.get("machine"),
+        b.get("Repo") or ((k or {}).get("kit") or {}).get("name"),
+        unread,
+    )
     tm = time_at(facts, now)
     if "now" in tm:
-        tm = dict(tm, now=dict(tm["now"], since=tm["now"]["since"].astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")))
+        tm = dict(
+            tm,
+            now=dict(
+                tm["now"], since=tm["now"]["since"].astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+            ),
+        )
     return dict(tm, said=time_said(tm, now))
 
 
@@ -10950,7 +13010,10 @@ def time_at(facts, end):
     """A started bolt's time to end, from its facts (bolt_facts): bolt_time's split, or, when the facts can't be told,
     {unknown: why}, with its age in minutes once its start was read."""
     if "unknown" in facts:
-        return {"unknown": facts["unknown"], **({"age": int(max(0.0, (end - facts["start"]).total_seconds()) // 60)} if facts.get("start") else {})}
+        return {
+            "unknown": facts["unknown"],
+            **({"age": int(max(0.0, (end - facts["start"]).total_seconds()) // 60)} if facts.get("start") else {}),
+        }
     return bolt_time(facts["start"], end, facts["stages"], facts["submissions"], facts["cards"], facts["holds"])
 
 
@@ -10985,14 +13048,19 @@ def drive_entries(fleet, label, days=BATCH_DAYS):
 
 def unread_batches(repo, missing):
     """Why crew can't tell what a batch holds or is due, the branch named that could not be read, {<label>/main: why}."""
-    return "crew can't tell which changes have been in a batch: " + "; ".join(f"{k} of {repo} could not be read ({v})" for k, v in missing.items())
+    return "crew can't tell which changes have been in a batch: " + "; ".join(
+        f"{k} of {repo} could not be read ({v})" for k, v in missing.items()
+    )
 
 
 @once_over
 def batches(entries):
     """The drive's review batches, oldest first: (number, when, [(unit, its bolt or old team, commit)])."""
-    return [(int(e["Batch"]), e["At"], units_of_batch(e)) for e in entries
-            if e.get("Act") == "review.batch" and not e.get("Refused") and (e.get("Batch") or "").isdigit()]
+    return [
+        (int(e["Batch"]), e["At"], units_of_batch(e))
+        for e in entries
+        if e.get("Act") == "review.batch" and not e.get("Refused") and (e.get("Batch") or "").isdigit()
+    ]
 
 
 @once_over
@@ -11005,7 +13073,7 @@ def card_part(key, units):
     """The units of a batch that its card under key holds: every one for batch/<n>, and for batch/<n>-<k>, a card of a
     batch posted as cards of five before a batch was one card, the k-th five."""
     _, _, k = key.split("/")[1].partition("-")
-    return units[(int(k) - 1) * 5:int(k) * 5] if k else units
+    return units[(int(k) - 1) * 5 : int(k) * 5] if k else units
 
 
 def batch_cards(n, units, posts):
@@ -11118,7 +13186,13 @@ def batch_settled(entries):
     Each unit is counted once, the first of landed, dropped, held later true of it. The words name the units in the
     batch's order: those landed, those dropped, then, oldest first, each later batch with the units it is the newest to
     hold."""
-    landed = {o[5:] for e in entries if e.get("Act") == "bolt.land" and not e.get("Refused") for o in e.get("On") or [] if o.startswith("unit/")}
+    landed = {
+        o[5:]
+        for e in entries
+        if e.get("Act") == "bolt.land" and not e.get("Refused")
+        for o in e.get("On") or []
+        if o.startswith("unit/")
+    }
     made_at, dropped_at = {}, {}
     for i, e in enumerate(entries):
         if e.get("Refused"):
@@ -11133,14 +13207,22 @@ def batch_settled(entries):
             names = list(dict.fromkeys(u for u, *_ in part))
             here = [u for u in names if u in landed]
             gone = [u for u in names if u not in landed and dropped_at.get(u, -1) > made_at[n]]
-            later = {u: max((m for m, _, us in made if m > n and any(v == u for v, *_ in us)), default=None)
-                     for u in names if u not in here + gone}
+            later = {
+                u: max((m for m, _, us in made if m > n and any(v == u for v, *_ in us)), default=None)
+                for u in names
+                if u not in here + gone
+            }
             if not names or not all(later.values()):
                 continue
-            why = ([f"{joined(here)} {'has' if len(here) == 1 else 'have'} landed"] if here else []) + (
-                [f"{joined(gone)} {'was' if len(gone) == 1 else 'were'} dropped"] if gone else []) + [
-                f"batch {m} holds " + ("a newer change of " if len(us) == 1 else "newer changes of ") + joined(us)
-                for m in sorted(set(later.values())) for us in [[u for u in later if later[u] == m]]]
+            why = (
+                ([f"{joined(here)} {'has' if len(here) == 1 else 'have'} landed"] if here else [])
+                + ([f"{joined(gone)} {'was' if len(gone) == 1 else 'were'} dropped"] if gone else [])
+                + [
+                    f"batch {m} holds " + ("a newer change of " if len(us) == 1 else "newer changes of ") + joined(us)
+                    for m in sorted(set(later.values()))
+                    for us in [[u for u in later if later[u] == m]]
+                ]
+            )
             out[key] = "its batch waits on nothing: " + "; ".join(why)
     return out
 
@@ -11204,6 +13286,7 @@ def told_since_last_batch(entries, due):
         if named:
             return any((u, sha) in changes for u, _, sha in named)
         return any(o[5:] in units for o in e.get("On") or [] if o.startswith("unit/"))
+
     return any(e.get("Act") == "batch.due" and (last is None or e["At"] > last) and stands(e) for e in entries)
 
 
@@ -11223,11 +13306,17 @@ def batch_due(due, entries, setting, now, bolts):
     if len(due) >= setting["after_changes"]:
         why.append(f"{len(due)} changes are due, and a batch is due after {setting['after_changes']}")
     if now - clock >= datetime.timedelta(hours=setting["after_hours"]):
-        why.append(f"{setting['after_hours']} hours have passed since " + ("the last batch" if last else "the first of them was constructed"))
+        why.append(
+            f"{setting['after_hours']} hours have passed since "
+            + ("the last batch" if last else "the first of them was constructed")
+        )
     for name, merged, waiting in bolts:
         if merged and waiting:
-            why.append(f"bolt {name} has every unit merged, and lands only once {either(waiting)} "
-                       + ("has" if len(waiting) == 1 else "have") + " been in a batch the user has answered")
+            why.append(
+                f"bolt {name} has every unit merged, and lands only once {either(waiting)} "
+                + ("has" if len(waiting) == 1 else "have")
+                + " been in a batch the user has answered"
+            )
     return why
 
 
@@ -11266,7 +13355,11 @@ def batch_told(told, found, tick):
     through)}: one told at the tip its read still holds, until the read takes in the batch.due entry that tell wrote,
     which moves the tip; and one whose tell did not go through, its planner not up, until the clock's next tick (tick),
     so it is tried again once a minute and not at every refresh. A decision on plain facts (code.7)."""
-    return {label for label, _, tip, _ in found if tip and label in told and told[label][0] == tip and (told[label][1] or not tick)}
+    return {
+        label
+        for label, _, tip, _ in found
+        if tip and label in told and told[label][0] == tip and (told[label][1] or not tick)
+    }
 
 
 def batch_reckoned(plan, entries, st, crossing, setting, now):
@@ -11276,8 +13369,15 @@ def batch_reckoned(plan, entries, st, crossing, setting, now):
     due = due_changes(plan, entries, crossed_changes(plan, st) if crossing else None)
     if not due or told_since_last_batch(entries, due):
         return due, []
-    bolts = [(b.name(), bool(plan.work_of(b.name())) and all(st.of(u.name())["stage"] in ("merged", "landed") for u in plan.work_of(b.name())),
-              [u for u, *_ in due if plan.unit(u).get("Bolt") == b.name()]) for b in crossing]
+    bolts = [
+        (
+            b.name(),
+            bool(plan.work_of(b.name()))
+            and all(st.of(u.name())["stage"] in ("merged", "landed") for u in plan.work_of(b.name())),
+            [u for u, *_ in due if plan.unit(u).get("Bolt") == b.name()],
+        )
+        for b in crossing
+    ]
     return due, batch_due(due, entries, setting, now, bolts)
 
 
@@ -11323,8 +13423,15 @@ def batch_check(fleet, label, read=None):
     # A started unit's change is read once it has landed on its bolt, from the runner's records and its kit (Decision 13
     # of teams-cross-to-flume-as-their-bolts-land).
     crossing = [b for b in plan.bolts() if started(b)]
-    st = (Stages(fleet, plan, read["sv"], read.get("runs"), label) if read is not None else
-          stages_for(fleet, label, plan, crossing)) if crossing else None
+    st = (
+        (
+            Stages(fleet, plan, read["sv"], read.get("runs"), label)
+            if read is not None
+            else stages_for(fleet, label, plan, crossing)
+        )
+        if crossing
+        else None
+    )
     now = datetime.datetime.now(datetime.timezone.utc)
     due, why = batch_reckoned(plan, entries, st, crossing, setting, now)
     if not why:
@@ -11341,8 +13448,14 @@ def batch_check(fleet, label, read=None):
     planner = f"{label}-planner"
     text = batch_due_said(label, due, why)
     if crew.tell(fleet, planner, text):
-        record.emit(label, "batch.due", [f"agent/{planner}"] + [f"unit/{u}" for u, *_ in due], why=f"batch: due, {len(due)} changes",
-                    Count=len(due), Units=" ".join(f"{u}:{bolt}@{sha}" for u, bolt, sha, _ in due))
+        record.emit(
+            label,
+            "batch.due",
+            [f"agent/{planner}"] + [f"unit/{u}" for u, *_ in due],
+            why=f"batch: due, {len(due)} changes",
+            Count=len(due),
+            Units=" ".join(f"{u}:{bolt}@{sha}" for u, bolt, sha, _ in due),
+        )
         return True
     return False
 
@@ -11350,9 +13463,14 @@ def batch_check(fleet, label, read=None):
 def batch_due_said(label, due, why):
     """What the planner is told when a batch is due (briefs.12): the changes due, by unit and bolt, why, and how to start
     and wait for its reviewer, whose summary raises the batch's card."""
-    return (f"A batch of {label}'s changes is due: " + ", ".join(f"{u} ({bolt})" for u, bolt, *_ in due) + "; " + "; ".join(why)
-            + f". Start its reviewer with crew review {label}, and wait for the summary with crew review {label} --wait, which "
-            "raises the batch's card and its reading session in your name.")
+    return (
+        f"A batch of {label}'s changes is due: "
+        + ", ".join(f"{u} ({bolt})" for u, bolt, *_ in due)
+        + "; "
+        + "; ".join(why)
+        + f". Start its reviewer with crew review {label}, and wait for the summary with crew review {label} --wait, which "
+        "raises the batch's card and its reading session in your name."
+    )
 
 
 def reading_command(fleet, label, bolt, sha, unit, archived=False):
@@ -11364,10 +13482,15 @@ def reading_command(fleet, label, bolt, sha, unit, archived=False):
     folder = f"openspec/changes/{unit}/"
     if archived:
         folder = "<folder>/"
-        found = (f"its change is archived at that commit: find its folder with `{pre}git -C {t['kit']['main']} ls-tree -d --name-only "
-                 f"{sha} openspec/changes/archive/`, the one named <date>-{unit}, then ")
-    return ((found if archived else "") + f"list its files with `{pre}git -C {t['kit']['main']} ls-tree -r --name-only {sha} {folder}` "
-            f"and read each with `{pre}git -C {t['kit']['main']} show {sha}:<path>`")
+        found = (
+            f"its change is archived at that commit: find its folder with `{pre}git -C {t['kit']['main']} ls-tree -d --name-only "
+            f"{sha} openspec/changes/archive/`, the one named <date>-{unit}, then "
+        )
+    return (
+        (found if archived else "")
+        + f"list its files with `{pre}git -C {t['kit']['main']} ls-tree -r --name-only {sha} {folder}` "
+        f"and read each with `{pre}git -C {t['kit']['main']} show {sha}:<path>`"
+    )
 
 
 def review_start(fleet, a):
@@ -11387,21 +13510,39 @@ def review_start(fleet, a):
     due = due_changes(plan, entries, crossed)
     due or fail(f"no change of {label} is due for a batch: every unit's latest change has been in one")
     # A start refused for its batch not taken is no batch (review_cmd), so the next start takes its number.
-    n = 1 + max([int(e["Batch"]) for e in entries if e.get("Act") in ("review.start", "review.batch") and not e.get("Refused")
-                 and (e.get("Batch") or "").isdigit()] or [0])
+    n = 1 + max(
+        [
+            int(e["Batch"])
+            for e in entries
+            if e.get("Act") in ("review.start", "review.batch")
+            and not e.get("Refused")
+            and (e.get("Batch") or "").isdigit()
+        ]
+        or [0]
+    )
     f = batch_file(label, n)
     prompt = review_prompt(fleet, label, n, f, due, crossed)
-    return dict(N=n, FILE=f, UNITS=" ".join(f"{u}:{bolt}@{sha}" for u, bolt, sha, _ in due), NAMES=" ".join(u for u, *_ in due),
-                PROMPT=prompt)
+    return dict(
+        N=n,
+        FILE=f,
+        UNITS=" ".join(f"{u}:{bolt}@{sha}" for u, bolt, sha, _ in due),
+        NAMES=" ".join(u for u, *_ in due),
+        PROMPT=prompt,
+    )
 
 
 def review_prompt(fleet, label, n, f, due, crossed=()):
     """What batch n's reviewer is sent: the changes due, each with its bolt, kit, host and commit and how to read it
     there, a started unit's archived at that commit (crossed, by name), and the file its summary goes to."""
     at = {u: batch_unit_at(fleet, label, bolt, u) for u, bolt, *_ in due}
-    return (f"{REVIEW_OPENS} {n} of {label}, {len(due)} change{'' if len(due) == 1 else 's'}, and write its summary to {f}. "
-            + " ".join(f"{u} ({bolt}, {at[u]['kit']['name']} on {at[u]['machine']}, at {sha}): "
-                       f"{reading_command(fleet, label, bolt, sha, u, u in crossed)}." for u, bolt, sha, _ in due))
+    return (
+        f"{REVIEW_OPENS} {n} of {label}, {len(due)} change{'' if len(due) == 1 else 's'}, and write its summary to {f}. "
+        + " ".join(
+            f"{u} ({bolt}, {at[u]['kit']['name']} on {at[u]['machine']}, at {sha}): "
+            f"{reading_command(fleet, label, bolt, sha, u, u in crossed)}."
+            for u, bolt, sha, _ in due
+        )
+    )
 
 
 def review_wait(fleet, a, agent, up):
@@ -11429,8 +13570,14 @@ def review_wait(fleet, a, agent, up):
         except OSError:
             written = False
         if written:
-            record.emit(label, "review.batch", [f"batch/{n}"] + [f"unit/{u}" for u, *_ in units_of_batch(s)],
-                        why=f"batch({n}): reviewed", Batch=n, Units=s.get("Units"))
+            record.emit(
+                label,
+                "review.batch",
+                [f"batch/{n}"] + [f"unit/{u}" for u, *_ in units_of_batch(s)],
+                why=f"batch({n}): reviewed",
+                Batch=n,
+                Units=s.get("Units"),
+            )
             raise_batch(fleet, {"label": label, "key": f"batch/{n}"})
             return f
         if crew.agent_status(fleet, f"{label}-reviewer") is None:
@@ -11439,7 +13586,10 @@ def review_wait(fleet, a, agent, up):
             print(f"{ENDED_WITH}: batch {n}'s review is still running; nothing is recorded yet", file=sys.stderr)
             raise Stopped(3)
         if time.monotonic() >= deadline:
-            print(f"batch {n}'s review is still running after the wait's {a.timeout} ms: nothing is recorded yet", file=sys.stderr)
+            print(
+                f"batch {n}'s review is still running after the wait's {a.timeout} ms: nothing is recorded yet",
+                file=sys.stderr,
+            )
             raise Stopped(3)
         time.sleep(POLL)
 
@@ -11451,14 +13601,26 @@ def review_asked(fleet, label, a):
     standing reviewer is sent first (review_start), and the batch's start recorded as today, with no tab opened and no
     agent started; the reviewer's run hands it back with crew review delivered, which asks the planner. --wait refuses,
     since nothing waits on the batch: its delivery reaches the planner as an ask."""
-    not a.wait or fail(f"{label} runs its reviewer as its kind, so crew review --wait waits on nothing: the batch's "
-                       f"delivery reaches {label}-planner as an ask")
+    not a.wait or fail(
+        f"{label} runs its reviewer as its kind, so crew review --wait waits on nothing: the batch's "
+        f"delivery reaches {label}-planner as an ask"
+    )
     b = review_start(fleet, argparse.Namespace(label=label))
-    ask_write(fleet, label, "reviewer", "batch", agent(), names=f"batch/{b['N']}", key=f"batch/{b['N']}", words=b["PROMPT"])
-    record.emit(label, "review.start", [f"batch/{b['N']}", f"agent/{label}-reviewer"] + [f"unit/{u}" for u in b["NAMES"].split()],
-                why=f"batch({b['N']}): start review", Batch=b["N"], Units=b["UNITS"])
-    print(f"{label}-reviewer is asked batch {b['N']} of {label}, into {b['FILE']}: its run hands it back with crew review "
-          f"delivered, which asks {label}-planner")
+    ask_write(
+        fleet, label, "reviewer", "batch", agent(), names=f"batch/{b['N']}", key=f"batch/{b['N']}", words=b["PROMPT"]
+    )
+    record.emit(
+        label,
+        "review.start",
+        [f"batch/{b['N']}", f"agent/{label}-reviewer"] + [f"unit/{u}" for u in b["NAMES"].split()],
+        why=f"batch({b['N']}): start review",
+        Batch=b["N"],
+        Units=b["UNITS"],
+    )
+    print(
+        f"{label}-reviewer is asked batch {b['N']} of {label}, into {b['FILE']}: its run hands it back with crew review "
+        f"delivered, which asks {label}-planner"
+    )
 
 
 def batches_taken(turn, held):
@@ -11490,24 +13652,38 @@ def review_delivered(fleet, a):
     planner that stands is told as today. A batch whose summary is not written is refused by name once the others are
     delivered. Refused anywhere but the reviewer's run, with no open turn, or a turn that took no batch."""
     run = crew.run_here(fleet)
-    run and run[1] == "reviewer" or fail("crew review delivered runs in a run of a drive's reviewer, in its place "
-                                         "crew-reviewer--<label>, which hands back the batches its turn took")
+    run and run[1] == "reviewer" or fail(
+        "crew review delivered runs in a run of a drive's reviewer, in its place "
+        "crew-reviewer--<label>, which hands back the batches its turn took"
+    )
     label = run[0]
     a.label in (None, label) or fail(f"{label}-reviewer hands back {label}'s batches, not {a.label}'s")
     CONTEXT["label"] = label
     machine = crew.drive_of(fleet, label)["machine"]
-    machine == crew.this_host() or fail(f"{label}'s batches are written on {machine}, where its main level runs, not {crew.this_host()}")
+    machine == crew.this_host() or fail(
+        f"{label}'s batches are written on {machine}, where its main level runs, not {crew.this_host()}"
+    )
     repo, ref = state_of(fleet, label)
     tip = tip_of(repo, ref) or fail(f"{repo} has no {ref} yet: crew state init {label}")
     held, turns = asks.parse(show(repo, tip, "asks.rec"))
     turn = asks.open_turn(turns, f"{label}-reviewer") or fail(
-        f"{label}-reviewer has no open turn: crew role start takes the batches asked of it first")
-    taken = batches_taken(turn, held) or fail(f"{label}-reviewer's turn {turn['Turn']} took no batch, so it has none to hand back")
+        f"{label}-reviewer has no open turn: crew role start takes the batches asked of it first"
+    )
+    taken = batches_taken(turn, held) or fail(
+        f"{label}-reviewer's turn {turn['Turn']} took no batch, so it has none to hand back"
+    )
     planner = f"{label}-planner"
     kind = crew.role_runs(fleet, label, "planner") == crew.RUNS_ON_DEMAND
     entries, unwritten = local_entries(label, BATCH_DAYS), []
     for n in taken:
-        start = next((e for e in reversed(entries) if e.get("Act") == "review.start" and not e.get("Refused") and e.get("Batch") == str(n)), None)
+        start = next(
+            (
+                e
+                for e in reversed(entries)
+                if e.get("Act") == "review.start" and not e.get("Refused") and e.get("Batch") == str(n)
+            ),
+            None,
+        )
         f = batch_file(label, n)
         try:
             mtime = f.stat().st_mtime
@@ -11518,17 +13694,37 @@ def review_delivered(fleet, a):
             continue
         recorded = any(e.get("Act") == "review.batch" and e.get("Batch") == str(n) for e in entries)
         if not recorded:
-            record.emit(label, "review.batch", [f"batch/{n}"] + [f"unit/{u}" for u, *_ in units_of_batch(start)],
-                        why=f"batch({n}): reviewed", Batch=n, Units=start.get("Units"))
+            record.emit(
+                label,
+                "review.batch",
+                [f"batch/{n}"] + [f"unit/{u}" for u, *_ in units_of_batch(start)],
+                why=f"batch({n}): reviewed",
+                Batch=n,
+                Units=start.get("Units"),
+            )
         acts = Heard(fleet, planner if kind else None)
-        if not (recorded and cards.card_under(cards.host_entries(record, label, crew.this_host()), f"batch/{n}", planner)):
+        if not (
+            recorded and cards.card_under(cards.host_entries(record, label, crew.this_host()), f"batch/{n}", planner)
+        ):
             raise_batch(fleet, {"label": label, "key": f"batch/{n}"}, acts=acts)
         if kind:
             line = acts.heard or f"Its card is not raised here; crew rail --label {label} raises it."
-            ask_write(fleet, label, "planner", "delivered", f"{label}-reviewer", names=f"batch/{n}", key=f"delivered/{n}",
-                      words=f"Batch {n} of {label} is reviewed, its summary {f}. {line}")
+            ask_write(
+                fleet,
+                label,
+                "planner",
+                "delivered",
+                f"{label}-reviewer",
+                names=f"batch/{n}",
+                key=f"delivered/{n}",
+                words=f"Batch {n} of {label} is reviewed, its summary {f}. {line}",
+            )
         print(f"batch {n} of {label} is delivered: {f}")
-    not unwritten or fail("; ".join(f"batch {n}'s summary {f} is not written since its start, so it is not delivered" for n, f in unwritten))
+    not unwritten or fail(
+        "; ".join(
+            f"batch {n}'s summary {f} is not written since its start, so it is not delivered" for n, f in unwritten
+        )
+    )
 
 
 # A heading in a batch's summary: a Markdown heading, or a line that opens in bold and says little after it.
@@ -11588,9 +13784,16 @@ def batch_facts(n, entries, summary, subjects):
     if key in batch_closed(entries) or key in batch_settled(entries):
         return None
     previous = max((m for m, _, _ in batches(entries) if m < n), default=None)
-    units = [dict(unit=u, bolt=bolt, commit=sha, subject=subjects.get(u) or u.replace("-", " "),
-                  paragraph=summary_paragraph(summary, u) or f"The reviewer's summary has no section for {u}.")
-             for u, bolt, sha in units_of_batch(held[-1])]
+    units = [
+        dict(
+            unit=u,
+            bolt=bolt,
+            commit=sha,
+            subject=subjects.get(u) or u.replace("-", " "),
+            paragraph=summary_paragraph(summary, u) or f"The reviewer's summary has no section for {u}.",
+        )
+        for u, bolt, sha in units_of_batch(held[-1])
+    ]
     return dict(n=n, previous=previous, units=units, link=None)
 
 
@@ -11638,7 +13841,10 @@ def batch_made(fleet, label, facts, acts):
         try:
             got = acts.made(label, host, names)
         except Refusal as e:
-            print(f"batch {n}'s card carries nothing {joined(names)} made this raise: {host} did not answer ({e})", file=sys.stderr)
+            print(
+                f"batch {n}'s card carries nothing {joined(names)} made this raise: {host} did not answer ({e})",
+                file=sys.stderr,
+            )
             continue
         for u in facts["units"]:
             if u["unit"] not in names:
@@ -11647,7 +13853,11 @@ def batch_made(fleet, label, facts, acts):
             repo = unit_repo(requests, u["bolt"])
             for _, lines in u["made"]:
                 for m in map(cards.made_line, lines):
-                    ask = asked.get((host, repo, m.get("revision"))) if "branch" in m and "revision" in m and "address" not in m else None
+                    ask = (
+                        asked.get((host, repo, m.get("revision")))
+                        if "branch" in m and "revision" in m and "address" not in m
+                        else None
+                    )
                     if ask is not None:
                         u["up"][m["name"]] = runner.preview_report(reads, ask)
                         told[ask.get("Request")] = runner.preview_word(u["up"][m["name"]])
@@ -11696,13 +13906,28 @@ def raise_batch(fleet, row, acts=None, note=None):
         except Refusal as e:
             whys.append(str(e))
     if not t:
-        print(f"batch {n}'s card is not raised: crew can't tell where any of its units was built, so it has no kit to be filed "
-              f"in: {'; '.join(whys)}", file=sys.stderr)
+        print(
+            f"batch {n}'s card is not raised: crew can't tell where any of its units was built, so it has no kit to be filed "
+            f"in: {'; '.join(whys)}",
+            file=sys.stderr,
+        )
         return None
     build = built_again(cards.batch_card) if row.get("dead") else cards.batch_card
-    return told_kept(label, row["key"], told, row_card_change(fleet, label, owner, build, facts,
-                                                              note or "Raised again: crew could not find its earlier copy",
-                                                              card_where(card_kit(fleet, t, t["kit"]["name"], t["kit"])), acts))
+    return told_kept(
+        label,
+        row["key"],
+        told,
+        row_card_change(
+            fleet,
+            label,
+            owner,
+            build,
+            facts,
+            note or "Raised again: crew could not find its earlier copy",
+            card_where(card_kit(fleet, t, t["kit"]["name"], t["kit"])),
+            acts,
+        ),
+    )
 
 
 def built_saying(build, said):
@@ -11714,7 +13939,11 @@ def built_saying(build, said):
 
     def saying(facts):
         b = build(facts)
-        return dict(b, card=dict(b["card"], summary=cards.prose(" ".join(f"{w}." for w in said) + f"\n\n{b['card']['summary']}")))
+        return dict(
+            b,
+            card=dict(b["card"], summary=cards.prose(" ".join(f"{w}." for w in said) + f"\n\n{b['card']['summary']}")),
+        )
+
     return saying
 
 
@@ -11801,6 +14030,7 @@ def rail_record(fleet, found, props, crossed=None):
         landings += r["landings"]
         held[l] = r["held"]
         import ops  # ops.py imports nothing of this module
+
         machine = fleet["drives"][l]["machine"]
         mine, carded = acts_on(entries, "ops.", machine), acts_on(entries, "card.", machine)
         handed = ops.offers_handed(l, mine)  # an offer's files are kept on the main level's host alone, read there
@@ -11822,8 +14052,12 @@ def ops_lane(entries, machine):
     """The entries the board's Operation lane reads (ops.environments): the ops entries of the drive's main level's
     host and the landings, by time and Id, kept as the entries are (record.Gathered). A decision of facts alone
     (code.7)."""
-    return record.Gathered(sorted(acts_on(entries, "ops.", machine) + [e for e in entries if e.get("Act") == "bolt.land"],
-                                  key=lambda e: (e["At"], e["Id"])))
+    return record.Gathered(
+        sorted(
+            acts_on(entries, "ops.", machine) + [e for e in entries if e.get("Act") == "bolt.land"],
+            key=lambda e: (e["At"], e["Id"]),
+        )
+    )
 
 
 def record_reading(l, entries, plan, fresh, missing=None, crossed=None):
@@ -11831,10 +14065,19 @@ def record_reading(l, entries, plan, fresh, missing=None, crossed=None):
     follower while the entries' list, the plan's blob and the rest stand (once_over, plan.12): a runner's report, which
     moves neither, works none of it out again unless the crossed units' changes it reports moved."""
     blob = getattr(plan, "blob", None)
-    r = record_reading_of(l, entries, plan, fresh, missing) if blob is None else \
-        kept_reading(entries, l, blob, fresh, frozen(missing), plan, missing)
-    return dict(r, held=dict(r["held"], due=None if missing else {u for u, *_ in due_changes(plan, entries, crossed)},
-                             unanswered=None if missing else awaiting_answer(entries, crossed)))
+    r = (
+        record_reading_of(l, entries, plan, fresh, missing)
+        if blob is None
+        else kept_reading(entries, l, blob, fresh, frozen(missing), plan, missing)
+    )
+    return dict(
+        r,
+        held=dict(
+            r["held"],
+            due=None if missing else {u for u, *_ in due_changes(plan, entries, crossed)},
+            unanswered=None if missing else awaiting_answer(entries, crossed),
+        ),
+    )
 
 
 @once_over(keyed=4)
@@ -11880,44 +14123,107 @@ def record_reading_of(l, entries, plan, fresh, missing=None):
                     times.setdefault((l, o), utc(e["At"]))
         elif act == "card.post" and e.get("Card") and not e.get("Refused") and utc(e["At"]) >= fresh:
             if e.get("Key"):  # the same owner's card under the same key, but another, is the older copy, lost to it
-                for c in [c for c, d in posted.items() if (d["key"], d["by"]) == (e["Key"], e.get("By")) and c != e["Card"]]:
+                for c in [
+                    c for c, d in posted.items() if (d["key"], d["by"]) == (e["Key"], e.get("By")) and c != e["Card"]
+                ]:
                     del posted[c]
-            posted.setdefault(e["Card"], dict(label=l, card=e["Card"], key=e.get("Key"), on=(e["On"] or [None])[0],
-                                              by=e.get("By"), host=e.get("Host"), at=utc(e["At"])))
+            posted.setdefault(
+                e["Card"],
+                dict(
+                    label=l,
+                    card=e["Card"],
+                    key=e.get("Key"),
+                    on=(e["On"] or [None])[0],
+                    by=e.get("By"),
+                    host=e.get("Host"),
+                    at=utc(e["At"]),
+                ),
+            )
         elif act == "card.close" and e.get("Card") and not e.get("Refused"):  # a refused close leaves the card open
             posted.pop(e["Card"], None)
             if e.get("Key") and e.get("State") != "lost":  # a lost card's row still waits, for its card posted again
                 closed.add(e["Key"])
-        elif act == "card.answer" and e.get("Card") in posted and not e.get("Refused") and "answered" not in posted[e["Card"]]:
+        elif (
+            act == "card.answer"
+            and e.get("Card") in posted
+            and not e.get("Refused")
+            and "answered" not in posted[e["Card"]]
+        ):
             posted[e["Card"]]["answered"] = dict(at=utc(e["At"]), answer=e.get("Answer"), heads=e.get("Heads"))
         elif act == "bolt.land" and not e.get("Refused"):
             bolt = next((o[5:] for o in e["On"] if o.startswith("bolt/")), None)
             if bolt:
-                landings.append(dict(label=l, bolt=bolt, units=[o.split("/", 1)[1] for o in e["On"] if o.startswith(("unit/", "chore/"))], at=utc(e["At"]),
-                                     by=e.get("By"), host=e.get("Host")))
+                landings.append(
+                    dict(
+                        label=l,
+                        bolt=bolt,
+                        units=[o.split("/", 1)[1] for o in e["On"] if o.startswith(("unit/", "chore/"))],
+                        at=utc(e["At"]),
+                        by=e.get("By"),
+                        host=e.get("Host"),
+                    )
+                )
     settled = batch_settled(entries)
-    closed = {k for k in closed if not k.startswith("batch/")} | batch_closed(entries) | set(settled)  # a batch card posted again reopens its row
+    closed = (
+        {k for k in closed if not k.startswith("batch/")} | batch_closed(entries) | set(settled)
+    )  # a batch card posted again reopens its row
     # each landings key's open card in ops's name, as its last post or change showed it, with the bolts its answer ticked
     # whose land on that send was stopped (send_spent), and the sends kept on its closed cards (landings_sent), which say
     # how each bolt's card stands (card_stand)
-    ops_cards = sorted((c for c in posted.values() if (c["key"] or "").startswith("land/") and c["by"] == f"{l}-ops"), key=lambda c: c["at"])
-    land_cards = {c["key"]: dict(card=c["card"], heads=card_heads(shown_heads(entries, c["card"])),
-                                 taking=heads_taking(shown_heads(entries, c["card"])), answered=c.get("answered"),
-                                 spent=set(send_spent(entries, c["card"], [b for b, _, _ in card_heads((c.get("answered") or {}).get("heads"))])))
-                  for c in ops_cards}
-    sends = {k: landings_sent(entries, k, f"{l}-ops") for k in dict.fromkeys(
-        e["Key"] for e in entries if e.get("Act") == "card.close" and (e.get("Key") or "").startswith("land/") and e.get("Heads"))}
+    ops_cards = sorted(
+        (c for c in posted.values() if (c["key"] or "").startswith("land/") and c["by"] == f"{l}-ops"),
+        key=lambda c: c["at"],
+    )
+    land_cards = {
+        c["key"]: dict(
+            card=c["card"],
+            heads=card_heads(shown_heads(entries, c["card"])),
+            taking=heads_taking(shown_heads(entries, c["card"])),
+            answered=c.get("answered"),
+            spent=set(
+                send_spent(entries, c["card"], [b for b, _, _ in card_heads((c.get("answered") or {}).get("heads"))])
+            ),
+        )
+        for c in ops_cards
+    }
+    sends = {
+        k: landings_sent(entries, k, f"{l}-ops")
+        for k in dict.fromkeys(
+            e["Key"]
+            for e in entries
+            if e.get("Act") == "card.close" and (e.get("Key") or "").startswith("land/") and e.get("Heads")
+        )
+    }
     # each kit's bolts landed on proof still to be told on its landings card (told_on), and the form of each bolt's newest
     # land posted, proof or a send's (a-proven-bolt-lands-on-proof, Decisions 4 and 7)
-    told = {k: t for k in drive_kits(plan, landings_entries(entries)) for t in [told_on(entries, f"land/{k}", f"{l}-ops", k)] if t}
-    forms = {o[5:]: e.get("Form") or "send" for e in entries if e.get("Act") == "bolt.submit" and not e.get("Refused")
-             and e.get("Outcome") == "asked" and e.get("Request") for o in e.get("On") or [] if (o or "").startswith("bolt/")}
-    held = dict(batches=batches(entries), closed=closed, settled=settled, posts=batch_posts(entries), told=told, forms=forms,
-                refused=refusals(entries), stopped=stops(entries),
-                phases=landing_phases(entries),
-                forecasts=[e for e in entries if e.get("Act") == "forecast"],
-                left=[e for e in entries if e.get("Act") in ("landing.left", "bolt.leave")],
-                land_cards=land_cards, sends=sends)
+    told = {
+        k: t
+        for k in drive_kits(plan, landings_entries(entries))
+        for t in [told_on(entries, f"land/{k}", f"{l}-ops", k)]
+        if t
+    }
+    forms = {
+        o[5:]: e.get("Form") or "send"
+        for e in entries
+        if e.get("Act") == "bolt.submit" and not e.get("Refused") and e.get("Outcome") == "asked" and e.get("Request")
+        for o in e.get("On") or []
+        if (o or "").startswith("bolt/")
+    }
+    held = dict(
+        batches=batches(entries),
+        closed=closed,
+        settled=settled,
+        posts=batch_posts(entries),
+        told=told,
+        forms=forms,
+        refused=refusals(entries),
+        stopped=stops(entries),
+        phases=landing_phases(entries),
+        forecasts=[e for e in entries if e.get("Act") == "forecast"],
+        left=[e for e in entries if e.get("Act") in ("landing.left", "bolt.leave")],
+        land_cards=land_cards,
+        sends=sends,
+    )
     return dict(times=times, cards=list(posted.values()), landings=landings, held=held)
 
 
@@ -11979,10 +14285,22 @@ def rail_rows(fleet, found, sv, props, times, held=None, runs=None):
         l, n = d["label"], d["proposal"]
         what = [f"proposal {n} ({l}), by {d['by']}: {d['case'].splitlines()[0][:70]}"]
         at = times.get((l, f"proposal/{n}"))
-        rows.append(dict(group="proposals", label=l, key=f"proposal/{d.get('first') or n}", at=at or utc(f"{d['opened']}T00:00:00Z"),
-                         date=None if at else d["opened"], what=what, doc=("page", l, n),
-                         cmds=[("read", f"crew plan proposed {n} --label {l}"), ("open", f"crew plan proposed {n} --label {l} --open"),
-                               ("answer", f"crew plan approve {n} --label {l}")]))
+        rows.append(
+            dict(
+                group="proposals",
+                label=l,
+                key=f"proposal/{d.get('first') or n}",
+                at=at or utc(f"{d['opened']}T00:00:00Z"),
+                date=None if at else d["opened"],
+                what=what,
+                doc=("page", l, n),
+                cmds=[
+                    ("read", f"crew plan proposed {n} --label {l}"),
+                    ("open", f"crew plan proposed {n} --label {l} --open"),
+                    ("answer", f"crew plan approve {n} --label {l}"),
+                ],
+            )
+        )
     for l, h in held.items():
         main = fleet["drives"][l]["machine"]
         for n, at, units in h["batches"]:
@@ -11993,11 +14311,20 @@ def rail_rows(fleet, found, sv, props, times, held=None, runs=None):
                 f = str(batch_file(l, n)) if main == here else None
                 k = key.partition("-")[2]
                 card = f", card {k} of {-(-len(units) // 5)}" if k else ""
-                rows.append(dict(group="batches", label=l, key=key, at=utc(at), doc=("batch", l, n),
-                                 units=[u for u, *_ in part], commits={u: sha for u, _, sha in part},
-                                 what=[f"batch {n} ({l}){card}: " + ", ".join(f"{u} ({bolt})" for u, bolt, _ in part)],
-                                 cmds=([("open", opener(fleet, main, here, f))] if f else [])
-                                 + [("answer", f'crew tell {l}-planner "On batch {n}: "')]))
+                rows.append(
+                    dict(
+                        group="batches",
+                        label=l,
+                        key=key,
+                        at=utc(at),
+                        doc=("batch", l, n),
+                        units=[u for u, *_ in part],
+                        commits={u: sha for u, _, sha in part},
+                        what=[f"batch {n} ({l}){card}: " + ", ".join(f"{u} ({bolt})" for u, bolt, _ in part)],
+                        cmds=([("open", opener(fleet, main, here, f))] if f else [])
+                        + [("answer", f'crew tell {l}-planner "On batch {n}: "')],
+                    )
+                )
     for l, _, _, plan in found:
         if not plan:
             continue
@@ -12013,7 +14340,13 @@ def rail_rows(fleet, found, sv, props, times, held=None, runs=None):
             units = plan.work_of(b.name())
             stages = [st.of(u.name())["stage"] for u in units]
             at, head = k["bolts"].get(b.name(), {}).get("head_at"), k["bolts"].get(b.name(), {}).get("head")
-            if not (stages and at and head and all(x in ("merged", "landed") for x in stages) and not all(x == "landed" for x in stages)):
+            if not (
+                stages
+                and at
+                and head
+                and all(x in ("merged", "landed") for x in stages)
+                and not all(x == "landed" for x in stages)
+            ):
                 continue
             due, waits = held.get(l, {}).get("due"), held.get(l, {}).get("unanswered") or {}
             outside = [u.name() for u in units if due is not None and u.name() in due]
@@ -12027,15 +14360,34 @@ def rail_rows(fleet, found, sv, props, times, held=None, runs=None):
                 lands = [f"lands once its verification is green; now {verdict}"]
                 known = f"its verification can't be read: {verdict}" if state == "unknown" else True
             elif due is None and l in held:
-                lands = [f"whether every unit's latest change has been in a batch can't be told: {l}/main could not be read"]
+                lands = [
+                    f"whether every unit's latest change has been in a batch can't be told: {l}/main could not be read"
+                ]
                 known = lands[0]
             else:  # in a batch whose card the user has answered (briefs.12)
-                lands = ([f"lands once {either(outside)} " + ("has" if len(outside) == 1 else "have") + " been in a batch, which is due for them"]
-                         if outside else []) + ([f"lands once you have answered batch{'' if len(unread) == 1 else 'es'} "
-                                                 f"{joined([str(n) for n in unread])}"] if unread else [])
+                lands = (
+                    [
+                        f"lands once {either(outside)} "
+                        + ("has" if len(outside) == 1 else "have")
+                        + " been in a batch, which is due for them"
+                    ]
+                    if outside
+                    else []
+                ) + (
+                    [
+                        f"lands once you have answered batch{'' if len(unread) == 1 else 'es'} "
+                        f"{joined([str(n) for n in unread])}"
+                    ]
+                    if unread
+                    else []
+                )
                 batches = list(unread) if not outside else []
             # A started bolt holds its fixes as Flume places, read from the runner's records (Decision 10).
-            fixes = sorted(w for w, _, s in st.fixes(b) if s["stage"] not in ("merged", "landed", "dropped")) if b.get("Path") == "flume" else []
+            fixes = (
+                sorted(w for w, _, s in st.fixes(b) if s["stage"] not in ("merged", "landed", "dropped"))
+                if b.get("Path") == "flume"
+                else []
+            )
             refused = held_at(held.get(l, {}).get("refused") or {}, b.name(), head)
             stop = stopped_at(held.get(l, {}).get("stopped") or {}, b.name(), head)
             conflict = main_conflict(held.get(l, {}).get("forecasts") or [], b.name(), head)
@@ -12045,29 +14397,57 @@ def rail_rows(fleet, found, sv, props, times, held=None, runs=None):
             carry = carries_said(bk.get("carries"), bk.get("carries_error"))
             landing = st.landing(b)
             o = (landing or {}).get("outcome")
-            if o == "landed":  # as the runner reports it or as its kit's main holds it: its close is crew's next read (Decision 6)
+            if (
+                o == "landed"
+            ):  # as the runner reports it or as its kit's main holds it: its close is crew's next read (Decision 6)
                 continue
             here = not (phase or {}).get("head") or at_head(phase["head"], head)  # the head its last land was posted at
             waiting = None  # what its land waits on: the places Flume names on its branch (a-land-waits-while-a-place-on-its-bolts-branch-is-live, Decision 5)
             if o == "stopped" and here and not stop:  # the runner's or Flume's stop, before a read records it
-                stop = (landing.get("words") or "").strip().splitlines()[0] if (landing.get("words") or "").strip() else "stopped"
-            if o in ("legacy", "unknown") or o == "refused" and here or o in ("asked", "submitted") or (
-                    o != "stopped" and phase and phase["state"] in ("queued", "again", "asked")):
+                stop = (
+                    (landing.get("words") or "").strip().splitlines()[0]
+                    if (landing.get("words") or "").strip()
+                    else "stopped"
+                )
+            if (
+                o in ("legacy", "unknown")
+                or o == "refused"
+                and here
+                or o in ("asked", "submitted")
+                or (o != "stopped" and phase and phase["state"] in ("queued", "again", "asked"))
+            ):
                 batches = []  # a line after the batch line replaces it: no batch alone keeps the bolt
             if o == "unknown":
                 known = f"its landing can't be read: {landing.get('why') or 'the runner reports it unknown'}"
             if o == "legacy":  # it lands under the crew that started it (Decision 9)
                 lands = [landing["words"]]
-            elif o == "refused" and here:  # Flume refused it at this head, recorded or not: held in Flume's words (rail-cards)
+            elif (
+                o == "refused" and here
+            ):  # Flume refused it at this head, recorded or not: held in Flume's words (rail-cards)
                 lands = [landing_line(landing, phase, head, b.name())]
             elif o == "unknown":  # crew can't tell it from the runner's report: said, and why (read.1)
-                lands = [landing_line(landing, phase, head, b.name()) + (": no unit, chore or fix joins it until its outcome is read"
-                                                                         if phase and phase["state"] in ("queued", "again", "asked") else "")]
-            elif o == "waiting" and not lands:  # its land refused while Flume names a place on its branch: no stop, its send standing
+                lands = [
+                    landing_line(landing, phase, head, b.name())
+                    + (
+                        ": no unit, chore or fix joins it until its outcome is read"
+                        if phase and phase["state"] in ("queued", "again", "asked")
+                        else ""
+                    )
+                ]
+            elif (
+                o == "waiting" and not lands
+            ):  # its land refused while Flume names a place on its branch: no stop, its send standing
                 waiting = landing_line(landing, phase, head, b.name())
-            elif o in ("asked", "submitted") or o != "stopped" and phase and phase["state"] in ("queued", "again", "asked"):
+            elif (
+                o in ("asked", "submitted")
+                or o != "stopped"
+                and phase
+                and phase["state"] in ("queued", "again", "asked")
+            ):
                 said = landing_line(landing, phase, head, b.name()) or ""
-                if (held.get(l, {}).get("forms") or {}).get(b.name()) == "proof":  # its land posted on proof (Decision 7)
+                if (held.get(l, {}).get("forms") or {}).get(
+                    b.name()
+                ) == "proof":  # its land posted on proof (Decision 7)
                     said = said.replace("landing asked, request", "landing on proof asked, request", 1)
                 lands = [f"{said}: no unit, chore or fix joins it until its outcome is read"]
             elif not lands and carry:  # another bolt's work it carries holds it as a conflict does (plan.8)
@@ -12075,65 +14455,147 @@ def rail_rows(fleet, found, sv, props, times, held=None, runs=None):
             elif not lands and fixes:  # a fix started on the bolt holds its landing
                 lands = [f"lands once {either(sorted(fixes))} has merged or been dropped"]
             elif not lands and refused:  # sluice rejected its landing at this head (refused_at), the bolt open for work
-                lands = [f"landing rejected at {head[:7]}, open for work: it lands again once a fix moves its head: {refused}"]
-            elif not lands and conflict and left_of(held.get(l, {}).get("left") or [], f"land/{kit_name}", {b.name(): head}):
-                lands = [f"left by the user: takes main first once ticked, forecast to conflict with main on {joined(conflict[1])}"]
+                lands = [
+                    f"landing rejected at {head[:7]}, open for work: it lands again once a fix moves its head: {refused}"
+                ]
+            elif (
+                not lands
+                and conflict
+                and left_of(held.get(l, {}).get("left") or [], f"land/{kit_name}", {b.name(): head})
+            ):
+                lands = [
+                    f"left by the user: takes main first once ticked, forecast to conflict with main on {joined(conflict[1])}"
+                ]
             elif not lands and conflict:  # forecast at this head to conflict with what main holds (main_conflict)
-                lands = [f"takes main first: forecast to conflict with main on {joined(conflict[1])}, until a fix "
-                         "taking main in moves its head"]
-            elif not lands and o == "none" and landing.get("places"):  # no land of it is asked while Flume names a place there
+                lands = [
+                    f"takes main first: forecast to conflict with main on {joined(conflict[1])}, until a fix "
+                    "taking main in moves its head"
+                ]
+            elif (
+                not lands and o == "none" and landing.get("places")
+            ):  # no land of it is asked while Flume names a place there
                 places = landing["places"]
-                waiting = (f"no land of it is asked while {runner.places_said(places)} {'is' if len(places) == 1 else 'are'} live "
-                           f"on bolt/{b.name()}: crew asks the runner once none is")
+                waiting = (
+                    f"no land of it is asked while {runner.places_said(places)} {'is' if len(places) == 1 else 'are'} live "
+                    f"on bolt/{b.name()}: crew asks the runner once none is"
+                )
             # how the bolt lands once it can (lands_by): on proof, on the user's send, or once a hold is lifted (Decision 7)
             stays = b.get("Stays") == "yes"
             left = bool(left_of(held.get(l, {}).get("left") or [], f"land/{kit_name}", {b.name(): head}))
             hold = hold_on(plan, kit_name)
             how = lands_by({"bolt": b.name()}, stays, left, stop, hold)
             if how == "proof":
-                can = [f"lands on proof: crew asks the runner to land it in {l}-ops's name at the next read of the rail on the main "
-                       "level's host"]
+                can = [
+                    f"lands on proof: crew asks the runner to land it in {l}-ops's name at the next read of the rail on the main "
+                    "level's host"
+                ]
             elif how == "hold":
-                can = [f"held by the hold on {held_named(l, hold['kit'])}, \"{hold['why']}\": it lands on proof once the hold is lifted"]
+                can = [
+                    f'held by the hold on {held_named(l, hold["kit"])}, "{hold["why"]}": it lands on proof once the hold is lifted'
+                ]
             else:
-                can = [("stays: can" if stays else "left by you: can" if left else "can") + f" land on your send of land/{kit_name}"] + (
-                    [f"its last landing at {head[:7]} was stopped, nothing of the bolt's: {stop.rstrip('.')}; it lands on your next send"]
-                    if stop else [])  # stopped_at, holding nothing
+                can = [
+                    ("stays: can" if stays else "left by you: can" if left else "can")
+                    + f" land on your send of land/{kit_name}"
+                ] + (
+                    [
+                        f"its last landing at {head[:7]} was stopped, nothing of the bolt's: {stop.rstrip('.')}; it lands on your next send"
+                    ]
+                    if stop
+                    else []
+                )  # stopped_at, holding nothing
             can += [waiting] if waiting else []  # how it lands, then what its land waits on (Decision 5)
             # how the kit's card stands for the bolt, once the run record was read, for a row the card asks about (card_stand,
             # design Decision 8)
-            stand = card_stand(b.name(), head, not lands, (held[l].get("land_cards") or {}).get(f"land/{kit_name}"),
-                               (held[l].get("sends") or {}).get(f"land/{kit_name}") or {}) if l in held and how == "send" else None
-            wait = user_wait(dict(can=not lands, how=how, stays=stays, left=left, stop=stop, hold=hold, batches=batches, known=known))
+            stand = (
+                card_stand(
+                    b.name(),
+                    head,
+                    not lands,
+                    (held[l].get("land_cards") or {}).get(f"land/{kit_name}"),
+                    (held[l].get("sends") or {}).get(f"land/{kit_name}") or {},
+                )
+                if l in held and how == "send"
+                else None
+            )
+            wait = user_wait(
+                dict(can=not lands, how=how, stays=stays, left=left, stop=stop, hold=hold, batches=batches, known=known)
+            )
             kits.setdefault(kit_name, []).append(
-                dict(bolt=b.name(), host=host, at=at, can=not lands, head=head, stays=stays, how=how, wait=wait, line=f"{b.name()}, on {host}"
-                     + (f", {path}" if path else "") + ": " + "; ".join((lands or can) + ([stand_said(stand, kit_name, l, head)] if stand else []))))
+                dict(
+                    bolt=b.name(),
+                    host=host,
+                    at=at,
+                    can=not lands,
+                    head=head,
+                    stays=stays,
+                    how=how,
+                    wait=wait,
+                    line=f"{b.name()}, on {host}"
+                    + (f", {path}" if path else "")
+                    + ": "
+                    + "; ".join((lands or can) + ([stand_said(stand, kit_name, l, head)] if stand else [])),
+                )
+            )
         waiting = {}
         for f in runner.main_fixes_waiting(*(runs or {}).get(l, ([], {}))):
-            if (f["landing"] or {}).get("outcome") != "landed":  # one Flume reports landed is its card's to close (fix_rows)
+            if (f["landing"] or {}).get(
+                "outcome"
+            ) != "landed":  # one Flume reports landed is its card's to close (fix_rows)
                 waiting.setdefault(f["kit"], []).append(f)
         told = (held.get(l, {}).get("told") or {}) if l in held else {}
-        for kit_name in list(kits) + [k_ for k_ in waiting if k_ not in kits] + [k_ for k_ in told if k_ not in kits and k_ not in waiting]:
+        for kit_name in (
+            list(kits)
+            + [k_ for k_ in waiting if k_ not in kits]
+            + [k_ for k_ in told if k_ not in kits and k_ not in waiting]
+        ):
             bolts, fixes = kits.get(kit_name, []), [main_fix_line(l, kit_name, f) for f in waiting.get(kit_name, [])]
             landed = [dict(bolt=b_, commit=c, at=t) for b_, c, t in told.get(kit_name, [])]
-            items = ([plural_of(len(fixes), "fix of main", "fixes of main")] if fixes else []) + ([plural_of(len(bolts), "bolt", "bolts")] if bolts else [])
-            sends = all(x.get("how", "send") == "send" for x in bolts)  # every bolt lands on the send, as every fix does
-            what = ([f"{kit_name} ({l}): {' and '.join(items)} {'waits' if len(fixes) + len(bolts) == 1 else 'wait'} to land on its main"
-                     + (", in the plan's order" if bolts else "")
-                     + (f"; each lands on your send of land/{kit_name}" if sends else "; each says how it lands")] if items else
-                    [f"{kit_name} ({l}): {plural_of(len(landed), 'bolt', 'bolts')} landed on proof, told on land/{kit_name}"])
+            items = ([plural_of(len(fixes), "fix of main", "fixes of main")] if fixes else []) + (
+                [plural_of(len(bolts), "bolt", "bolts")] if bolts else []
+            )
+            sends = all(
+                x.get("how", "send") == "send" for x in bolts
+            )  # every bolt lands on the send, as every fix does
+            what = (
+                [
+                    f"{kit_name} ({l}): {' and '.join(items)} {'waits' if len(fixes) + len(bolts) == 1 else 'wait'} to land on its main"
+                    + (", in the plan's order" if bolts else "")
+                    + (f"; each lands on your send of land/{kit_name}" if sends else "; each says how it lands")
+                ]
+                if items
+                else [
+                    f"{kit_name} ({l}): {plural_of(len(landed), 'bolt', 'bolts')} landed on proof, told on land/{kit_name}"
+                ]
+            )
             what += [f["line"] for f in fixes] + [x["line"] for x in bolts]
             what += [f"{t['bolt']} landed on proof at {t['commit'][:7]}, told on land/{kit_name}" for t in landed]
-            asks = bool(landed) or any(f["can"] for f in fixes) or any(x["can"] and x.get("how") == "send" for x in bolts)
+            asks = (
+                bool(landed) or any(f["can"] for f in fixes) or any(x["can"] and x.get("how") == "send" for x in bolts)
+            )
             # no command for main-level ops: the user's send on the kit's card is the one word, which crew carries to the
             # runner itself (crew-lands-each-bolt-through-flumes-base-place, Decision 4)
-            rows.append(dict(group="land", label=l, key=f"land/{kit_name}",
-                             at=min([utc(x["at"]) for x in bolts] + [f["at"] for f in fixes if f["at"]] + [utc(t["at"]) for t in landed if t["at"]]
-                                    or [utc(datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))]),
-                             doc=None, what=what, cmds=[],
-                             bolts=[{k_: x[k_] for k_ in ("bolt", "host", "can", "head", "stays", "wait")} for x in bolts],
-                             fixes=[{k_: f[k_] for k_ in ("fix", "host", "can", "send", "stopped")} for f in fixes], told=landed, asks=asks,
-                             lands={x["bolt"]: x["how"] for x in bolts}))
+            rows.append(
+                dict(
+                    group="land",
+                    label=l,
+                    key=f"land/{kit_name}",
+                    at=min(
+                        [utc(x["at"]) for x in bolts]
+                        + [f["at"] for f in fixes if f["at"]]
+                        + [utc(t["at"]) for t in landed if t["at"]]
+                        or [utc(datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))]
+                    ),
+                    doc=None,
+                    what=what,
+                    cmds=[],
+                    bolts=[{k_: x[k_] for k_ in ("bolt", "host", "can", "head", "stays", "wait")} for x in bolts],
+                    fixes=[{k_: f[k_] for k_ in ("fix", "host", "can", "send", "stopped")} for f in fixes],
+                    told=landed,
+                    asks=asks,
+                    lands={x["bolt"]: x["how"] for x in bolts},
+                )
+            )
     return rows
 
 
@@ -12186,17 +14648,24 @@ def wait_words(label, kit, wait, head):
     batch under a hold naming the lift after. None for a bolt that waits on nothing of the user's or whose wait can't
     be told. A decision of facts alone (code.7)."""
     on, hold = wait.get("on"), wait.get("hold")
-    lift = (f'lifting the hold on {held_named(label, hold["kit"])} ("{hold["why"]}") with crew plan go' if hold else None)
+    lift = f'lifting the hold on {held_named(label, hold["kit"])} ("{hold["why"]}") with crew plan go' if hold else None
     if on == "send":
-        why = {"stays": "it is marked to stay", "left": "they left it unticked on an earlier send",
-               "stopped": f"its land at {(head or '')[:7]} was stopped"}[wait["why"]]
+        why = {
+            "stays": "it is marked to stay",
+            "left": "they left it unticked on an earlier send",
+            "stopped": f"its land at {(head or '')[:7]} was stopped",
+        }[wait["why"]]
         words = f"the user, by their send of its row on {kit}'s landings card, land/{kit}: {why}"
     elif on == "hold" and lift:
         return f"the user, by {lift}: it then lands on proof"
     elif on == "batch" and wait.get("batches"):
         ns = [str(n) for n in wait["batches"]]
-        words = ("the user, by answering review " + (f"batch {ns[0]} on its card" if len(ns) == 1 else f"batches {joined(ns)} on their cards")
-                 + ", " + joined([f"batch/{n}" for n in ns]))
+        words = (
+            "the user, by answering review "
+            + (f"batch {ns[0]} on its card" if len(ns) == 1 else f"batches {joined(ns)} on their cards")
+            + ", "
+            + joined([f"batch/{n}" for n in ns])
+        )
     else:
         return None
     return words + (f"; then by {lift}" if lift else "")
@@ -12220,8 +14689,11 @@ def card_stand(bolt, head, can, card, sends):
     answered = (card or {}).get("answered")
     if card and not answered and bolt in shown:
         return ("carries", None if at_head(shown[bolt], head) else shown[bolt])
-    if (answered and bolt in {b for b, _, _ in card_heads(answered.get("heads"))}
-            and bolt not in ((card or {}).get("spent") or ())):
+    if (
+        answered
+        and bolt in {b for b, _, _ in card_heads(answered.get("heads"))}
+        and bolt not in ((card or {}).get("spent") or ())
+    ):
         return ("holds",)
     if bolt in sends and bolt not in shown:
         return ("holds",)
@@ -12256,20 +14728,38 @@ def unoffered(rows, card, sends):
     def held(b, head):  # a send stands for the row at the head it was sent at, its head now; a fix of main by its name
         at = shown.get(b) if b in ticked and b not in spent else sends.get(b) if b in sends and b not in shown else None
         return at is not None and (not head or at_head(at, head))
-    return [b for b, head, can in rows
-            if can and not held(b, head)
-            and (b not in shown or head and not at_head(shown[b], head) or b in taking or answered and (b in waits or b in spent))]
+
+    return [
+        b
+        for b, head, can in rows
+        if can
+        and not held(b, head)
+        and (
+            b not in shown
+            or head
+            and not at_head(shown[b], head)
+            or b in taking
+            or answered
+            and (b in waits or b in spent)
+        )
+    ]
 
 
 def stand_said(stand, kit, label, head):
     """A bolt's card stand (card_stand) in the words its land line ends with, before its time."""
     if stand[0] == "carries":
-        return (f"carried by land/{kit} at {stand[1]}, its head now {head[:7]}, waiting on you" if stand[1] else
-                f"carried by land/{kit}, waiting on you")
+        return (
+            f"carried by land/{kit} at {stand[1]}, its head now {head[:7]}, waiting on you"
+            if stand[1]
+            else f"carried by land/{kit}, waiting on you"
+        )
     if stand[0] == "holds":
         return f"held by your send on land/{kit}: crew asks the runner to land it on that send"
-    return (f"follows: the card after land/{kit}'s answered one carries it" if stand[1] else
-            f"follows: the next card under land/{kit} carries it")
+    return (
+        f"follows: the card after land/{kit}'s answered one carries it"
+        if stand[1]
+        else f"follows: the next card under land/{kit} carries it"
+    )
 
 
 def main_fix_line(label, kit, f):
@@ -12287,15 +14777,31 @@ def main_fix_line(label, kit, f):
     send, l = f"land/{kit}", f.get("landing") or {}
     first = (f["brief"].strip().splitlines() or [""])[0]
     words = ((l.get("words") or "").strip().splitlines() or [""])[0]
-    then = (f"its landing at {(f.get('head') or '')[:7]} was stopped, nothing of the fix's: {words}; it lands again on your "
-            f"send of {send}" if l.get("outcome") == "stopped" else
-            f"{runner.landing_said(l)}; a card asks for it again once it can land" if l.get("outcome") == "refused" else
-            f"can land on your send of {send}" if f["sent"] is None else
-            f"sent on the user's word (request {f['sent']}): " + (runner.landing_said(l) if l else f"the runner on {f['host']} submits it"))
-    at = datetime.datetime.fromtimestamp(f["since"], datetime.timezone.utc) if f["since"] is not None else utc(f["carried"])
-    return dict(fix=f"main--{f['name']}", host=f["host"], can=f["sent"] is None and l.get("outcome") != "refused", send=send, at=at,
-                stopped=l.get("outcome") == "stopped",
-                line=f"fix main--{f['name']}" + (f" on {f['host']}" if f["host"] else "") + f": {first}; {then}")
+    then = (
+        f"its landing at {(f.get('head') or '')[:7]} was stopped, nothing of the fix's: {words}; it lands again on your "
+        f"send of {send}"
+        if l.get("outcome") == "stopped"
+        else f"{runner.landing_said(l)}; a card asks for it again once it can land"
+        if l.get("outcome") == "refused"
+        else f"can land on your send of {send}"
+        if f["sent"] is None
+        else f"sent on the user's word (request {f['sent']}): "
+        + (runner.landing_said(l) if l else f"the runner on {f['host']} submits it")
+    )
+    at = (
+        datetime.datetime.fromtimestamp(f["since"], datetime.timezone.utc)
+        if f["since"] is not None
+        else utc(f["carried"])
+    )
+    return dict(
+        fix=f"main--{f['name']}",
+        host=f["host"],
+        can=f["sent"] is None and l.get("outcome") != "refused",
+        send=send,
+        at=at,
+        stopped=l.get("outcome") == "stopped",
+        line=f"fix main--{f['name']}" + (f" on {f['host']}" if f["host"] else "") + f": {first}; {then}",
+    )
 
 
 def plural_of(n, one, more):
@@ -12322,16 +14828,20 @@ def record_cards(cards, unread):
     """The open cards under a decision record's key the user has not answered, oldest first: no row's, so never among
     the cards with no row; one they answered waits on its asker (answered_cards). A card is left out while its
     drive's record could not be read, as stray_cards leaves one out, since its close may not have been read."""
-    return sorted((c for c in cards if card_kind(c["key"]) == "record" and not c.get("answered") and not unjudged(unread, c)),
-                  key=lambda c: (c["at"], c["card"]))
+    return sorted(
+        (c for c in cards if card_kind(c["key"]) == "record" and not c.get("answered") and not unjudged(unread, c)),
+        key=lambda c: (c["at"], c["card"]),
+    )
 
 
 def question_cards(cards, unread):
     """The open questions the four asking roles posted in their own name the user has not answered, oldest first
     (briefs.11), but one whose drive's record could not be read, as record_cards leaves one out; one they answered
     waits on its asker (answered_cards)."""
-    return sorted((c for c in cards if card_kind(c["key"]) == "question" and not c.get("answered") and not unjudged(unread, c)),
-                  key=lambda c: (c["at"], c["card"]))
+    return sorted(
+        (c for c in cards if card_kind(c["key"]) == "question" and not c.get("answered") and not unjudged(unread, c)),
+        key=lambda c: (c["at"], c["card"]),
+    )
 
 
 def answered_cards(cards, unread, rows, logs):
@@ -12341,10 +14851,23 @@ def answered_cards(cards, unread, rows, logs):
     land (send_waits, the sweep leaving it); none whose drive's record could not be read. A decision of facts
     alone (code.7)."""
     rowed = {(r["label"], r["key"]) for r in rows}
-    return sorted((c for c in cards if c.get("answered") and not unjudged(unread, c) and (
-        card_kind(c["key"]) in ("question", "record") or (
-            (c["label"], c["key"]) not in rowed and re.fullmatch(r"land/[a-z0-9][a-z0-9-]*", c["key"] or "")
-            and send_waits(logs.get(c["label"], []), c["card"])))), key=lambda c: (c["at"], c["card"]))
+    return sorted(
+        (
+            c
+            for c in cards
+            if c.get("answered")
+            and not unjudged(unread, c)
+            and (
+                card_kind(c["key"]) in ("question", "record")
+                or (
+                    (c["label"], c["key"]) not in rowed
+                    and re.fullmatch(r"land/[a-z0-9][a-z0-9-]*", c["key"] or "")
+                    and send_waits(logs.get(c["label"], []), c["card"])
+                )
+            )
+        ),
+        key=lambda c: (c["at"], c["card"]),
+    )
 
 
 def answered_waits(c, entries):
@@ -12356,16 +14879,25 @@ def answered_waits(c, entries):
     notes; a deploy, ops's record of the word, or, once the word stands (ops.word_stands), the deploy's end; a step,
     ops's record of it; anything else, its owner's act on it. A decision of facts alone (code.7)."""
     import ops  # its decision of a deploy's word alone
+
     by, a = c["by"], c.get("answered") or {}
     kind = (c["key"] or "").split("/")[0]
     if kind == "land":
         bolts = [b for b, _, _ in card_heads(a.get("heads"))]
         at = a.get("at")
-        since = at.astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ") if isinstance(at, datetime.datetime) else ""
+        since = (
+            at.astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+            if isinstance(at, datetime.datetime)
+            else ""
+        )
         waits = ticked_waits(entries, c["card"], bolts, since)
-        return (f"waits on the runner to land {joined(waits)}" if waits else
-                "every bolt it ticked has landed or been stopped: crew's next raise closes it" if bolts else
-                f"sent with no bolt ticked: waits on {by} to close it")
+        return (
+            f"waits on the runner to land {joined(waits)}"
+            if waits
+            else "every bolt it ticked has landed or been stopped: crew's next raise closes it"
+            if bolts
+            else f"sent with no bolt ticked: waits on {by} to close it"
+        )
     if kind == "proposal":
         said = a.get("answer") or ""
         yes = re.search(r"\bapproved\b", said) or re.search(r"\bticked (?!none)", said)
@@ -12373,7 +14905,11 @@ def answered_waits(c, entries):
     if kind == "batch":
         return f"waits on {by} to hand on its notes"
     if kind == "deploy":
-        return "your word stands: the deploy's end closes it" if ops.word_stands(c["key"], entries) else f"waits on {by} to record your word"
+        return (
+            "your word stands: the deploy's end closes it"
+            if ops.word_stands(c["key"], entries)
+            else f"waits on {by} to record your word"
+        )
     if kind == "op":
         return f"waits on {by} to record it"
     return f"waits on {by} to act on it"
@@ -12396,7 +14932,9 @@ def send_waits(entries, card):
     first recorded, with no bolt.land or bolt.drop of it since, none refused, and no land of it that send posted
     stopped, which spends the send (send_spent); [] when the run record (entries) holds no answer of the card, or one
     ticking none. A decision of facts alone (code.7)."""
-    answer = next((e for e in entries if e.get("Act") == "card.answer" and e.get("Card") == card and not e.get("Refused")), None)
+    answer = next(
+        (e for e in entries if e.get("Act") == "card.answer" and e.get("Card") == card and not e.get("Refused")), None
+    )
     if answer is None:
         return []
     return ticked_waits(entries, card, [b for b, _, _ in card_heads(answer.get("Heads"))], answer.get("At") or "")
@@ -12409,8 +14947,13 @@ def ticked_waits(entries, card, ticked, since=""):
     stopped (send_spent); one whose land waits on the places Flume names on its branch is still waited on, a wait
     spending no send (waits; a-land-waits-while-a-place-on-its-bolts-branch-is-live, Decision 3). A decision of facts
     alone (code.7)."""
-    ended = {o[5:] for e in entries if e.get("Act") in ("bolt.land", "bolt.drop") and not e.get("Refused") and (e.get("At") or "") >= since
-             for o in e.get("On") or [] if o.startswith("bolt/")}
+    ended = {
+        o[5:]
+        for e in entries
+        if e.get("Act") in ("bolt.land", "bolt.drop") and not e.get("Refused") and (e.get("At") or "") >= since
+        for o in e.get("On") or []
+        if o.startswith("bolt/")
+    }
     spent = send_spent(entries, card, [b for b in ticked if b not in ended])
     return [b for b in ticked if b not in ended and b not in spent]
 
@@ -12423,13 +14966,16 @@ def stray_cards(fleet, found, sv, rows, cards, unread, logs=None, runs=None):
     record could not be read from its branch, so its close may not have been read, or it is a land card of a bolt whose
     host did not answer (runs, the read's runners, rail_runs). A verify report's card, posted before its row went (teams.17), matches none."""
     import ops  # its decision of a deploy's card alone
+
     plans_, rowed, out = {l: p for l, _, _, p in found if p}, {(r["label"], r["key"]) for r in rows}, []
     for c in cards:
         if (c["label"], c["key"]) in rowed or card_kind(c["key"]) != "row" or unjudged(unread, c):
             continue
         if ops.word_stands(c["key"], (logs or {}).get(c["label"], [])):
             continue
-        if re.fullmatch(r"land/[a-z0-9][a-z0-9-]*", c["key"] or "") and send_waits((logs or {}).get(c["label"], []), c["card"]):
+        if re.fullmatch(r"land/[a-z0-9][a-z0-9-]*", c["key"] or "") and send_waits(
+            (logs or {}).get(c["label"], []), c["card"]
+        ):
             continue
         if c["key"] and blind_land(fleet, c["label"], plans_[c["label"]], sv, c["key"], runs):
             continue
@@ -12470,25 +15016,56 @@ def row_gone(key, entries, kits=(), kit_of=None, rows=()):
         return None, f"nothing waits to land on {thing}'s main"
     if kind == "op":
         import ops  # ops.py imports nothing of this module
-        mine = ops.key_step(ops.numbered(ops.state([e for e in entries if (e.get("Act") or "").startswith("ops.")])[2]), key)
-        other = next((r for r in rows if mine and r.get("key") != key and r.get("step") == mine[2]
-                      and ops.head_word(mine) in (r.get("heads") or [])), None)
+
+        mine = ops.key_step(
+            ops.numbered(ops.state([e for e in entries if (e.get("Act") or "").startswith("ops.")])[2]), key
+        )
+        other = next(
+            (
+                r
+                for r in rows
+                if mine
+                and r.get("key") != key
+                and r.get("step") == mine[2]
+                and ops.head_word(mine) in (r.get("heads") or [])
+            ),
+            None,
+        )
         if other:
             hosts = [w.partition("@")[0] for w in other["heads"] if w.partition("@")[0] != mine[0]]
             return None, f"Asked on {other['key']}" + (f" with {joined(list(dict.fromkeys(hosts)))}" if hosts else "")
 
     def last(on, *acts):
-        return next((e["Act"] for e in reversed(entries) if e.get("Act") in acts and not e.get("Refused") and on in (e.get("On") or [])), None)
+        return next(
+            (
+                e["Act"]
+                for e in reversed(entries)
+                if e.get("Act") in acts and not e.get("Refused") and on in (e.get("On") or [])
+            ),
+            None,
+        )
+
     if kind == "proposal":
         act = last(f"proposal/{thing}", "plan.approve", "plan.drop")
-        return (("its proposal was applied", None) if act == "plan.approve" else
-                (None, "its proposal was dropped" if act == "plan.drop" else "its proposal is closed"))
+        return (
+            ("its proposal was applied", None)
+            if act == "plan.approve"
+            else (None, "its proposal was dropped" if act == "plan.drop" else "its proposal is closed")
+        )
     if kind == "land":
         act = last(f"bolt/{thing}", "bolt.land", "bolt.drop")
-        return (("its bolt landed", None) if act == "bolt.land" else
-                (None, "its bolt was dropped" if act == "bolt.drop" else
-                 f"{thing} is now a row of {(kit_of or {})[thing]}'s landings card" if (kit_of or {}).get(thing) else
-                 "its bolt no longer waits to land" + (f" at {head}" if head else "")))
+        return (
+            ("its bolt landed", None)
+            if act == "bolt.land"
+            else (
+                None,
+                "its bolt was dropped"
+                if act == "bolt.drop"
+                else f"{thing} is now a row of {(kit_of or {})[thing]}'s landings card"
+                if (kit_of or {}).get(thing)
+                else "its bolt no longer waits to land" + (f" at {head}" if head else ""),
+            )
+        )
     answered = pane_answered(entries) if kind == "batch" else {}
     if key in answered:
         said = pane_said(*answered[key])
@@ -12496,9 +15073,12 @@ def row_gone(key, entries, kits=(), kit_of=None, rows=()):
     settled = batch_settled(entries) if kind == "batch" else {}
     if key in settled:
         return None, settled[key]
-    return None, {"batch": "its batch no longer waits to be read", "deploy": "its deploy no longer waits on your word",
-                  "op": "its step no longer waits on you",
-                  "verify": "a verify report has no card, its findings fixed in one round"}.get(kind, "its row is gone")
+    return None, {
+        "batch": "its batch no longer waits to be read",
+        "deploy": "its deploy no longer waits on your word",
+        "op": "its step no longer waits on you",
+        "verify": "a verify report has no card, its findings fixed in one round",
+    }.get(kind, "its row is gone")
 
 
 def superseded_cards(l, entries, here):
@@ -12515,11 +15095,25 @@ def superseded_cards(l, entries, here):
     for c in cards.posted_cards(entries):
         if c["state"] is not None or not cards.row_object(c["key"]):
             continue
-        post = next(e for e in reversed(entries) if e.get("Act") == "card.post" and e.get("Card") == c["card"] and not e.get("Refused"))
+        post = next(
+            e
+            for e in reversed(entries)
+            if e.get("Act") == "card.post" and e.get("Card") == c["card"] and not e.get("Refused")
+        )
         now = cards.card_under(entries, c["key"], c["by"])
         if post.get("Host") == here and now != c["card"] and not any(d["card"] == c["card"] for d in out):
-            out.append(dict(label=l, card=c["card"], key=c["key"], on=(post.get("On") or [None])[0], by=c["by"], host=post.get("Host"),
-                            at=utc(post["At"]), superseded=now))
+            out.append(
+                dict(
+                    label=l,
+                    card=c["card"],
+                    key=c["key"],
+                    on=(post.get("On") or [None])[0],
+                    by=c["by"],
+                    host=post.get("Host"),
+                    at=utc(post["At"]),
+                    superseded=now,
+                )
+            )
     return out
 
 
@@ -12529,15 +15123,40 @@ def superseded_said(c, entries):
     posted, and the head the card last asked about, so the user reads what moved past it; else that a newer card took
     its place. Each says nothing waits on the user, and asks nothing. A decision of facts alone (code.7)."""
     import ops  # ops.py imports nothing of this module
+
     kind, _, env = (c.get("key") or "").partition("/")
     posted = c["at"].strftime("%Y-%m-%dT%H:%M:%SZ")
-    asked = next((e.get("Head") for e in reversed(entries) if e.get("Card") == c["card"] and e.get("Act") in ("card.post", "card.update")
-                  and e.get("Head") and not e.get("Refused")), None)
-    ended = next((e.get("Head") for e in reversed(entries) if kind == "deploy" and e.get("Act") == "ops.deploy" and e.get("Phase") == "end"
-                  and ops.env_of(e) == env and e.get("Outcome") in ops.CARRIED and e.get("Head") and (e.get("At") or "") >= posted), None)
+    asked = next(
+        (
+            e.get("Head")
+            for e in reversed(entries)
+            if e.get("Card") == c["card"]
+            and e.get("Act") in ("card.post", "card.update")
+            and e.get("Head")
+            and not e.get("Refused")
+        ),
+        None,
+    )
+    ended = next(
+        (
+            e.get("Head")
+            for e in reversed(entries)
+            if kind == "deploy"
+            and e.get("Act") == "ops.deploy"
+            and e.get("Phase") == "end"
+            and ops.env_of(e) == env
+            and e.get("Outcome") in ops.CARRIED
+            and e.get("Head")
+            and (e.get("At") or "") >= posted
+        ),
+        None,
+    )
     if ended:
-        return (f"{env} has deployed {ended[:7]} since this card" + (f" asked about {asked[:7]}" if asked and asked != ended else "")
-                + ", so nothing waits on you here.")
+        return (
+            f"{env} has deployed {ended[:7]} since this card"
+            + (f" asked about {asked[:7]}" if asked and asked != ended else "")
+            + ", so nothing waits on you here."
+        )
     return "A newer card took its place, so nothing waits on you here."
 
 
@@ -12547,6 +15166,7 @@ def step_card_moved(c, row, entries):
     does not name, "<env>'s is recorded <state>" for one it names that its row does not, as crew ops step notes them;
     None when they agree, for a card the user answered, which waits for its settle, and for any card but a step's."""
     import ops  # ops.py imports nothing of this module
+
     if not (c.get("key") or "").startswith("op/") or "heads" not in row:
         return None
     if any(e.get("Act") == "card.answer" and e.get("Card") == c["card"] and not e.get("Refused") for e in entries):
@@ -12558,8 +15178,10 @@ def step_card_moved(c, row, entries):
         return None
     came = [w.partition("@")[0] for w in now if w not in {ops.head_word(k) for k in named}]
     went = [(k[0], (steps.get(k) or {}).get("State")) for k in sorted(named) if ops.head_word(k) not in now]
-    return "; ".join([f"{x} waits on it too" for x in came]
-                     + [f"{x}'s is recorded {said}" if said else f"{x}'s no longer waits on you" for x, said in went])
+    return "; ".join(
+        [f"{x} waits on it too" for x in came]
+        + [f"{x}'s is recorded {said}" if said else f"{x}'s no longer waits on you" for x, said in went]
+    )
 
 
 def record_settled(key, entries, kits=()):
@@ -12580,7 +15202,11 @@ def record_proposed(key, entries):
     as the key names it, from the run record's entries, oldest first: its State says whether the user settled it in
     the pane, its Form whether its card offered alternatives; None when crew record recorded it proposed nowhere."""
     obj = cards.row_object(key or "")
-    return next((e for e in reversed(record_acts(entries).get(obj) or []) if e["Act"] == "record.proposed"), None) if obj else None
+    return (
+        next((e for e in reversed(record_acts(entries).get(obj) or []) if e["Act"] == "record.proposed"), None)
+        if obj
+        else None
+    )
 
 
 @once_over
@@ -12601,7 +15227,9 @@ def refused_lately(entries, now, key=None, card=None):
     before now, so the sweep leaves it for a later read."""
     last = None
     for e in entries:
-        if (card and e.get("Act") == "card.close" and e.get("Card") == card) or (key and e.get("Act") == "card.post" and e.get("Key") == key):
+        if (card and e.get("Act") == "card.close" and e.get("Card") == card) or (
+            key and e.get("Act") == "card.post" and e.get("Key") == key
+        ):
             last = e
     return bool(last and last.get("Refused") and (now - utc(last["At"])).total_seconds() < CARD_RETRY)
 
@@ -12668,7 +15296,9 @@ def row_cards(cards_, row):
     """A rail row's card and the other cards open under its key (rail-cards "A row's card is the one open in its owner's name, others named apart", design
     Decision 7): the newest open in the row owner's name (row_owner_name), or None, and each other, oldest first, a copy
     in another name or an older one in the owner's, which is not the row's card. A decision of facts alone (code.7)."""
-    under = sorted((c for c in cards_ if (c["label"], c["key"]) == (row["label"], row["key"])), key=lambda c: (c["at"], c["card"]))
+    under = sorted(
+        (c for c in cards_ if (c["label"], c["key"]) == (row["label"], row["key"])), key=lambda c: (c["at"], c["card"])
+    )
     own = [c for c in under if c["by"] == row_owner_name(row)]
     return (own[-1] if own else None), [c for c in under if not own or c is not own[-1]]
 
@@ -12699,12 +15329,29 @@ def proposals_held(found):
     """The numbers of the proposals each plan read holds, open or closed, {label: {n}}, from proposals.rec at the tip
     it was read at (found, as plans() gives it), an empty set where the branch holds none; a label whose plan was not
     read is left out, so its proposals' cards are judged against no read (older_than_card)."""
-    return {l: {int(p.get("Proposal")) for p in Plan(show(repo, tip, "proposals.rec") or "").recs("Proposal")}
-            for l, repo, tip, pl in found if pl}
+    return {
+        l: {int(p.get("Proposal")) for p in Plan(show(repo, tip, "proposals.rec") or "").recs("Proposal")}
+        for l, repo, tip, pl in found
+        if pl
+    }
 
 
-def sweep_judged(here, rows, cards_, entries, owners, blind, proposed, now, planner=(None, None), design=(None, None), kits=(),
-                 kit_of=None, labels=None, superseded=()):
+def sweep_judged(
+    here,
+    rows,
+    cards_,
+    entries,
+    owners,
+    blind,
+    proposed,
+    now,
+    planner=(None, None),
+    design=(None, None),
+    kits=(),
+    kit_of=None,
+    labels=None,
+    superseded=(),
+):
     """What the rail's read does with one drive's cards, of those posted on this host (here), the only ones its
     sign-in reaches: each row's card whose row is gone, to close with why (row_gone), but a land card whose row can't
     be told (blind, the bolts whose team's host did not answer) and a proposal's card on a plan read older than it
@@ -12751,12 +15398,25 @@ def sweep_judged(here, rows, cards_, entries, owners, blind, proposed, now, plan
     card)], settled: [(key, why)], unread: [(card, row)], left_fleet: [(card, words)], records: [card],
     waiting_on_owner: [(card, bolts)], moved: [(card, row, note)]}."""
     import ops  # its decision of a deploy's card alone
+
     rowed = {r["key"]: r for r in rows}
-    out = {"gone": [], "questions": [], "held": [], "none": [], "again": [], "settled": [], "unread": [], "left_fleet": [],
-           "records": [], "waiting_on_owner": [], "moved": []}
+    out = {
+        "gone": [],
+        "questions": [],
+        "held": [],
+        "none": [],
+        "again": [],
+        "settled": [],
+        "unread": [],
+        "left_fleet": [],
+        "records": [],
+        "waiting_on_owner": [],
+        "moved": [],
+    }
 
     def left(c):  # a card of crew's own whose owner left the fleet (cards.role_left)
         return labels is not None and bool(cards.row_object(c["key"] or "")) and cards.role_left(c["by"], labels)
+
     for c in cards_:
         kind = card_kind(c["key"])
         if c["host"] != here:
@@ -12777,12 +15437,18 @@ def sweep_judged(here, rows, cards_, entries, owners, blind, proposed, now, plan
             note = step_card_moved(c, rowed[c["key"]], entries)
             if note and not refused_lately(entries, now, card=c["card"]):
                 out["moved"].append((c, rowed[c["key"]], note))
-            if re.fullmatch(r"(batch|proposal)/\d+|land/[a-z0-9][a-z0-9-]*", c["key"]) and reading_unread(entries, c["key"], c["card"], now):
+            if re.fullmatch(r"(batch|proposal)/\d+|land/[a-z0-9][a-z0-9-]*", c["key"]) and reading_unread(
+                entries, c["key"], c["card"], now
+            ):
                 out["unread"].append((c, rowed[c["key"]]))
         elif (land_key(c["key"], kits) or (None,))[0] == "kit" and send_waits(entries, c["card"]):
             out["waiting_on_owner"].append((c, send_waits(entries, c["card"])))
-        elif (not (c["key"].startswith("land/") and c["key"].split("/")[1] in blind) and not refused_lately(entries, now, card=c["card"])
-              and not ops.word_stands(c["key"], entries) and not older_than_card(c["key"], proposed)):
+        elif (
+            not (c["key"].startswith("land/") and c["key"].split("/")[1] in blind)
+            and not refused_lately(entries, now, card=c["card"])
+            and not ops.word_stands(c["key"], entries)
+            and not older_than_card(c["key"], proposed)
+        ):
             out["gone"].append((c, *row_gone(c["key"], entries, kits, kit_of, rows)))
     for c in superseded:  # a card a newer card took the place of, which no event closes (superseded_cards)
         if c["host"] != here or refused_lately(entries, now, card=c["card"]):
@@ -12792,28 +15458,50 @@ def sweep_judged(here, rows, cards_, entries, owners, blind, proposed, now, plan
         words = superseded_said(c, entries)
         out["gone"].append((c, words, words))
     carded = {c["key"] for c in cards_ if not left(c)}  # a card in a name that left the fleet cards no row
-    mine = [r for r in rows if cards.row_object(r["key"]) and (owners.get(r["key"]) or (None, None))[1] == here
-            and not refused_lately(entries, now, key=r["key"])
-            and r.get("asks") is not False]  # a land row of bolts landing on proof owes no card (a-proven-bolt-lands-on-proof)
+    mine = [
+        r
+        for r in rows
+        if cards.row_object(r["key"])
+        and (owners.get(r["key"]) or (None, None))[1] == here
+        and not refused_lately(entries, now, key=r["key"])
+        and r.get("asks") is not False
+    ]  # a land row of bolts landing on proof owes no card (a-proven-bolt-lands-on-proof)
     for r in mine:
         older = cards.stranded(entries, r["key"], owners[r["key"]][0], here)
         if older:
             out["again"].append((r, older))
     again = {r["key"] for r, _ in out["again"]}
-    out["none"] = [r for r in mine if r["key"] not in carded | again and not stood(entries, r["key"], owners[r["key"]][0])]
+    out["none"] = [
+        r for r in mine if r["key"] not in carded | again and not stood(entries, r["key"], owners[r["key"]][0])
+    ]
     if design[1] == here:
         posted = (e.get("Key") for e in entries if e.get("Act") == "card.post" and e.get("By") == design[0])
         for key in dict.fromkeys(k for k in posted if re.fullmatch(r"record/[a-z0-9][a-z0-9-]*/\d{4}", k or "")):
             last = record_proposed(key, entries)
-            if (not last or record_settled(key, entries) or last.get("State") == "settled in the pane"
-                    or refused_lately(entries, now, key=key)):
+            if (
+                not last
+                or record_settled(key, entries)
+                or last.get("State") == "settled in the pane"
+                or refused_lately(entries, now, key=key)
+            ):
                 continue
             older = cards.stranded(entries, key, design[0], here)
             if older:
-                out["again"].append((dict(label=design[0].removesuffix("-design"), key=key, group="records",
-                                          alternatives=last.get("Form") == "alternatives"), older))
+                out["again"].append(
+                    (
+                        dict(
+                            label=design[0].removesuffix("-design"),
+                            key=key,
+                            group="records",
+                            alternatives=last.get("Form") == "alternatives",
+                        ),
+                        older,
+                    )
+                )
     if planner[1] == here:
-        done = {e.get("Key") for e in entries if e.get("Act") == "batch.close" and not e.get("Refused")} | batch_closed(entries)
+        done = {e.get("Key") for e in entries if e.get("Act") == "batch.close" and not e.get("Refused")} | batch_closed(
+            entries
+        )
         out["settled"] = [(k, why) for k, why in batch_settled(entries).items() if k not in done]
     return out
 
@@ -12830,7 +15518,9 @@ def stranded_said(entries, card, owner, new):
             host = e.get("Host")
         elif e.get("Act") == "card.close":
             state = e.get("State")
-    return (f"lost to {owner}" if state == "lost" else f"held on {host}, which this host's sign-in does not reach") + f": posted again as {new}"
+    return (
+        f"lost to {owner}" if state == "lost" else f"held on {host}, which this host's sign-in does not reach"
+    ) + f": posted again as {new}"
 
 
 def sweep_sessions(fleet, found, sv, rows, cards, unread, batched, only=None, runs=None):
@@ -12850,10 +15540,18 @@ def sweep_sessions(fleet, found, sv, rows, cards, unread, batched, only=None, ru
     for l, _, _, plan in found:
         if not plan or (only is not None and not only.get(l)):
             continue
-        readings = {f"land/{b['bolt']}" for r in rows if r["label"] == l and r["group"] == "land" for b in r.get("bolts", [])
-                    if b["can"] and (r.get("lands") or {}).get(b["bolt"], "send") == "send"}  # a row a card asks about
+        readings = {
+            f"land/{b['bolt']}"
+            for r in rows
+            if r["label"] == l and r["group"] == "land"
+            for b in r.get("bolts", [])
+            if b["can"] and (r.get("lands") or {}).get(b["bolt"], "send") == "send"
+        }  # a row a card asks about
         rowed = {r["key"] for r in rows if r["label"] == l} | readings  # each row's, and each landing row's reading
-        judgment, landings = sweep_judgment(l, rowed, cards, unread.get(l), batched.get(l, {}), readings), landings_judged(fleet, l, plan, sv, runs)
+        judgment, landings = (
+            sweep_judgment(l, rowed, cards, unread.get(l), batched.get(l, {}), readings),
+            landings_judged(fleet, l, plan, sv, runs),
+        )
         for h in hosts_of(fleet, l, runs):
             judged = json.dumps(dict(judgment, landings=landings[h]) if landings.get(h) else judgment)
             if only is not None and h not in only[l]:
@@ -12868,19 +15566,46 @@ def sweep_sessions(fleet, found, sv, rows, cards, unread, batched, only=None, ru
                 continue
             if r.returncode:
                 said = ((r.stderr or "").strip().splitlines() or [f"exit {r.returncode}"])[-1]
-                unchecked.append(dict(label=l, host=h, why=f"did not answer ({said})" if r.returncode == 255 else f"its sweep failed ({said})"))
+                unchecked.append(
+                    dict(
+                        label=l,
+                        host=h,
+                        why=f"did not answer ({said})" if r.returncode == 255 else f"its sweep failed ({said})",
+                    )
+                )
                 continue
             try:
                 got = json.loads(r.stdout)
             except ValueError:
                 got = None
-            if not (isinstance(got, list) and all(isinstance(x, dict) and isinstance(x.get("key"), str) and isinstance(x.get("said"), str)
-                                                  and (x.get("unit") is None or isinstance(x["unit"], str)) for x in got)):
+            if not (
+                isinstance(got, list)
+                and all(
+                    isinstance(x, dict)
+                    and isinstance(x.get("key"), str)
+                    and isinstance(x.get("said"), str)
+                    and (x.get("unit") is None or isinstance(x["unit"], str))
+                    for x in got
+                )
+            ):
                 unchecked.append(dict(label=l, host=h, why="its sweep printed no list of sessions crew reads"))
                 continue
-            ended += [dict(label=l, host=h, key=x["key"], unit=x.get("unit"), said=x["said"], sent=x.get("sent") is True,
-                           why="its reading was sent" if x.get("sent") is True else "its card is closed" if x["key"] in rowed
-                           else "its row is gone") for x in got]
+            ended += [
+                dict(
+                    label=l,
+                    host=h,
+                    key=x["key"],
+                    unit=x.get("unit"),
+                    said=x["said"],
+                    sent=x.get("sent") is True,
+                    why="its reading was sent"
+                    if x.get("sent") is True
+                    else "its card is closed"
+                    if x["key"] in rowed
+                    else "its row is gone",
+                )
+                for x in got
+            ]
     return ended, unchecked
 
 
@@ -12914,7 +15639,8 @@ def rail_runs(found):
     for l, repo, tip, p in found:
         rq = requests_at(repo, tip) if p and tip else []
         if any((r.get("Work") or "").startswith("fix/main/") for r in runner.standing(rq)) or (
-                p and any(b.get("Path") == "flume" for b in p.bolts())):
+            p and any(b.get("Path") == "flume" for b in p.bolts())
+        ):
             out[l] = (rq, runners(repo, l))
     return out
 
@@ -12972,8 +15698,15 @@ def rail_read(fleet, labels, board=False, sweep=False):
     errors = {}
     found = plans(fleet, labels, errors)
     runs = rail_runs(found)  # each drive's runners, read once beside its plan for its crossed work (plan.12)
-    held = [(t, b.name()) for l, _, _, p in found if p and l in runs
-            for b in p.bolts() if started(b) for t in [known_at(fleet, l, b, runs[l])] if t]
+    held = [
+        (t, b.name())
+        for l, _, _, p in found
+        if p and l in runs
+        for b in p.bolts()
+        if started(b)
+        for t in [known_at(fleet, l, b, runs[l])]
+        if t
+    ]
     kits = {l: kits_at(repo, tip, p) for l, repo, tip, p in found}
     if board:  # the explorations on each kit's main, read in the checkout its drive's main-level host keeps of it
         held += [(t, None) for l, ks in kits.items() for k in ks for t in [main_kit_read(fleet, l, k)] if t]
@@ -12981,26 +15714,49 @@ def rail_read(fleet, labels, board=False, sweep=False):
     props = open_proposals(fleet, [l for l, _, _, p in found if p], found)
     crossed = {l: crossed_changes(p, Stages(fleet, p, sv, runs, l)) for l, _, _, p in found if p and l in runs}
     times, cards_, unread, landings, batched, deploys, opses, logs = rail_record(fleet, found, props, crossed)
-    read = dict(found=found, errors=errors, sv=sv, props=props, times=times, cards=cards_, unread=unread, landings=landings,
-                ops=opses, logs=logs, batched=batched, runs=runs, kits=kits,
-                rows=rail_rows(fleet, found, sv, props, times, batched, runs) + deploys)
+    read = dict(
+        found=found,
+        errors=errors,
+        sv=sv,
+        props=props,
+        times=times,
+        cards=cards_,
+        unread=unread,
+        landings=landings,
+        ops=opses,
+        logs=logs,
+        batched=batched,
+        runs=runs,
+        kits=kits,
+        rows=rail_rows(fleet, found, sv, props, times, batched, runs) + deploys,
+    )
     if sweep:
         read["proposed"] = proposals_held(found)
         k = READ.follower
-        if k is not None and k.cards is None:  # the follower's tick with no read kept to ask from: its one ask, made here
+        if (
+            k is not None and k.cards is None
+        ):  # the follower's tick with no read kept to ask from: its one ask, made here
             now = datetime.datetime.now(datetime.timezone.utc)
-            k.cards = cards_fetched(fleet, cards_asked(fleet, read, crew.this_host(), now),
-                                    owned=owners_asked(fleet, read, crew.this_host(), now) or None)
+            k.cards = cards_fetched(
+                fleet,
+                cards_asked(fleet, read, crew.this_host(), now),
+                owned=owners_asked(fleet, read, crew.this_host(), now) or None,
+            )
             k.listed = askers_listed(fleet, askers_asked(fleet, read, crew.this_host(), now))
-        read["swept"] = sweep_cards(fleet, read, answers=k.cards if k is not None else None, listed=k.listed if k is not None else None)
-        read["cards"] = swept_cards(read["cards"], read["swept"], crew.this_host(), datetime.datetime.now(datetime.timezone.utc),
-                                    read["kits"])
+        read["swept"] = sweep_cards(
+            fleet, read, answers=k.cards if k is not None else None, listed=k.listed if k is not None else None
+        )
+        read["cards"] = swept_cards(
+            read["cards"], read["swept"], crew.this_host(), datetime.datetime.now(datetime.timezone.utc), read["kits"]
+        )
         read["moved"] = sweep_moved(fleet, read)
         read["waits"] = sweep_waits(fleet, read)
         read["retries"] = sweep_retries(fleet, read)
         read["previews"] = sweep_previews(fleet, read)
         read["previewed"] = previews_changed(fleet, read)
-        read["ended"], read["unchecked"] = sweep_sessions(fleet, found, sv, read["rows"], read["cards"], unread, batched, runs=runs)
+        read["ended"], read["unchecked"] = sweep_sessions(
+            fleet, found, sv, read["rows"], read["cards"], unread, batched, runs=runs
+        )
         read["told"] = reckon_batches(fleet, found, read)
     return read
 
@@ -13012,16 +15768,32 @@ def swept_cards(cards_, swept, here, now, kits=()):
     {label: names}, as it takes them)."""
     gone = {d["card"] for d in swept["done"] if d["did"] in ("closed", "withdrawn", "lost") and d["card"]}
     answers = swept.get("answered") or {}
-    cards_ = [dict(c, answered=answers[c["card"]]) if c["card"] in answers and not c.get("answered") else c for c in cards_]
+    cards_ = [
+        dict(c, answered=answers[c["card"]]) if c["card"] in answers and not c.get("answered") else c for c in cards_
+    ]
     return [c for c in cards_ if c["card"] not in gone] + [
-        dict(label=d["label"], card=d["new"], key=d["key"], on=cards.row_object(d["key"], kits.get(d["label"], ()) if kits else ()), by=d["by"], host=here, at=now)
-        for d in swept["done"] if d.get("new")]
+        dict(
+            label=d["label"],
+            card=d["new"],
+            key=d["key"],
+            on=cards.row_object(d["key"], kits.get(d["label"], ()) if kits else ()),
+            by=d["by"],
+            host=here,
+            at=now,
+        )
+        for d in swept["done"]
+        if d.get("new")
+    ]
 
 
 # What the rail's text says a hold sweep_waits asked holds the bolt for, by its form (Decision 5 of
 # a-bolt-waiting-on-the-user-waits-under-words).
-HOLD_SAID = {"send": "waits on your send", "hold": "waits on the hold's lift", "batch": "waits on your answer to a batch",
-             "end": "crew's hold ended: it waits on nothing of yours"}
+HOLD_SAID = {
+    "send": "waits on your send",
+    "hold": "waits on the hold's lift",
+    "batch": "waits on your answer to a batch",
+    "end": "crew's hold ended: it waits on nothing of yours",
+}
 
 
 def rail_text(fleet, labels, read, now):
@@ -13052,7 +15824,9 @@ def rail_text(fleet, labels, read, now):
     the host at once)."""
     read = labels_of(read, labels)
     found, rows, cards_, here = read["found"], read["rows"], read["cards"], crew.this_host()
-    holding = {h for l, _, _, p in found if p for b in p.bolts() for h in [bolt_host(fleet, l, b, read.get("runs"))] if h}
+    holding = {
+        h for l, _, _, p in found if p for b in p.bolts() for h in [bolt_host(fleet, l, b, read.get("runs"))] if h
+    }
     sv = {h: v for h, v in read["sv"].items() if h in holding}
     swept = read.get("swept") or {"done": [], "unswept": []}
     logs = read.get("logs") or {}
@@ -13060,41 +15834,59 @@ def rail_text(fleet, labels, read, now):
 
     def when(c):
         return f"  {c['at'].astimezone():%Y-%m-%d %H:%M}  {age(c['at'], now):<7}  "
+
     for g in RAIL:
         lines += ["", g]
-        mine = sorted((r for r in rows if r["group"] == g), key=lambda r: (r["at"] is None, r["at"] or now, r["what"][0]))
+        mine = sorted(
+            (r for r in rows if r["group"] == g), key=lambda r: (r["at"] is None, r["at"] or now, r["what"][0])
+        )
         if not mine:
             lines.append("  none")
         for r in mine:
             at = r.get("date") or (f"{r['at'].astimezone():%Y-%m-%d %H:%M}" if r["at"] else "-")
             first, *rest = r["what"]
-            if g == "land":  # each bolt's line, after the fixes of main ahead of them, ends with its time, drawn now as the board draws it
+            if (
+                g == "land"
+            ):  # each bolt's line, after the fixes of main ahead of them, ends with its time, drawn now as the board draws it
                 # (land_times); the lines after the bolts', each bolt landed on proof its card tells, are drawn as they are
                 k, n = len(r.get("fixes", [])), len(r.get("bolts", []))
                 times = (land_times(fleet, read, r, now) + [""] * n)[:n]
-                rest = rest[:k] + [f"{w}; {t}" if t else w for w, t in zip(rest[k:k + n], times)] + rest[k + n:]
+                rest = rest[:k] + [f"{w}; {t}" if t else w for w, t in zip(rest[k : k + n], times)] + rest[k + n :]
             lines.append(f"  {at:<16}  {age(r['at'], now) if r['at'] else '-':<7}  {first}")
             lines += [" " * 29 + w for w in rest]
             lines += [f"    {c + ':':<8}{cmd}" for c, cmd in r["cmds"]]
             refused = last_refusal(logs.get(r["label"], []), r["key"])
-            own, others = row_cards(cards_, r)  # the row's one card, its owner's, and any other open under its key apart
-            lines += [f"    {'card:':<8}{r['key']}, {answered_said(own, now)}; {answered_waits(own, logs.get(r['label'], []))} ({own['card']})"
-                      if own and own.get("answered") else
-                      f"    {'card:':<8}{r['key']}, open, asked by {own['by']} ({own['card']})" if own else
-                      f"    {'card:':<8}{r['key']}, none open" + (f"; its last post was refused: {refused}" if refused else "")]
-            lines += [f"    {'also:':<8}{c['card']}, {c['by']}'s, open under {r['key']}, not the row's card" for c in others]
+            own, others = row_cards(
+                cards_, r
+            )  # the row's one card, its owner's, and any other open under its key apart
+            lines += [
+                f"    {'card:':<8}{r['key']}, {answered_said(own, now)}; {answered_waits(own, logs.get(r['label'], []))} ({own['card']})"
+                if own and own.get("answered")
+                else f"    {'card:':<8}{r['key']}, open, asked by {own['by']} ({own['card']})"
+                if own
+                else f"    {'card:':<8}{r['key']}, none open"
+                + (f"; its last post was refused: {refused}" if refused else "")
+            ]
+            lines += [
+                f"    {'also:':<8}{c['card']}, {c['by']}'s, open under {r['key']}, not the row's card" for c in others
+            ]
     questions = question_cards(cards_, read["unread"])
     if questions:
         lines += ["", "questions waiting on you:"]
     for c in questions:
-        lines.append(when(c) + f"{c['key'] or 'a question'} ({c['label']}), asked by {c['by']} on {c['host']} ({c['card']})")
+        lines.append(
+            when(c) + f"{c['key'] or 'a question'} ({c['label']}), asked by {c['by']} on {c['host']} ({c['card']})"
+        )
     unread_acts = unread_card_acts(logs, now)
     if unread_acts:
         lines += ["", "card acts crew could not read:"]
     for label, e in unread_acts:
-        lines.append(f"  {utc(e['At']).astimezone():%Y-%m-%d %H:%M}  {age(utc(e['At']), now):<7}  {e['Act']} by {e.get('By')} "
-                     f"on {e.get('Host')} ({label})" + (f", under {e['Key']}" if e.get("Key") else "")
-                     + ": Pending You's reply named no card")
+        lines.append(
+            f"  {utc(e['At']).astimezone():%Y-%m-%d %H:%M}  {age(utc(e['At']), now):<7}  {e['Act']} by {e.get('By')} "
+            f"on {e.get('Host')} ({label})"
+            + (f", under {e['Key']}" if e.get("Key") else "")
+            + ": Pending You's reply named no card"
+        )
     records = record_cards(cards_, read["unread"])
     if records:
         lines += ["", "decision records waiting on you:"]
@@ -13105,57 +15897,140 @@ def rail_text(fleet, labels, read, now):
         lines += ["", "answered, waiting on their askers:"]
     for c in answered:
         a = c["answered"]
-        lines.append(when(c) + f"{c['key'] or 'a question'} ({c['label']}), asked by {c['by']} on {c['host']}, answered "
-                     f"{a['at'].astimezone():%H:%M}: {a.get('answer') or 'answered'}; {answered_waits(c, logs.get(c['label'], []))}")
+        lines.append(
+            when(c) + f"{c['key'] or 'a question'} ({c['label']}), asked by {c['by']} on {c['host']}, answered "
+            f"{a['at'].astimezone():%H:%M}: {a.get('answer') or 'answered'}; {answered_waits(c, logs.get(c['label'], []))}"
+        )
     stray = stray_cards(fleet, found, sv, rows, cards_, read["unread"], logs, read.get("runs"))
     if stray:
         lines += ["", "open cards whose row is gone:"]
     for c in stray:
         lines.append(when(c) + f"{c['key']} ({c['label']}), asked by {c['by']} on {c['host']}")
         refused = last_close_refusal(logs.get(c["label"], []), c["card"])
-        lines.append(f"    {'left:':<8}" + (f"its last close was refused: {refused}" if refused else
-                                            f"a rail read on {c['host']} closes it, under that host's sign-in" if c["host"] != here
-                                            else "a later rail read here closes it"))
-    done = [f"  {d['key'] or 'a question'} ({d['label']}), {d['by']}" + (f"'s {d['card'] or d['new']}" if d["card"] or d["new"] else ", no card")
-            + f": {d['did']}: {d['words']}" for d in swept["done"]]
+        lines.append(
+            f"    {'left:':<8}"
+            + (
+                f"its last close was refused: {refused}"
+                if refused
+                else f"a rail read on {c['host']} closes it, under that host's sign-in"
+                if c["host"] != here
+                else "a later rail read here closes it"
+            )
+        )
+    done = [
+        f"  {d['key'] or 'a question'} ({d['label']}), {d['by']}"
+        + (f"'s {d['card'] or d['new']}" if d["card"] or d["new"] else ", no card")
+        + f": {d['did']}: {d['words']}"
+        for d in swept["done"]
+    ]
     lines += (["", "cards swept:"] + done if done else []) + (
-        ["", "cards not swept:"] + [f"  {u['label']}: {u['why']}" for u in swept["unswept"]] if swept["unswept"] else [])
+        ["", "cards not swept:"] + [f"  {u['label']}: {u['why']}" for u in swept["unswept"]] if swept["unswept"] else []
+    )
     moved = read.get("moved") or {"raised": [], "unread": []}
     shifted = [m for m in moved["raised"] if not m.get("sent") and not m.get("rows") and not m.get("proven")]
     sent_, offered = [m for m in moved["raised"] if m.get("sent")], [m for m in moved["raised"] if m.get("rows")]
     proven = [m for m in moved["raised"] if m.get("proven")]
-    lines += (["", "landings cards forecast again, main having moved:"] + [
-        f"  land/{m['kit']} ({m['label']}): main is at {m['now'][:7]}, its rows forecast at "
-        + (m["was"][:7] if m["was"] else "no revision crew kept") + ": "
-        + (f"its raise refused: {m['said']}" if m["said"] else f"raised again ({m['card']})" if m["card"] else "raised again, no card left open")
-        for m in shifted] if shifted else []) + (["", "landings cards raised on the user's send, its lands posted:"] + [
-        f"  land/{m['kit']} ({m['label']}): " + (f"its raise refused: {m['said']}" if m["said"] else "raised")
-        for m in sent_] if sent_ else []) + (["", "landings cards raised for rows they did not offer as they stand:"] + [
-        f"  land/{m['kit']} ({m['label']}): {joined(m['rows'])}: "
-        + (f"its raise refused: {m['said']}" if m["said"] else f"raised ({m['card']})" if m["card"] else "raised, no card left open")
-        for m in offered] if offered else []) + (["", "landings cards raised for bolts due a land on proof:"] + [
-        f"  land/{m['kit']} ({m['label']}): {joined(m['proven'])}: "
-        + (f"its raise refused: {m['said']}" if m["said"] else f"raised ({m['card']})" if m["card"] else "raised, no card left open")
-        for m in proven] if proven else []) + (
-        ["", "landings cards whose main can't be read:"] + [
-            f"  land/{u['kit']} ({u['label']}): whether main moved under it can't be told: {u['why']}" for u in moved["unread"]]
-        if moved["unread"] else [])
+    lines += (
+        (
+            ["", "landings cards forecast again, main having moved:"]
+            + [
+                f"  land/{m['kit']} ({m['label']}): main is at {m['now'][:7]}, its rows forecast at "
+                + (m["was"][:7] if m["was"] else "no revision crew kept")
+                + ": "
+                + (
+                    f"its raise refused: {m['said']}"
+                    if m["said"]
+                    else f"raised again ({m['card']})"
+                    if m["card"]
+                    else "raised again, no card left open"
+                )
+                for m in shifted
+            ]
+            if shifted
+            else []
+        )
+        + (
+            ["", "landings cards raised on the user's send, its lands posted:"]
+            + [
+                f"  land/{m['kit']} ({m['label']}): " + (f"its raise refused: {m['said']}" if m["said"] else "raised")
+                for m in sent_
+            ]
+            if sent_
+            else []
+        )
+        + (
+            ["", "landings cards raised for rows they did not offer as they stand:"]
+            + [
+                f"  land/{m['kit']} ({m['label']}): {joined(m['rows'])}: "
+                + (
+                    f"its raise refused: {m['said']}"
+                    if m["said"]
+                    else f"raised ({m['card']})"
+                    if m["card"]
+                    else "raised, no card left open"
+                )
+                for m in offered
+            ]
+            if offered
+            else []
+        )
+        + (
+            ["", "landings cards raised for bolts due a land on proof:"]
+            + [
+                f"  land/{m['kit']} ({m['label']}): {joined(m['proven'])}: "
+                + (
+                    f"its raise refused: {m['said']}"
+                    if m["said"]
+                    else f"raised ({m['card']})"
+                    if m["card"]
+                    else "raised, no card left open"
+                )
+                for m in proven
+            ]
+            if proven
+            else []
+        )
+        + (
+            ["", "landings cards whose main can't be read:"]
+            + [
+                f"  land/{u['kit']} ({u['label']}): whether main moved under it can't be told: {u['why']}"
+                for u in moved["unread"]
+            ]
+            if moved["unread"]
+            else []
+        )
+    )
     waits = read.get("waits") or {"held": [], "unheld": []}
-    lines += (["", "holds asked of the runner for bolts waiting on you:"] + [
-        f"  {h['bolt']} ({h['label']}): hold {h['request']}, " + HOLD_SAID[h["form"]] for h in waits["held"]] if waits["held"] else []) + (
-        ["", "holds not asked:"] + [f"  {u['label']}: {u['why']}" for u in waits["unheld"]] if waits["unheld"] else [])
+    lines += (
+        ["", "holds asked of the runner for bolts waiting on you:"]
+        + [f"  {h['bolt']} ({h['label']}): hold {h['request']}, " + HOLD_SAID[h["form"]] for h in waits["held"]]
+        if waits["held"]
+        else []
+    ) + (["", "holds not asked:"] + [f"  {u['label']}: {u['why']}" for u in waits["unheld"]] if waits["unheld"] else [])
     lines += retries_said(read.get("retries"))
     gone = [f"  {x['work']} at {x['revision'][:7]} ({x['label']}): {x['said']}" for x in read.get("previews") or []]
-    told = [f"  {x['key']} ({x['label']}): {x['note']}" + (f"; {x['said']}" if x.get("said") else "") for x in read.get("previewed") or []]
+    told = [
+        f"  {x['key']} ({x['label']}): {x['note']}" + (f"; {x['said']}" if x.get("said") else "")
+        for x in read.get("previewed") or []
+    ]
     lines += (["", "previews put away, their card or row gone:"] + gone if gone else []) + (
-        ["", "cards changed as the runner reported their previews:"] + told if told else [])
-    said = [(e.get("sent"), f"  {e['key']}{' ' + e['unit'] if e['unit'] else ''} ({e['label']}) on {e['host']}: {e['why']}; {e['said']}")
-            for e in read.get("ended") or []]
+        ["", "cards changed as the runner reported their previews:"] + told if told else []
+    )
+    said = [
+        (
+            e.get("sent"),
+            f"  {e['key']}{' ' + e['unit'] if e['unit'] else ''} ({e['label']}) on {e['host']}: {e['why']}; {e['said']}",
+        )
+        for e in read.get("ended") or []
+    ]
     ended, sent = [w for s, w in said if not s], [w for s, w in said if s]
     unended = [f"  {u['host']} ({u['label']}): {u['why']}" for u in read.get("unchecked") or []]
     lines += [""] if ended or sent or unended else []
-    lines += (["card sessions ended:"] + ended if ended else []) + (["readings sent:"] + sent if sent else []) + (
-        ["card sessions not checked:"] + unended if unended else [])
+    lines += (
+        (["card sessions ended:"] + ended if ended else [])
+        + (["readings sent:"] + sent if sent else [])
+        + (["card sessions not checked:"] + unended if unended else [])
+    )
     for h, v in sv.items():
         if not v["ok"]:
             lines.append(f"\n{h} did not answer ({v['error']}): its units and bolts may also wait on you")
@@ -13167,10 +16042,19 @@ def retries_said(retries):
     again, by unit and drive, with its request and the launch it names, and each drive whose write was refused, with
     why; nothing for none."""
     retries = retries or {"asked": [], "unasked": []}
-    return (["", "amendments asked of their places again, their stage no longer live:"] + [
-        f"  {r['work'].split('/', 1)[1]} ({r['label']}): retry {r['request']} of launch {r['of']}" for r in retries["asked"]]
-        if retries["asked"] else []) + (
-        ["", "amendments not asked again:"] + [f"  {u['label']}: {u['why']}" for u in retries["unasked"]] if retries["unasked"] else [])
+    return (
+        ["", "amendments asked of their places again, their stage no longer live:"]
+        + [
+            f"  {r['work'].split('/', 1)[1]} ({r['label']}): retry {r['request']} of launch {r['of']}"
+            for r in retries["asked"]
+        ]
+        if retries["asked"]
+        else []
+    ) + (
+        ["", "amendments not asked again:"] + [f"  {u['label']}: {u['why']}" for u in retries["unasked"]]
+        if retries["unasked"]
+        else []
+    )
 
 
 def land_times(fleet, read, r, now):
@@ -13184,8 +16068,19 @@ def land_times(fleet, read, r, now):
     st, out = Stages(fleet, plan_, read["sv"], read.get("runs"), r["label"]), []
     for x in r.get("bolts", []):
         b = plan_.bolt(x["bolt"])
-        out.append(held_time(fleet, (read.get("logs") or {}).get(r["label"], []), read["unread"].get(r["label"], {}), plan_, b,
-                             st.kit(b)[0], now)["said"] if b else "")
+        out.append(
+            held_time(
+                fleet,
+                (read.get("logs") or {}).get(r["label"], []),
+                read["unread"].get(r["label"], {}),
+                plan_,
+                b,
+                st.kit(b)[0],
+                now,
+            )["said"]
+            if b
+            else ""
+        )
     return out
 
 
@@ -13195,17 +16090,26 @@ def labels_of(read, labels):
     labels = set(labels)
     swept = read.get("swept")
     moved, waits, retries = read.get("moved"), read.get("waits"), read.get("retries")
-    return dict(read, found=[f for f in read["found"] if f[0] in labels], rows=[r for r in read["rows"] if r["label"] in labels],
-                cards=[c for c in read["cards"] if c["label"] in labels], unread={l: v for l, v in read["unread"].items() if l in labels},
-                logs={l: v for l, v in (read.get("logs") or {}).items() if l in labels},
-                swept=swept and {"done": [d for d in swept["done"] if d["label"] in labels], "unswept": [u for u in swept["unswept"] if u["label"] in labels]},
-                moved=moved and {k: [x for x in v if x["label"] in labels] for k, v in moved.items()},
-                waits=waits and {k: [x for x in v if x["label"] in labels] for k, v in waits.items()},
-                retries=retries and {k: [x for x in v if x["label"] in labels] for k, v in retries.items()},
-                ended=[e for e in read.get("ended") or [] if e["label"] in labels],
-                previews=[x for x in read.get("previews") or [] if x["label"] in labels],
-                previewed=[x for x in read.get("previewed") or [] if x["label"] in labels],
-                unchecked=[u for u in read.get("unchecked") or [] if u["label"] in labels])
+    return dict(
+        read,
+        found=[f for f in read["found"] if f[0] in labels],
+        rows=[r for r in read["rows"] if r["label"] in labels],
+        cards=[c for c in read["cards"] if c["label"] in labels],
+        unread={l: v for l, v in read["unread"].items() if l in labels},
+        logs={l: v for l, v in (read.get("logs") or {}).items() if l in labels},
+        swept=swept
+        and {
+            "done": [d for d in swept["done"] if d["label"] in labels],
+            "unswept": [u for u in swept["unswept"] if u["label"] in labels],
+        },
+        moved=moved and {k: [x for x in v if x["label"] in labels] for k, v in moved.items()},
+        waits=waits and {k: [x for x in v if x["label"] in labels] for k, v in waits.items()},
+        retries=retries and {k: [x for x in v if x["label"] in labels] for k, v in retries.items()},
+        ended=[e for e in read.get("ended") or [] if e["label"] in labels],
+        previews=[x for x in read.get("previews") or [] if x["label"] in labels],
+        previewed=[x for x in read.get("previewed") or [] if x["label"] in labels],
+        unchecked=[u for u in read.get("unchecked") or [] if u["label"] in labels],
+    )
 
 
 def unread_card_acts(logs, now):
@@ -13255,11 +16159,19 @@ def landings_lock(label, kit):
     folders of land/<kit> and land/<bolt>, not in one, so ending a card's session, which empties its folder, never
     removes it from under a raise that holds it."""
     return CARDS / label / "land" / f".{kit}.lock"
+
+
 # The rail rows' card keys, the thing's and not its version's (record 0031): a card crew keys them by, which its
 # commands name. A card under an older form, land/<bolt>/<head> or a verify report's verify/<unit>/<stamp>, is still
 # crew's (crews_key), closed by the rail's read as one whose row is gone, and none is posted.
-CARD_KEYS = (r"proposal/\d+", r"batch/\d+", r"batch/\d+-\d+", r"land/[a-z0-9][a-z0-9-]*", r"deploy/[a-z0-9][a-z0-9-]*",
-             r"op/[a-z0-9][a-z0-9-]*/\d+")
+CARD_KEYS = (
+    r"proposal/\d+",
+    r"batch/\d+",
+    r"batch/\d+-\d+",
+    r"land/[a-z0-9][a-z0-9-]*",
+    r"deploy/[a-z0-9][a-z0-9-]*",
+    r"op/[a-z0-9][a-z0-9-]*/\d+",
+)
 # A verify report's key, verify/<unit>/<stamp>, whose card and session from before teams.17 a sweep still ends, and
 # whose answered card its asker closes (card_refusal).
 VERIFY_KEY = r"verify/[a-z0-9][a-z0-9-]*/\d{8}-\d{4}"
@@ -13280,14 +16192,16 @@ CARD_GRACE = 120  # seconds a session is left alone after it starts, since the r
 ASKERS = ("planner", "main-ops", "design")
 # The first part of every key crew raises a card under: a rail row's, a decision record's, and a verify report's,
 # which no row has had since teams.17. No agent's question takes one (crews_key).
-CREWS = {"proposal": "a proposal's card is crew's, raised by crew plan propose and closed at its approval or drop",
-         "batch": "a batch's card is crew's, raised with its reading session once the reviewer's summary is delivered",
-         "land": "a kit's landings card is crew's, raised in main-level ops's name when a bolt of the kit reads proven, "
-                 "and closed when nothing waits to land on the kit's main",
-         "deploy": "a deploy's card is crew's, raised by crew ops offer and closed at the deploy's end",
-         "op": "a step's card is crew's, raised by crew ops step and closed with the step's state",
-         "record": "a record's card is crew's, raised by crew record and closed at the record's status",
-         "verify": "a verify report has no card: its findings are fixed in one round"}
+CREWS = {
+    "proposal": "a proposal's card is crew's, raised by crew plan propose and closed at its approval or drop",
+    "batch": "a batch's card is crew's, raised with its reading session once the reviewer's summary is delivered",
+    "land": "a kit's landings card is crew's, raised in main-level ops's name when a bolt of the kit reads proven, "
+    "and closed when nothing waits to land on the kit's main",
+    "deploy": "a deploy's card is crew's, raised by crew ops offer and closed at the deploy's end",
+    "op": "a step's card is crew's, raised by crew ops step and closed with the step's state",
+    "record": "a record's card is crew's, raised by crew record and closed at the record's status",
+    "verify": "a verify report has no card: its findings are fixed in one round",
+}
 
 
 def crews_key(key):
@@ -13325,25 +16239,41 @@ def card_refusal(fleet, name, label, tool, key, kits=(), held=True):
         return None
     what = "an area" if tool == "create_area" else "a card"
     if kind not in ASKERS:
-        left = ("The user is in your pane: ask them there." if kind == "operator" else
-                "Tell the drive's operator what you wait on, as your brief says.")
-        return (f"crew refuses {what} from {name}: only the planner, main-level ops and the design agent ask the user on a "
-                f"card. {left}")
+        left = (
+            "The user is in your pane: ask them there."
+            if kind == "operator"
+            else "Tell the drive's operator what you wait on, as your brief says."
+        )
+        return (
+            f"crew refuses {what} from {name}: only the planner, main-level ops and the design agent ask the user on a "
+            f"card. {left}"
+        )
     if tool == "create_area":
         m = re.fullmatch(r"create-area:([^/\s]+)/([^/\s]+)", key or "")
         if m and (m.group(0).split(":", 1)[1] in kits or m.group(2) in kits):
             return None
         mine = [f"create-area:{k}" if "/" in k else f"create-area:<owner>/{k}" for k in sorted(kits)]
-        return (f"crew refuses an area under {key}: " + (f"{name} makes a kit's area only under {either(mine)}." if mine
-                else f"no kit's area is {name}'s to make: {label}'s plan and landings name no kit."))
+        return f"crew refuses an area under {key}: " + (
+            f"{name} makes a kit's area only under {either(mine)}."
+            if mine
+            else f"no kit's area is {name}'s to make: {label}'s plan and landings name no kit."
+        )
     crews = crews_key(key)
-    old = (kind == "planner" and tool in ("cancel_request", "ack_answer") and old_batch(key)
-           or tool == "ack_answer" and old_verify(key)
-           or tool in ("cancel_request", "ack_answer") and not held)
+    old = (
+        kind == "planner"
+        and tool in ("cancel_request", "ack_answer")
+        and old_batch(key)
+        or tool == "ack_answer"
+        and old_verify(key)
+        or tool in ("cancel_request", "ack_answer")
+        and not held
+    )
     if crews and not old:
         verb = {"post_request": "post", "update_request": "change"}.get(tool, "close")
-        return (f"crew refuses {name}'s {verb} of the card under {key}: {CREWS[crews]}. Ask a question of your own under "
-                f"a key of your own, ask/{name}/<what it is about>.")
+        return (
+            f"crew refuses {name}'s {verb} of the card under {key}: {CREWS[crews]}. Ask a question of your own under "
+            f"a key of your own, ask/{name}/<what it is about>."
+        )
     return None
 
 
@@ -13362,13 +16292,18 @@ def card_of(fleet, a, unit_needed=True):
     """The drive a card command runs as and the key's folder, an old batch card's per unit: refused with no
     drive, a key that is not one of the rail's, a batch/<n> key with a unit, since a batch has one session on the
     whole batch, a batch/<n>-<k> key with no unit where one is needed, and a unit with any other key."""
-    label = default_label(fleet, a) or fail("crew card runs as the card's drive: run it as a crew agent, or add --label")
+    label = default_label(fleet, a) or fail(
+        "crew card runs as the card's drive: run it as a crew agent, or add --label"
+    )
     any(re.fullmatch(k, a.key) for k in CARD_KEYS) or fail(
-        f"{a.key} is not a card key: proposal/<n>, batch/<n>, land/<kit> or land/<bolt>")
+        f"{a.key} is not a card key: proposal/<n>, batch/<n>, land/<kit> or land/<bolt>"
+    )
     old = old_batch(a.key)
     if old:
-        a.unit or not unit_needed or fail(f"a batch card posted as cards of five has a session for each of its units: "
-                                          f"crew card {a.sub} {a.key} <unit>")
+        a.unit or not unit_needed or fail(
+            f"a batch card posted as cards of five has a session for each of its units: "
+            f"crew card {a.sub} {a.key} <unit>"
+        )
     elif a.key.startswith("batch/"):
         not a.unit or fail(f"a batch has one reading session, on the whole batch: crew card {a.sub} {a.key}")
     else:
@@ -13388,14 +16323,20 @@ def session_refusal(key, label, main, here, host=None, kits=(), starts=False, li
     is started for ... a host with no link host"; record 0071)."""
     kind = land_key(key, kits)
     if kind and kind[0] == "kit":
-        return (f"{key} is {kind[1]}'s landings card, {label}-ops's, which has no reading of its own: each of its rows "
-                f"has its bolt's, land/<bolt>, on the host its work runs on")
+        return (
+            f"{key} is {kind[1]}'s landings card, {label}-ops's, which has no reading of its own: each of its rows "
+            f"has its bolt's, land/<bolt>, on the host its work runs on"
+        )
     if key.startswith("land/") and host != here:
-        return (f"{key}'s reading session runs on {host}, the host its bolt's work runs on, where the runner that took it "
-                f"keeps its kit: run crew card session {key} there")
+        return (
+            f"{key}'s reading session runs on {host}, the host its bolt's work runs on, where the runner that took it "
+            f"keeps its kit: run crew card session {key} there"
+        )
     if key.startswith("batch/") and not old_batch(key) and main != here:
-        return (f"{key}'s reading session runs on {main}, where {label}'s main level writes the batch's summary: run crew card "
-                f"session {key} there")
+        return (
+            f"{key}'s reading session runs on {main}, where {label}'s main level writes the batch's summary: run crew card "
+            f"session {key} there"
+        )
     if starts and link_host is None:
         return NO_LINK_HOST
     return None
@@ -13443,6 +16384,7 @@ def port_free(listen, port):
     """Whether port is free on the name crit would listen on (listen, None for loopback): it binds there. A name this
     host cannot resolve is taken as free, so crit says in its own words why it cannot listen."""
     import socket
+
     try:
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
             sock.bind((listen or "127.0.0.1", port))
@@ -13456,16 +16398,20 @@ def port_free(listen, port):
 def no_row(label, key, down):
     """What a card command says of a key no row of the rail has: its row is gone, or whether one would can't be known,
     naming each host that did not answer (read.1)."""
-    return (f"no row of {label}'s rail has the card key {key}"
-            + (", and whether one would can't be known: " + "; ".join(down) if down else ": its row is gone, so its card has nothing to read"))
+    return f"no row of {label}'s rail has the card key {key}" + (
+        ", and whether one would can't be known: " + "; ".join(down)
+        if down
+        else ": its row is gone, so its card has nothing to read"
+    )
 
 
 def crit_run(folder, *args, timeout=8):
     """crit run in a reading's folder, where crit finds the review it started there: (its answer, None), or (None,
     why) when crit is not on this host's path, did not answer in time or failed, in crit's words."""
     try:
-        r = subprocess.run(["crit", *args], cwd=folder, capture_output=True, text=True, timeout=timeout,
-                           env=session_env(os.environ))
+        r = subprocess.run(
+            ["crit", *args], cwd=folder, capture_output=True, text=True, timeout=timeout, env=session_env(os.environ)
+        )
     except FileNotFoundError:
         return None, "crit is not on this host's path"
     except NotADirectoryError:
@@ -13493,7 +16439,9 @@ def reading_processes(s, sid_of):
     leads the session it was started as (sid_of(pid) == pid); a pid that no longer runs, or that now names another
     process, is left alone (read.4). Each is ended with its process group, so what it started goes with it. A decision
     of the facts alone (code.7)."""
-    return [p for p in dict.fromkeys((s.get("command"), s.get("pid"))) if isinstance(p, int) and p > 1 and sid_of(p) == p]
+    return [
+        p for p in dict.fromkeys((s.get("command"), s.get("pid"))) if isinstance(p, int) and p > 1 and sid_of(p) == p
+    ]
 
 
 # Seconds a reading's processes have, once sent SIGTERM, before crew sends them SIGKILL (end_reading).
@@ -13506,6 +16454,7 @@ def end_reading(s):
     review outlives its card, as the review server crew ran before crit did, orphaned after each landing (boomdrive-design's reading on deneb,
     2026-12-04). Returns the pids it ended."""
     from signal import SIGKILL
+
     pids = reading_processes(s, sid_of)
     for p in pids:
         try:
@@ -13549,6 +16498,7 @@ def card_recorded(d):
     with no port, gives the port its link names and no command, so crit lists nothing of it and it is forgotten. A
     record crew can't read is refused, so nothing is done to a process it names."""
     import urllib.parse
+
     f = d / "session.json"
     try:
         s = json.loads(f.read_text())
@@ -13556,16 +16506,23 @@ def card_recorded(d):
         return None
     except (OSError, ValueError) as e:
         fail(f"crew can't read {f}: {e}")
-    ok = (isinstance(s, dict) and isinstance(s.get("pid"), int) and s["pid"] > 1
-          and all(isinstance(s.get(k), str) for k in ("document", "url", "started")))
+    ok = (
+        isinstance(s, dict)
+        and isinstance(s.get("pid"), int)
+        and s["pid"] > 1
+        and all(isinstance(s.get(k), str) for k in ("document", "url", "started"))
+    )
     ok or fail(f"{f} is not a session crew recorded: it lacks a pid, document, url or started")
     if not isinstance(s.get("port"), int):
         try:
             s["port"] = urllib.parse.urlsplit(s["url"]).port
         except ValueError:
             s["port"] = None
-    return dict(s, command=s.get("command") if isinstance(s.get("command"), int) else None,
-                folder=s.get("folder") if isinstance(s.get("folder"), str) else str(d))
+    return dict(
+        s,
+        command=s.get("command") if isinstance(s.get("command"), int) else None,
+        folder=s.get("folder") if isinstance(s.get("folder"), str) else str(d),
+    )
 
 
 def serving(s, sid_of):
@@ -13620,7 +16577,11 @@ def crit_comments(text):
     notes = []
     for c in got:
         path, a, b = c.get("path"), c.get("start_line"), c.get("end_line")
-        where = (f"{path}:{a}" + (f"-{b}" if isinstance(b, int) and b != a else "")) if isinstance(path, str) and isinstance(a, int) else path
+        where = (
+            (f"{path}:{a}" + (f"-{b}" if isinstance(b, int) and b != a else ""))
+            if isinstance(path, str) and isinstance(a, int)
+            else path
+        )
         body = c["body"].rstrip("\n")
         notes.append(f"{where}: {body}" if isinstance(where, str) and where else body)
     return ("\n\n".join(notes) if notes else None), len(notes)
@@ -13636,8 +16597,11 @@ def card_feedback(d, decided):
     s = card_recorded(d) or fail(f"no reading is recorded in {d}, so its comments can't be read")
     out, why = crit_run(s["folder"], "comments", "--json")
     got = crit_comments(out) if not why else None
-    got or fail(f"crew can't read the comments of the reading in {s['folder']}: "
-                + (why or "crit comments --json gave no list of comments") + "; read it again later")
+    got or fail(
+        f"crew can't read the comments of the reading in {s['folder']}: "
+        + (why or "crit comments --json gave no list of comments")
+        + "; read it again later"
+    )
     return (decided[0], got[0], got[1])
 
 
@@ -13652,8 +16616,10 @@ def card_row(fleet, label, key):
     batched = {}
     if kind == "batch" and plan:
         _, _, unread, _, batched, *_ = rail_record(fleet, found, [])
-        not unread.get(label) or fail(f"crew can't tell whether {key}'s card is still open: "
-                                      + "; ".join(f"{h} did not answer" for h in sorted(unread[label])))
+        not unread.get(label) or fail(
+            f"crew can't tell whether {key}'s card is still open: "
+            + "; ".join(f"{h} did not answer" for h in sorted(unread[label]))
+        )
     row = next((r for r in rail_rows(fleet, found, sv, props, {}, batched) if r["key"] == key), None)
     if row:
         return row, props
@@ -13692,7 +16658,9 @@ def card_session(fleet, a, acts=None):
     if a.key.startswith("land/"):
         return land_session(fleet, label, a.key, acts)
     here = crew.this_host()
-    why = session_refusal(a.key, label, fleet["drives"][label]["machine"], here, starts=True, link_host=fleet.get("link_host"))
+    why = session_refusal(
+        a.key, label, fleet["drives"][label]["machine"], here, starts=True, link_host=fleet.get("link_host")
+    )
     not why or fail(why)
     row, props = card_row(fleet, label, a.key)
     row["doc"] or fail(f"{a.key}'s card has no document to read, so it has no session")
@@ -13701,13 +16669,18 @@ def card_session(fleet, a, acts=None):
     def said(url, decided):
         print(url)
         if decided:
-            print(f"the user decided in {name} before it ended: crew card read {a.key} gives the decision", file=sys.stderr)
+            print(
+                f"the user decided in {name} before it ended: crew card read {a.key} gives the decision",
+                file=sys.stderr,
+            )
+
     if not old_batch(a.key):
         if row["doc"][0] == "page":
             p = next(x for x in props if x["proposal"] == row["doc"][2])
             proposal_reads([do_args(label, c["do"]) for c in p["changes"]]) or fail(
                 f"{a.key}'s card has nothing to read: it holds the proposal whole, and only a proposal of more than "
-                f"{cards.CARD_NEW} new units has a reading session")
+                f"{cards.CARD_NEW} new units has a reading session"
+            )
         reading_again(fleet, label, a.key, acts, said)
         return
     a.unit in row["units"] or fail(f"{a.key} holds {either(row['units'])}, not {a.unit}: its sessions are its units'")
@@ -13719,8 +16692,16 @@ def card_session(fleet, a, acts=None):
     u = p.item(a.unit) if p else None
     at = (row.get("commits") or {}).get(a.unit) if u is not None and crossed_bolt(p, u.get("Bolt")) else None
     folder, name = change_folder(fleet, t, a.unit, d / "change", at), f"{a.key}'s session of {a.unit}"
-    said(*session_open(d, name, lambda: files_review(d, change_files(folder) or fail(
-        f"{a.unit}'s change {folder} on {here} holds no Markdown file to read")), fleet.get("link_host"))[:2])
+    said(
+        *session_open(
+            d,
+            name,
+            lambda: files_review(
+                d, change_files(folder) or fail(f"{a.unit}'s change {folder} on {here} holds no Markdown file to read")
+            ),
+            fleet.get("link_host"),
+        )[:2]
+    )
 
 
 # The change note of a card changed to carry its reading's new link, a kit's landings card a row's (card-sessions).
@@ -13764,14 +16745,24 @@ def land_session(fleet, label, key, acts=None, say=None):
     plan, b, t = land_held(fleet, label, bolt)
     b or fail(f"{label}'s plan holds no bolt {bolt}, so {key} has no reading")
     t or fail(f"bolt {bolt} is not started, so it is no row of its kit's landings card, and it has no reading")
-    why = session_refusal(key, label, fleet["drives"][label]["machine"], acts.host(), t["machine"], kits, starts=True,
-                          link_host=fleet.get("link_host"))
+    why = session_refusal(
+        key,
+        label,
+        fleet["drives"][label]["machine"],
+        acts.host(),
+        t["machine"],
+        kits,
+        starts=True,
+        link_host=fleet.get("link_host"),
+    )
     not why or fail(why)
     owner, obj, kit = reading_owner(label, key), cards.row_object(key, kits), b.get("Repo") or t["kit"]["name"]
     try:
         row, why = land_read(fleet, label, plan, b, t)
         row or fail(f"{bolt} is no row of {kit}'s landings card, so it has no reading: {why}")
-        row["box"] or fail(f"{bolt} is {row['why']} on {kit}'s landings card, so it has no reading until it can land again")
+        row["box"] or fail(
+            f"{bolt} is {row['why']} on {kit}'s landings card, so it has no reading until it can land again"
+        )
         url, decided, started = acts.reading(label, key, row["facts"])
     except Refusal as e:
         acts.emit(label, "card.reading", [obj], by=owner, refused=str(e), Key=key)
@@ -13783,7 +16774,10 @@ def land_session(fleet, label, key, acts=None, say=None):
     else:
         print(url)
         if decided:
-            print(f"the user decided in {key}'s session before it ended: crew card read {key} gives the decision", file=sys.stderr)
+            print(
+                f"the user decided in {key}'s session before it ended: crew card read {key} gives the decision",
+                file=sys.stderr,
+            )
     if started or kit_unread(acts, label, kit):
         land_hand(fleet, label, kit, f"{bolt}: {RELINKED}")
     return url, decided, started
@@ -13819,10 +16813,19 @@ def relink(acts, label, key, owner, due, change):
     if relinks(due, got):
         change()
     elif got is not None:
-        print(f"card {key}: {card} is left as it is: " + ("the user has answered it" if got.get("status") == "answered"
-                                                          else f"Pending You shows it {got.get('status')}"))
+        print(
+            f"card {key}: {card} is left as it is: "
+            + (
+                "the user has answered it"
+                if got.get("status") == "answered"
+                else f"Pending You shows it {got.get('status')}"
+            )
+        )
     else:
-        print(f"card {key}: {card} is not changed, since whether it waits on the user can't be read: {words}", file=sys.stderr)
+        print(
+            f"card {key}: {card} is not changed, since whether it waits on the user can't be read: {words}",
+            file=sys.stderr,
+        )
 
 
 def reading_facts(fleet, label, key, acts):
@@ -13833,7 +16836,8 @@ def reading_facts(fleet, label, key, acts):
     if kind == "batch":
         facts = batch_read(fleet, label, n, acts) or fail(
             f"{key}'s card has nothing to read: this host's run record holds no batch {n} waiting on the user, or its "
-            "summary is not there")
+            "summary is not there"
+        )
         facts.pop("told", None)
         return facts
     got = chain_read(fleet, label, n) or fail(f"{key}'s card has nothing to read: no proposal of its chain is open")
@@ -13865,8 +16869,18 @@ def reading_again(fleet, label, key, acts=None, say=None):
     if say:
         say(url, decided)
     row = {"label": label, "key": key, "group": "proposals" if key.startswith("proposal/") else "batches"}
-    relink(acts, label, key, owner, started or reading_unread(acts.entries(label), key, card),
-           lambda: raise_proposal(fleet, row, acts, "relink") if key.startswith("proposal/") else raise_batch(fleet, row, acts, RELINKED))
+    relink(
+        acts,
+        label,
+        key,
+        owner,
+        started or reading_unread(acts.entries(label), key, card),
+        lambda: (
+            raise_proposal(fleet, row, acts, "relink")
+            if key.startswith("proposal/")
+            else raise_batch(fleet, row, acts, RELINKED)
+        ),
+    )
     return url, decided, started
 
 
@@ -13885,9 +16899,22 @@ def proposal_reads(argvs):
 # (teams.6), which would record that Claude's start as the agent's own (hooks/session-start), and the agent's Claude
 # session a command carries to another host (record.session), so the reading and what it starts act under no agent's
 # name (briefs.17).
-NOT_CARRIED = ("HERDR_ENV", "HERDR_PANE_ID", "HERDR_TAB_ID", "HERDR_WORKSPACE_ID", "HERDR_AGENT", "HERDR_SESSION",
-               "HERDR_SOCKET_PATH", "CREW_AGENT", "CREW_LABEL", "CREW_ROLE", "CREW_LAUNCH", "CREW_SESSION", "SLUICE_AGENT",
-               "SLUICE_BRANCH")
+NOT_CARRIED = (
+    "HERDR_ENV",
+    "HERDR_PANE_ID",
+    "HERDR_TAB_ID",
+    "HERDR_WORKSPACE_ID",
+    "HERDR_AGENT",
+    "HERDR_SESSION",
+    "HERDR_SOCKET_PATH",
+    "CREW_AGENT",
+    "CREW_LABEL",
+    "CREW_ROLE",
+    "CREW_LAUNCH",
+    "CREW_SESSION",
+    "SLUICE_AGENT",
+    "SLUICE_BRANCH",
+)
 
 
 # What a card's reading does not carry of crit's own settings in the caller's environment: where it listens, the link it
@@ -13904,8 +16931,11 @@ def session_env(environ):
     (CRIT_PLACED), with crit's check for a newer crit and for its integrations left out, since a reading answers
     nobody's terminal. Its port and listen host are its flags (session_open), so no variable of the caller's moves
     them."""
-    return {**{k: v for k, v in environ.items() if k not in NOT_CARRIED + CRIT_PLACED}, "CRIT_NO_UPDATE_CHECK": "1",
-            "CRIT_NO_INTEGRATION_CHECK": "1"}
+    return {
+        **{k: v for k, v in environ.items() if k not in NOT_CARRIED + CRIT_PLACED},
+        "CRIT_NO_UPDATE_CHECK": "1",
+        "CRIT_NO_INTEGRATION_CHECK": "1",
+    }
 
 
 # crit's word on standard error once its review serves (crit 0.23.3): its link, its session's key and the review's pid.
@@ -13936,6 +16966,7 @@ def session_open(d, name, write, link_host):
     rather than given again. Refused, any review it started ended, when crit is not on this host's path, every port of
     crew's range is held, or crit ends or gives no link in time, in crit's words, or gives another link (read.1)."""
     import shutil
+
     d.mkdir(parents=True, exist_ok=True)
     with open(d / ".lock", "w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
@@ -13956,14 +16987,21 @@ def session_open(d, name, write, link_host):
         listen = None if link_host == "localhost" else link_host
         port = card_port(recorded_ports(), lambda p: port_free(listen, p)) or fail(
             f"every port of crew's range for readings, {CARD_PORTS[0]}-{CARD_PORTS[-1]}, is held on {here}, so {name} "
-            "could not start: crew card end <key> ends a reading crew no longer needs")
+            "could not start: crew card end <key> ends a reading crew no longer needs"
+        )
         started = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         link = reading_link(link_host, port)
         with open(d / "out", "w") as out, open(d / "err", "w") as err:
             # Its own session, so it outlives the command that started it, and the shell that ran that.
-            proc = subprocess.Popen(["crit", *review["args"], "--no-open", "-p", str(port), "-o", str(d), *reading_listen(link_host)],
-                                    cwd=review["folder"], stdin=subprocess.DEVNULL, stdout=out, stderr=err,
-                                    env=session_env(os.environ), start_new_session=True)
+            proc = subprocess.Popen(
+                ["crit", *review["args"], "--no-open", "-p", str(port), "-o", str(d), *reading_listen(link_host)],
+                cwd=review["folder"],
+                stdin=subprocess.DEVNULL,
+                stdout=out,
+                stderr=err,
+                env=session_env(os.environ),
+                start_new_session=True,
+            )
         deadline = time.monotonic() + CARD_START
         while True:
             said = (d / "err").read_text()
@@ -13972,7 +17010,10 @@ def session_open(d, name, write, link_host):
                 break
             if proc.poll() is not None:
                 last = said.strip().splitlines()
-                fail(f"crit ended before {name} was ready" + (f": {last[-1].strip()}" if last else f", exit {proc.returncode}"))
+                fail(
+                    f"crit ended before {name} was ready"
+                    + (f": {last[-1].strip()}" if last else f", exit {proc.returncode}")
+                )
             if time.monotonic() > deadline:
                 card_stop(proc)
                 crit_stop(review["folder"])
@@ -13980,11 +17021,25 @@ def session_open(d, name, write, link_host):
             time.sleep(0.1)
         if got[1] != link:
             end_reading({"command": proc.pid, "pid": int(got[3])})
-            fail(f"crit gave {name} the link {got[1]}, not {link} as this host's link host ({link_host}) and its port "
-                 "give it, so crew ended it")
+            fail(
+                f"crit gave {name} the link {got[1]}, not {link} as this host's link host ({link_host}) and its port "
+                "give it, so crew ended it"
+            )
         tmp = d / ".session.json"
-        tmp.write_text(json.dumps({"pid": int(got[3]), "command": proc.pid, "port": port, "url": link,
-                                   "document": review["document"], "started": started, "folder": review["folder"]}) + "\n")
+        tmp.write_text(
+            json.dumps(
+                {
+                    "pid": int(got[3]),
+                    "command": proc.pid,
+                    "port": port,
+                    "url": link,
+                    "document": review["document"],
+                    "started": started,
+                    "folder": review["folder"],
+                }
+            )
+            + "\n"
+        )
         tmp.replace(d / "session.json")
     return link, False, True
 
@@ -13994,6 +17049,7 @@ def set_aside(d, s):
     said, err and out, kept as err.<started> and out.<started>, crit's own data for it removed, so crit starts the next
     review anew rather than resume this one, and its record forgotten. s is its record (card_recorded)."""
     import shutil
+
     stamp = re.sub(r"[-:]", "", s["started"])
     for f in ("err", "out"):
         try:
@@ -14019,13 +17075,22 @@ def reading_open(fleet, label, key, facts):
     was started anew; a Refusal says why it could not open."""
     d = CARDS / label / key
     link_host = fleet.get("link_host")
-    why = session_refusal(key, label, fleet["drives"][label]["machine"], crew.this_host(), facts.get("host"), starts=True,
-                          link_host=link_host)
+    why = session_refusal(
+        key,
+        label,
+        fleet["drives"][label]["machine"],
+        crew.this_host(),
+        facts.get("host"),
+        starts=True,
+        link_host=link_host,
+    )
     not why or fail(why)
     name = f"{key}'s session"
     if key.startswith("batch/"):
         units = [(u["unit"], u["bolt"], u["commit"]) for u in facts["units"]]
-        return session_open(d, name, lambda: files_review(d, batch_folder_write(fleet, label, facts["n"], units)), link_host)
+        return session_open(
+            d, name, lambda: files_review(d, batch_folder_write(fleet, label, facts["n"], units)), link_host
+        )
     if key.startswith("land/"):
         folder = d / facts["head"][:7]
         s = card_recorded(d) if d.is_dir() else None
@@ -14039,9 +17104,11 @@ def reading_open(fleet, label, key, facts):
 
     def write():
         p = next((x for x in open_proposals(fleet, [label]) if str(x["proposal"]) == str(facts["n"])), None) or fail(
-            f"proposal {facts['n']} of {label} is not open, so it has no page to read")
+            f"proposal {facts['n']} of {label} is not open, so it has no page to read"
+        )
         f.write_text(page(p, label))
         return files_review(d, [str(f)])
+
     return session_open(d, name, write, link_host)
 
 
@@ -14065,35 +17132,52 @@ def change_folder(fleet, t, unit, into, at=None):
     moves minutes behind: its Markdown written into the folder into (change_written)."""
     k = survey(fleet, [(t, None)]).get(t["machine"], {})
     kit = k.get("kits", {}).get(t["kit"]["main"], {}) if k.get("ok") else {}
-    kit.get("ok") or fail(f"{t['kit']['main']} on {t['machine']} could not be read: {kit.get('error') or k.get('error')}")
+    kit.get("ok") or fail(
+        f"{t['kit']['main']} on {t['machine']} could not be read: {kit.get('error') or k.get('error')}"
+    )
     pl = kit["places"].get(unit)
     where = [f"{pl['path']}/openspec/changes/{unit}"] if pl else []
     where += [f"{w}/openspec/changes/{unit}" for w in (b["worktree"] for b in kit["bolts"].values()) if w]
-    found = next((w for w in where if os.path.isdir(w)), None) or (change_written(t["kit"]["main"], at, unit, into) if at else None)
+    found = next((w for w in where if os.path.isdir(w)), None) or (
+        change_written(t["kit"]["main"], at, unit, into) if at else None
+    )
     if found:
         return found
-    r = subprocess.run(["bash", "-c", fetch_told(fleet, crew.this_host(), t["kit"]["main"], MAIN), "crew", t["kit"]["main"]],
-                       capture_output=True, text=True, env=gitenv())
+    r = subprocess.run(
+        ["bash", "-c", fetch_told(fleet, crew.this_host(), t["kit"]["main"], MAIN), "crew", t["kit"]["main"]],
+        capture_output=True,
+        text=True,
+        env=gitenv(),
+    )
     r.returncode == 0 or fail(f"on {t['machine']}: " + ((r.stderr or r.stdout).strip() or f"exit {r.returncode}"))
     head, why = main_held(t["kit"]["name"], t["machine"], r.stdout)
     not why or fail(why)
     return change_written(t["kit"]["main"], head, unit, into) or fail(
-        f"unit {unit}'s change is in no checkout of {t['kit']['name']} on {t['machine']}, nor on its main at {head[:7]}")
+        f"unit {unit}'s change is in no checkout of {t['kit']['name']} on {t['machine']}, nor on its main at {head[:7]}"
+    )
 
 
 def change_held(main, ref, unit):
     """A unit's change as a checkout of its kit holds it at ref, open, else archived (gather.DATED): its Markdown files,
     [(path under the change, content)] as git holds them, or None when ref holds no change by that name."""
-    out = gather.run(["git", "ls-tree", "-d", "--name-only", ref, "openspec/changes/", "openspec/changes/archive/"], main) or ""
+    out = (
+        gather.run(["git", "ls-tree", "-d", "--name-only", ref, "openspec/changes/", "openspec/changes/archive/"], main)
+        or ""
+    )
     archive = "openspec/changes/archive/"
     held = [l for l in out.splitlines() if l == f"openspec/changes/{unit}"] or sorted(
-        l for l in out.splitlines() if l.startswith(archive) and l[len(archive) + 11:] == unit and gather.DATED.fullmatch(l[len(archive):][:11]))
+        l
+        for l in out.splitlines()
+        if l.startswith(archive) and l[len(archive) + 11 :] == unit and gather.DATED.fullmatch(l[len(archive) :][:11])
+    )
     if not held:
         return None
     folder = held[-1]
-    return [(f[len(folder) + 1:], gather.run(["git", "show", f"{ref}:{f}"], main) or "")
-            for f in (gather.run(["git", "ls-tree", "-r", "--name-only", ref, "--", f"{folder}/"], main) or "").splitlines()
-            if f.endswith(".md")]
+    return [
+        (f[len(folder) + 1 :], gather.run(["git", "show", f"{ref}:{f}"], main) or "")
+        for f in (gather.run(["git", "ls-tree", "-r", "--name-only", ref, "--", f"{folder}/"], main) or "").splitlines()
+        if f.endswith(".md")
+    ]
 
 
 def change_written(main, ref, unit, into):
@@ -14101,6 +17185,7 @@ def change_written(main, ref, unit, into):
     into the folder into, emptied first, as git holds them: the folder, or None when main holds no change by that
     name."""
     import shutil
+
     files = change_held(main, ref, unit)
     if files is None:
         return None
@@ -14211,7 +17296,10 @@ def batch_folder_write(fleet, label, n, units):
         fail(f"crew can't read batch {n}'s summary {f}: {e.strerror or e}")
     out = [("00-summary.md", summary)]
     for k, (u, bolt, sha) in enumerate(units, 1):
-        out += [(f"{k:02d}-{u}-{p.replace('/', '-')}", text) for p, text in change_at(fleet, batch_unit_at(fleet, label, bolt, u), u, sha)]
+        out += [
+            (f"{k:02d}-{u}-{p.replace('/', '-')}", text)
+            for p, text in change_at(fleet, batch_unit_at(fleet, label, bolt, u), u, sha)
+        ]
     folder = batch_folder(label, n)
     folder.mkdir(parents=True, exist_ok=True)
     for old in folder.iterdir():
@@ -14225,7 +17313,9 @@ def batch_folder_write(fleet, label, n, units):
 def forward_card(fleet, t, a, label):
     """An old batch card's command for one of its units, run on the host its work ran on (t, batch_at; code.3), as the
     one asking here; its output passed on, and its failure this command's."""
-    r = crew.on_machine(fleet, t["machine"], crew.crew_argv(fleet, t["machine"], "card", a.sub, a.key, a.unit, "--label", label))
+    r = crew.on_machine(
+        fleet, t["machine"], crew.crew_argv(fleet, t["machine"], "card", a.sub, a.key, a.unit, "--label", label)
+    )
     sys.stdout.write(r.stdout)
     sys.stderr.write(r.stderr)
     if r.returncode:
@@ -14242,7 +17332,9 @@ def batch_at(fleet, label, key, unit):
             part = card_part(key, units)
             names = [u for u, *_ in part]
             names or fail(f"batch {n} of {label} has no card {key.partition('-')[2]}")
-            between = next((m for u, m, _ in part if u == unit), None) or fail(f"{key} holds {either(names)}, not {unit}")
+            between = next((m for u, m, _ in part if u == unit), None) or fail(
+                f"{key} holds {either(names)}, not {unit}"
+            )
             return batch_unit_at(fleet, label, between, unit)
     fail(f"{label}'s run record holds no batch {n}")
 
@@ -14252,8 +17344,10 @@ def card_wait(fleet, a):
     teams.24): crew keeps no process waiting on a card or its reading, so it is refused at once, with nothing read or
     started, naming crew card read <key>, which reads what the user sent. A card's answer wakes its owner by the fleet's
     wake mod, and the rail's refresh tells the owner once the user sends a reading (card_sweep)."""
-    fail(f"crew card wait is gone: crew keeps no process waiting on a card or its reading. Run crew card read {a.key} "
-         "when its card's answer wakes you or crew tells you its reading was sent")
+    fail(
+        f"crew card wait is gone: crew keeps no process waiting on a card or its reading. Run crew card read {a.key} "
+        "when its card's answer wakes you or crew tells you its reading was sent"
+    )
 
 
 OPEN = ("pending", "snoozed", "delegated")  # a card's statuses in Pending You while it still waits on the user
@@ -14321,13 +17415,22 @@ def reading_read(key, got, decided, answered=None, held=False, recorded=True):
         if done:
             return dict(r, lines=[done[1]], closed=done[2], end=True)
         if decided:
-            return dict(r, lines=[f"{waited(key, decided, True)}; the batch waits on the user's word on its card, and crew "
-                                  f"card session {key} opens its reading again"])
+            return dict(
+                r,
+                lines=[
+                    f"{waited(key, decided, True)}; the batch waits on the user's word on its card, and crew "
+                    f"card session {key} opens its reading again"
+                ],
+            )
         return dict(r, lines=[f"{key}: nothing sent yet: the batch waits on the user, on its card or its reading"])
     if key.startswith("land/"):
         if decided:
-            return dict(r, lines=land_waited(key, decided, True).split("\n")
-                        + [f"{key}: its card is left as it is; crew card session {key} opens its reading again"], aside=sent)
+            return dict(
+                r,
+                lines=land_waited(key, decided, True).split("\n")
+                + [f"{key}: its card is left as it is; crew card session {key} opens its reading again"],
+                aside=sent,
+            )
         if not recorded:
             return dict(r, lines=[f"{key}: no reading of it runs on this host: crew card session {key} starts it"])
         return dict(r, lines=[f"{key}: its reading waits on the user, who has sent nothing from it"])
@@ -14355,7 +17458,11 @@ def waited(name, decided, recorded, gone=False):
     after it as they are, or ended in crit unfinished, with no decision; that crew ended the session (no longer
     recorded); or that it ended with no decision (gone: crit lists it serving nothing). None while it runs undecided."""
     if decided:
-        said = {"approved": "approved", "annotated": "annotated", "dismissed": "ended in crit unfinished, with no decision"}[decided[0]]
+        said = {
+            "approved": "approved",
+            "annotated": "annotated",
+            "dismissed": "ended in crit unfinished, with no decision",
+        }[decided[0]]
         return f"{name}: {said}" + (f"\n{decided[1].rstrip(chr(10))}" if decided[1] else "")
     if not recorded:
         return f"{name}: crew ended its session, as its card closed or crew card end was run"
@@ -14433,6 +17540,7 @@ def end_session(label, key, unit=None):
         decided = None
     ended = end_reading(s) if s else []
     import shutil
+
     try:
         left = list(d.iterdir())
     except FileNotFoundError:
@@ -14491,8 +17599,11 @@ def card_asker(fleet, a):
     crew started, else the user at this host. An agent's label is its own."""
     agent, own = crew.caller(fleet), crew.caller_label(fleet)
     not (agent and own and a.label and a.label != own) or fail(
-        f"{agent}'s cards are {own}'s: crew card {a.sub} runs as the agent's own drive")
-    label = default_label(fleet, a) or fail(f"crew card {a.sub} runs as the card's drive: run it as a crew agent, or add --label")
+        f"{agent}'s cards are {own}'s: crew card {a.sub} runs as the agent's own drive"
+    )
+    label = default_label(fleet, a) or fail(
+        f"crew card {a.sub} runs as the card's drive: run it as a crew agent, or add --label"
+    )
     if agent:
         os.environ["CREW_LABEL"] = label
     return label, record.who()
@@ -14501,17 +17612,38 @@ def card_asker(fleet, a):
 def card_held(label, who, key):
     """The card `who` holds under a key on this host, read from its run record; refused when there is none."""
     import cards
+
     return cards.card_under(cards.host_entries(record, label, crew.this_host()), key, who) or fail(
-        f"{who} holds no open card under {key} on {crew.this_host()}")
+        f"{who} holds no open card under {key} on {crew.this_host()}"
+    )
 
 
 def row_name(work):
     """A landings row's name from its work: a bolt's own name, a fix of main's main--<name>."""
-    return work[5:] if work.startswith("bolt/") else f"main--{work.split('/')[-1]}" if work.startswith("fix/main/") else work
+    return (
+        work[5:]
+        if work.startswith("bolt/")
+        else f"main--{work.split('/')[-1]}"
+        if work.startswith("fix/main/")
+        else work
+    )
 
 
-def landing_lines(label, got, heads, earlier=(), unknown=(), stopped=None, main_first=(), gone=None, posted=None, hold=None,
-                  on_proof=(), on_send=(), waits=None):
+def landing_lines(
+    label,
+    got,
+    heads,
+    earlier=(),
+    unknown=(),
+    stopped=None,
+    main_first=(),
+    gone=None,
+    posted=None,
+    hold=None,
+    on_proof=(),
+    on_send=(),
+    waits=None,
+):
     """What crew card read land/<kit> prints beside the answer once the user sent the kit's landings card (rail-cards
     "The landings card's read prints the lands crew posted"): the rows they ticked in the card's order (ticked_of, heads
     its rows as card_heads gives them), each with the land crew posted for it on the send and its request (posted,
@@ -14543,29 +17675,46 @@ def landing_lines(label, got, heads, earlier=(), unknown=(), stopped=None, main_
     lines = [f"  can't tell whether the user's earlier send still lands {b}: {why}" for b, why in unknown]
     lines += [f"  to land on the user's send of an earlier card: {joined(earlier)}"] if earlier else []
     if ticked == []:
-        lines += ["  no bolt ticked on this card: nothing of it lands" if earlier else "  no bolt ticked: nothing lands"]
+        lines += [
+            "  no bolt ticked on this card: nothing of it lands" if earlier else "  no bolt ticked: nothing lands"
+        ]
     elif lands:
         lines += [f"  to land, in the card's order: {joined(lands)}"]
-    lines += [f"  {b} takes main first until a fix taking main in moves its head, and the user's send stands for it"
-              for b in ticked or [] if b in main_first and b not in gone]
+    lines += [
+        f"  {b} takes main first until a fix taking main in moves its head, and the user's send stands for it"
+        for b in ticked or []
+        if b in main_first and b not in gone
+    ]
     lines += [f"  {b} {gone[b]} since the card was posted, so it is no bolt to land" for b in ticked or [] if b in gone]
     both = earlier + lands
     unspent = set(on_proof) | set(on_send)
-    lines += [f"  {b}'s land on proof at {stopped[b][0][:7]} was stopped, nothing of the bolt's: {stopped[b][1].rstrip('.')}; "
-              "the user's send lands it" if b in on_proof else
-              f"  {b}'s land on an earlier card's send at {stopped[b][0][:7]} was stopped, nothing of the bolt's: "
-              f"{stopped[b][1].rstrip('.')}; that send is spent, and the user's send of this card lands it" if b in on_send else
-              f"  {b}'s last landing at {stopped[b][0][:7]} was stopped, nothing of the bolt's: {stopped[b][1].rstrip('.')}; "
-              "it lands again only on the user's next send" for b in both if b in stopped]
+    lines += [
+        f"  {b}'s land on proof at {stopped[b][0][:7]} was stopped, nothing of the bolt's: {stopped[b][1].rstrip('.')}; "
+        "the user's send lands it"
+        if b in on_proof
+        else f"  {b}'s land on an earlier card's send at {stopped[b][0][:7]} was stopped, nothing of the bolt's: "
+        f"{stopped[b][1].rstrip('.')}; that send is spent, and the user's send of this card lands it"
+        if b in on_send
+        else f"  {b}'s last landing at {stopped[b][0][:7]} was stopped, nothing of the bolt's: {stopped[b][1].rstrip('.')}; "
+        "it lands again only on the user's next send"
+        for b in both
+        if b in stopped
+    ]
     posted = posted or {}
     where = (hold or {}).get("kit") or f"the drive {label}"
-    return lines + [f"  {b}: its land, request {waits[b][1]}, waits on the places on bolt/{b}, nothing of the bolt's: "
-                    f"{waits[b][2].rstrip('.')}; the user's send stands, and lands {b} once none is live" if b in waits else
-                    f"  {b}: asked of the runner to land, request {posted[b]}" if b in posted and b not in unspent else
-                    f"  {b}: no land is posted while the hold on {where} stands; the user's send stands, and lands {b} once "
-                    "the hold is lifted" if hold else
-                    f"  {b}: no land is posted for it yet: crew's next raise of the card posts it" for b in both
-                    if b not in stopped or b in unspent]
+    return lines + [
+        f"  {b}: its land, request {waits[b][1]}, waits on the places on bolt/{b}, nothing of the bolt's: "
+        f"{waits[b][2].rstrip('.')}; the user's send stands, and lands {b} once none is live"
+        if b in waits
+        else f"  {b}: asked of the runner to land, request {posted[b]}"
+        if b in posted and b not in unspent
+        else f"  {b}: no land is posted while the hold on {where} stands; the user's send stands, and lands {b} once "
+        "the hold is lifted"
+        if hold
+        else f"  {b}: no land is posted for it yet: crew's next raise of the card posts it"
+        for b in both
+        if b not in stopped or b in unspent
+    ]
 
 
 def send_entries(fleet, label, entries):
@@ -14609,12 +17758,20 @@ def landed_since(entries, card):
     """The bolts the run record (entries) holds landed since a landings card was posted: each bolt/<bolt> of a
     bolt.submit that landed (Outcome landed) or a bolt.land, not refused, at or after the card's first entry, its post
     or a change; none when the record holds no entry of the card. A decision of facts alone (code.7)."""
-    since = min((e["At"] for e in entries if e.get("Card") == card and e.get("At") and not e.get("Refused")), default=None)
+    since = min(
+        (e["At"] for e in entries if e.get("Card") == card and e.get("At") and not e.get("Refused")), default=None
+    )
     if since is None:
         return set()
-    return {o[5:] for e in entries if not e.get("Refused") and (e.get("At") or "") >= since
-            and (e.get("Act") == "bolt.land" or (e.get("Act") == "bolt.submit" and e.get("Outcome") == "landed"))
-            for o in e.get("On") or [] if o.startswith("bolt/")}
+    return {
+        o[5:]
+        for e in entries
+        if not e.get("Refused")
+        and (e.get("At") or "") >= since
+        and (e.get("Act") == "bolt.land" or (e.get("Act") == "bolt.submit" and e.get("Outcome") == "landed"))
+        for o in e.get("On") or []
+        if o.startswith("bolt/")
+    }
 
 
 def ticked_gone(ticked, in_plan, landed):
@@ -14636,7 +17793,9 @@ def landings_earlier(fleet, label, kit, key, who, entries, heads, acts=None):
     sent = {b: h for b, h in landings_sent(entries, key, who).items() if b not in on}
     if not sent:
         return [], []
-    plan = plan_of(fleet, label) or fail(f"{label}/main could not be read, so what an earlier send on {key} still lands can't be told")
+    plan = plan_of(fleet, label) or fail(
+        f"{label}/main could not be read, so what an earlier send on {key} still lands can't be told"
+    )
     in_plan = {b.name() for b in plan.bolts() if b.get("Repo") == kit}
     moves = {b: (h, None) for b, h in sent.items() if b in in_plan}
     work = (acts or CardActs(fleet)).work(label, kit, moves) if moves else {}
@@ -14652,12 +17811,17 @@ def landings_unopened(fleet, a, label, who, kit, entries, acts=None):
     (read.1)."""
     earlier, unknown = landings_earlier(fleet, label, kit, a.key, who, entries, [], acts)
     if a.json:
-        print(json.dumps(dict(key=a.key, card=None, earlier=earlier, unknown=dict(unknown)), indent=1, ensure_ascii=False))
+        print(
+            json.dumps(dict(key=a.key, card=None, earlier=earlier, unknown=dict(unknown)), indent=1, ensure_ascii=False)
+        )
         return
     posted = {row_name(p["work"]): p["request"] for p in lands_posted(entries)}
-    print("\n".join([f"card {a.key}: no landings card of {kit} is open"] + landing_lines(label, {}, [], earlier, unknown,
-                                                                                          stops(entries), posted=posted,
-                                                                                          waits=waits(entries))))
+    print(
+        "\n".join(
+            [f"card {a.key}: no landings card of {kit} is open"]
+            + landing_lines(label, {}, [], earlier, unknown, stops(entries), posted=posted, waits=waits(entries))
+        )
+    )
 
 
 def card_read(fleet, a, acts=None):
@@ -14681,13 +17845,18 @@ def card_read(fleet, a, acts=None):
     user's answer recorded first, once, in crew's words, a kit's landings card's with the bolts they ticked at the
     heads it showed (answer_seen), before a declined approval is closed or the kit's card raised."""
     import cards
+
     acts = acts or CardActs(fleet)
     label, who = card_asker(fleet, a)
     kind = land_key(a.key, kits_read(fleet, label))
     if re.fullmatch(r"batch/\d+", a.key):
         return batch_card_read(fleet, label, a.key, who, a.json)
-    if (kind and kind[0] == "bolt" and re.fullmatch(r"land/[a-z0-9][a-z0-9-]*", a.key)
-            and not cards.card_under(cards.host_entries(record, label, crew.this_host()), a.key, who)):
+    if (
+        kind
+        and kind[0] == "bolt"
+        and re.fullmatch(r"land/[a-z0-9][a-z0-9-]*", a.key)
+        and not cards.card_under(cards.host_entries(record, label, crew.this_host()), a.key, who)
+    ):
         return land_reading_read(fleet, label, a.key, who, a.json)
     if kind and kind[0] == "kit":
         entries = cards.host_entries(record, label, crew.this_host())
@@ -14696,11 +17865,22 @@ def card_read(fleet, a, acts=None):
     card = card_held(label, who, a.key)
     with cards.Bridge(who, "Read it again later.", (a.key, card)) as py:
         got = py.call("get_request", {"requestId": card, "name": who})
-        if got.get("status") == "answered":  # the user's answer recorded first, the first time crew reads it (Decision 1)
+        if (
+            got.get("status") == "answered"
+        ):  # the user's answer recorded first, the first time crew reads it (Decision 1)
             held = cards.host_entries(record, label, crew.this_host())
             shown = shown_heads(held, card) if kind and kind[0] == "kit" else None
-            answer_seen(acts, label, who, a.key, card, got, held, card_heads(shown) if shown is not None else None,
-                        offered_boxes(shown) if shown is not None else ())
+            answer_seen(
+                acts,
+                label,
+                who,
+                a.key,
+                card,
+                got,
+                held,
+                card_heads(shown) if shown is not None else None,
+                offered_boxes(shown) if shown is not None else (),
+            )
         words = cards.declined(got)
         if words is not None:
             tool, args, _ = cards.close_call(got, card, who, cards.declined_outcome(words))
@@ -14712,45 +17892,98 @@ def card_read(fleet, a, acts=None):
         print(json.dumps(got, indent=1, ensure_ascii=False))
     else:
         entries = cards.host_entries(record, label, crew.this_host()) if kind and kind[0] == "kit" else []
-        heads = card_heads(next((e.get("Heads") for e in reversed(entries) if e.get("Card") == card and e.get("Heads")
-                                 and not e.get("Refused")), None))
-        earlier, unknown = landings_earlier(fleet, label, kind[1], a.key, who, entries, heads) if kind and kind[0] == "kit" else ([], [])
+        heads = card_heads(
+            next(
+                (
+                    e.get("Heads")
+                    for e in reversed(entries)
+                    if e.get("Card") == card and e.get("Heads") and not e.get("Refused")
+                ),
+                None,
+            )
+        )
+        earlier, unknown = (
+            landings_earlier(fleet, label, kind[1], a.key, who, entries, heads)
+            if kind and kind[0] == "kit"
+            else ([], [])
+        )
         ticked = ticked_of(got, heads) if kind and kind[0] == "kit" else None
         first, gone, whole, hold = set(), {}, entries, None
         if ticked:  # what the send still lands: no bolt taking main first, landed since or gone from the plan
             whole = send_entries(fleet, label, entries)
-            plan = plan_of(fleet, label) or fail(f"{label}/main could not be read, so which bolts {a.key}'s send still lands can't be told")
+            plan = plan_of(fleet, label) or fail(
+                f"{label}/main could not be read, so which bolts {a.key}'s send still lands can't be told"
+            )
             first = firsts_now(fleet, label, kind[1], whole, heads)
-            gone = ticked_gone(ticked, {b.name() for b in plan.bolts() if b.get("Repo") == kind[1]}, landed_since(whole, card))
+            gone = ticked_gone(
+                ticked, {b.name() for b in plan.bolts() if b.get("Repo") == kind[1]}, landed_since(whole, card)
+            )
         if ticked or earlier:  # a hold on the kit or its drive holds what this send and an earlier one land
-            plan = plan_of(fleet, label) or fail(f"{label}/main could not be read, so whether a hold stands on {kind[1]} can't be told")
+            plan = plan_of(fleet, label) or fail(
+                f"{label}/main could not be read, so whether a hold stands on {kind[1]} can't be told"
+            )
             hold = hold_on(plan, kind[1])
         stopped = stops(entries)
         on_proof = {b for b, (h, _) in stopped.items() if stopped_on_proof(whole, b, h)}
         # a bolt this card ticked whose stopped land an earlier card's send posted: that send is spent, not this one's
-        on_send = {b for b in ticked or [] if b in stopped and b not in on_proof
-                   and not stop_spends(stopped_by(whole, b, stopped[b][0]), card)}
+        on_send = {
+            b
+            for b in ticked or []
+            if b in stopped and b not in on_proof and not stop_spends(stopped_by(whole, b, stopped[b][0]), card)
+        }
         d = CARDS / label / a.key
         reads = a.key.startswith("proposal/") and d.is_dir()
         decided = card_feedback(d, card_result(d)) if reads else None
         r = reading_read(a.key, got, decided) if reads else dict(lines=[], aside=False)
-        print("\n".join(cards.answer_lines(a.key, card, got)
-                        + (landing_lines(label, got, heads, earlier, unknown, stopped, first, gone,
-                                         {row_name(p["work"]): p["request"] for p in lands_posted(whole)}, hold, on_proof, on_send,
-                                         waits(whole))
-                           if kind and kind[0] == "kit" else []) + r["lines"]))
+        print(
+            "\n".join(
+                cards.answer_lines(a.key, card, got)
+                + (
+                    landing_lines(
+                        label,
+                        got,
+                        heads,
+                        earlier,
+                        unknown,
+                        stopped,
+                        first,
+                        gone,
+                        {row_name(p["work"]): p["request"] for p in lands_posted(whole)},
+                        hold,
+                        on_proof,
+                        on_send,
+                        waits(whole),
+                    )
+                    if kind and kind[0] == "kit"
+                    else []
+                )
+                + r["lines"]
+            )
+        )
         if r["aside"]:
             reading_decided(d, decided)
     if words is not None:
-        record.emit(label, "card.close", [cards.row_object(a.key, kits_read(fleet, label)) or f"agent/{who}"], Card=card,
-                    Key=a.key, State="declined", Outcome=cards.declined_outcome(words), Answer=cards.answer_said(got))
+        record.emit(
+            label,
+            "card.close",
+            [cards.row_object(a.key, kits_read(fleet, label)) or f"agent/{who}"],
+            Card=card,
+            Key=a.key,
+            State="declined",
+            Outcome=cards.declined_outcome(words),
+            Answer=cards.answer_said(got),
+        )
         print(f"card {a.key}: {card} closed, as the user declined it")
 
 
 def reading_said(key, got, r, as_json):
     """What crew card read prints of a key with a reading, r as reading_read gives it: its lines, or with --json the
     key, the card as get_request gave it and the lines."""
-    print(json.dumps(dict(key=key, card=got, said=r["lines"]), indent=1, ensure_ascii=False) if as_json else "\n".join(r["lines"]))
+    print(
+        json.dumps(dict(key=key, card=got, said=r["lines"]), indent=1, ensure_ascii=False)
+        if as_json
+        else "\n".join(r["lines"])
+    )
 
 
 def batch_card_read(fleet, label, key, who, as_json=False, acts=None):
@@ -14772,8 +18005,10 @@ def batch_card_read(fleet, label, key, who, as_json=False, acts=None):
     "@" in who or who == owner or fail(f"{key}'s card and reading are {owner}'s to read, not {who}'s")
     entries, d = acts.entries(label), CARDS / label / key
     card, s, decided = cards.card_under(entries, key, owner), card_recorded(d), card_feedback(d, card_result(d))
-    card or s or decided or fail(f"no card and no reading of {key} is open on {here}: crew raises both when the reviewer's "
-                                 f"summary is delivered, with crew review {label} --wait")
+    card or s or decided or fail(
+        f"no card and no reading of {key} is open on {here}: crew raises both when the reviewer's "
+        f"summary is delivered, with crew review {label} --wait"
+    )
     answered, got = pane_answered(entries).get(key), None
     if card and not answered:
         try:
@@ -14786,7 +18021,9 @@ def batch_card_read(fleet, label, key, who, as_json=False, acts=None):
             card = None
         elif words is not None:
             got = None
-            decided and decided[0] != "dismissed" or fail(f"crew can't read {key}'s card {card} now: {words}; read it again later")
+            decided and decided[0] != "dismissed" or fail(
+                f"crew can't read {key}'s card {card} now: {words}; read it again later"
+            )
             print(f"{key}: crew can't read its card {card} now: {words}", file=sys.stderr)
     r = reading_read(key, got, decided, answered, held=bool(card))
     reading_said(key, got, r, as_json)
@@ -14796,12 +18033,29 @@ def batch_card_read(fleet, label, key, who, as_json=False, acts=None):
         if r["close"]:
             closed = row_card_close(fleet, label, owner, key, outcome=r["close"], acts=acts) if card else None
             if r["record"] and batch_read_close(closed):
-                acts.emit(label, "batch.close", [cards.row_object(key) or key], by=owner,
-                          why=f"batch({key.split('/', 1)[1]}): read in its session", Key=key, State="read", Outcome=r["close"])
+                acts.emit(
+                    label,
+                    "batch.close",
+                    [cards.row_object(key) or key],
+                    by=owner,
+                    why=f"batch({key.split('/', 1)[1]}): read in its session",
+                    Key=key,
+                    State="read",
+                    Outcome=r["close"],
+                )
                 print(f"{key}: recorded read, {r['close']}")
         elif r["closed"]:
-            acts.emit(label, "card.close", [cards.row_object(key)], by=owner, Card=card, Key=key, State=r["closed"],
-                      Outcome="closed outside crew", Answer=cards.answer_said(got))
+            acts.emit(
+                label,
+                "card.close",
+                [cards.row_object(key)],
+                by=owner,
+                Card=card,
+                Key=key,
+                State=r["closed"],
+                Outcome="closed outside crew",
+                Answer=cards.answer_said(got),
+            )
         if r["end"] and not closed:
             ended = acts.end(label, key)
             if ended:
@@ -14847,8 +18101,10 @@ def pane_answer_refusal(n, entries, v, kind):
     who said them. A decision of facts alone (code.7)."""
     head = f"crew records no answer of batch {n}"
     if kind not in ANSWERERS:
-        return (f"{head}: only the planner and the operator record a batch the user answered in their pane, in the "
-                "user's own words; the user answers a batch on its card or in one of those two panes")
+        return (
+            f"{head}: only the planner and the operator record a batch the user answered in their pane, in the "
+            "user's own words; the user answers a batch on its card or in one of those two panes"
+        )
     made = [units for m, _, units in batches(entries) if m == n]
     if not made:
         return f"{head}: the run record holds no batch {n}"
@@ -14875,16 +18131,26 @@ def words_refusal(head, v, what, advice):
     if v.grade == "verified" and v.asserted_by == "user":
         return None
     if v.grade == "unverified":
-        return f"{head}: crew can't read your session's transcript, so it can't tell the words are the user's: {v.reason}"
+        return (
+            f"{head}: crew can't read your session's transcript, so it can't tell the words are the user's: {v.reason}"
+        )
     if v.grade == "refused":
-        return (f"{head}: the words are not in a record your session received; only the user's own words {what}, "
-                "quoted as they wrote them in your pane, never your own")
+        return (
+            f"{head}: the words are not in a record your session received; only the user's own words {what}, "
+            "quoted as they wrote them in your pane, never your own"
+        )
     if v.grade == "found":
         return f"{head}: the words are in a record of your transcript crew can't read as anyone's, so it can't tell they are the user's"
     if v.asserted_by.startswith("agent:"):
         other = v.asserted_by[6:]
-        return f"{head}: the words are {other}'s, passed on with crew tell, and not the user's; tell {other} that {advice}"
-    return f"{head}: the words are " + ("crew's own message" if v.asserted_by == "crew" else "a tool's output") + ", not the user's"
+        return (
+            f"{head}: the words are {other}'s, passed on with crew tell, and not the user's; tell {other} that {advice}"
+        )
+    return (
+        f"{head}: the words are "
+        + ("crew's own message" if v.asserted_by == "crew" else "a tool's output")
+        + ", not the user's"
+    )
 
 
 def settled_refusal(n, kit, v):
@@ -14894,15 +18160,20 @@ def settled_refusal(n, kit, v):
     session. Each refusal sends the record to its card. A decision of facts alone (code.7)."""
     head = f"crew records record {n:04d} in {kit} as settled in no pane"
     why = words_refusal(head, v, "settle a record", "the user settles a record in your pane or on its card")
-    return why and f"{why}; run crew record {kit} {n} --proposed without --settled-in-pane, and the user answers on its card"
+    return (
+        why
+        and f"{why}; run crew record {kit} {n} --proposed without --settled-in-pane, and the user answers on its card"
+    )
 
 
 def answer_said(n, by, words):
     """What crew card answer tells the planner when the operator recorded the answer (review-batches; Decision 6 of
     the-team-machinery-leaves, a batch's notes the planner's to hand on): the batch, whose pane, and the user's words
     whole, to hand on as a batch's notes."""
-    return (f'Batch {n} was answered in {by}\'s pane: "{words}". Hand each unit\'s part on to its work, as you hand on a '
-            "batch's notes.")
+    return (
+        f"Batch {n} was answered in {by}'s pane: \"{words}\". Hand each unit's part on to its work, as you hand on a "
+        "batch's notes."
+    )
 
 
 def batch_answer(fleet, a, acts=None):
@@ -14916,9 +18187,10 @@ def batch_answer(fleet, a, acts=None):
     the words, crew's tell, to send on as the batch's notes. Refused for any key but batch/<n>."""
     acts = acts or CardActs(fleet)
     m = re.fullmatch(r"batch/(\d+)", a.key or "") or fail(
-        f"crew card answer records a batch's answer, under its key batch/<n>, not {a.key}")
+        f"crew card answer records a batch's answer, under its key batch/<n>, not {a.key}"
+    )
     n, key, words = int(m.group(1)), a.key, a.excerpt
-    words.strip() or fail("crew card answer needs the user's words: --excerpt \"<their words, as they wrote them>\"")
+    words.strip() or fail('crew card answer needs the user\'s words: --excerpt "<their words, as they wrote them>"')
     who = acts.caller()
     kind, label = role(fleet, who)
     entries, v, sid = [], None, None
@@ -14934,18 +18206,35 @@ def batch_answer(fleet, a, acts=None):
     print(f"batch {n} answered in {who}'s pane" + (f":\n{words}" if kind == "planner" else ""))
     owner, here = f"{label}-planner", acts.host()
     held = cards.card_under(acts.entries(label), key, owner)
-    row_card_close(fleet, label, owner, key, outcome=f"Answered in {who}'s pane", said=f"Answered in {who}'s pane: {words}", acts=acts)
+    row_card_close(
+        fleet,
+        label,
+        owner,
+        key,
+        outcome=f"Answered in {who}'s pane",
+        said=f"Answered in {who}'s pane: {words}",
+        acts=acts,
+    )
     if not held:
-        posted = [e for e in entries if e.get("Act") == "card.post" and e.get("Key") == key and e.get("Card") and not e.get("Refused")]
+        posted = [
+            e
+            for e in entries
+            if e.get("Act") == "card.post" and e.get("Key") == key and e.get("Card") and not e.get("Refused")
+        ]
         there = posted[-1].get("Host") if posted else None
-        print(f"card {key}: its card was posted from {there}, whose rail's sweep closes it answered" if there and there != here
-              else f"card {key}: no card of it is held on any host")
+        print(
+            f"card {key}: its card was posted from {there}, whose rail's sweep closes it answered"
+            if there and there != here
+            else f"card {key}: no card of it is held on any host"
+        )
     if kind == "operator":
         if acts.tell(owner, answer_said(n, who, words)):
             print(f"{owner} was told the user's words, to hand each unit's part on to its work")
         else:
-            print(f"crew could not tell {owner} the user's words, and batch {n} stands answered: tell {owner} them "
-                  "yourself with crew tell, as the user wrote them")
+            print(
+                f"crew could not tell {owner} the user's words, and batch {n} stands answered: tell {owner} them "
+                "yourself with crew tell, as the user wrote them"
+            )
 
 
 # ---------------------------------------------------------------------------------------------- a card's preview
@@ -14955,16 +18244,19 @@ def batch_answer(fleet, a, acts=None):
 # record of a preview of its own, runs no sluice command for one, and reads no kit's policy for it.
 
 
-def dashed(name):
-    """A card's key or a thing as a file's name: each / written -."""
-    return name.replace("/", "-")
-
-
 # What a card's change note says of a preview, by its word (runner.preview_word; Decision 4 of
 # a-cards-preview-is-asked-of-the-runner): "<thing>: Its preview of <h> " and one of these.
-PREVIEW_NOTES = {"asked": "is asked of the runner on {host}", "held": "waits for room on {host}", "coming": "is coming up",
-                 "up": "is up", "failed": "did not come up", "refused": "could not be brought up",
-                 "unread": "could not be brought up", "unlisted": "is gone", "ask": "is put away"}
+PREVIEW_NOTES = {
+    "asked": "is asked of the runner on {host}",
+    "held": "waits for room on {host}",
+    "coming": "is coming up",
+    "up": "is up",
+    "failed": "did not come up",
+    "refused": "could not be brought up",
+    "unread": "could not be brought up",
+    "unlisted": "is gone",
+    "ask": "is put away",
+}
 
 
 def asked_note(thing, p):
@@ -14972,7 +18264,9 @@ def asked_note(thing, p):
     runner reports its preview anew"), from what the card now says of it (p, as cards.preview_said takes it): that the
     thing's preview is asked of the runner on its host, waits for room there, is coming up, is up, did not come up,
     could not be brought up, is gone, or, the card offering it again, is put away."""
-    return f"{thing}: Its preview of {p['head'][:7]} " + PREVIEW_NOTES[runner.preview_word(p)].format(host=p.get("host"))
+    return f"{thing}: Its preview of {p['head'][:7]} " + PREVIEW_NOTES[runner.preview_word(p)].format(
+        host=p.get("host")
+    )
 
 
 def preview_changed(fleet, label, key, note):
@@ -14992,9 +18286,11 @@ def preview_target(key, thing, carried, unread=None):
     (branch, revision)}, each thing the card carries that must run, or None for one whose branch and revision are read
     where its work is; unread, {thing: why} for each whether it must run can't be told. Refused for a thing the card
     does not carry, naming those it does and those it can't tell of (read.1)."""
-    thing in carried or fail(f"{key} carries no {thing} to bring up: " + (
-        f"it carries {joined(sorted(carried))}" if carried else "it carries nothing that must run")
-        + "".join(f"; whether {t} has a preview can't be told: {why}" for t, why in sorted((unread or {}).items())))
+    thing in carried or fail(
+        f"{key} carries no {thing} to bring up: "
+        + (f"it carries {joined(sorted(carried))}" if carried else "it carries nothing that must run")
+        + "".join(f"; whether {t} has a preview can't be told: {why}" for t, why in sorted((unread or {}).items()))
+    )
     return carried[thing]
 
 
@@ -15006,7 +18302,9 @@ def preview_owner(key, label, kits):
         return f"{label}-ops"
     if re.fullmatch(r"batch/\d+", key):
         return f"{label}-planner"
-    fail(f"{key} carries nothing crew brings up: crew card preview takes a kit's landings card, land/<kit>, or a batch's, batch/<n>")
+    fail(
+        f"{key} carries nothing crew brings up: crew card preview takes a kit's landings card, land/<kit>, or a batch's, batch/<n>"
+    )
 
 
 def preview_caller(caller, owner, key):
@@ -15031,26 +18329,44 @@ def card_preview(fleet, a, acts=None):
     now says (code.9): the runner answers at its next pass, and the rail's read follows it (rail_read). Refused for any
     other key, caller or thing, writing nothing."""
     acts = acts or CardActs(fleet)
-    label = default_label(fleet, a) or fail("crew card runs as the card's drive: run it as a crew agent, or add --label")
+    label = default_label(fleet, a) or fail(
+        "crew card runs as the card's drive: run it as a crew agent, or add --label"
+    )
     owner = preview_owner(a.key, label, acts.kits(label))
     why = preview_caller(acts.caller(), owner, a.key)
     not why or fail(why)
     main = crew.drive_of(fleet, label)["machine"]
     if acts.host() != main:
-        return acts.forward(main, ["card", "preview", a.key, a.thing, *(["--done"] if a.done else []), "--label", label])
+        return acts.forward(
+            main, ["card", "preview", a.key, a.thing, *(["--done"] if a.done else []), "--label", label]
+        )
     requests, reads = acts.runner(label)
     target = preview_thing(fleet, label, a.key, a.thing, owner, a.done, acts)
     CONTEXT.update(label=label, work=target["work"])  # a refusal's entry names it (named)
     standing = runner.previews_standing(requests, reads)
     if a.done:
-        asks = [r for k, r in sorted(standing.items(), key=lambda kr: runner.number(kr[1].get("Request")) or 0)
-                if (k == target["at"] if target.get("at") else r.get("Work") == target["work"] and r.get("Repo") == target["repo"])]
+        asks = [
+            r
+            for k, r in sorted(standing.items(), key=lambda kr: runner.number(kr[1].get("Request")) or 0)
+            if (
+                k == target["at"]
+                if target.get("at")
+                else r.get("Work") == target["work"] and r.get("Repo") == target["repo"]
+            )
+        ]
         if not asks:
-            print(f"crew asked for no preview of {a.thing} that stands, from {a.key} or another card, so nothing is put away")
+            print(
+                f"crew asked for no preview of {a.thing} that stands, from {a.key} or another card, so nothing is put away"
+            )
             return
         made = []
         preview_written(fleet, label, a.key, a.thing, asks, done=True, made=made)
-        shown = {"branch": asks[-1].get("Branch"), "head": asks[-1].get("Revision"), "state": "ask", "released": asks[-1].get("Revision")}
+        shown = {
+            "branch": asks[-1].get("Branch"),
+            "head": asks[-1].get("Revision"),
+            "state": "ask",
+            "released": asks[-1].get("Revision"),
+        }
         note = asked_note(a.thing, shown)
         print(f"request {', '.join(str(n) for n in made)}: {note}")
         preview_changed(fleet, label, a.key, note)
@@ -15059,12 +18375,21 @@ def card_preview(fleet, a, acts=None):
     ask = standing.get(k)
     report = runner.preview_report(reads, ask) if ask is not None else None
     if runner.ask_step(ask, report) == "keep":
-        print(f"crew's ask of {a.thing}'s preview of {k[2][:7]} stands, as request {ask.get('Request')}, so none is written: "
-              + preview_shown_said(a.thing, report))
+        print(
+            f"crew's ask of {a.thing}'s preview of {k[2][:7]} stands, as request {ask.get('Request')}, so none is written: "
+            + preview_shown_said(a.thing, report)
+        )
         return
     made = []
-    preview_written(fleet, label, a.key, a.thing, [dict(Work=target["work"], Host=k[0], Repo=k[1], Branch=target["branch"], Revision=k[2])],
-                    done=False, made=made)
+    preview_written(
+        fleet,
+        label,
+        a.key,
+        a.thing,
+        [dict(Work=target["work"], Host=k[0], Repo=k[1], Branch=target["branch"], Revision=k[2])],
+        done=False,
+        made=made,
+    )
     note = asked_note(a.thing, {"head": k[2], "host": k[0], "state": "asked"})
     print(f"request {made[0]}: {note}")
     preview_changed(fleet, label, a.key, note)
@@ -15073,9 +18398,15 @@ def card_preview(fleet, a, acts=None):
 def preview_shown_said(thing, p):
     """What a card says of a thing's preview, in a line: its change note, with the addresses listed or why it is not
     there."""
-    return asked_note(thing, p) + (": " + ", ".join(f"{k} {v}" for k, v in p["addresses"].items()) if p.get("addresses") else
-                                   f": {p['words']}" if p.get("state") == "refused" and p.get("words") else
-                                   f": {p['why']}" if p.get("why") else "")
+    return asked_note(thing, p) + (
+        ": " + ", ".join(f"{k} {v}" for k, v in p["addresses"].items())
+        if p.get("addresses")
+        else f": {p['words']}"
+        if p.get("state") == "refused" and p.get("words")
+        else f": {p['why']}"
+        if p.get("why")
+        else ""
+    )
 
 
 def preview_written(fleet, label, key, thing, asks, done, made, by=None):
@@ -15094,15 +18425,33 @@ def preview_written(fleet, label, key, thing, asks, done, made, by=None):
             k, h = (r.get("Host"), r.get("Repo"), r.get("Revision")), (r.get("Revision") or "")[:7]
             ask = standing.get(k)
             if done and (ask is None or ask.get("Request") != r.get("Request")):
-                fail(f"crew's ask of {thing}'s preview of {h} on {k[0]} stands no more at {label}/main's tip, so its done is not written")
-            if not done and runner.ask_step(ask, runner.preview_report(w.runners(), ask) if ask is not None else None) == "keep":
-                fail(f"crew's ask of {thing}'s preview of {h} on {k[0]} stands at {label}/main's tip, as request "
-                     f"{ask.get('Request')}, so none is written")
-            made.append(request(w, "preview", r.get("Work"), **runner.preview_fields(k[0], k[1], r.get("Branch"), k[2], done)))
+                fail(
+                    f"crew's ask of {thing}'s preview of {h} on {k[0]} stands no more at {label}/main's tip, so its done is not written"
+                )
+            if (
+                not done
+                and runner.ask_step(ask, runner.preview_report(w.runners(), ask) if ask is not None else None) == "keep"
+            ):
+                fail(
+                    f"crew's ask of {thing}'s preview of {h} on {k[0]} stands at {label}/main's tip, as request "
+                    f"{ask.get('Request')}, so none is written"
+                )
+            made.append(
+                request(w, "preview", r.get("Work"), **runner.preview_fields(k[0], k[1], r.get("Branch"), k[2], done))
+            )
         return []
+
     how = "put away" if done else "asked"
-    write(fleet, label, change, f"plan(card): preview of {thing} {how} from {key}", act="card.preview",
-          on=sorted({r.get("Work") for r in asks}), fields={"Key": key, "State": state}, by=by)
+    write(
+        fleet,
+        label,
+        change,
+        f"plan(card): preview of {thing} {how} from {key}",
+        act="card.preview",
+        on=sorted({r.get("Work") for r in asks}),
+        fields={"Key": key, "State": state},
+        by=by,
+    )
 
 
 def preview_thing(fleet, label, key, thing, owner, done, acts):
@@ -15118,8 +18467,20 @@ def preview_thing(fleet, label, key, thing, owner, done, acts):
     entries = acts.entries(label)
     if key.startswith("land/"):
         card = cards.card_under(entries, key, owner)
-        rows = card_heads(next((e.get("Heads") for e in reversed(entries) if e.get("Card") == card and e.get("Heads")
-                                and not e.get("Refused")), None)) if card else []
+        rows = (
+            card_heads(
+                next(
+                    (
+                        e.get("Heads")
+                        for e in reversed(entries)
+                        if e.get("Card") == card and e.get("Heads") and not e.get("Refused")
+                    ),
+                    None,
+                )
+            )
+            if card
+            else []
+        )
         preview_target(key, thing, {b: None for b, _, _ in rows})
         kit = key.split("/", 1)[1]
         if done:
@@ -15131,7 +18492,12 @@ def preview_thing(fleet, label, key, thing, owner, done, acts):
         row is not None or fail(f"{key}'s row {thing} can't be read, so its preview is not asked: {why}")
         row.get("box") or fail(f"{key}'s row {thing} can't land now, so its preview is not asked: {row.get('why')}")
         head = row["facts"]["head"]
-        return {"work": f"bolt/{thing}", "repo": b.get("Repo"), "branch": f"bolt/{thing}", "at": (t["machine"], b.get("Repo"), head)}
+        return {
+            "work": f"bolt/{thing}",
+            "repo": b.get("Repo"),
+            "branch": f"bolt/{thing}",
+            "at": (t["machine"], b.get("Repo"), head),
+        }
     n = int(key.split("/")[1])
     units = next((us for m, _, us in batches(entries) if m == n), None)
     units is not None or fail(f"{label}'s run record on this host holds no batch {n}")
@@ -15141,11 +18507,16 @@ def preview_thing(fleet, label, key, thing, owner, done, acts):
     between = next(m for u, m, _ in units if u == unit)
     host = batch_unit_at(fleet, label, between, unit)["machine"]
     lines = (acts.made(label, host, [unit]).get("made") or {}).get(unit) or []
-    carried = {f"{unit}/{m['name']}": (m["branch"], m["revision"]) for _, ls in lines for m in map(cards.made_line, ls)
-               if not m.get("unread") and "address" not in m and "branch" in m and "revision" in m}
+    carried = {
+        f"{unit}/{m['name']}": (m["branch"], m["revision"])
+        for _, ls in lines
+        for m in map(cards.made_line, ls)
+        if not m.get("unread") and "address" not in m and "branch" in m and "revision" in m
+    }
     branch, revision = preview_target(key, thing, carried)
     repo = unit_repo(acts.runner(label)[0], between) or fail(
-        f"no launch of bolt {between}'s work is in requests.rec, so {unit}'s repository can't be told")
+        f"no launch of bolt {between}'s work is in requests.rec, so {unit}'s repository can't be told"
+    )
     return {"work": f"unit/{unit}", "repo": repo, "branch": branch, "at": (host, repo, revision)}
 
 
@@ -15179,18 +18550,25 @@ def made_kept(label, unit):
     """The lines kept for a unit on this host, by stage, [(stage, [line])], in the order its stages run; refused
     naming a copy that can't be read."""
     d = MADE / label / unit
-    stages = sorted((p.stem for p in d.glob("*.jsonl")) if d.is_dir() else [],
-                    key=lambda s: (UNIT_STAGES.index(s) if s in UNIT_STAGES else len(UNIT_STAGES), s))
+    stages = sorted(
+        (p.stem for p in d.glob("*.jsonl")) if d.is_dir() else [],
+        key=lambda s: (UNIT_STAGES.index(s) if s in UNIT_STAGES else len(UNIT_STAGES), s),
+    )
     return [(s, made_file(d / f"{s}.jsonl")) for s in stages]
 
 
 def made_drop(label, units):
     """The copies of the units removed from this host, once their bolt has landed or been dropped: what it said."""
     import shutil
+
     gone = [u for u in units if crew.NAME.match(u) and (MADE / label / u).is_dir()]
     for u in gone:
         shutil.rmtree(MADE / label / u, ignore_errors=True)
-    return f"removed what {joined(gone)} recorded as made, kept for {'its' if len(gone) == 1 else 'their'} batch's card" if gone else None
+    return (
+        f"removed what {joined(gone)} recorded as made, kept for {'its' if len(gone) == 1 else 'their'} batch's card"
+        if gone
+        else None
+    )
 
 
 def made_cmd(fleet, a):
@@ -15215,10 +18593,25 @@ def made_listed(out):
         got = json.loads(out)
     except ValueError:
         got = None
-    ok = (isinstance(got, dict) and isinstance(got.get("made"), dict)
-          and all(isinstance(v, list) and all(isinstance(s, list) and len(s) == 2 and isinstance(s[0], str) and isinstance(s[1], list)
-                                              and all(isinstance(l, str) for l in s[1]) for s in v) for v in got["made"].values()))
-    return {"made": got["made"]} if ok else fail(f"crew _made printed nothing crew reads: {cut((out or '').strip(), 200)}")
+    ok = (
+        isinstance(got, dict)
+        and isinstance(got.get("made"), dict)
+        and all(
+            isinstance(v, list)
+            and all(
+                isinstance(s, list)
+                and len(s) == 2
+                and isinstance(s[0], str)
+                and isinstance(s[1], list)
+                and all(isinstance(l, str) for l in s[1])
+                for s in v
+            )
+            for v in got["made"].values()
+        )
+    )
+    return (
+        {"made": got["made"]} if ok else fail(f"crew _made printed nothing crew reads: {cut((out or '').strip(), 200)}")
+    )
 
 
 def batch_hand(fleet, label, n, note):
@@ -15248,6 +18641,7 @@ def batch_card_cmd(fleet, a):
 
 
 # ------------------------------------------------------------------------------- crew's own cards: the act
+
 
 class CardActs:
     """What the act reaches beyond its facts: Pending You through the fleet's bridge, this host's run record, a tell,
@@ -15371,8 +18765,11 @@ class CardActs:
             f.parent.mkdir(parents=True, exist_ok=True)
             f.write_text(sha + "\n")
         except OSError as e:
-            print(f"card land/{kit}: crew could not keep the revision of main its rows were forecast against: {e.strerror or e}; "
-                  "the next rail read raises the card again", file=sys.stderr)
+            print(
+                f"card land/{kit}: crew could not keep the revision of main its rows were forecast against: {e.strerror or e}; "
+                "the next rail read raises the card again",
+                file=sys.stderr,
+            )
 
     def kept_main(self, label, kit):
         """The revision of main keep_main kept for a kit's landings card, or None when none is kept or it can't be read,
@@ -15418,7 +18815,11 @@ class CardActs:
             row = json.loads(r.stdout.strip().splitlines()[-1])
         except (ValueError, IndexError):
             row = None
-        ok = isinstance(row, dict) and row.get("bolt") == bolt and (isinstance(row.get("why"), str) or row.get("box") is True)
+        ok = (
+            isinstance(row, dict)
+            and row.get("bolt") == bolt
+            and (isinstance(row.get("why"), str) or row.get("box") is True)
+        )
         return (row, None) if ok else (None, f"crew _land-row printed no row crew reads: {cut(r.stdout.strip(), 200)}")
 
 
@@ -15470,7 +18871,8 @@ def card_area(py, label, cwd, remote, name):
     made = py.call("create_area", make)
     area = made.get("areaId")
     isinstance(area, str) and cards.AREA_ID.match(area) or fail(
-        f"Pending You's answer to create_area names no area: crew can't tell where the card would go. {CARD_LATER}")
+        f"Pending You's answer to create_area names no area: crew can't tell where the card would go. {CARD_LATER}"
+    )
     note = made.get("groupNote")
     if isinstance(note, str) and note.strip():
         print(f"area {make['name']}: {note.strip()}")
@@ -15505,8 +18907,11 @@ def built_fields(b):
     after one with no box (cards.landings_card), which its next raise reads (landings_step), or a step card's steps as
     <env>@<to>, or <env> for one that names no deploy (cards.step_card), which crew ops settle, one step card at a time
     and the rail's read read (ops.card_steps); and Form, a card's form where its builder hands one (cards.form_asked)."""
-    return (({"Unread": b["unread"]} if b.get("unread") else {}) | ({"Heads": " ".join(b["heads"])} if b.get("heads") else {})
-            | ({"Form": b["form"]} if b.get("form") else {}))
+    return (
+        ({"Unread": b["unread"]} if b.get("unread") else {})
+        | ({"Heads": " ".join(b["heads"])} if b.get("heads") else {})
+        | ({"Form": b["form"]} if b.get("form") else {})
+    )
 
 
 def asked_of(b):
@@ -15557,11 +18962,15 @@ def card_posted(acts, label, owner, b, where, entries=None, since=None, followed
         opening = cards.answered_opening(earlier, since)
         if not opening and not b.get("again"):
             words = cards.stands_said(earlier)
-            acts.emit(label, "card.post", [obj], by=owner, refused=words, Card=earlier["card"], Key=key, State=cards.STANDS)
+            acts.emit(
+                label, "card.post", [obj], by=owner, refused=words, Card=earlier["card"], Key=key, State=cards.STANDS
+            )
             print(f"card {key}: {words}", file=sys.stderr)
             return None
         b = dict(b, card=cards.opened(b["card"], opening, earlier["card"])) if opening else b
-    whole = not cards.key_posted(known, key, owner)  # a key new, or idle past the days known holds: its whole record read
+    whole = not cards.key_posted(
+        known, key, owner
+    )  # a key new, or idle past the days known holds: its whole record read
     spent = acts.spent(label, key, owner) if whole else 0
     revision = cards.key_revision(known, key, owner, label, spent)
     asked = cards.sent_key(key, label, revision)
@@ -15579,9 +18988,29 @@ def card_posted(acts, label, owner, b, where, entries=None, since=None, followed
                     break
                 # no new card: one Pending You ended or the key was given before, never the row's open card
                 words = cards.given_said(card, asked, got)
-                acts.emit(label, "card.post", [obj], by=owner, refused=words, Card=card, Key=key, State=cards.GIVEN, Revision=revision)
+                acts.emit(
+                    label,
+                    "card.post",
+                    [obj],
+                    by=owner,
+                    refused=words,
+                    Card=card,
+                    Key=key,
+                    State=cards.GIVEN,
+                    Revision=revision,
+                )
                 print(f"card {key}: {words}", file=sys.stderr)
-                known = known + [dict(Act="card.post", Key=key, By=owner, Card=card, Refused=words, State=cards.GIVEN, Revision=revision)]
+                known = known + [
+                    dict(
+                        Act="card.post",
+                        Key=key,
+                        By=owner,
+                        Card=card,
+                        Refused=words,
+                        State=cards.GIVEN,
+                        Revision=revision,
+                    )
+                ]
                 if not whole:  # past every revision the host's whole record of the key shows spent, in one step
                     spent, whole = acts.spent(label, key, owner), True
                 revision = cards.key_revision(known, key, owner, label, spent)
@@ -15600,7 +19029,9 @@ def card_posted(acts, label, owner, b, where, entries=None, since=None, followed
         print(f"card {key}: {card}{url}, its post recorded already")
         print(cards.adopt_line(card, owner))
         return card
-    acts.emit(label, "card.post", [obj], by=owner, Card=card, Key=key, Revision=revision, **built_fields(b), **asked_of(b))
+    acts.emit(
+        label, "card.post", [obj], by=owner, Card=card, Key=key, Revision=revision, **built_fields(b), **asked_of(b)
+    )
     print(f"card {key}: {card}{url}")
     card_heard(acts, key, card, owner)
     if held:
@@ -15632,10 +19063,22 @@ def followed_closed(acts, label, owner, key, card, by, got, why):
         return
     obj = cards.row_object(key, acts.kits(label)) or f"agent/{owner}"
     picked, kept = got.get("status") == "resolved", close_kept(got, acts.entries(label), card, obj.startswith("kit/"))
-    acts.emit(label, "card.close", [obj], by=owner, Card=card, Key=key, State=state, Outcome=FOLLOWED if picked else ENDED_ELSEWHERE,
-              **kept)
-    print(f"card {key}: {card} picked up in Pending You by {by}, which follows it" if picked else
-          f"card {key}: {card} was {state} in Pending You already")
+    acts.emit(
+        label,
+        "card.close",
+        [obj],
+        by=owner,
+        Card=card,
+        Key=key,
+        State=state,
+        Outcome=FOLLOWED if picked else ENDED_ELSEWHERE,
+        **kept,
+    )
+    print(
+        f"card {key}: {card} picked up in Pending You by {by}, which follows it"
+        if picked
+        else f"card {key}: {card} was {state} in Pending You already"
+    )
 
 
 # The fact a builder takes a card's reading session's link as, by the kind of card that links one (briefs.9).
@@ -15660,12 +19103,16 @@ def unopened(b, why):
     (unread), for its post's or change's entry in the run record."""
     key = b["key"]
     owner = "main-level ops" if key.startswith("land/") else "the planner"
-    said = (f"Its reading could not be opened: crew tries it again when the rail is read, and {owner} "
-            f"starts it with crew card session {key}; this card then carries its link.")
+    said = (
+        f"Its reading could not be opened: crew tries it again when the rail is read, and {owner} "
+        f"starts it with crew card session {key}; this card then carries its link."
+    )
     first, _, rest = b["card"]["summary"].partition("\n\n")
     summary = cards.prose("\n\n".join(x for x in (first, said, rest) if x))
-    context = dict(b["card"]["context"], background=f"The reading could not be opened: {why}\n\n"
-                   + b["card"]["context"]["background"])
+    context = dict(
+        b["card"]["context"],
+        background=f"The reading could not be opened: {why}\n\n" + b["card"]["context"]["background"],
+    )
     return dict(b, card=dict(b["card"], summary=summary, context=context), unread=why)
 
 
@@ -15749,7 +19196,14 @@ def answer_seen(acts, label, owner, key, card, got, entries, heads=None, offered
     fields = answer_fields(key, got, heads, offered)
     if fields is None:
         return None
-    acts.emit(label, "card.answer", [cards.row_object(key, acts.kits(label)) or f"agent/{owner}"], by=owner, Card=card, **fields)
+    acts.emit(
+        label,
+        "card.answer",
+        [cards.row_object(key, acts.kits(label)) or f"agent/{owner}"],
+        by=owner,
+        Card=card,
+        **fields,
+    )
     print(f"card {key}: {card} was answered, {fields['Answer']}, and crew recorded it", file=sys.stderr)
     return dict(fields, Card=card)
 
@@ -15757,12 +19211,22 @@ def answer_seen(acts, label, owner, key, card, got, entries, heads=None, offered
 def card_lost(acts, label, owner, key, card, words):
     """A card Pending You no longer finds for its owner, or holds in another assistant's name (cards.lost), recorded
     closed as lost so it is held no longer, its words naming who holds it when they do."""
-    acts.emit(label, "card.close", [cards.row_object(key, acts.kits(label)) or f"agent/{owner}"], by=owner, Card=card, Key=key, State="lost",
-              Outcome=f"lost to its owner: {words}")
-    print(f"card {key}: {card} is lost to {owner} (Pending You: \"{words}\")", file=sys.stderr)
+    acts.emit(
+        label,
+        "card.close",
+        [cards.row_object(key, acts.kits(label)) or f"agent/{owner}"],
+        by=owner,
+        Card=card,
+        Key=key,
+        State="lost",
+        Outcome=f"lost to its owner: {words}",
+    )
+    print(f'card {key}: {card} is lost to {owner} (Pending You: "{words}")', file=sys.stderr)
 
 
-def row_card_change(fleet, label, owner, build, facts, note, where, acts=None, kind_changed=False, anew=None, since=None):
+def row_card_change(
+    fleet, label, owner, build, facts, note, where, acts=None, kind_changed=False, anew=None, since=None
+):
     """The act that changes a card of crew's own when its thing changes (record 0031 §3): build(facts) sent as
     update_request takes it, with note as the change note the user sees, at the version Pending You reports, to the
     card the owner holds under the row's key on this host, while it waits on the user. Once they have answered it,
@@ -15814,8 +19278,12 @@ def row_card_change(fleet, label, owner, build, facts, note, where, acts=None, k
             elif lost is None and how == "follow":  # refused for a question in its thread, sent again after a reply
                 state, lost = close_sent(py, got, card, owner, cut(note, cards.NOTE))
             elif lost is None and how == "change":
-                change = dict(cards.change_args(b["card"], note), requestId=card, name=owner,
-                              expectedVersion=cards.version_of(got, card))
+                change = dict(
+                    cards.change_args(b["card"], note),
+                    requestId=card,
+                    name=owner,
+                    expectedVersion=cards.version_of(got, card),
+                )
                 changed, lost = py.answer("update_request", change)
             if lost is not None and not cards.lost(lost, owner):
                 what = {"closed": "close of the card the user answered", "withdrawn": f"withdrawal of the card, {why}"}
@@ -15823,8 +19291,16 @@ def row_card_change(fleet, label, owner, build, facts, note, where, acts=None, k
                 cards.follow_asked(lost) or fail(said)
                 # the card's thread holds a question its owner asked the person, so the change goes on a new card that
                 # follows it, as Pending You asks; the card stays as Pending You holds it, read once that card is posted
-                acts.emit(label, "card.close" if how == "follow" else "card.update", [obj], by=owner, refused=said, Card=card,
-                          Key=key, **({} if how == "follow" else built_fields(b)))
+                acts.emit(
+                    label,
+                    "card.close" if how == "follow" else "card.update",
+                    [obj],
+                    by=owner,
+                    refused=said,
+                    Card=card,
+                    Key=key,
+                    **({} if how == "follow" else built_fields(b)),
+                )
                 refused, lost, how, state = said, None, "follow", state or "withdrawn"
             if lost is None and how == "change":
                 card_uploaded(acts, key, b, changed)
@@ -15838,36 +19314,88 @@ def row_card_change(fleet, label, owner, build, facts, note, where, acts=None, k
     answer = cards.answer_said(got) if lost is None else None
     answered = {"Answer": answer} if answer else {}
     at = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    closed = entries + [dict(Act="card.close", Card=card, Key=key, By=owner, State="lost" if lost is not None else state, At=at, **answered)]
-    if refused and how == "follow":  # held open as Pending You holds it: closed above only for the new card's key and opening
+    closed = entries + [
+        dict(
+            Act="card.close",
+            Card=card,
+            Key=key,
+            By=owner,
+            State="lost" if lost is not None else state,
+            At=at,
+            **answered,
+        )
+    ]
+    if (
+        refused and how == "follow"
+    ):  # held open as Pending You holds it: closed above only for the new card's key and opening
         if state == "closed" and anew:
             b = card_built(acts, label, build, dict(facts, **anew))
         print(f"card {key}: {card} stays open, and its new version follows it: {refused}")
-        return card_posted(acts, label, owner, dict(b, card=dict(b["card"], follows=card)), where, closed,
-                           [note] if since is None else since, followed=True)
+        return card_posted(
+            acts,
+            label,
+            owner,
+            dict(b, card=dict(b["card"], follows=card)),
+            where,
+            closed,
+            [note] if since is None else since,
+            followed=True,
+        )
     if lost is not None:
         card_lost(acts, label, owner, key, card, lost)
         return card_posted(acts, label, owner, built_copy(b), where, closed, since or [note])
     if state == "closed" and anew:  # what it asks changed since the user answered it, which the new card says
         b = card_built(acts, label, build, dict(facts, **anew))
     if how == "ended":
-        acts.emit(label, "card.close", [obj], by=owner, Card=card, Key=key, State=state, Outcome=ENDED_ELSEWHERE, **answered)
+        acts.emit(
+            label, "card.close", [obj], by=owner, Card=card, Key=key, State=state, Outcome=ENDED_ELSEWHERE, **answered
+        )
         print(f"card {key}: {card} was {state} in Pending You already, and its new version follows it")
         follows = {"follows": card} if state == "closed" else {}
-        return card_posted(acts, label, owner, dict(b, card=dict(b["card"], **follows)), where, closed, [note] if since is None else since)
+        return card_posted(
+            acts,
+            label,
+            owner,
+            dict(b, card=dict(b["card"], **follows)),
+            where,
+            closed,
+            [note] if since is None else since,
+        )
     if how == "follow":
-        acts.emit(label, "card.close", [obj], by=owner, Card=card, Key=key, State=state,
-                  Outcome=REVISED if state == "closed" else RENEWED if kind_changed else REASKED, **answered)
-        print(f"card {key}: {card} " + ("closed, the user having answered it" if state == "closed" else f"withdrawn, {why}")
-              + ", and its new version follows it")
-        return card_posted(acts, label, owner, dict(b, card=dict(b["card"], follows=card)), where, closed, [note] if since is None else since)
+        acts.emit(
+            label,
+            "card.close",
+            [obj],
+            by=owner,
+            Card=card,
+            Key=key,
+            State=state,
+            Outcome=REVISED if state == "closed" else RENEWED if kind_changed else REASKED,
+            **answered,
+        )
+        print(
+            f"card {key}: {card} "
+            + ("closed, the user having answered it" if state == "closed" else f"withdrawn, {why}")
+            + ", and its new version follows it"
+        )
+        return card_posted(
+            acts,
+            label,
+            owner,
+            dict(b, card=dict(b["card"], follows=card)),
+            where,
+            closed,
+            [note] if since is None else since,
+        )
     acts.emit(label, "card.update", [obj], by=owner, Card=card, Key=key, **built_fields(b), **asked_of(b))
     v = changed.get("version") if isinstance(changed, dict) else None
     print(f"card {key}: {card} changed" + (f", now version {v}" if isinstance(v, int) else ""))
     return card
 
 
-def row_card_close(fleet, label, owner, key, outcome=None, reason=None, acts=None, said=None, here=False, offered=(), **more):
+def row_card_close(
+    fleet, label, owner, key, outcome=None, reason=None, acts=None, said=None, here=False, offered=(), **more
+):
     """The act that closes a card of crew's own at the event that ends it (record 0031 §1): the card the owner holds
     under the row's key on this host, acked with the outcome once the user answered it, else withdrawn with the
     reason, or the outcome; recorded with how it closed. A card Pending You no longer finds is recorded lost, and a
@@ -15900,20 +19428,46 @@ def batch_previews_put_away(fleet, label, owner, key, acts):
     entries = acts.entries(label)
     of = lambda k: int(k.split("/")[1].split("-")[0])
     units = {u for m, _, us in batches(entries) if m == of(key) for u, _, _ in us}
-    others = {e.get("Key") for e in entries if e.get("Act") == "card.post" and e.get("Key") != key
-              and re.fullmatch(r"batch/\d+(-\d+)?", e.get("Key") or "") and cards.card_under(entries, e.get("Key"), owner)}
+    others = {
+        e.get("Key")
+        for e in entries
+        if e.get("Act") == "card.post"
+        and e.get("Key") != key
+        and re.fullmatch(r"batch/\d+(-\d+)?", e.get("Key") or "")
+        and cards.card_under(entries, e.get("Key"), owner)
+    }
     held = {f"unit/{u}" for m, _, us in batches(entries) if m in {of(k) for k in others} for u, _, _ in us}
     try:
         requests, reads = acts.runner(label)
-        asks = {k: r for k, r in runner.previews_standing(requests, reads).items() if r.get("Work") in {f"unit/{u}" for u in units}}
+        asks = {
+            k: r
+            for k, r in runner.previews_standing(requests, reads).items()
+            if r.get("Work") in {f"unit/{u}" for u in units}
+        }
         gone = runner.previews_put_away(asks, set(), held)
         if gone:
-            preview_written(fleet, label, key, joined(sorted({r.get("Work")[len("unit/"):] for r in gone})), gone, done=True, made=[],
-                            by=owner)
-            print(f"card {key}: put away " + "; ".join(f"{r.get('Work')[len('unit/'):]}'s preview of {r.get('Revision')[:7]} on "
-                                                       f"{r.get('Host')}" for r in gone))
+            preview_written(
+                fleet,
+                label,
+                key,
+                joined(sorted({r.get("Work")[len("unit/") :] for r in gone})),
+                gone,
+                done=True,
+                made=[],
+                by=owner,
+            )
+            print(
+                f"card {key}: put away "
+                + "; ".join(
+                    f"{r.get('Work')[len('unit/') :]}'s preview of {r.get('Revision')[:7]} on {r.get('Host')}"
+                    for r in gone
+                )
+            )
     except Refusal as e:
-        print(f"card {key}: its units' previews are not put away yet, the rail's read putting them away: {e}", file=sys.stderr)
+        print(
+            f"card {key}: its units' previews are not put away yet, the rail's read putting them away: {e}",
+            file=sys.stderr,
+        )
 
 
 def close_sent(py, got, card, owner, words, reason=None, here=False):
@@ -15949,7 +19503,11 @@ def card_closed(acts, label, owner, key, outcome, reason, said=None, here=False,
     sent again after a reply that asks nothing (close_sent)."""
     obj = cards.row_object(key, acts.kits(label)) or f"agent/{owner}"
     entries = acts.entries(label)
-    card = (card if cards.posted_keys(entries, owner).get(card) == key else None) if card else cards.card_under(entries, key, owner)
+    card = (
+        (card if cards.posted_keys(entries, owner).get(card) == key else None)
+        if card
+        else cards.card_under(entries, key, owner)
+    )
     if not card:
         print(f"card {key}: {owner} holds none open on this host, so none is closed")
         return None
@@ -15973,8 +19531,19 @@ def card_closed(acts, label, owner, key, outcome, reason, said=None, here=False,
         return None
     kept = close_kept(got, entries, card, obj.startswith("kit/"), offered, more)
     answer = kept.pop("Answer", None) or (f"answered in {owner}'s pane" if here and state == "closed" else None)
-    acts.emit(label, "card.close", [obj], by=owner, Card=card, Key=key, State=state, Outcome=cards.close_words(got, outcome, reason),
-              **{k: v for k, v in (more or {}).items() if k != "Heads"}, **kept, **({"Answer": answer} if answer else {}))
+    acts.emit(
+        label,
+        "card.close",
+        [obj],
+        by=owner,
+        Card=card,
+        Key=key,
+        State=state,
+        Outcome=cards.close_words(got, outcome, reason),
+        **{k: v for k, v in (more or {}).items() if k != "Heads"},
+        **kept,
+        **({"Answer": answer} if answer else {}),
+    )
     print(f"card {key}: {card} {state}")
     return card
 
@@ -15987,8 +19556,17 @@ def ended_close(acts, label, owner, key, card, got, entries):
     state = cards.ended(got)
     if state:
         obj = cards.row_object(key, acts.kits(label)) or f"agent/{owner}"
-        acts.emit(label, "card.close", [obj], by=owner, Card=card, Key=key, State=state, Outcome=ENDED_ELSEWHERE,
-                  **close_kept(got, entries, card, obj.startswith("kit/")))
+        acts.emit(
+            label,
+            "card.close",
+            [obj],
+            by=owner,
+            Card=card,
+            Key=key,
+            State=state,
+            Outcome=ENDED_ELSEWHERE,
+            **close_kept(got, entries, card, obj.startswith("kit/")),
+        )
     return state
 
 
@@ -16022,12 +19600,17 @@ def sent_heads(got, heads):
 
 # ------------------------------------------------------------------------------------------------ crew record
 
+
 def record_split(md):
     """A decision record's Markdown as crew reads it: its frontmatter's fields, its body and the body's paragraphs."""
     m = re.match(r"---\n(.*?)\n---\n", md, re.S)
     fields = dict(l.split(":", 1) for l in m.group(1).splitlines() if re.match(r"[a-z][\w-]*:", l)) if m else {}
-    body = (md[m.end():] if m else md).strip()
-    return {k: v.strip().strip("'\"") for k, v in fields.items()}, body, [p.strip() for p in re.split(r"\n\s*\n", body) if p.strip()]
+    body = (md[m.end() :] if m else md).strip()
+    return (
+        {k: v.strip().strip("'\"") for k, v in fields.items()},
+        body,
+        [p.strip() for p in re.split(r"\n\s*\n", body) if p.strip()],
+    )
 
 
 def record_status_held(md):
@@ -16041,7 +19624,11 @@ def record_status_held(md):
 
 def record_says(status, marked):
     """What a record's file holds, in crew's words, from its status and the amendments marked proposed."""
-    return "accepted, with an amendment still marked proposed" if marked and status == "accepted" else status or "no status in its frontmatter"
+    return (
+        "accepted, with an amendment still marked proposed"
+        if marked and status == "accepted"
+        else status or "no status in its frontmatter"
+    )
 
 
 def record_accepted(status, marked):
@@ -16066,10 +19653,18 @@ def record_facts(kit, number, text, status, before=None, alternatives=None):
     fields, body, paras = record_split(text)
     now, marked = record_status_held(text)
     then, was = record_status_held(before) if before else ("", [])
-    holds = ["proposed"] if now == "accepted" and marked else ["accepted", "rejected"] if now == "accepted" and then == "accepted" and was else [now]
+    holds = (
+        ["proposed"]
+        if now == "accepted" and marked
+        else ["accepted", "rejected"]
+        if now == "accepted" and then == "accepted" and was
+        else [now]
+    )
     says = record_says(now, marked)
-    status in holds or fail(f"crew refuses record {n} in {kit} as {status}: its file on main says {says}. Commit it {status} "
-                            f"and land it on main, then run crew record again.")
+    status in holds or fail(
+        f"crew refuses record {n} in {kit} as {status}: its file on main says {says}. Commit it {status} "
+        f"and land it on main, then run crew record again."
+    )
     head = next((p for p in paras if p.startswith("# ")), "")
     title = fields.get("title") or re.sub(r"^#\s+(\d+\.\s+)?", "", head)
     amended = bool(marked) and now == "accepted"
@@ -16080,7 +19675,9 @@ def record_facts(kit, number, text, status, before=None, alternatives=None):
     amendment = cards.first_words(opening) if amended else None
     title and opening and amendment != "" or fail(
         f"crew can't read record {n} in {kit} for its card: it has no "
-        + ("title" if not title else "opening paragraph" if not opening else "words of its amendment") + ". Nothing is raised.")
+        + ("title" if not title else "opening paragraph" if not opening else "words of its amendment")
+        + ". Nothing is raised."
+    )
     deciders = next((p for p in paras if p.startswith("Deciders:")), "")
     quoted = [a or b for a, b in re.findall(r"“([^”]+)”|\"([^\"]+)\"", deciders)]
     alt = None
@@ -16088,14 +19685,29 @@ def record_facts(kit, number, text, status, before=None, alternatives=None):
         afields, abody, _ = record_split(alternatives)
         rules = [r.strip() for r in afields.get("rules", "").split(",") if r.strip()]
         other, rec = afields.get("other", ""), afields.get("recommended", "accept")
-        why = ("their frontmatter names no rules that decided, as rules: <rule ids, separated by commas>" if not rules else
-               "their frontmatter names no other path, as other: <the path the rules ruled out>" if not other else
-               f"their frontmatter recommends {rec}, where it takes loosen or accept" if rec not in ("loosen", "accept") else
-               "the file holds nothing under its frontmatter for the card" if not abody else None)
+        why = (
+            "their frontmatter names no rules that decided, as rules: <rule ids, separated by commas>"
+            if not rules
+            else "their frontmatter names no other path, as other: <the path the rules ruled out>"
+            if not other
+            else f"their frontmatter recommends {rec}, where it takes loosen or accept"
+            if rec not in ("loosen", "accept")
+            else "the file holds nothing under its frontmatter for the card"
+            if not abody
+            else None
+        )
         not why or fail(f"crew refuses the alternatives for record {n} in {kit}: {why}. Nothing is raised.")
         alt = {"rules": rules, "other": other, "text": abody, "recommended": rec}
-    return {"kit": kit, "number": number, "title": title, "opening": opening, "amendment": amendment, "quoted": quoted, "text": body,
-            "alternatives": alt}
+    return {
+        "kit": kit,
+        "number": number,
+        "title": title,
+        "opening": opening,
+        "amendment": amendment,
+        "quoted": quoted,
+        "text": body,
+        "alternatives": alt,
+    }
 
 
 def raise_record(fleet, label, facts, where, note, acts=None, dead=False):
@@ -16125,7 +19737,8 @@ def raise_record_again(fleet, row, acts=None):
     label, kit_, n = row["label"], m.group(1), int(m.group(2))
     not row.get("alternatives") or fail(
         f"crew keeps no copy of record {n:04d}'s alternatives, so {label}-design raises it again with "
-        f"crew record {kit_} {n} --proposed --alternatives <file>")
+        f"crew record {kit_} {n} --proposed --alternatives <file>"
+    )
     facts, where, sha, subject = record_read(fleet, label, kit_, n, "proposed")
     return raise_record(fleet, label, facts, where, f"Raised again at {sha[:7]}: {subject}", acts, dead=True)
 
@@ -16158,17 +19771,33 @@ def record_read(fleet, label, kit_, number, status, alternatives=None):
 
     def git(*args):
         r = subprocess.run(["git", "-C", checkout, *args], capture_output=True, text=True)
-        r.returncode == 0 or fail(f"git {args[0]} in {checkout} failed: {(r.stderr or r.stdout).strip() or f'exit {r.returncode}'}")
+        r.returncode == 0 or fail(
+            f"git {args[0]} in {checkout} failed: {(r.stderr or r.stdout).strip() or f'exit {r.returncode}'}"
+        )
         return r.stdout
+
     # The record as the kit's main holds it now, GitHub's after a fetch for a kit with an origin (kit.main_now, plan.18).
-    r = subprocess.run(["bash", "-c", fetch_told(fleet, here, checkout, MAIN), "crew", checkout], capture_output=True, text=True,
-                       env=gitenv())
-    r.returncode == 0 or fail(f"{checkout} could not be read: {(r.stderr or r.stdout).strip() or f'exit {r.returncode}'}")
+    r = subprocess.run(
+        ["bash", "-c", fetch_told(fleet, here, checkout, MAIN), "crew", checkout],
+        capture_output=True,
+        text=True,
+        env=gitenv(),
+    )
+    r.returncode == 0 or fail(
+        f"{checkout} could not be read: {(r.stderr or r.stdout).strip() or f'exit {r.returncode}'}"
+    )
     _, now, why = kit.main_now(r.stdout, kit_, here)
     not why or fail(why)
-    files = [f for f in git("ls-tree", "--name-only", now, "docs/adr/").splitlines() if re.fullmatch(rf"docs/adr/{n}-[^/]*\.md", f)]
-    len(files) == 1 or fail(f"{kit_}'s main holds " + (f"no record {n} in docs/adr/" if not files else
-                                                         f"{len(files)} records numbered {n}: {', '.join(files)}") + ", so crew records nothing.")
+    files = [
+        f
+        for f in git("ls-tree", "--name-only", now, "docs/adr/").splitlines()
+        if re.fullmatch(rf"docs/adr/{n}-[^/]*\.md", f)
+    ]
+    len(files) == 1 or fail(
+        f"{kit_}'s main holds "
+        + (f"no record {n} in docs/adr/" if not files else f"{len(files)} records numbered {n}: {', '.join(files)}")
+        + ", so crew records nothing."
+    )
     sha, subject, text, before = record_texts(git, now, files[0])
     facts = record_facts(kit_, number, text, status, before, alternatives)
     return facts, card_where(dict(k, main=checkout)), sha, subject
@@ -16200,20 +19829,28 @@ def record_status(fleet, a):
     or --rejected closes the card with the commit, under either key form (record_card_close). A card the design agent
     holds where this host's sign-in can't reach it, posted from another host or lost to it (record_stranded), is
     posted again saying first that the older copy was lost."""
-    label = default_label(fleet, a) or fail("crew record runs as the record's drive: run it as the design agent, or add --label")
+    label = default_label(fleet, a) or fail(
+        "crew record runs as the record's drive: run it as the design agent, or add --label"
+    )
     p = crew.drive_of(fleet, label)
     k = record_kit(fleet, label, a.kit)
     0 < a.number < 10000 or fail(f"a record's number is its one to four digits, not {a.number}")
     a.status == "proposed" or not (a.settled_in_pane or a.alternatives) or fail(
-        f"--settled-in-pane and --alternatives go with --proposed: a record {a.status} closes its card")
+        f"--settled-in-pane and --alternatives go with --proposed: a record {a.status} closes its card"
+    )
     not (a.settled_in_pane and a.alternatives) or fail(
-        "a record settled in the pane raises no card, so it takes no alternatives: give --settled-in-pane or --alternatives")
+        "a record settled in the pane raises no card, so it takes no alternatives: give --settled-in-pane or --alternatives"
+    )
     not a.settled_in_pane or (a.excerpt or "").strip() or fail(
-        "--settled-in-pane needs --excerpt \"<the user's yes, as they wrote it in your pane>\": crew reads it in your transcript")
+        '--settled-in-pane needs --excerpt "<the user\'s yes, as they wrote it in your pane>": crew reads it in your transcript'
+    )
     a.excerpt is None or a.settled_in_pane or fail(
-        "--excerpt goes with --settled-in-pane: the words are the user's yes, given in your pane")
+        "--excerpt goes with --settled-in-pane: the words are the user's yes, given in your pane"
+    )
     here, n = crew.this_host(), f"{a.number:04d}"
-    p["machine"] == here or fail(f"crew record runs on {p['machine']}, where {label}'s design agent holds its records' cards")
+    p["machine"] == here or fail(
+        f"crew record runs on {p['machine']}, where {label}'s design agent holds its records' cards"
+    )
     v = sid = None
     if a.settled_in_pane:
         v, sid = CardActs(fleet).heard(a.excerpt)
@@ -16224,18 +19861,32 @@ def record_status(fleet, a):
         try:
             alternatives = pathlib.Path(a.alternatives).read_text()
         except (OSError, UnicodeDecodeError) as e:
-            fail(f"crew can't read the alternatives file {a.alternatives}: {getattr(e, 'strerror', None) or e}. Nothing is raised.")
+            fail(
+                f"crew can't read the alternatives file {a.alternatives}: {getattr(e, 'strerror', None) or e}. Nothing is raised."
+            )
     facts, where, sha, subject = record_read(fleet, label, a.kit, a.number, a.status, alternatives)
     key, settled = f"record/{a.kit}/{n}", a.status == "proposed" and a.settled_in_pane
     frm = [f"session/{sid}/{v.uuid or f'line-{v.line_hash()[:16]}'}"] if settled else []
-    record.emit(label, f"record.{a.status}", [key], frm=frm, commit=[f"{k['repo']}@{sha}"],
-                State="settled in the pane" if settled else None, Chars=len(a.excerpt) if settled else None,
-                Form="alternatives" if alternatives is not None else None)
-    print(f"record {n} in {a.kit}: {a.status} at {sha[:7]}" + (", the user's yes given in the pane; no card is raised" if settled else ""))
+    record.emit(
+        label,
+        f"record.{a.status}",
+        [key],
+        frm=frm,
+        commit=[f"{k['repo']}@{sha}"],
+        State="settled in the pane" if settled else None,
+        Chars=len(a.excerpt) if settled else None,
+        Form="alternatives" if alternatives is not None else None,
+    )
+    print(
+        f"record {n} in {a.kit}: {a.status} at {sha[:7]}"
+        + (", the user's yes given in the pane; no card is raised" if settled else "")
+    )
     if a.status != "proposed":
         record_card_close(fleet, label, f"{label}-design", key, f"{a.status.capitalize()} at {sha[:7]}")
     elif not settled:
-        raise_record(fleet, label, facts, where, f"Revised at {sha[:7]}: {subject}", dead=record_stranded(fleet, label, key))
+        raise_record(
+            fleet, label, facts, where, f"Revised at {sha[:7]}: {subject}", dead=record_stranded(fleet, label, key)
+        )
 
 
 def record_stranded(fleet, label, key):
@@ -16246,8 +19897,11 @@ def record_stranded(fleet, label, key):
     since = (datetime.datetime.now(datetime.timezone.utc).date() - datetime.timedelta(days=cards.DAYS)).isoformat()
     entries, missing = record.gather(fleet, [label], since)
     if missing:
-        print(f"card {key}: whether an older copy of it is held where this host's sign-in can't reach could not be looked for: "
-              + "; ".join(f"{h}: {v}" for h, v in sorted(missing.items())), file=sys.stderr)
+        print(
+            f"card {key}: whether an older copy of it is held where this host's sign-in can't reach could not be looked for: "
+            + "; ".join(f"{h}: {v}" for h, v in sorted(missing.items())),
+            file=sys.stderr,
+        )
         return False
     return cards.stranded(entries, key, f"{label}-design", crew.this_host()) is not None
 
@@ -16261,8 +19915,14 @@ def record_stranded(fleet, label, key):
 SWEEPER = "crew"
 # Each kind's raise, the function its change of the series gives it, handed a rail row (record 0031 §1): by the row
 # key's first part, a name in this module or, as ops.<name>, in ops.py. A kind whose function is not there has none yet.
-RAISES = {"proposal": "raise_proposal", "batch": "raise_batch", "land": "raise_landings_row", "deploy": "ops.raise_deploy",
-          "op": "ops.raise_step", "record": "raise_record_again"}
+RAISES = {
+    "proposal": "raise_proposal",
+    "batch": "raise_batch",
+    "land": "raise_landings_row",
+    "deploy": "ops.raise_deploy",
+    "op": "ops.raise_step",
+    "record": "raise_record_again",
+}
 SWEEP_LATER = "The rail's sweep changes nothing on this read."
 
 
@@ -16280,6 +19940,7 @@ class SweepActs(CardActs):
         name = RAISES.get(kind)
         if name and name.startswith("ops."):
             import ops  # ops.py imports nothing of this module
+
             return getattr(ops, name[4:], None)
         return globals().get(name) if name else None
 
@@ -16305,8 +19966,14 @@ class SweepActs(CardActs):
         k = v["kits"].get(main) or {}
         if not k.get("ok"):
             return None, f"{main} on {host} could not be read: {k.get('error') or 'it was not read'}"
-        return (k["main_at"], None) if k.get("main_at") else (
-            None, f"crew on {host} names no revision of main it read {main} at, as a crew older than the read of it does")
+        return (
+            (k["main_at"], None)
+            if k.get("main_at")
+            else (
+                None,
+                f"crew on {host} names no revision of main it read {main} at, as a crew older than the read of it does",
+            )
+        )
 
     def preview_note(self, label, key, note):
         """A card's change for its preview handed to its raise (preview_changed), what the raise says going to standard
@@ -16333,8 +20000,19 @@ class SweepActs(CardActs):
         entries = self.entries(label)
         card = cards.card_under(entries, key, f"{label}-ops")
         if reading_unread(entries, key, card):
-            fail(next((e["Unread"] for e in reversed(entries) if e.get("Card") == card and e.get("Unread") and not e.get("Refused")
-                       and e.get("Act") in ("card.post", "card.update")), "a row's reading still stands unopened"))
+            fail(
+                next(
+                    (
+                        e["Unread"]
+                        for e in reversed(entries)
+                        if e.get("Card") == card
+                        and e.get("Unread")
+                        and not e.get("Refused")
+                        and e.get("Act") in ("card.post", "card.update")
+                    ),
+                    "a row's reading still stands unopened",
+                )
+            )
         return None, False, True
 
 
@@ -16382,20 +20060,43 @@ def sweep_judgments(fleet, read, here, now):
             continue
         unread = read["unread"].get(l, {})
         if unread:
-            unswept.append(dict(label=l, why="; ".join(f"its run record could not be read from {b}, so which cards are open can't be told: {v}"
-                                                       for b, v in sorted(unread.items()))))
+            unswept.append(
+                dict(
+                    label=l,
+                    why="; ".join(
+                        f"its run record could not be read from {b}, so which cards are open can't be told: {v}"
+                        for b, v in sorted(unread.items())
+                    ),
+                )
+            )
             continue
         rows = [r for r in read["rows"] if r["label"] == l]
         owners = {r["key"]: row_owner(fleet, pl, r) for r in rows}
         blind = {b.name() for b in pl.bolts() if bolt_host(fleet, l, b, read.get("runs")) in down}
-        blind |= {b.get("Repo") for b in pl.bolts() if b.name() in blind and b.get("Repo")}  # a kit's card, a bolt of it unread
+        blind |= {
+            b.get("Repo") for b in pl.bolts() if b.name() in blind and b.get("Repo")
+        }  # a kit's card, a bolt of it unread
         planner = row_owner(fleet, pl, dict(label=l, group="batches", key=None))
         design = (f"{l}-design", fleet["drives"][l]["machine"])
-        j = sweep_judged(here, rows, [c for c in read["cards"] if c["label"] == l], read["logs"].get(l, []), owners, blind,
-                         read["proposed"].get(l), now, planner, design, read["kits"][l],
-                         {x["bolt"]: r["key"].split("/", 1)[1] for r in rows if r["group"] == "land" for x in r.get("bolts", [])},
-                         labels=set(fleet["drives"]), superseded=superseded_cards(l, read["logs"].get(l, []), here))
-        judged.append((l, dict(owners, **{r["key"]: design for r, _ in j["again"] if r["group"] == "records"}), planner, j))
+        j = sweep_judged(
+            here,
+            rows,
+            [c for c in read["cards"] if c["label"] == l],
+            read["logs"].get(l, []),
+            owners,
+            blind,
+            read["proposed"].get(l),
+            now,
+            planner,
+            design,
+            read["kits"][l],
+            {x["bolt"]: r["key"].split("/", 1)[1] for r in rows if r["group"] == "land" for x in r.get("bolts", [])},
+            labels=set(fleet["drives"]),
+            superseded=superseded_cards(l, read["logs"].get(l, []), here),
+        )
+        judged.append(
+            (l, dict(owners, **{r["key"]: design for r, _ in j["again"] if r["group"] == "records"}), planner, j)
+        )
     return judged, unswept
 
 
@@ -16406,8 +20107,17 @@ def cards_asked(fleet, read, here, now):
     The host's follower asks after them on its clock's tick (cards_fetched) and none when there are none. A decision
     on plain facts (code.7)."""
     judged, _ = sweep_judgments(fleet, read, here, now)
-    return list(dict.fromkeys(c["card"] for _, _, _, j in judged for c in [c for c, *_ in j["gone"]] + [c for c, _ in j["held"]] + j["questions"]
-                              + [c for c, _ in j["left_fleet"]] + j["records"]))
+    return list(
+        dict.fromkeys(
+            c["card"]
+            for _, _, _, j in judged
+            for c in [c for c, *_ in j["gone"]]
+            + [c for c, _ in j["held"]]
+            + j["questions"]
+            + [c for c, _ in j["left_fleet"]]
+            + j["records"]
+        )
+    )
 
 
 def cards_owned(judged, logs):
@@ -16491,8 +20201,17 @@ def owners_read(py, owned):
 def shown_heads(entries, card):
     """The rows a kit's landings card showed, as its last post or change the run record holds done recorded them
     (built_fields): its Heads, or None for none recorded."""
-    return next((e.get("Heads") for e in reversed(entries) if e.get("Card") == card and not e.get("Refused")
-                 and e.get("Act") in ("card.post", "card.update") and e.get("Heads")), None)
+    return next(
+        (
+            e.get("Heads")
+            for e in reversed(entries)
+            if e.get("Card") == card
+            and not e.get("Refused")
+            and e.get("Act") in ("card.post", "card.update")
+            and e.get("Heads")
+        ),
+        None,
+    )
 
 
 def offered_boxes(shown):
@@ -16547,20 +20266,49 @@ def sweep_cards(fleet, read, acts=None, answers=None, listed=None):
     found_judged, out["unswept"] = sweep_judgments(fleet, read, here, now)
     for l, owners, planner, j in found_judged:
         for key, why in j.pop("settled"):
-            got = acts.emit(l, "batch.close", [key.partition("-")[0]], by=planner[0], why="batch: closed by crew, it waits on nothing",
-                            Key=key, Outcome=why)
-            out["done"].append(dict(label=l, key=key, card=None, by=planner[0], did="closed" if got else "left",
-                                    words=why if got else "crew's close was not recorded, as said above", new=None))
+            got = acts.emit(
+                l,
+                "batch.close",
+                [key.partition("-")[0]],
+                by=planner[0],
+                why="batch: closed by crew, it waits on nothing",
+                Key=key,
+                Outcome=why,
+            )
+            out["done"].append(
+                dict(
+                    label=l,
+                    key=key,
+                    card=None,
+                    by=planner[0],
+                    did="closed" if got else "left",
+                    words=why if got else "crew's close was not recorded, as said above",
+                    new=None,
+                )
+            )
         j["none"] = [r for r in j["none"] if acts.raise_of(r["key"].split("/")[0])]
         j["again"] = [(r, c) for r, c in j["again"] if acts.raise_of(r["key"].split("/")[0])]
         if any(j.values()):
             judged.append((l, owners, j))
     if not judged:
         return out
-    asked = list(dict.fromkeys(c["card"] for _, _, j in judged for c in [c for c, *_ in j["gone"]] + [c for c, _ in j["held"]] + j["questions"]
-                               + [c for c, _ in j["left_fleet"]] + j["records"]))
+    asked = list(
+        dict.fromkeys(
+            c["card"]
+            for _, _, j in judged
+            for c in [c for c, *_ in j["gone"]]
+            + [c for c, _ in j["held"]]
+            + j["questions"]
+            + [c for c, _ in j["left_fleet"]]
+            + j["records"]
+        )
+    )
     logs = read.get("logs") or {}
-    fetched = answers if answers is not None else cards_fetched(fleet, asked, acts, cards_owned([(l, j) for l, _, j in judged], logs))
+    fetched = (
+        answers
+        if answers is not None
+        else cards_fetched(fleet, asked, acts, cards_owned([(l, j) for l, _, j in judged], logs))
+    )
     found, error = fetched[:2]
     mine = fetched[2] if len(fetched) > 2 else {}  # the cards read in their owners' names (owners_read)
     if error is not None:
@@ -16589,6 +20337,7 @@ def sweep_cards(fleet, read, acts=None, answers=None, listed=None):
         except Refusal as e:
             did(l, row["key"], None, owner, "left", f"its raise refused: {e}")
             return None, None
+
     recorded = {}  # each drive's run record with the answers this sweep recorded
     for l, owners, j in judged:  # the user's answers its owners' reads found, recorded first (Decision 1)
         es = recorded[l] = (logs.get(l) or []) + acts.entries(l)
@@ -16596,10 +20345,21 @@ def sweep_cards(fleet, read, acts=None, answers=None, listed=None):
             got, words = mine.get(c["card"], (None, None))
             if words is not None or not isinstance(got, dict) or got.get("status") != "answered":
                 continue
-            kit = (c["key"] or "").startswith("land/") and c["key"].split("/", 1)[1] in (read.get("kits") or {}).get(l, ())
+            kit = (c["key"] or "").startswith("land/") and c["key"].split("/", 1)[1] in (read.get("kits") or {}).get(
+                l, ()
+            )
             shown = shown_heads(es, c["card"]) if kit else None
-            seen = answer_seen(acts, l, c["by"], c["key"] or "", c["card"], got, es, card_heads(shown) if kit else None,
-                               offered_boxes(shown) if kit else ())
+            seen = answer_seen(
+                acts,
+                l,
+                c["by"],
+                c["key"] or "",
+                c["card"],
+                got,
+                es,
+                card_heads(shown) if kit else None,
+                offered_boxes(shown) if kit else (),
+            )
             if seen:
                 es.append(dict(Act="card.answer", By=c["by"], **seen))
                 did(l, c["key"], c["card"], c["by"], "answered", seen["Answer"])
@@ -16608,7 +20368,11 @@ def sweep_cards(fleet, read, acts=None, answers=None, listed=None):
     for l, owners, j in judged:
         for c in [c for c, *_ in j["gone"]] + [c for c, _ in j["held"]] + j["questions"] + j["records"]:
             got, words = mine.get(c["card"], (None, None))
-            state = ended_close(acts, l, c["by"], c["key"] or "", c["card"], got, recorded[l]) if words is None and got else None
+            state = (
+                ended_close(acts, l, c["by"], c["key"] or "", c["card"], got, recorded[l])
+                if words is None and got
+                else None
+            )
             if state:
                 ended.add(c["card"])
                 did(l, c["key"], c["card"], c["by"], state, "ended in Pending You already")
@@ -16618,20 +20382,38 @@ def sweep_cards(fleet, read, acts=None, answers=None, listed=None):
         j["questions"] = [q for q in j["questions"] if q["card"] not in ended]
     for l, owners, j in judged:
         kits = (read.get("kits") or {}).get(l, ())
-        for c, bolts in j["waiting_on_owner"] + [(c, send_waits(recorded[l], c["card"])) for c, *_ in j["gone"]
-                                                 if (land_key(c["key"], kits) or (None,))[0] == "kit" and send_waits(recorded[l], c["card"])]:
+        for c, bolts in j["waiting_on_owner"] + [
+            (c, send_waits(recorded[l], c["card"]))
+            for c, *_ in j["gone"]
+            if (land_key(c["key"], kits) or (None,))[0] == "kit" and send_waits(recorded[l], c["card"])
+        ]:
             did(l, c["key"], c["card"], c["by"], "left", f"{WAITS_ON_OWNER}waits on the runner to land {joined(bolts)}")
-        waiting = {d["card"] for d in out["done"] if d["label"] == l and d["did"] == "left" and d["words"].startswith(WAITS_ON_OWNER)}
+        waiting = {
+            d["card"]
+            for d in out["done"]
+            if d["label"] == l and d["did"] == "left" and d["words"].startswith(WAITS_ON_OWNER)
+        }
         for c, outcome, reason in j["gone"]:
             if c["card"] not in found or c["card"] in waiting:
                 continue
             words = lost_words(c)
             if words:
                 card_lost(acts, l, c["by"], c["key"], c["card"], words)
-                did(l, c["key"], c["card"], c["by"], "lost", ("its row is gone" if card_kind(c["key"]) == "row" else "its record is settled")
-                    + ", so nobody posts it again")
-            elif ("superseded" in c and card_closed(acts, l, c["by"], c["key"], outcome, reason, card=c["card"])
-                  or "superseded" not in c and row_card_close(fleet, l, c["by"], c["key"], outcome, reason, acts)):
+                did(
+                    l,
+                    c["key"],
+                    c["card"],
+                    c["by"],
+                    "lost",
+                    ("its row is gone" if card_kind(c["key"]) == "row" else "its record is settled")
+                    + ", so nobody posts it again",
+                )
+            elif (
+                "superseded" in c
+                and card_closed(acts, l, c["by"], c["key"], outcome, reason, card=c["card"])
+                or "superseded" not in c
+                and row_card_close(fleet, l, c["by"], c["key"], outcome, reason, acts)
+            ):
                 did(l, c["key"], c["card"], c["by"], "closed" if outcome else "withdrawn", outcome or reason)
             else:
                 did(l, c["key"], c["card"], c["by"], "left", "its close did not go through, as said above")
@@ -16640,22 +20422,45 @@ def sweep_cards(fleet, read, acts=None, answers=None, listed=None):
                 continue
             if cards.lost(found[c["card"]][1]):
                 card_lost(acts, l, c["by"], c["key"], c["card"], found[c["card"]][1])
-                did(l, c["key"], c["card"], c["by"], "lost", f"{c['by']} left the fleet, so nobody posts it again in that name")
+                did(
+                    l,
+                    c["key"],
+                    c["card"],
+                    c["by"],
+                    "lost",
+                    f"{c['by']} left the fleet, so nobody posts it again in that name",
+                )
                 continue
             shut = card_closed(acts, l, c["by"], c["key"], None, words)
             if shut:
                 did(l, c["key"], c["card"], c["by"], "withdrawn", words)
             else:
-                did(l, c["key"], c["card"], c["by"], "left", "its close did not go through, as said above" if shut is False else
-                    "no card of its owner's is held open under its key on this host, or Pending You no longer finds it, as said above")
+                did(
+                    l,
+                    c["key"],
+                    c["card"],
+                    c["by"],
+                    "left",
+                    "its close did not go through, as said above"
+                    if shut is False
+                    else "no card of its owner's is held open under its key on this host, or Pending You no longer finds it, as said above",
+                )
         for c in j["questions"]:
             if c["card"] not in found:
                 continue
             words = lost_words(c)
             if words:
                 card_lost(acts, l, c["by"], c["key"] or "", c["card"], words)
-                did(l, c["key"], c["card"], c["by"], "lost", "this host's sign-in no longer reaches it" if cards.lost(words)
-                    else f"Pending You holds it in another name: {words}")
+                did(
+                    l,
+                    c["key"],
+                    c["card"],
+                    c["by"],
+                    "lost",
+                    "this host's sign-in no longer reaches it"
+                    if cards.lost(words)
+                    else f"Pending You holds it in another name: {words}",
+                )
                 continue
             if listed is not None and c["by"] not in listed:
                 continue
@@ -16664,8 +20469,17 @@ def sweep_cards(fleet, read, acts=None, answers=None, listed=None):
                 did(l, c["key"], c["card"], c["by"], "left", f"whether {c['by']} still runs can't be told: {why}")
             elif not here_:
                 state = question_close(acts, l, c, f"{c['by']} ended; ask again if it still matters")
-                did(l, c["key"], c["card"], c["by"], state or "left", {None: "its close did not go through, as said above",
-                                                                       "lost": "this host's sign-in no longer reaches it"}.get(state, f"{c['by']} ended"))
+                did(
+                    l,
+                    c["key"],
+                    c["card"],
+                    c["by"],
+                    state or "left",
+                    {
+                        None: "its close did not go through, as said above",
+                        "lost": "this host's sign-in no longer reaches it",
+                    }.get(state, f"{c['by']} ended"),
+                )
         for c, row in j["held"]:
             words = lost_words(c)
             if not words:
@@ -16675,11 +20489,27 @@ def sweep_cards(fleet, read, acts=None, answers=None, listed=None):
                 did(l, c["key"], c["card"], c["by"], "lost", f"posted again as {new}", new)
             elif kind_raises is False:
                 card_lost(acts, l, c["by"], c["key"], c["card"], words)
-                did(l, c["key"], c["card"], c["by"], "lost", f"crew raises no card for {c['key']} on a rail read, so {c['by']} raises it again with the command that raised it")
+                did(
+                    l,
+                    c["key"],
+                    c["card"],
+                    c["by"],
+                    "lost",
+                    f"crew raises no card for {c['key']} on a rail read, so {c['by']} raises it again with the command that raised it",
+                )
             elif kind_raises:
-                did(l, c["key"], c["card"], c["by"], "left", ("Pending You no longer finds it" if cards.lost(words) else
-                                                              "Pending You holds it in another name") + ", and its raise posted none")
-        for c, row, note in j["moved"]:  # a step's card changed in place to name its row's hosts (record 0070 Decision 7)
+                did(
+                    l,
+                    c["key"],
+                    c["card"],
+                    c["by"],
+                    "left",
+                    ("Pending You no longer finds it" if cards.lost(words) else "Pending You holds it in another name")
+                    + ", and its raise posted none",
+                )
+        for c, row, note in j[
+            "moved"
+        ]:  # a step's card changed in place to name its row's hosts (record 0070 Decision 7)
             if c["card"] not in found or lost_words(c):
                 continue
             up = acts.raise_of("op")
@@ -16688,16 +20518,31 @@ def sweep_cards(fleet, read, acts=None, answers=None, listed=None):
             except Refusal as e:
                 did(l, c["key"], c["card"], c["by"], "left", f"its raise refused: {e}")
                 continue
-            did(l, c["key"], c["card"], c["by"], "changed" if new == c["card"] else "posted" if new else "left",
-                note if new else "its raise changed none", None if new in (None, c["card"]) else new)
+            did(
+                l,
+                c["key"],
+                c["card"],
+                c["by"],
+                "changed" if new == c["card"] else "posted" if new else "left",
+                note if new else "its raise changed none",
+                None if new in (None, c["card"]) else new,
+            )
         for row, older in j["again"]:
             owner = owners[row["key"]][0]
             new, kind_raises = raised(l, dict(row, dead=older), owner)
             if new:
                 did(l, row["key"], older, owner, "lost", stranded_said(read["logs"].get(l, []), older, owner, new), new)
             elif kind_raises:
-                did(l, row["key"], older, owner, "left",
-                    "its batch no longer waits to be read" if row["key"].startswith("batch/") else "its raise posted none")
+                did(
+                    l,
+                    row["key"],
+                    older,
+                    owner,
+                    "left",
+                    "its batch no longer waits to be read"
+                    if row["key"].startswith("batch/")
+                    else "its raise posted none",
+                )
         for c, row in j["unread"]:
             if c["card"] not in found or lost_words(c):
                 continue
@@ -16715,7 +20560,14 @@ def sweep_cards(fleet, read, acts=None, answers=None, listed=None):
             except Refusal as e:
                 did(l, c["key"], c["card"], c["by"], "left", f"its reading could not be opened: {e}")
             else:
-                did(l, c["key"], c["card"], c["by"], "opened", f"its reading opened at {url}" if url else "its rows' readings opened")
+                did(
+                    l,
+                    c["key"],
+                    c["card"],
+                    c["by"],
+                    "opened",
+                    f"its reading opened at {url}" if url else "its rows' readings opened",
+                )
         for row in j["none"]:
             owner = owners[row["key"]][0]
             new, _ = raised(l, row, owner)
@@ -16749,8 +20601,13 @@ def sweep_moved(fleet, read, acts=None):
         if not pl or crew.drive_of(fleet, l)["machine"] != here:
             continue
         kits = read["kits"][l]
-        open_ = [(l, kit) for c in read["cards"] if c["label"] == l and c["host"] == here and c["by"] == f"{l}-ops"
-                 for kind, kit in [land_key(c["key"], kits) or (None, None)] if kind == "kit"]
+        open_ = [
+            (l, kit)
+            for c in read["cards"]
+            if c["label"] == l and c["host"] == here and c["by"] == f"{l}-ops"
+            for kind, kit in [land_key(c["key"], kits) or (None, None)]
+            if kind == "kit"
+        ]
         mains = {c: acts.main_at(l, c[1], read["sv"], read.get("runs")) for c in dict.fromkeys(open_)}
         kept = {c: acts.kept_main(*c) for c in mains}
         due, unread = landings_moved(open_, {c: m for c, (m, _) in mains.items()}, kept)
@@ -16759,9 +20616,17 @@ def sweep_moved(fleet, read, acts=None):
         proven = dict(landings_proven(read, l, here, kits))
         for c in dict.fromkeys(list(due) + sent + list(rows) + list(proven)):
             alone = c not in due and c not in sent
-            moved = dict(label=l, kit=c[1], was=kept.get(c), now=(mains.get(c) or (None,))[0], card=None, said=None,
-                         sent=c in sent and c not in due, rows=rows.get(c, []) if alone else [],
-                         proven=proven[c] if alone and c not in rows else [])
+            moved = dict(
+                label=l,
+                kit=c[1],
+                was=kept.get(c),
+                now=(mains.get(c) or (None,))[0],
+                card=None,
+                said=None,
+                sent=c in sent and c not in due,
+                rows=rows.get(c, []) if alone else [],
+                proven=proven[c] if alone and c not in rows else [],
+            )
             try:
                 moved["card"] = acts.raise_kit(l, c[1])
             except Refusal as e:
@@ -16795,15 +20660,28 @@ def sweep_waits(fleet, read, acts=None):
             kit = r["key"].split("/", 1)[1]
             for x in r.get("bolts") or []:
                 wait = x.get("wait")
-                if not wait or wait["on"] == "unknown":  # crew can't tell what it waits on: neither words nor an end (read.1)
+                if (
+                    not wait or wait["on"] == "unknown"
+                ):  # crew can't tell what it waits on: neither words nor an end (read.1)
                     continue
                 launch = runner.launch_of(requests, f"bolt/{x['bolt']}")
                 got = runner.hold_due(launch, wait_words(l, kit, wait, x["head"]), requests, reads, now)
                 if got is None:
                     continue
                 form = "end" if got[0] == "end" else wait["on"]
-                due.append(dict(bolt=x["bolt"], kit=kit, launch=launch.get("Request"), head=x["head"], form=form, words=got[1],
-                                bound=0 if form == "end" else runner.HOLD_BOUND, stays=bool(x.get("stays")), hold=hold_on(pl, kit)))
+                due.append(
+                    dict(
+                        bolt=x["bolt"],
+                        kit=kit,
+                        launch=launch.get("Request"),
+                        head=x["head"],
+                        form=form,
+                        words=got[1],
+                        bound=0 if form == "end" else runner.HOLD_BOUND,
+                        stays=bool(x.get("stays")),
+                        hold=hold_on(pl, kit),
+                    )
+                )
         if not due:
             continue
         try:
@@ -16841,9 +20719,15 @@ def landings_answered(read, label, here, kits):
     """The kits' landings cards of a drive, open on this host in its main-level ops's name, whose answer this rail
     read's card sweep recorded (sweep_cards' answered, by card), as [(label, kit)], from the read alone (code.7)."""
     answered = (read.get("swept") or {}).get("answered") or {}
-    return list(dict.fromkeys((label, kit) for c in read.get("cards") or [] if c["label"] == label and c["host"] == here
-                              and c["by"] == f"{label}-ops" and c["card"] in answered
-                              for kind, kit in [land_key(c["key"], kits) or (None, None)] if kind == "kit"))
+    return list(
+        dict.fromkeys(
+            (label, kit)
+            for c in read.get("cards") or []
+            if c["label"] == label and c["host"] == here and c["by"] == f"{label}-ops" and c["card"] in answered
+            for kind, kit in [land_key(c["key"], kits) or (None, None)]
+            if kind == "kit"
+        )
+    )
 
 
 def landings_unoffered(read, label, here, kits):
@@ -16872,13 +20756,25 @@ def landings_unoffered(read, label, here, kits):
             continue
         r, answered = land[c["key"]], c.get("answered")
         ticked = [b for b, _, _ in card_heads(answered.get("heads"))] if answered else None
-        stopped = {f["fix"] for f in r.get("fixes") or [] if f.get("stopped")}  # read from the runner's report, never recorded
-        names = unoffered([(b["bolt"], b.get("head"), b["can"]) for b in r.get("bolts") or []
-                           if (r.get("lands") or {}).get(b["bolt"], "send") == "send"]  # a row the card asks about (lands_by)
-                          + [(f["fix"], None, f["can"]) for f in r.get("fixes") or []],
-                          dict(heads=card_heads(shown), taking=heads_taking(shown), next=heads_next(shown), ticked=ticked,
-                               spent=set(send_spent(entries, c["card"], ticked or [])) | stopped),
-                          {b: h for b, h in landings_sent(entries, c["key"], c["by"]).items() if b not in stopped})
+        stopped = {
+            f["fix"] for f in r.get("fixes") or [] if f.get("stopped")
+        }  # read from the runner's report, never recorded
+        names = unoffered(
+            [
+                (b["bolt"], b.get("head"), b["can"])
+                for b in r.get("bolts") or []
+                if (r.get("lands") or {}).get(b["bolt"], "send") == "send"
+            ]  # a row the card asks about (lands_by)
+            + [(f["fix"], None, f["can"]) for f in r.get("fixes") or []],
+            dict(
+                heads=card_heads(shown),
+                taking=heads_taking(shown),
+                next=heads_next(shown),
+                ticked=ticked,
+                spent=set(send_spent(entries, c["card"], ticked or [])) | stopped,
+            ),
+            {b: h for b, h in landings_sent(entries, c["key"], c["by"]).items() if b not in stopped},
+        )
         if names:
             out[(label, kit)] = names
     return list(out.items())
@@ -16915,9 +20811,17 @@ def landings_proven(read, label, here, kits):
         if kind != "kit":
             continue
         hold = hold_on(found, kit)
-        due = [b["bolt"] for b in r.get("bolts") or []
-               if proof_due(b, (found.bolt(b["bolt"]) or Rec("Bolt", [])).get("Stays") == "yes",
-                            bool(left_of(entries, r["key"], {b["bolt"]: b.get("head")})), posted, hold)]
+        due = [
+            b["bolt"]
+            for b in r.get("bolts") or []
+            if proof_due(
+                b,
+                (found.bolt(b["bolt"]) or Rec("Bolt", [])).get("Stays") == "yes",
+                bool(left_of(entries, r["key"], {b["bolt"]: b.get("head")})),
+                posted,
+                hold,
+            )
+        ]
         if due:
             out.append(((label, kit), due))
     return out
@@ -16941,25 +20845,39 @@ def reported_due(plan, requests, reads, entries):
     for b in plan.bolts():
         name, kit = b.name(), b.get("Repo")
         launch = runner.launch_of(requests, f"bolt/{name}") if started(b) and kit else None
-        if launch is None:  # not started, or started before bolts were base places, which lands under the crew that started it
+        if (
+            launch is None
+        ):  # not started, or started before bolts were base places, which lands under the crew that started it
             continue
         base = runner.piece_stage(requests, reads, launch)
-        pieces = [runner.piece_stage(requests, reads, l) if l else {"stage": "unlaunched"}
-                  for l in (runner.launch_of(requests, runner.work_of(u)) for u in plan.work_of(name))]
+        pieces = [
+            runner.piece_stage(requests, reads, l) if l else {"stage": "unlaunched"}
+            for l in (runner.launch_of(requests, runner.work_of(u)) for u in plan.work_of(name))
+        ]
         fixes = [(l.get("Work"), l, s) for l, s in runner.fixes_on(requests, reads, f"bolt/{name}")]
         why = next((s["why"] for s in [base] + pieces + [s for *_, s in fixes] if s["stage"] == "unknown"), None)
         if why:
             unread.append(f"bolt {name}: {why}")
             continue
         stages = [s["stage"] for s in pieces]
-        if (base["stage"] != "live" or not stages or any(s not in ("merged", "landed") for s in stages)
-                or all(s == "landed" for s in stages) or runner.fixes_in_flight(fixes, name, requests, reads)):
+        if (
+            base["stage"] != "live"
+            or not stages
+            or any(s not in ("merged", "landed") for s in stages)
+            or all(s == "landed" for s in stages)
+            or runner.fixes_in_flight(fixes, name, requests, reads)
+        ):
             continue
         head = (runner.base_facts(launch, reads) or {}).get("head")
         stays, hold = b.get("Stays") == "yes", hold_on(plan, kit)
         if head:
-            due = proof_due({"bolt": name, "can": True, "head": head}, stays, bool(left_of(entries, f"land/{kit}", {name: head})),
-                            posted, hold)
+            due = proof_due(
+                {"bolt": name, "can": True, "head": head},
+                stays,
+                bool(left_of(entries, f"land/{kit}", {name: head})),
+                posted,
+                hold,
+            )
         else:
             landing = runner.landing_outcome(launch, runner.lands_of(requests, launch), reads, waited)
             if landing["outcome"] == "unknown":
@@ -17015,19 +20933,37 @@ def sweep_previews(fleet, read, acts=None):
         if not pl or crew.drive_of(fleet, l)["machine"] != here:
             continue
         rows = read["rows"]
-        readings = {f"land/{b['bolt']}" for r in rows if r["label"] == l and r["group"] == "land" for b in r.get("bolts", [])
-                    if b["can"] and (r.get("lands") or {}).get(b["bolt"], "send") == "send"}  # a row a card asks about
+        readings = {
+            f"land/{b['bolt']}"
+            for r in rows
+            if r["label"] == l and r["group"] == "land"
+            for b in r.get("bolts", [])
+            if b["can"] and (r.get("lands") or {}).get(b["bolt"], "send") == "send"
+        }  # a row a card asks about
         rowed = {r["key"] for r in rows if r["label"] == l} | readings
         entries = (read.get("logs") or {}).get(l, [])
-        works, kinds = previews_live(l, sweep_judgment(l, rowed, read["cards"], read["unread"].get(l), read["batched"].get(l, {}), readings),
-                                     entries)
+        works, kinds = previews_live(
+            l,
+            sweep_judgment(l, rowed, read["cards"], read["unread"].get(l), read["batched"].get(l, {}), readings),
+            entries,
+        )
         try:
             requests, reads = (read.get("runs") or {}).get(l) or acts.runner(l)
         except Refusal as e:
-            out.append(dict(label=l, work=f"plan/{l}", revision="", said=f"its runners can't be read, so no preview is put away: {e}"))
+            out.append(
+                dict(
+                    label=l,
+                    work=f"plan/{l}",
+                    revision="",
+                    said=f"its runners can't be read, so no preview is put away: {e}",
+                )
+            )
             continue
-        asks = {k: r for k, r in runner.previews_standing(requests, reads).items()
-                if not any((r.get("Work") or "").startswith(kind) for kind in kinds)}
+        asks = {
+            k: r
+            for k, r in runner.previews_standing(requests, reads).items()
+            if not any((r.get("Work") or "").startswith(kind) for kind in kinds)
+        }
         gone = runner.previews_put_away(asks, set(), works, now, PREVIEW_GRACE)
         by = {}
         for r in gone:
@@ -17035,8 +20971,16 @@ def sweep_previews(fleet, read, acts=None):
         for key, rs in sorted(by.items()):
             things = joined(sorted({r.get("Work").split("/", 1)[1] for r in rs}))
             try:
-                preview_written(fleet, l, key, things, rs, done=True, made=[],
-                                by=f"{l}-ops" if key.startswith("land/") else f"{l}-planner")
+                preview_written(
+                    fleet,
+                    l,
+                    key,
+                    things,
+                    rs,
+                    done=True,
+                    made=[],
+                    by=f"{l}-ops" if key.startswith("land/") else f"{l}-planner",
+                )
                 said = "put away, its card or row gone"
             except Refusal as e:
                 said = f"not put away yet, the next read trying again: {e}"
@@ -17068,16 +21012,34 @@ def previews_changed(fleet, read, acts=None):
             continue
         asked, told, kits = list(runner.previews_asked(requests).values()), told_read(l), read["kits"].get(l, [])
         answered = {e.get("Card") for e in entries if e.get("Act") == "card.answer"}
-        for c in [c for c in read["cards"] if c["label"] == l and c["host"] == here and c["card"] not in answered and c["key"]]:
+        for c in [
+            c for c in read["cards"] if c["label"] == l and c["host"] == here and c["card"] not in answered and c["key"]
+        ]:
             key, kind = c["key"], land_key(c["key"], kits)
             if c["by"] == f"{l}-ops" and kind and kind[0] == "kit":
-                heads = card_heads(next((e.get("Heads") for e in reversed(entries) if e.get("Card") == c["card"] and e.get("Heads")
-                                         and not e.get("Refused")), None))
-                mine = [(b, r) for b, h, _ in heads for r in asked if r.get("Work") == f"bolt/{b}" and r.get("Repo") == kind[1]
-                        and (r.get("Revision") or "").startswith(h)]
+                heads = card_heads(
+                    next(
+                        (
+                            e.get("Heads")
+                            for e in reversed(entries)
+                            if e.get("Card") == c["card"] and e.get("Heads") and not e.get("Refused")
+                        ),
+                        None,
+                    )
+                )
+                mine = [
+                    (b, r)
+                    for b, h, _ in heads
+                    for r in asked
+                    if r.get("Work") == f"bolt/{b}"
+                    and r.get("Repo") == kind[1]
+                    and (r.get("Revision") or "").startswith(h)
+                ]
             elif c["by"] == f"{l}-planner" and re.fullmatch(r"batch/\d+", key):
                 units = {u for m, _, us in batches(entries) if m == int(key.split("/")[1]) for u, _, _ in us}
-                mine = [(r.get("Work").split("/", 1)[1], r) for r in asked if r.get("Work") in {f"unit/{u}" for u in units}]
+                mine = [
+                    (r.get("Work").split("/", 1)[1], r) for r in asked if r.get("Work") in {f"unit/{u}" for u in units}
+                ]
             else:
                 continue
             was = told.get(key, {})
@@ -17124,13 +21086,16 @@ def card_sweep(fleet, a, acts=None):
     standard error. It prints, as a JSON list, each session and reading it acted on: its key, its unit (a batch card's)
     or null, what it said, whether it sent SIGTERM, and, for a reading, sent. A folder with no session.json, or whose path is no card key's, is left alone, and a record it can't
     read is kept and said (read.1, read.4)."""
-    a.key is None or fail("crew card sweep takes no key: it judges every session crew recorded on this host, from the "
-                          "rail's judgment on standard input")
+    a.key is None or fail(
+        "crew card sweep takes no key: it judges every session crew recorded on this host, from the "
+        "rail's judgment on standard input"
+    )
     label = default_label(fleet, a) or fail("crew card sweep runs for a drive: add --label")
     j = sweep_read(sys.stdin.read()) or fail(
         'crew card sweep reads the rail\'s judgment on standard input as {"live": [card keys], "blind": [key prefixes], '
         '"landings": [{"bolt", "kit", "dir", "stages"}]}, its landings optional, a landing read landed on its kit\'s main '
-        'marked "main": true, its kit and dir null where its host is not known')
+        'marked "main": true, its kit and dir null where its host is not known'
+    )
     live, blind, root = set(j["live"]), tuple(j["blind"]), CARDS / label
     now, out = datetime.datetime.now(datetime.timezone.utc), []
     for f in sorted(root.rglob("session.json")) if root.is_dir() else []:
@@ -17158,8 +21123,14 @@ def card_sweep(fleet, a, acts=None):
             try:
                 left = young(s["started"], now)
             except (ValueError, TypeError):
-                out.append(dict(key=key, unit=unit, ended=False,
-                                said=f"crew can't read when {name}'s session started ({s['started']}): it ended nothing, and keeps {name}"))
+                out.append(
+                    dict(
+                        key=key,
+                        unit=unit,
+                        ended=False,
+                        said=f"crew can't read when {name}'s session started ({s['started']}): it ended nothing, and keeps {name}",
+                    )
+                )
                 continue
             if left:
                 continue
@@ -17183,9 +21154,13 @@ def sweep_read(text):
         j = json.loads(text)
     except ValueError:
         return None
-    ok = (isinstance(j, dict) and {"live", "blind"} <= set(j) <= {"live", "blind", "landings"}
-          and all(isinstance(j[k], list) and all(isinstance(x, str) for x in j[k]) for k in ("live", "blind"))
-          and isinstance(j.get("landings", []), list) and all(swept_landing(g) for g in j.get("landings", [])))
+    ok = (
+        isinstance(j, dict)
+        and {"live", "blind"} <= set(j) <= {"live", "blind", "landings"}
+        and all(isinstance(j[k], list) and all(isinstance(x, str) for x in j[k]) for k in ("live", "blind"))
+        and isinstance(j.get("landings", []), list)
+        and all(swept_landing(g) for g in j.get("landings", []))
+    )
     return j if ok else None
 
 
@@ -17194,12 +21169,20 @@ def swept_landing(g):
     kit's name and its folder strings and its stages a list of strings; a bolt read landed on its kit's main marked
     "main": true (a-landed-bolt-is-closed-and-offered-no-more, Decision 5), and that one alone with its kit and dir
     both null, where crew can't tell the host its work runs on."""
-    if not isinstance(g, dict) or set(g) - {"main"} != {"bolt", "kit", "dir", "stages"} or g.get("main", True) is not True:
+    if (
+        not isinstance(g, dict)
+        or set(g) - {"main"} != {"bolt", "kit", "dir", "stages"}
+        or g.get("main", True) is not True
+    ):
         return False
     placed = isinstance(g["kit"], str) and isinstance(g["dir"], str)
     unplaced = g["kit"] is None and g["dir"] is None and g.get("main") is True
-    return (isinstance(g["bolt"], str) and (placed or unplaced)
-            and isinstance(g["stages"], list) and all(isinstance(x, str) for x in g["stages"]))
+    return (
+        isinstance(g["bolt"], str)
+        and (placed or unplaced)
+        and isinstance(g["stages"], list)
+        and all(isinstance(x, str) for x in g["stages"])
+    )
 
 
 def readings_sent(root, live, blind):
@@ -17262,11 +21245,16 @@ def sweep_told(fleet, label, key, acts):
         told, why = False, io.StringIO(str(e))
     if not told:
         return f"the user sent its reading, and crew could not tell {owner}: " + (
-            (why.getvalue().strip().splitlines() or ["the tell failed"])[-1] + "; the next refresh tells it")
+            (why.getvalue().strip().splitlines() or ["the tell failed"])[-1] + "; the next refresh tells it"
+        )
     d = CARDS / label / key
     try:
-        (d / "told.json").write_text(json.dumps({"told": owner, "at": datetime.datetime.now(datetime.timezone.utc)
-                                                 .strftime("%Y-%m-%dT%H:%M:%SZ")}) + "\n")
+        (d / "told.json").write_text(
+            json.dumps(
+                {"told": owner, "at": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
+            )
+            + "\n"
+        )
     except OSError as e:
         return f"the user sent its reading, and {owner} was told, but crew could not mark it told: {e.strerror or e}"
     return f"the user sent its reading, and {owner} was told to run crew card read {key}"
@@ -17300,12 +21288,21 @@ def sweep_wordless(fleet, label, key, acts):
     with contextlib.redirect_stdout(said):
         closed = row_card_close(fleet, label, owner, key, outcome=r["close"], acts=acts) if card else None
         if batch_read_close(closed):
-            acts.emit(label, "batch.close", [cards.row_object(key) or key], by=owner,
-                      why=f"batch({key.split('/', 1)[1]}): read in its session", Key=key, State="read", Outcome=r["close"])
+            acts.emit(
+                label,
+                "batch.close",
+                [cards.row_object(key) or key],
+                by=owner,
+                why=f"batch({key.split('/', 1)[1]}): read in its session",
+                Key=key,
+                State="read",
+                Outcome=r["close"],
+            )
         ended = acts.end(label, key) if r["end"] and not closed else None
     words = [w for w in said.getvalue().strip().splitlines() + [ended] if w]
     return f"the user approved its reading with no notes, so crew recorded it read, {r['close']}" + (
-        f": {'; '.join(words)}" if words else "")
+        f": {'; '.join(words)}" if words else ""
+    )
 
 
 def judged_dead(found, live, blind):
@@ -17332,6 +21329,7 @@ def card_units(fleet, label, key):
 
 # ----------------------------------------------------------------------------------------------------- the CLI
 
+
 class _Unbuilt:
     """A command's parser this run does not need: it takes every definition parser() gives it and keeps none."""
 
@@ -17354,6 +21352,7 @@ def parser(cls=argparse.ArgumentParser, only=None):
         def one(name, **kwargs):
             ap.built.append(name)
             return add(name, **kwargs) if name == only else _Unbuilt()
+
         sub.add_parser = one
     st = sub.add_parser("state").add_subparsers(dest="sub", required=True)
     i = st.add_parser("init")
@@ -17413,7 +21412,9 @@ def parser(cls=argparse.ArgumentParser, only=None):
     v.add_argument("repo")
     v.add_argument("name")
     v.add_argument("--brief-file", required=True)
-    v = sub.add_parser("main").add_subparsers(dest="sub", required=True).add_parser("fix")  # up, down and status are _main's
+    v = (
+        sub.add_parser("main").add_subparsers(dest="sub", required=True).add_parser("fix")
+    )  # up, down and status are _main's
     v.add_argument("kit")
     v.add_argument("name")
     v.add_argument("words", nargs="?")
@@ -17492,7 +21493,9 @@ def parser(cls=argparse.ArgumentParser, only=None):
     x.add_argument("--label")
     x = bo.add_parser("leave")
     x.add_argument("bolt", nargs="+")
-    x.add_argument("--excerpt", required=True, help="the user's words in your pane that stopped their landing, as they wrote them")
+    x.add_argument(
+        "--excerpt", required=True, help="the user's words in your pane that stopped their landing, as they wrote them"
+    )
     x.add_argument("--label")
 
     un = sub.add_parser("unit").add_subparsers(dest="sub", required=True)
@@ -17605,7 +21608,9 @@ def parser(cls=argparse.ArgumentParser, only=None):
     x = pp.add_parser("hold")
     x.add_argument("why")
     x.add_argument("--repo")
-    x.add_argument("--excerpt", help="main-level ops's: the user's words in your pane that asked for the hold, as they wrote them")
+    x.add_argument(
+        "--excerpt", help="main-level ops's: the user's words in your pane that asked for the hold, as they wrote them"
+    )
     x.add_argument("--label")
     x = pp.add_parser("go")
     x.add_argument("--repo")
@@ -17643,7 +21648,9 @@ def parser(cls=argparse.ArgumentParser, only=None):
     x.add_argument("label")
     x.add_argument("kit")
     x.add_argument("--note")
-    x.add_argument("--pane")  # an older crew's landing on the user's words in ops's pane, read as nothing (land_card_cmd)
+    x.add_argument(
+        "--pane"
+    )  # an older crew's landing on the user's words in ops's pane, read as nothing (land_card_cmd)
     x = sub.add_parser("_reported")
     x.add_argument("label")
     x = sub.add_parser("_made")
@@ -17683,45 +21690,104 @@ def parser(cls=argparse.ArgumentParser, only=None):
 
 
 COMMANDS = {
-    ("state", "init"): state_init_cmd, ("bolts", None): bolts_view, ("rail", None): rail_view,
-    ("card", "preview"): card_preview, ("card", "session"): card_session, ("card", "wait"): card_wait, ("card", "end"): card_end, ("card", "sweep"): card_sweep,
-    ("card", "read"): card_read, ("card", "answer"): batch_answer,
-    ("record", None): record_status, ("answer", None): answer, ("fix", None): fix, ("main", "fix"): main_fix,
-    ("role", "start"): role_start, ("role", "end"): role_end, ("role", "open"): role_open, ("role", "land"): role_land,
-    ("bolt", "new"): direct(("bolt", "new")), ("bolt", "start"): direct(("bolt", "start")), ("bolt", "unstay"): direct(("bolt", "unstay")),
-    ("bolt", "order"): direct(("bolt", "order")), ("bolt", "drop"): direct(("bolt", "drop")),
-    ("bolt", "land"): bolt_land, ("bolt", "submit"): bolt_submit, ("bolt", "leave"): bolt_leave,
-    ("unit", "add"): direct(("unit", "add")), ("unit", "split"): direct(("unit", "split")), ("unit", "amend"): direct(("unit", "amend")),
-    ("unit", "order"): direct(("unit", "order")), ("unit", "after"): direct(("unit", "after")),
-    ("unit", "move"): direct(("unit", "move")), ("unit", "drop"): direct(("unit", "drop")),
-    ("chore", "add"): direct(("chore", "add")), ("chore", "order"): direct(("chore", "order")), ("chore", "after"): direct(("chore", "after")),
-    ("chore", "move"): direct(("chore", "move")), ("chore", "drop"): direct(("chore", "drop")),
-    ("kit", "rename"): direct(("kit", "rename")), ("plan", "hold"): direct(("plan", "hold")), ("plan", "go"): direct(("plan", "go")),
-    ("_land-row", None): land_row_cmd, ("_land-card", None): land_card_cmd, ("_reported", None): reported,
-    ("_made", None): made_cmd, ("_batch-card", None): batch_card_cmd,
-    ("_sweep", None): kit_sweep, ("_main", None): main_cmd,
-    ("_review", None): review_cmd, ("review-delivered", None): review_delivered, ("_console", None): console_cmd, ("_revive", None): revive_cmd,
+    ("state", "init"): state_init_cmd,
+    ("bolts", None): bolts_view,
+    ("rail", None): rail_view,
+    ("card", "preview"): card_preview,
+    ("card", "session"): card_session,
+    ("card", "wait"): card_wait,
+    ("card", "end"): card_end,
+    ("card", "sweep"): card_sweep,
+    ("card", "read"): card_read,
+    ("card", "answer"): batch_answer,
+    ("record", None): record_status,
+    ("answer", None): answer,
+    ("fix", None): fix,
+    ("main", "fix"): main_fix,
+    ("role", "start"): role_start,
+    ("role", "end"): role_end,
+    ("role", "open"): role_open,
+    ("role", "land"): role_land,
+    ("bolt", "new"): direct(("bolt", "new")),
+    ("bolt", "start"): direct(("bolt", "start")),
+    ("bolt", "unstay"): direct(("bolt", "unstay")),
+    ("bolt", "order"): direct(("bolt", "order")),
+    ("bolt", "drop"): direct(("bolt", "drop")),
+    ("bolt", "land"): bolt_land,
+    ("bolt", "submit"): bolt_submit,
+    ("bolt", "leave"): bolt_leave,
+    ("unit", "add"): direct(("unit", "add")),
+    ("unit", "split"): direct(("unit", "split")),
+    ("unit", "amend"): direct(("unit", "amend")),
+    ("unit", "order"): direct(("unit", "order")),
+    ("unit", "after"): direct(("unit", "after")),
+    ("unit", "move"): direct(("unit", "move")),
+    ("unit", "drop"): direct(("unit", "drop")),
+    ("chore", "add"): direct(("chore", "add")),
+    ("chore", "order"): direct(("chore", "order")),
+    ("chore", "after"): direct(("chore", "after")),
+    ("chore", "move"): direct(("chore", "move")),
+    ("chore", "drop"): direct(("chore", "drop")),
+    ("kit", "rename"): direct(("kit", "rename")),
+    ("plan", "hold"): direct(("plan", "hold")),
+    ("plan", "go"): direct(("plan", "go")),
+    ("_land-row", None): land_row_cmd,
+    ("_land-card", None): land_card_cmd,
+    ("_reported", None): reported,
+    ("_made", None): made_cmd,
+    ("_batch-card", None): batch_card_cmd,
+    ("_sweep", None): kit_sweep,
+    ("_main", None): main_cmd,
+    ("_review", None): review_cmd,
+    ("review-delivered", None): review_delivered,
+    ("_console", None): console_cmd,
+    ("_revive", None): revive_cmd,
     ("_answered", None): card_answered,
-    ("signal", None): signal, ("signal-move", None): signal_move,
-    ("signal-show", None): signal_show, ("signal-land", None): signal_land,
-    ("plan", "propose"): plan_propose, ("plan", "proposed"): plan_proposed,
-    ("plan", "approve"): plan_approve, ("plan", "drop"): plan_drop, ("plan", "answer"): plan_answer,
+    ("signal", None): signal,
+    ("signal-move", None): signal_move,
+    ("signal-show", None): signal_show,
+    ("signal-land", None): signal_land,
+    ("plan", "propose"): plan_propose,
+    ("plan", "proposed"): plan_proposed,
+    ("plan", "approve"): plan_approve,
+    ("plan", "drop"): plan_drop,
+    ("plan", "answer"): plan_answer,
 }
 # The commands on a main level and on a kit's host, each one process on the host it acts on.
 HOST_COMMANDS = {(c, None) for c in ("_sweep", "_main", "_review", "_console", "_revive")} | {("drive", "set")}
 # The act a command that moves work records, done or refused. A command that only reads records nothing.
 ACTS = {
-    ("state", "init"): "state.init", ("drive", "set"): "drive.set", ("bolt", "new"): "bolt.new", ("bolt", "start"): "bolt.start",
-    ("bolt", "unstay"): "bolt.unstay", ("bolt", "order"): "bolt.order",
-    ("bolt", "drop"): "bolt.drop", ("bolt", "land"): "bolt.land", ("bolt", "leave"): "bolt.leave",
-    ("unit", "add"): "unit.add", ("unit", "split"): "unit.split",
+    ("state", "init"): "state.init",
+    ("drive", "set"): "drive.set",
+    ("bolt", "new"): "bolt.new",
+    ("bolt", "start"): "bolt.start",
+    ("bolt", "unstay"): "bolt.unstay",
+    ("bolt", "order"): "bolt.order",
+    ("bolt", "drop"): "bolt.drop",
+    ("bolt", "land"): "bolt.land",
+    ("bolt", "leave"): "bolt.leave",
+    ("unit", "add"): "unit.add",
+    ("unit", "split"): "unit.split",
     ("unit", "amend"): "unit.amend",
-    ("unit", "order"): "unit.order", ("unit", "after"): "unit.after", ("unit", "move"): "unit.move", ("unit", "drop"): "unit.drop",
-    ("chore", "add"): "chore.add", ("chore", "order"): "chore.order", ("chore", "after"): "chore.after", ("chore", "move"): "chore.move",
-    ("chore", "drop"): "chore.drop", ("kit", "rename"): "kit.rename",
-    ("signal", None): "capture", ("signal-move", None): "signal.move", ("signal-land", None): "capture",
-    ("plan", "propose"): "plan.propose", ("plan", "approve"): "plan.approve",
-    ("plan", "drop"): "plan.drop", ("plan", "hold"): "plan.hold", ("plan", "go"): "plan.go", ("answer", None): "stage.answer",
+    ("unit", "order"): "unit.order",
+    ("unit", "after"): "unit.after",
+    ("unit", "move"): "unit.move",
+    ("unit", "drop"): "unit.drop",
+    ("chore", "add"): "chore.add",
+    ("chore", "order"): "chore.order",
+    ("chore", "after"): "chore.after",
+    ("chore", "move"): "chore.move",
+    ("chore", "drop"): "chore.drop",
+    ("kit", "rename"): "kit.rename",
+    ("signal", None): "capture",
+    ("signal-move", None): "signal.move",
+    ("signal-land", None): "capture",
+    ("plan", "propose"): "plan.propose",
+    ("plan", "approve"): "plan.approve",
+    ("plan", "drop"): "plan.drop",
+    ("plan", "hold"): "plan.hold",
+    ("plan", "go"): "plan.go",
+    ("answer", None): "stage.answer",
     ("card", "preview"): "card.preview",
 }
 
@@ -17731,7 +21797,9 @@ def named(a):
     its command's kind."""
     kind = "chore" if a.cmd == "chore" else "unit"
     out = [f"{kind}/{a.unit}"] if getattr(a, "unit", None) else []
-    for bolt in (a.bolt if isinstance(getattr(a, "bolt", None), list) else [getattr(a, "bolt", None)]):  # crew bolt submit names several
+    for bolt in (
+        a.bolt if isinstance(getattr(a, "bolt", None), list) else [getattr(a, "bolt", None)]
+    ):  # crew bolt submit names several
         if bolt and bolt != "queue":
             out.append(f"bolt/{bolt}")
     if a.cmd == "signal-move":
@@ -17748,7 +21816,9 @@ def named(a):
         out.append(f"proposal/{a.n}")
     if a.cmd == "plan" and a.sub in ("hold", "go"):  # a hold's kit, or the drive's plan
         out.append(f"kit/{a.repo}" if a.repo else f"plan/{CONTEXT.get('label') or a.label}")
-    if a.cmd in ("answer", "card") and CONTEXT.get("work"):  # the work as requests name it, once its launch or thing was found
+    if a.cmd in ("answer", "card") and CONTEXT.get(
+        "work"
+    ):  # the work as requests name it, once its launch or thing was found
         out.append(CONTEXT["work"])
     return out
 
@@ -17761,7 +21831,12 @@ def refused(fleet, a, key, e):
 
 
 def main(argv):
-    if argv[:2] in (["signal", "move"], ["signal", "show"], ["signal", "land"], ["review", "delivered"]):  # beside crew signal <slug> "<asserts>"
+    if argv[:2] in (
+        ["signal", "move"],
+        ["signal", "show"],
+        ["signal", "land"],
+        ["review", "delivered"],
+    ):  # beside crew signal <slug> "<asserts>"
         argv = [f"{argv[0]}-{argv[1]}"] + argv[2:]
     ap = parser(only=argv[0]) if argv and not argv[0].startswith("-") else None
     ap = ap if ap is not None and argv[0] in ap.built else parser()
@@ -17775,7 +21850,10 @@ def main(argv):
     not (key == ("main", "fix") and (args.send or args.excerpt is not None)) or fail(send_refused(args.kit, args.name))
     if key in HOST_COMMANDS:  # one process says what each of its steps did, in the order they did it
         sys.stdout.reconfigure(line_buffering=True)
-    if key == ("drive", "set"):  # writes this host's own teams file, so it runs before any is loaded, and asks no may_write
+    if key == (
+        "drive",
+        "set",
+    ):  # writes this host's own teams file, so it runs before any is loaded, and asks no may_write
         try:
             return drive_set(args)
         except Refusal as e:

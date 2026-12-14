@@ -56,6 +56,7 @@ place on main), plan/<label>, proposal/<n>, batch/<n> (a review batch of the dri
 what a stage delivered in a file of the team's reports folder: report/<file name> and proof/<file name>. A signal is
 named by its full id, <capture>/<NN>-<slug>, or its short one, <capture>/<NN>, which is the one signal of that capture
 numbered NN."""
+
 import argparse, datetime, itertools, json, os, pathlib, re, signal, sys
 # getpass, tempfile and time are imported where they are used, so a command that writes one entry starts without
 # them.
@@ -120,14 +121,75 @@ DESCRIPTOR = """\
 # Doer, Agent, When (before among its words for a step the deploy waits on), Text, Changes and Note;
 # and a unit.drop's or chore.drop's Note, for work whose launch stood: that Flume keeps its place's branch while it holds
 # work and the name stays taken while that branch stands, crew's words made from names alone (runner.drop_kept_said).
-EXTRA = ("Result", "Tasks", "Head", "Ended", "Delivered", "Observed", "Chars", "Amended", "Took", "Heads", "Paths", "Reached",
-         "Forecast", "Batch", "Units", "Count", "Card", "Key", "Unread", "Base", "Phase", "Step", "Outcome", "Log", "Rows", "State", "Doer", "Agent",
-         "When", "Text", "Changes", "Note", "Repo", "After", "Lifted", "Settle", "Form", "Answer", "Age", "Split", "Submission", "Request", "Does", "Revision")
+EXTRA = (
+    "Result",
+    "Tasks",
+    "Head",
+    "Ended",
+    "Delivered",
+    "Observed",
+    "Chars",
+    "Amended",
+    "Took",
+    "Heads",
+    "Paths",
+    "Reached",
+    "Forecast",
+    "Batch",
+    "Units",
+    "Count",
+    "Card",
+    "Key",
+    "Unread",
+    "Base",
+    "Phase",
+    "Step",
+    "Outcome",
+    "Log",
+    "Rows",
+    "State",
+    "Doer",
+    "Agent",
+    "When",
+    "Text",
+    "Changes",
+    "Note",
+    "Repo",
+    "After",
+    "Lifted",
+    "Settle",
+    "Form",
+    "Answer",
+    "Age",
+    "Split",
+    "Submission",
+    "Request",
+    "Does",
+    "Revision",
+)
 LISTS = ("On", "From", "Commit")
 # Objects a trace prints but never follows: following them would pull in everything a team or a kit ever did.
 UNFOLLOWED = ("agent/", "team/", "queue/", "plan/")
-KINDS = ("unit/", "chore/", "bolt/", "queue/", "signals/", "agenda/", "team/", "agent/", "stage/", "fix/", "plan/", "proposal/", "report/",
-         "proof/", "batch/", "env/", "host/", "role/")
+KINDS = (
+    "unit/",
+    "chore/",
+    "bolt/",
+    "queue/",
+    "signals/",
+    "agenda/",
+    "team/",
+    "agent/",
+    "stage/",
+    "fix/",
+    "plan/",
+    "proposal/",
+    "report/",
+    "proof/",
+    "batch/",
+    "env/",
+    "host/",
+    "role/",
+)
 
 _ids = itertools.count(1)  # each entry's count in this process, safe from threads
 _session = ...  # resolved once per process
@@ -137,6 +199,7 @@ def who():
     """Who asked: the agent crew started, or the role's run the command's place is (crew.caller), else the user at
     this host."""
     import getpass
+
     return crew.caller() or f"{getpass.getuser()}@{crew.this_host()}"
 
 
@@ -201,7 +264,12 @@ def ask_entry(run, what, names=None, words=None):
     """An ask's entry, as emit takes it (the run-record spec, An ask and a turn are entries): an `ask` on the asked
     role's run, agent/<run>, and the record the ask names, its Why made from names, and the length of its words, never
     their text (record.3)."""
-    return dict(act="ask", on=[f"agent/{run}"] + ([names] if names else []), why=f"ask {run}: {what}", Chars=len(words) if words else None)
+    return dict(
+        act="ask",
+        on=[f"agent/{run}"] + ([names] if names else []),
+        why=f"ask {run}: {what}",
+        Chars=len(words) if words else None,
+    )
 
 
 def turn_begin_entry(run, n, took):
@@ -259,7 +327,9 @@ def emit(label, act, on=(), frm=(), commit=(), why=None, refused=None, eid=None,
         return None
     now = datetime.datetime.now(datetime.timezone.utc)
     eid = eid or new_id()
-    if not append(label, now.date().isoformat(), entry_text(fields_of(eid, now, act, on, frm, commit, why, refused, by, **extra))):
+    if not append(
+        label, now.date().isoformat(), entry_text(fields_of(eid, now, act, on, frm, commit, why, refused, by, **extra))
+    ):
         return None
     if push:
         reach(label, eid)
@@ -278,6 +348,7 @@ def append(label, day, lines):
             # The descriptor goes in by a link, so a second process can never append before it: link fails on a
             # file that is there, and the file only ever appears whole.
             import tempfile
+
             fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=".new-")
             try:
                 os.write(fd, DESCRIPTOR.encode())
@@ -299,6 +370,7 @@ def append(label, day, lines):
 
 
 # ------------------------------------------------------------------------------------- pushed to the branch
+
 
 def blocks(text):
     """The entries of run-record text as written, {Id: the entry's lines}, descriptors and comments left out."""
@@ -360,7 +432,7 @@ def entry_message(text, agent):
         if m:
             f.setdefault(m.group(1), m.group(2).strip())
     words = " ".join(w for w in (f.get("Act"), f.get("On"), "refused" if f.get("Refused") else None, f"({agent})") if w)
-    return ("runs" + (f"({f['Host']})" if f.get("Host") else "") + f": {words}\n\nCrew-Entry: {f.get('Id')}\n")
+    return "runs" + (f"({f['Host']})" if f.get("Host") else "") + f": {words}\n\nCrew-Entry: {f.get('Id')}\n"
 
 
 # The most entries one push of a host's run record carries, oldest first: a host that kept many, its pushes refused or
@@ -393,6 +465,7 @@ def reach(label, eid=None, said=False):
     drive set's last act runs it, a refused push is said once the same way, naming the branch, and returns None. With
     neither, as crew events --push runs it, the push waits its turn and a refusal is the command's."""
     import plan  # plan.py imports this module; its git layer is only needed here
+
     where, pushed, wait, done = f"{label}/main", 0, eid is None and not said, set()
     try:
         repo, ref = plan.state_of(crew.load(), label)
@@ -406,6 +479,7 @@ def reach(label, eid=None, said=False):
                 chain, seen["newest"] = reach_chain([c for c in chain if c[0] not in done], newest)
                 seen["ids"] = [i for i, *_ in chain]
                 return [({path: text}, entry_message(lines, who())) for _, lines, path, text in chain]
+
             # crew events --push looks before it waits its turn; an act's own entry takes the turn only where it is free,
             # and reads the branch once it has it (plan.land without wait)
             if (wait and not make(plan.tip_of(repo, ref))) or plan.land(repo, ref, None, make, wait=wait) is None:
@@ -421,11 +495,15 @@ def reach(label, eid=None, said=False):
         if eid is None and not said:
             fail(f"nothing reached {where}: {why}")
         if eid is None:
-            print(f"crew: nothing reached {where}: {why}; {crew.this_host()} keeps what it holds and pushes it with its next entry",
-                  file=sys.stderr)
+            print(
+                f"crew: nothing reached {where}: {why}; {crew.this_host()} keeps what it holds and pushes it with its next entry",
+                file=sys.stderr,
+            )
         else:
-            print(f"crew: entry {eid} did not reach {where}: {why}; {crew.this_host()} keeps it and pushes it with its next entry",
-                  file=sys.stderr)
+            print(
+                f"crew: entry {eid} did not reach {where}: {why}; {crew.this_host()} keeps it and pushes it with its next entry",
+                file=sys.stderr,
+            )
         return None
     return pushed
 
@@ -486,7 +564,7 @@ def entry_of(para):
 
 # This host's run record day files read (day_entries), by path: (their size and time when read, how many bytes of
 # them its whole records reach, the entries of those records, each record's entry by its text).
-DAYS_READ = {}
+DAYS_READ: dict = {}
 
 
 def day_entries(path):
@@ -510,8 +588,12 @@ def day_entries(path):
     end = data.rfind(b"\n\n") + 2 if b"\n\n" in data else 0  # past its last whole record; the rest read again next time
 
     def entries(text):  # each record parsed once, though the bytes after the last whole one are read again
-        return [e for e in (records[p] if p in records else records.setdefault(p, entry_of(p)) for p in records_of(text))
-                if e is not None]
+        return [
+            e
+            for e in (records[p] if p in records else records.setdefault(p, entry_of(p)) for p in records_of(text))
+            if e is not None
+        ]
+
     whole = whole + entries(data[:end].decode(errors="replace"))
     rest = entries(data[end:].decode(errors="replace"))
     DAYS_READ[path] = ((st.st_size, st.st_mtime_ns), start + end, whole, records, rest)
@@ -520,7 +602,7 @@ def day_entries(path):
 
 # This host's run record entries kept (host_days), by (its folder, the day from): (each day's file with its size and
 # time when read, the entries).
-HOST_DAYS = {}
+HOST_DAYS: dict = {}
 
 
 def host_days(label, host, since):
@@ -556,7 +638,7 @@ def key_entries(label, host, key):
         while (i := data.find(line, i)) >= 0:
             start, end = data.rfind(b"\n\n", 0, i), data.find(b"\n\n", i)
             end = len(data) if end < 0 else end
-            e = entry_of(data[start + 2 if start >= 0 else 0:end].decode(errors="replace").strip("\n"))
+            e = entry_of(data[start + 2 if start >= 0 else 0 : end].decode(errors="replace").strip("\n"))
             if e is not None and e.get("Key") == key:
                 out.append(e)
             i = end
@@ -571,7 +653,11 @@ def acts_in(text, act):
         j = i + len(line)
         if j == len(text) or text[j] == "\n":
             start, end = text.rfind("\n\n", 0, i), text.find("\n\n", i + 1)
-            out += [e for e in parse(text[start + 2 if start >= 0 else 0:end if end >= 0 else len(text)]) if e.get("Act") == act]
+            out += [
+                e
+                for e in parse(text[start + 2 if start >= 0 else 0 : end if end >= 0 else len(text)])
+                if e.get("Act") == act
+            ]
         i = j
     return out
 
@@ -585,7 +671,7 @@ class Gathered(list):
 # What a decision over a run record's entries worked out (once_over), {(decision, id of the list, its length, words):
 # (the list, the answer, the kept lists among the words)}: kept while the list is, and at most ONCE_KEPT answers, the
 # oldest dropped first.
-ONCE = {}
+ONCE: dict = {}
 ONCE_KEPT = 1 << 16
 
 
@@ -599,6 +685,7 @@ def once_over(decide=None, keyed=None):
     among the words is keyed as the entries are. With keyed, only that many words after the entries make the key, the
     rest handed on as they stand. No caller changes what it answers. A decision on plain facts (code.7)."""
     import functools  # here, as the module's rarer imports are
+
     if decide is None:
         return lambda d: once_over(d, keyed)
 
@@ -610,16 +697,22 @@ def once_over(decide=None, keyed=None):
             return decide(entries, *args)
         words = args if keyed is None else args[:keyed]
         lists = [w for w in words if isinstance(w, Gathered)]  # a kept list among the words, keyed as the entries are
-        key = (name, id(entries), len(entries), tuple(("kept", id(w), len(w)) if isinstance(w, Gathered) else w for w in words))
+        key = (
+            name,
+            id(entries),
+            len(entries),
+            tuple(("kept", id(w), len(w)) if isinstance(w, Gathered) else w for w in words),
+        )
         hit = ONCE.get(key)
         if hit is not None and hit[0] is entries and all(a is b for a, b in zip(hit[2], lists)):
             return hit[1]
         out = decide(entries, *args)
         if len(ONCE) >= ONCE_KEPT:
-            for k in list(ONCE)[:ONCE_KEPT // 2]:
+            for k in list(ONCE)[: ONCE_KEPT // 2]:
                 del ONCE[k]
         ONCE[key] = (entries, out, lists)
         return out
+
     return once
 
 
@@ -629,11 +722,16 @@ def on_branch(fleet, label, since_day, tips=None):
     while the commit stands (plan.gathered_at), so whatever is worked out from it is worked out once (once_over).
     tips, when given, is told the commit they were read at, {label: sha}, None for a branch not started."""
     import plan  # plan.py imports this module; its git layer is only needed here
+
     repo, ref = plan.state_of(fleet, label)
     tip = plan.tip_of(repo, ref)
     if tips is not None:
         tips[label] = tip
-    return plan.gathered_at(repo, tip, since_day, lambda: Gathered(once_each(at(repo, tip, since_day)))) if tip else Gathered()
+    return (
+        plan.gathered_at(repo, tip, since_day, lambda: Gathered(once_each(at(repo, tip, since_day))))
+        if tip
+        else Gathered()
+    )
 
 
 def at(repo, tip, since_day):
@@ -641,6 +739,7 @@ def at(repo, tip, since_day):
     day's file the host's follower parsed before served as it parsed it, and of one it has not, only the records it has
     not parsed (plan.kept_entries)."""
     import plan
+
     out = []
     for path in plan.paths_at(repo, tip, "runs/"):
         if path.endswith(".rec") and pathlib.PurePath(path).stem >= since_day:
@@ -686,7 +785,9 @@ def when(text):
         try:
             t = datetime.datetime.fromisoformat(text.replace("Z", "+00:00"))
         except ValueError:
-            fail(f"--since takes a date (2026-10-06), a time (2026-10-06T14:00:00Z), 'today' or days ('3d'), not {text}")
+            fail(
+                f"--since takes a date (2026-10-06), a time (2026-10-06T14:00:00Z), 'today' or days ('3d'), not {text}"
+            )
         t = t if t.tzinfo else t.replace(tzinfo=datetime.timezone.utc)
         t = t.astimezone(datetime.timezone.utc)
     return t.date().isoformat(), t.strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -697,7 +798,10 @@ def line(e, zoe=False):
     bolt.submit or fix.merge with its Outcome, Request and Submission as written."""
     at = e["At"]
     commit = ",".join(c.rsplit("@", 1)[-1][:7] for c in e["Commit"]) or "-"
-    s = f"{at[5:10]} {at[11:19]}  {e.get('Act', '?'):<13} {e.get('By', '?'):<20} {e.get('Host', '?'):<17}  {commit:<7}  " + " ".join(e["On"])
+    s = (
+        f"{at[5:10]} {at[11:19]}  {e.get('Act', '?'):<13} {e.get('By', '?'):<20} {e.get('Host', '?'):<17}  {commit:<7}  "
+        + " ".join(e["On"])
+    )
     if e["From"]:
         s += " ← " + " ".join(e["From"])
     # A stage's end: what the kit read, then how it ended; what it delivered names the head, so the head is not said twice.
@@ -705,7 +809,9 @@ def line(e, zoe=False):
         s += f" → {e['Result']}" + (f" {e['Tasks']}" if e.get("Tasks") not in (None, "", "-") else "")
         s += f" at {e['Head']}" if e.get("Head") and not e.get("Delivered") else ""
     if e.get("Ended"):
-        s += ("," if e.get("Result") else " →") + f" {e['Ended']}" + (f" {e['Delivered']}" if e.get("Delivered") else "")
+        s += (
+            ("," if e.get("Result") else " →") + f" {e['Ended']}" + (f" {e['Delivered']}" if e.get("Delivered") else "")
+        )
     if e.get("Repo") and e.get("Head"):
         s += f" → {e['Repo']} main at {e['Head'][:7]}"
     if e.get("Act") == "team.cross" and e.get("State"):
@@ -775,6 +881,7 @@ def events(fleet, a):
     labels = labels_for(fleet, a.label)
     if a.push:
         import plan
+
         for l in labels:
             plan.push_now(fleet, l)
         return
@@ -815,7 +922,9 @@ def follow_fetches(label, followed_here, follower, last, now, period=PERIOD):
 def changed_files(was, now, day):
     """The run-record files a follow reads again at a moved tip: each of the day the follow began or later whose blob is
     not the one it last read ({path: blob} then and now), in order."""
-    return sorted(p for p, b in now.items() if p.endswith(".rec") and pathlib.PurePath(p).stem >= day and was.get(p) != b)
+    return sorted(
+        p for p, b in now.items() if p.endswith(".rec") and pathlib.PurePath(p).stem >= day and was.get(p) != b
+    )
 
 
 # What a followed record hands its new self when it moves to the installed crew (follow): the day its follow began and
@@ -835,7 +944,9 @@ def handed(text):
     if not isinstance(got, dict) or not isinstance(got.get("day"), str) or not DAY.fullmatch(got["day"]):
         return None
     tips = got.get("tips")
-    if not isinstance(tips, dict) or not all(isinstance(l, str) and isinstance(t, str) and TIP.fullmatch(t) for l, t in tips.items()):
+    if not isinstance(tips, dict) or not all(
+        isinstance(l, str) and isinstance(t, str) and TIP.fullmatch(t) for l, t in tips.items()
+    ):
         return None
     return {"day": got["day"], "tips": dict(tips)}
 
@@ -866,6 +977,7 @@ def follow(fleet, labels, about):
 
     def stop(*_):
         raise SystemExit(0)
+
     signal.signal(signal.SIGTERM, stop)
     signal.signal(signal.SIGHUP, stop)
     tick = {"now": False}
@@ -881,10 +993,14 @@ def follow(fleet, labels, about):
         repo, _ = plan.state_of(fleet, l)
         try:
             files[l], got = first_read(plan, repo, was["tips"][l], day)
-        except Refusal as e:
-            why = " ".join(str(e).split())
-            print(f"{l}/main: crew can't read where the follow was before it moved ({why}); it follows from the branch as "
-                  "it stands", file=sys.stderr, flush=True)
+        except Refusal as refused:
+            why = " ".join(str(refused).split())
+            print(
+                f"{l}/main: crew can't read where the follow was before it moved ({why}); it follows from the branch as "
+                "it stands",
+                file=sys.stderr,
+                flush=True,
+            )
             files.pop(l, None)
             continue
         seen[l], tips[l] = {e["Id"] for e in got}, was["tips"][l]
@@ -907,8 +1023,8 @@ def follow(fleet, labels, about):
                     listing = plan.blobs_at(repo, tip, "runs/") if tip else {}
                     changed = changed_files(files.get(l, {}), listing, day)
                     got = [e for t in plan.cat_file(repo, [listing[p] for p in changed]) for e in parse(t or "")]
-                except Refusal as e:
-                    why = " ".join(str(e).split())
+                except Refusal as refused:
+                    why = " ".join(str(refused).split())
                     if said.get(l) != why:
                         print(f"{l}/main did not answer: {why}", file=sys.stderr, flush=True)
                     said[l] = why
@@ -920,7 +1036,9 @@ def follow(fleet, labels, about):
             for e in fresh((), new):
                 if not about or names(e, about):
                     print(line(e), flush=True)
-            lasting.look(sys.argv[1:], lambda: {FOLLOWED: json.dumps({"day": day, "tips": {l: t for l, t in tips.items() if t}})})
+            lasting.look(
+                sys.argv[1:], lambda: {FOLLOWED: json.dumps({"day": day, "tips": {l: t for l, t in tips.items() if t}})}
+            )
             time.sleep(1)
     except KeyboardInterrupt:
         pass
@@ -952,7 +1070,11 @@ def lineage(entries, start, index=None):
                 chosen[e["Id"]] = e
         for e in list(chosen.values()):
             # What it came from. Where a unit or chore moved from says where it was, not what it came from.
-            objs.update(f for f in e["From"] if followed(f) and not (e.get("Act") in ("unit.move", "chore.move") and f.startswith("bolt/")))
+            objs.update(
+                f
+                for f in e["From"]
+                if followed(f) and not (e.get("Act") in ("unit.move", "chore.move") and f.startswith("bolt/"))
+            )
             # What came from it. A proposal reached from one of its changes is that change's origin: the rest of what
             # it applied is its siblings' history, so a proposal is followed forward only when the trace starts there.
             if any(f in objs and (not f.startswith("proposal/") or f == start) for f in e["From"]):
@@ -970,7 +1092,10 @@ def trace(fleet, a):
     if start is None:
         for h, why in missing.items():
             print(f"{h} did not answer: {why}", file=sys.stderr)
-        sys.exit(f"no entry names {' or '.join(candidates)}" + (f" ({' and '.join(missing)} could not be read)" if missing else ""))
+        sys.exit(
+            f"no entry names {' or '.join(candidates)}"
+            + (f" ({' and '.join(missing)} could not be read)" if missing else "")
+        )
     for e in lineage(found, start):
         print(line(e, zoe=True))
     for h, why in missing.items():
@@ -992,8 +1117,10 @@ def trace_start(found, obj):
 
 # ------------------------------------------------------------------------------------------------- command
 
-OBJECT = ("a typed name, unit/<unit>, bolt/<bolt>, signals/<id> and the rest, where a signal's <id> is its full id, "
-          "<capture>/<NN>-<slug>, or its short one, <capture>/<NN>")
+OBJECT = (
+    "a typed name, unit/<unit>, bolt/<bolt>, signals/<id> and the rest, where a signal's <id> is its full id, "
+    "<capture>/<NN>-<slug>, or its short one, <capture>/<NN>"
+)
 
 
 def parser():
@@ -1029,7 +1156,17 @@ def main(argv):
     a = ap.parse_args(argv)
     if a.cmd == "emit":
         extra = dict(f.split("=", 1) for f in a.field if "=" in f)
-        eid = emit(a.label, a.act, a.on, a.frm, a.commit, a.why, a.refused, eid=a.id, **{k: v for k, v in extra.items() if k in EXTRA})
+        eid = emit(
+            a.label,
+            a.act,
+            a.on,
+            a.frm,
+            a.commit,
+            a.why,
+            a.refused,
+            eid=a.id,
+            **{k: v for k, v in extra.items() if k in EXTRA},
+        )
         if eid:
             print(eid)
         return

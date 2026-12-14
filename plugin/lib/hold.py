@@ -22,6 +22,7 @@
 Each runs on the host it acts on (code.3): crew _hold set|status|wait, crew _go and crew _update there, and crew
 _renew <agent> on the agent's host, which crew's Stop hook hands it to at the end of the agent's turn (hooks/stop).
 Every host crew runs agents on is one of --all; a host that does not answer is named, and the rest still act (read.3)."""
+
 import argparse, datetime, fcntl, json, os, pathlib, re, shlex, subprocess, sys, threading, time
 
 import crew
@@ -40,20 +41,25 @@ EXITING = 120
 # How often a hold's wait looks again, in seconds.
 LOOK = 10
 
-HOLD_NOTICE = ("{host} is held by {by}: {why}. Finish the step you are in, then start nothing new: crew starts no agent on "
-               "{host} until crew go {host}, and refuses every command that would there meanwhile. Then end your turn "
-               "and wait to be told.")
+HOLD_NOTICE = (
+    "{host} is held by {by}: {why}. Finish the step you are in, then start nothing new: crew starts no agent on "
+    "{host} until crew go {host}, and refuses every command that would there meanwhile. Then end your turn "
+    "and wait to be told."
+)
 GO_NOTICE = "{host} is no longer held: crew starts agents there again. Carry on with what is yours."
 
 
 # ------------------------------------------------------------------------------------------- what crew decides
+
 
 def hosts_named(fleet, which):
     """The hosts a command acts on: every host crew runs agents on, each drive's main level's, for --all; else the
     one named, which must be a host the teams file's `hosts` names (record 0064)."""
     if which in (None, "--all"):
         return sorted({p["machine"] for p in fleet["drives"].values()})
-    which in fleet["hosts"] or fail(f"{which} is no host the teams file's hosts name. hosts: " + " ".join(sorted(fleet["hosts"])))
+    which in fleet["hosts"] or fail(
+        f"{which} is no host the teams file's hosts name. hosts: " + " ".join(sorted(fleet["hosts"]))
+    )
     return [which]
 
 
@@ -79,7 +85,10 @@ def busy_said(facts, tests):
             out.append(f"{name} waits on a question to you in its pane")
         elif f.get("own"):
             n = len(f["own"])
-            out.append(f"{name} runs {n} background task{'' if n == 1 else 's'} of its own: " + "; ".join(c or "?" for c in f["own"]))
+            out.append(
+                f"{name} runs {n} background task{'' if n == 1 else 's'} of its own: "
+                + "; ".join(c or "?" for c in f["own"])
+            )
     if tests:
         out.append(f"{tests} of crew's tests {'is' if tests == 1 else 'are'} running")
     return out
@@ -120,12 +129,17 @@ def renew_exited(holds, unread, marked, session, down):
 def renew_notice(was, now, changes):
     """What an agent restarted for an update is told: the crew it started on and the one it runs now, what changed
     there for it, and that its background waits ended with the restart."""
-    said = f"crew restarted you on crew {now or 'as it now is'}" + (f" (you started on {was})" if was else "") + \
-        ", so your brief and crew's plugin are as they now stand."
+    said = (
+        f"crew restarted you on crew {now or 'as it now is'}"
+        + (f" (you started on {was})" if was else "")
+        + ", so your brief and crew's plugin are as they now stand."
+    )
     if changes:
         said += " What changed: " + "; ".join(changes) + "."
-    return said + (" A command you ran in the background ended with the restart: start again any wait you still need, "
-                   "then carry on with what is yours.")
+    return said + (
+        " A command you ran in the background ended with the restart: start again any wait you still need, "
+        "then carry on with what is yours."
+    )
 
 
 def stamp(t=None):
@@ -133,6 +147,7 @@ def stamp(t=None):
 
 
 # ------------------------------------------------------------------------------------------- what crew reads
+
 
 def agents_on_host(fleet):
     """Every Agents crew keeps on this host: each session of each of its main levels."""
@@ -146,7 +161,7 @@ def roles_of(a):
 
 # What this process has read of each session's background work, by the session's id (transcript.Background), so a
 # wait that looks again reads only what the session wrote since its last look.
-FOLLOWED = {}
+FOLLOWED: dict = {}
 
 
 def own_work(info):
@@ -212,12 +227,27 @@ def changes_for(was, now, root=None):
     most five, newest first, read in crew's checkout at root, crew's own by default; none when git can't read them."""
     if not (was and now) or was == now:
         return []
-    r = subprocess.run(["git", "-C", str(root or crew.HOME), "log", "--no-merges", "--format=%s", f"{was}..{now}", "--",
-                        *crew.LOADED, "plugin/roles"], capture_output=True, text=True)
+    r = subprocess.run(
+        [
+            "git",
+            "-C",
+            str(root or crew.HOME),
+            "log",
+            "--no-merges",
+            "--format=%s",
+            f"{was}..{now}",
+            "--",
+            *crew.LOADED,
+            "plugin/roles",
+        ],
+        capture_output=True,
+        text=True,
+    )
     return r.stdout.splitlines()[:5] if r.returncode == 0 else []
 
 
 # ------------------------------------------------------------------------------------------- what crew does
+
 
 def write_hold(h):
     crew.HOLD.parent.mkdir(parents=True, exist_ok=True)
@@ -228,12 +258,14 @@ def write_hold(h):
 
 def tell_each(fleet, names, text):
     """A notice told to each agent of names that is up, side by side; one not up, or waiting on a question, is said."""
+
     def one(name):
         try:
             if crew.agent_status(fleet, name):
                 crew.tell(fleet, name, text)
         except Refusal as e:
             print(e, file=sys.stderr)
+
     ths = [threading.Thread(target=one, args=(n,)) for n in names]
     for th in ths:
         th.start()
@@ -287,8 +319,11 @@ def hold_status(fleet, a):
         print(f"  {line}")
     if not busy:
         up = [f["name"] for f in facts if f["status"] is not None]
-        print(f"  quiet: {len(up)} crew agent{'' if len(up) == 1 else 's'} up, none at work; crew hold wait {host} ends them"
-              if up else f"  every crew agent here is down: herdr can be restarted; crew go {host} brings them back")
+        print(
+            f"  quiet: {len(up)} crew agent{'' if len(up) == 1 else 's'} up, none at work; crew hold wait {host} ends them"
+            if up
+            else f"  every crew agent here is down: herdr can be restarted; crew go {host} brings them back"
+        )
     return busy
 
 
@@ -296,7 +331,7 @@ def hold_wait(fleet, a):
     """crew _hold wait: once this host is quiet, every crew agent here ended (take_down); stops at the timeout,
     saying what still works."""
     host = crew.this_host()
-    crew.held() or fail(f"{host} is not held: crew hold {host} \"<why>\" holds it first")
+    crew.held() or fail(f'{host} is not held: crew hold {host} "<why>" holds it first')
     deadline, said = time.monotonic() + a.timeout / 1000, None
     while True:
         facts, tests = facts_here(fleet)
@@ -304,7 +339,9 @@ def hold_wait(fleet, a):
         if not busy:
             left = take_down(fleet, force=False)
             if not left:
-                print(f"{host}: every crew agent is down. herdr can be restarted, or the host rebooted; crew go {host} brings them back")
+                print(
+                    f"{host}: every crew agent is down. herdr can be restarted, or the host rebooted; crew go {host} brings them back"
+                )
                 return
             busy = left
         if busy != said:
@@ -322,6 +359,7 @@ def go(fleet, a):
     run again, of each drive this host's teams file's `consoles` names (board.labels_here); and every agent an update
     made due handed its restart."""
     import board  # board imports plan, which this module imports
+
     host = crew.this_host()
     if not crew.held():
         print(f"{host} is not held")
@@ -352,8 +390,10 @@ def update_here(fleet, a):
     for name in crew.agents_here(fleet, a.label):
         due, why, started = crew.due_of(fleet, name, now=now)
         if due and why == crew.KIND_SAID:  # passed over (design Decision 14): its own stop, or crew main up, ends it
-            print(f"{name} is passed over, never restarted: {why}; while it is up, the end of its next turn ends it, "
-                  f"as crew main up {crew.label_of_agent(fleet, name)} does")
+            print(
+                f"{name} is passed over, never restarted: {why}; while it is up, the end of its next turn ends it, "
+                f"as crew main up {crew.label_of_agent(fleet, name)} does"
+            )
         elif due:
             hand(name)
             print(f"{name} is due ({why}): it is restarted on crew {version or (commit or '?')[:7]} once it is idle")
@@ -367,13 +407,20 @@ def hand(name):
     RENEW/<agent>.log."""
     RENEW.mkdir(parents=True, exist_ok=True)
     with open(RENEW / f"{name}.log", "a") as log:
-        subprocess.Popen(["bash", crew.crew_command(), "_renew", name], stdin=subprocess.DEVNULL,
-                         stdout=log, stderr=log, start_new_session=True)
+        subprocess.Popen(
+            ["bash", crew.crew_command(), "_renew", name],
+            stdin=subprocess.DEVNULL,
+            stdout=log,
+            stderr=log,
+            start_new_session=True,
+        )
 
 
 def holding(fleet, name):
     """The Agents an agent's standing role is kept in, and that role: a main level's."""
-    return crew.holding_of(fleet, name) or fail(f"{name} is no standing agent of crew's: only those are restarted for an update")
+    return crew.holding_of(fleet, name) or fail(
+        f"{name} is no standing agent of crew's: only those are restarted for an update"
+    )
 
 
 def renew(fleet, a):
@@ -400,7 +447,9 @@ def renew(fleet, a):
     deadline = time.monotonic() + a.wait
     gone = False  # an earlier restart's keys ended it, so it is started with no stop
     now = crew.installed()  # the crew the host has installed, which the agent is restarted on
-    started = mark = why = None  # its start, judged at the first look and again only once its record moves (crew.start_mark)
+    started = mark = why = (
+        None  # its start, judged at the first look and again only once its record moves (crew.start_mark)
+    )
     while True:
         if crew.held():
             print(f"{host} is held; crew go {host} hands {name} what it is due")
@@ -418,7 +467,9 @@ def renew(fleet, a):
         if status is None and not unread:
             holds, unread = crew.read_pane_agent(fleet, name)
             session = started["session"]
-            gone, not_yet = renew_exited(holds, unread, marked_exit(name, session), session, holding(fleet, name)[0].down())
+            gone, not_yet = renew_exited(
+                holds, unread, marked_exit(name, session), session, holding(fleet, name)[0].down()
+            )
             if gone:
                 break
         else:
@@ -427,7 +478,9 @@ def renew(fleet, a):
             if ready:
                 break
         if time.monotonic() >= deadline:
-            print(f"{name} is not {'ended' if why == crew.KIND_SAID else 'restarted'}: {not_yet}; the end of its next turn hands it back")
+            print(
+                f"{name} is not {'ended' if why == crew.KIND_SAID else 'restarted'}: {not_yet}; the end of its next turn hands it back"
+            )
             return
         crew.nap(5)
     agents, role = holding(fleet, name)
@@ -440,7 +493,9 @@ def renew(fleet, a):
     if gone:
         print(f"{name} was ended by the exit an earlier restart typed; crew starts it")
     else:
-        why = agents.stop(role, waits=True)  # renew_ready: nothing runs in its background but crew's waits, which end here
+        why = agents.stop(
+            role, waits=True
+        )  # renew_ready: nothing runs in its background but crew's waits, which end here
         if why == crew.working_said(name):  # it went to work since herdr read it idle, and nothing was typed to it
             print(why, file=sys.stderr)
             return
@@ -449,7 +504,9 @@ def renew(fleet, a):
                 mark.write_text(started["session"] + "\n")
             print(f"{name} did not exit at once; crew watches for its exit")
             if not agents.exited(role, EXITING):
-                print(f"{why}; it runs on as it was, still due: the end of its next turn hands it back", file=sys.stderr)
+                print(
+                    f"{why}; it runs on as it was, still due: the end of its next turn hands it back", file=sys.stderr
+                )
                 return
     if not agents.start(role, "resume"):
         raise Stopped(1)
@@ -483,7 +540,10 @@ def kind_end(fleet, main, role):
     if why:  # its exit was typed and it has not gone yet: the keys may still end it
         print(f"{name} did not exit at once; crew watches for its exit")
         if not main.exited(role, EXITING):
-            print(f"{why}; it runs on as it was, still due its end: the end of its next turn hands it back", file=sys.stderr)
+            print(
+                f"{why}; it runs on as it was, still due its end: the end of its next turn hands it back",
+                file=sys.stderr,
+            )
             return
     main.record("agent.end", f"main({main.label}): end {name}, which runs as its kind", [role])
     print(f"{name} is ended: {crew.KIND_SAID}, so nothing starts it again; its pane is left")
@@ -491,19 +551,32 @@ def kind_end(fleet, main, role):
 
 # ------------------------------------------------------------------------------------------- across hosts
 
+
 def fan(fleet, hosts, *argv):
     """crew <argv> run on each host, side by side, as the one asking (crew.crew_argv), each line it says prefixed with
     its host when there is more than one; a host that does not answer is named (read.3). Returns the worst exit."""
     procs = []
     for host in hosts:
         argv_ = crew.crew_argv(fleet, host, *argv)
-        cmd = argv_ if host == crew.this_host() else ["ssh", "-o", "BatchMode=yes", crew.ssh_of(fleet, host), shlex.join(argv_)]
-        procs.append((host, subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)))
+        cmd = (
+            argv_
+            if host == crew.this_host()
+            else ["ssh", "-o", "BatchMode=yes", crew.ssh_of(fleet, host), shlex.join(argv_)]
+        )
+        procs.append(
+            (
+                host,
+                subprocess.Popen(
+                    cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True
+                ),
+            )
+        )
 
     def relay(host, proc):
         for line in proc.stdout:
             sys.stdout.write((f"{host}: " if len(procs) > 1 else "") + line)
             sys.stdout.flush()
+
     ths = [threading.Thread(target=relay, args=p) for p in procs]
     for th in ths:
         th.start()
@@ -533,8 +606,12 @@ def front(fleet, argv):
         words, timeout = rest[1:], "1800000"
         if "--timeout" in words:
             i = words.index("--timeout")
-            timeout = words[i + 1] if i + 1 < len(words) and words[i + 1].isdigit() else fail("--timeout takes a number of milliseconds")
-            words = words[:i] + words[i + 2:]
+            timeout = (
+                words[i + 1]
+                if i + 1 < len(words) and words[i + 1].isdigit()
+                else fail("--timeout takes a number of milliseconds")
+            )
+            words = words[:i] + words[i + 2 :]
         len(words) <= 1 or fail("usage: crew hold wait [<host>|--all] [--timeout <ms>]")
         return fan(fleet, hosts_named(fleet, words[0] if words else None), "_hold", "wait", "--timeout", timeout)
     now, words = "--now" in rest, [w for w in rest if w != "--now"]

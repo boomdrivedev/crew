@@ -9,7 +9,7 @@ tasks:
   contract:
     script: 'python3 -m pytest -q -p no:cacheprovider tests/contract'
     deps: ['~:venv']
-    inputs: ['/plugin/lib/**/*', '/plugin/roles/**/*', '/devenv.nix', '/devenv.yaml', '/devenv.lock', '/.prototools', '/.moon/toolchains.yml', '/tests/pyproject.toml', '/tests/uv.lock', '/cliff.toml', '/.config/sluice.toml', '/.config/timber.toml', '/flake.lock', '/nix/inputs.nix', '/nix/moon.yml', '/.moon/workspace.yml', '/tests/contract/**/*']
+    inputs: ['/plugin/lib/**/*', '/plugin/roles/**/*', '/devenv.nix', '/devenv.yaml', '/devenv.lock', '/.prototools', '/.moon/toolchains.yml', '/tests/pyproject.toml', '/tests/uv.lock', '/cliff.toml', '/.config/sluice.toml', '/.config/timber.toml', '/flake.lock', '/nix/inputs.nix', '/nix/moon.yml', '/plugin/moon.yml', '/.moon/workspace.yml', '/tests/contract/**/*']
     tags: [check-full]
     options: { runFromWorkspaceRoot: true }
   logic:

@@ -268,3 +268,17 @@ crew's devenv shell SHALL carry OpenSpec at the family's release, the one the fa
 #### Scenario: A shell that has lost the pin
 - **WHEN** the openspec on the shell's path answers `--version` with a release other than `devenv.nix`'s `openspecVersion`
 - **THEN** `t-stage-facts` fails before its cases, naming the release it found
+
+### Requirement: The plugin's checks are the moon project plugin
+crew's plugin SHALL be the moon project `plugin`, whose tasks `format`, `lint` and `typecheck` are each tagged `check-full` and `check-static`, and whose inputs are the plugin's Python, the modules under `plugin/lib/` and the hooks written in Python, with the settings of the tool each runs, so every change to that Python affects the checks sluice requires.
+
+#### Scenario: The plugin's three checks
+- **WHEN** moon lists crew's projects and their tasks in crew's checkout
+- **THEN** the project `plugin` gives `format`, `lint` and `typecheck`, and each is tagged `check-full` and `check-static`
+
+### Requirement: crew's shell carries the plugin's ruff and mypy
+crew's devenv shell SHALL carry ruff and mypy, from its own nixpkgs, which the project `plugin`'s format and lint, and its type check, run.
+
+#### Scenario: The plugin's tools
+- **WHEN** a contract case runs inside crew's shell
+- **THEN** `ruff` and `mypy` are on its path from the Nix store

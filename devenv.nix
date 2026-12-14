@@ -79,8 +79,10 @@ in
   # into tests/.venv; crew's own Python imports nothing but the standard library (code.1). git-cliff writes crew's
   # releases from its conventional commits (cliff.toml, code.10). nix, nixfmt, statix and deadnix are the flake's
   # checks', the moon project nix (nix/moon.yml): the nix its type check and test evaluate with, nixfmt its format
-  # runs, statix and deadnix its lint (flake.3), from this shell's own nixpkgs, pinned by devenv.lock.
-  packages = [ pkgs.jq proto openspec pkgs.recutils pkgs.git-cliff pkgs.nix pkgs.nixfmt pkgs.statix pkgs.deadnix ];
+  # runs, statix and deadnix its lint (flake.3), from this shell's own nixpkgs, pinned by devenv.lock. ruff and mypy are
+  # the plugin's checks', the moon project plugin (plugin/moon.yml): ruff its format and lint, mypy its type check, from
+  # the same nixpkgs.
+  packages = [ pkgs.jq proto openspec pkgs.recutils pkgs.git-cliff pkgs.nix pkgs.nixfmt pkgs.statix pkgs.deadnix pkgs.ruff pkgs.mypy ];
 
   # The flake's inputs as flake.lock locks them, fetched by this shell and given to the flake's checks by their store
   # paths, which nix/check.sh reads with no network and no nix daemon (flake.3, nix/inputs.nix).
