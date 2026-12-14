@@ -302,6 +302,7 @@ def left_said(owner, key, stands=False):
             f"Record {parts[1] if len(parts) > 1 else ''} of {parts[0]} is carded again with crew record by the design "
             "agent of the drive that holds it now."
         ),
+        "claims": "Boom's waiting batches are carded again with crew claims by the design agent of the drive that holds them now.",
     }.get(kind, "Whoever holds its work now asks it again.")
     return f"{owner} left the fleet, so an answer here reaches nobody. {again}"
 

@@ -15058,10 +15058,11 @@ def plural_of(n, one, more):
 
 def card_kind(key):
     """What an open card is, from its key: a row's ("row"), under a key crew raises a row's card under, as record
-    0031 keys them or as they were keyed before it (crews_key); a decision record's ("record"), which is no row's; or
-    an agent's question ("question"), under a key of its asker's own or none (briefs.11)."""
+    0031 keys them or as they were keyed before it (crews_key); a decision record's ("record"), or the design agent's
+    card of Boom's waiting batches ("claims", Decision 8 of crews-design-role-keeps-each-decision-in-boom), each no
+    row's; or an agent's question ("question"), under a key of its asker's own or none (briefs.11)."""
     kind = crews_key(key or "")
-    return "record" if kind == "record" else "row" if kind else "question"
+    return kind if kind in ("record", "claims") else "row" if kind else "question"
 
 
 def unjudged(unread, c):
@@ -15077,6 +15078,17 @@ def record_cards(cards, unread):
     drive's record could not be read, as stray_cards leaves one out, since its close may not have been read."""
     return sorted(
         (c for c in cards if card_kind(c["key"]) == "record" and not c.get("answered") and not unjudged(unread, c)),
+        key=lambda c: (c["at"], c["card"]),
+    )
+
+
+def claims_cards(cards, unread):
+    """The open cards of Boom's waiting batches, claims/waiting, oldest first, answered or not (rail-cards "The rail
+    lists the open claims card apart", Decision 8): no row's, so never among the cards with no row, and closed by crew
+    claims alone, when nothing waits in Boom; one is left out while its drive's record could not be read, as
+    record_cards leaves one out."""
+    return sorted(
+        (c for c in cards if card_kind(c["key"]) == "claims" and not unjudged(unread, c)),
         key=lambda c: (c["at"], c["card"]),
     )
 
@@ -15662,7 +15674,8 @@ def sweep_judged(
     }
 
     def left(c):  # a card of crew's own whose owner left the fleet (cards.role_left)
-        return labels is not None and bool(cards.row_object(c["key"] or "")) and cards.role_left(c["by"], labels)
+        mine = bool(cards.row_object(c["key"] or "")) or card_kind(c["key"]) == "claims"
+        return labels is not None and mine and cards.role_left(c["by"], labels)
 
     for c in cards_:
         kind = card_kind(c["key"])
@@ -15679,6 +15692,8 @@ def sweep_judged(
                 out["records"].append(c)
         elif kind == "question":
             out["questions"].append(c)
+        elif kind == "claims":  # no row's: crew claims closes it when nothing waits in Boom (Decision 8)
+            pass
         elif c["key"] in rowed:
             out["held"].append((c, rowed[c["key"]]))
             note = step_card_moved(c, rowed[c["key"]], entries)
@@ -16139,6 +16154,16 @@ def rail_text(fleet, labels, read, now):
         lines += ["", "decision records waiting on you:"]
     for c in records:
         lines.append(when(c) + f"{c['key']} ({c['label']}), asked by {c['by']} on {c['host']}")
+    claims = claims_cards(cards_, read["unread"])
+    if claims:
+        lines += ["", "Boom's batches waiting on you, on the design agent's card:"]
+    for c in claims:
+        a = c.get("answered")
+        lines.append(
+            when(c) + f"{c['key']} ({c['label']}), raised by {c['by']} on {c['host']}"
+            + (f", tapped {a['at'].astimezone():%H:%M}" if a else "")
+            + "; boom accept --waiting lists them, and crew claims reads them again"
+        )
     answered = answered_cards(cards_, read["unread"], rows, logs)
     if answered:
         lines += ["", "answered, waiting on their askers:"]
@@ -16447,6 +16472,7 @@ CREWS = {
     "deploy": "a deploy's card is crew's, raised by crew ops offer and closed at the deploy's end",
     "op": "a step's card is crew's, raised by crew ops step and closed with the step's state",
     "record": "a record's card is crew's, raised by crew record and closed at the record's status",
+    "claims": "the claims card is crew's, raised by crew claims and closed when nothing waits in Boom",
     "verify": "a verify report has no card: its findings are fixed in one round",
 }
 
@@ -20250,8 +20276,8 @@ def claims_cmd(fleet, a):
     print(f"{cards.batches_said(n)} {'waits' if n == 1 else 'wait'} on the user in Boom under drive {drive}")
     where = card_where({"main": p["checkout"], "repo": p["blueprints"][0]})
     row_card_change(
-        fleet, label, owner, cards.claims_card, {"groups": groups, "at": at}, f"Read again at {at}", where
-    )
+        fleet, label, owner, cards.claims_card, {"groups": groups, "at": at}, f"Read again at {at}", where, anew={}
+    )  # a card the user tapped is followed by a new one while batches still wait (cards.revision)
 
 
 def record_stranded(fleet, label, key):

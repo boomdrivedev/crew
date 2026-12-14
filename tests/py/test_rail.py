@@ -2992,3 +2992,41 @@ class TestStepCardsFold:
         done = es + [e("ops.step", env="deneb", minutes=9, Head=S1, Key=DISK, State="done", Doer="user")]
         assert plan.sweep_judged("mac-studio", self.rows(done, same), [c7], done + same, owners, set(), set(), NOW)["moved"] == [
             (c7, self.rows(done, same)[0], "deneb's is recorded done")]
+
+
+class TestClaimsCard:
+    """The design agent's card of Boom's waiting batches, claims/waiting (rail-cards "The rail lists the open claims card
+    apart", Decision 8 of crews-design-role-keeps-each-decision-in-boom): a crew key kind of its own, listed apart by
+    crew rail and never closed by its sweep as a card whose row is gone."""
+
+    def test_claims_is_a_crew_key_kind_of_its_own(self):
+        assert (plan.crews_key("claims/waiting"), plan.card_kind("claims/waiting")) == ("claims", "claims")
+        assert plan.card_kind("claims/waiting@wldn") == "claims"
+
+    def test_claims_card_is_listed_under_a_heading_of_its_own_and_not_as_rowless(self):
+        c = card("claims/waiting", "req_c1", "wldn-design")
+        out = text([], cards=[c])
+        heads = [l for l in out.splitlines() if l and not l.startswith(" ")]
+        assert heads[-1] == "Boom's batches waiting on you, on the design agent's card:"
+        assert out.splitlines()[-1].endswith(
+            "claims/waiting (wldn), raised by wldn-design on mac-studio; boom accept --waiting lists them, and crew claims "
+            "reads them again")
+        assert "row is gone" not in out and "decision records" not in out and "questions" not in out
+
+    def test_claims_card_tapped_is_listed_saying_so(self):
+        c = dict(card("claims/waiting", "req_c1", "wldn-design"), answered={"at": NOW, "answer": "seen"})
+        assert f", tapped {NOW.astimezone():%H:%M};" in text([], cards=[c])
+
+    def test_claims_card_is_never_judged_gone_by_the_sweep(self):
+        c = card("claims/waiting", "req_c1", "wldn-design")
+        j = TestSweepJudged().judged(cards_=[c], labels={"wldn"})
+        assert (j["gone"], j["questions"], j["records"], j["held"], j["left_fleet"]) == ([], [], [], [], [])
+        assert plan.stray_cards(FLEET, [], survey(), [], [c], {}) == []
+
+    def test_claims_card_whose_owner_left_the_fleet_is_withdrawn_saying_how_it_is_raised_again(self):
+        c = card("claims/waiting", "req_c1", "willdan-design")
+        j = TestSweepJudged().judged(cards_=[c], labels={"wldn"})
+        assert j["left_fleet"] == [(c, cards.left_said("willdan-design", "claims/waiting"))]
+        assert cards.left_said("willdan-design", "claims/waiting") == (
+            "willdan-design left the fleet, so an answer here reaches nobody. Boom's waiting batches are carded again "
+            "with crew claims by the design agent of the drive that holds them now.")
