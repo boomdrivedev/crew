@@ -373,17 +373,6 @@ When `crew events --follow` starts again through the installed command, it SHALL
 - **WHEN** `crew events --follow --label wldn` starts with nothing handed to it
 - **THEN** its first read of wldn's branch prints nothing, as before
 
-### Requirement: An amendment's retry crew asks again is one entry naming its request
-Each amendment's retry crew asks again SHALL be recorded as one `unit.retry` on `unit/<unit>` and its bolt, carrying the retry's number in `requests.rec` as `Request` and none of its words, which hold the user's amendment (`record.3`).
-
-#### Scenario: One retry asked again
-- **WHEN** the rail's read asks `a`'s refused retry again as request 3
-- **THEN** the run record holds a `unit.retry` on `unit/a` and `bolt/x` with `Request: 3`, and no word of the retry's
-
-#### Scenario: Two in one write
-- **WHEN** one rail read asks the retries of `a` and `b` again
-- **THEN** the run record holds one `unit.retry` for each, both written by that one plan write
-
 ### Requirement: A card's post keeps the revision of its key it asked
 Each `card.post` crew records of a card it posted, or of a post Pending You gave back with no new card, SHALL carry the revision of the key it asked as `Revision`, so the key's next revision is read from its newest post. The descriptor SHALL allow `Revision`, and a day's file begun under one without it SHALL take it all the same.
 
@@ -394,3 +383,10 @@ Each `card.post` crew records of a card it posted, or of a post Pending You gave
 #### Scenario: A day's file an older crew began
 - **WHEN** the host's day file was begun under a descriptor that allows no `Revision`, and crew records a `card.post` with `Revision: 122` in it
 - **THEN** `recsel` reads `Revision: 122` from the file, and the day's file pushed to the branch carries the descriptor that allows it and passes `recfix --check`
+
+### Requirement: A held drop and the carry of its card are entries of the work
+A proposal's drop held for its card SHALL be recorded as its `unit.drop` or `chore.drop` with `State: held` and a `Note` saying nothing is dropped and its card asks. The carry of the user's answer SHALL be one `<kind>.cancel` or `<kind>.keep` on the work and its bolt, with the card's `Key` and the answer in crew's words, a cancel's `Note` saying Flume keeps its branch, and none of the user's own words (`record.3`).
+
+#### Scenario: Held, then cancelled
+- **WHEN** proposal 4 drops `a` while its place stands, and the user then picks cancel on its card
+- **THEN** the run record holds `unit.drop` on `unit/a` with `State: held`, then `unit.cancel` on `unit/a` and `bolt/x` with `Key: cancel/a` and `Answer: picked cancel`

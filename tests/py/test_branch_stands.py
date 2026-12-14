@@ -178,9 +178,12 @@ class TestAtItsProposal:
 
 
 class TestTheDrop:
+    """The user's own drop, run directly, drops launched work at once; a proposal's drop of it waits on the user's word on
+    its cancel card (tests/py/test_live_place.py), whose carry says the same of the branch."""
+
     def dropped(self, w, do):
         a = plan.do_args("madswan", do)
-        op = plan.OPS[(a.cmd, a.sub)](known(w, n=1, fleet=FLEET), a)
+        op = plan.OPS[(a.cmd, a.sub)](known(w, fleet=FLEET), a)
         op.change(w)
         return op
 

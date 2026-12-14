@@ -1957,6 +1957,44 @@ def record_card(f):
     )
 
 
+def cancel_card(f):
+    """The card a proposal's drop of work whose place stands raises (an-amendment-never-drops-a-live-place, Decision 3;
+    a-changed-claim-reaches-work-in-flight-as-an-amendment@c86ebdebdab2, "a split or a cancel is a card"): one choice,
+    asked once, of cancelling the place, which crew then drops, Flume keeping its branch while it holds work, or keeping
+    it, the work staying in the plan as it was; nothing is dropped until it is answered. f: unit, kind (unit or chore),
+    bolt, proposal (its number), intent, follows."""
+    k, name, n = f.get("kind") or "unit", f["unit"], f["proposal"]
+    options = [
+        {
+            "id": "cancel",
+            "label": "Cancel its place",
+            "consequence": "crew drops the place; Flume keeps its branch while it holds work",
+        },
+        {
+            "id": "keep",
+            "label": "Keep it",
+            "consequence": f"The {k} stays in the plan as it was, and its place goes on",
+        },
+    ]
+    summary = (
+        f"Proposal {n}, which you approved, drops {k} {name} from bolt {f['bolt']}, and its place stands, so crew has "
+        "dropped nothing of it. Cancel it, and crew drops its place; keep it, and it stays in the plan as it was."
+    )
+    return built(
+        f"cancel/{name}",
+        f"Cancel {k} {name}'s place?",
+        summary,
+        f"Its intent: {f['intent']}",
+        (),
+        (),
+        f.get("follows"),
+        urgency="today",
+        kind="choice",
+        intent="decide",
+        options=options,
+    )
+
+
 # What a card carrying a thing that must run says of bringing it up (rail-cards "The user asks for a preview by writing
 # on the card"): the user's own words on the card, never a command (briefs.13).
 TRY = (
@@ -2619,6 +2657,7 @@ ROWS = (
     (re.compile(r"^deploy/([a-z0-9][a-z0-9-]*)$"), "env/{}"),
     (re.compile(r"^op/([a-z0-9][a-z0-9-]*)/\d+$"), "env/{}"),
     (re.compile(r"^record/([a-z0-9][a-z0-9-]*)/(\d{4})(?:/[0-9a-f]{7,40})?$"), "record/{}/{}"),
+    (re.compile(r"^cancel/([a-z0-9][a-z0-9-]*)$"), "unit/{}"),
 )
 # What update_request takes of a card crew built. It changes neither a card's kind nor its questions, so a card whose
 # kind changed, or one that carries questions, a proposal's rows in lists, is followed by a new card (revision).
@@ -2643,11 +2682,12 @@ KEY_LEAST, FILL = 8, "_"
 
 
 def row_object(key, kits=()):
-    """The run record's object of one of crew's six cards' keys, the row's: a proposal's, a batch's, a kit's for its
+    """The run record's object of one of crew's cards' keys, the row's: a proposal's, a batch's, a kit's for its
     landings card, land/<kit> where kits, the drive's kits (plan.drive_kits), hold it, else a bolt's for
     its reading or an old landing card of its own, an environment's for its deploy and steps, a record's, under record
     0031's key or the key with the commit after it, record/<kit>/<number>/<commit>, as the design agent posted it
-    before; None for any other key."""
+    before, and a unit's for its cancel card, cancel/<unit>, a chore's too, whose name no unit shares; None for any
+    other key."""
     m = re.fullmatch(r"land/([a-z0-9][a-z0-9-]*)", key or "")
     if m and m.group(1) in kits:
         return f"kit/{m.group(1)}"

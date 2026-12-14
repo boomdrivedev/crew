@@ -73,8 +73,9 @@ for r in design planner reviewer ops operator; do role_runs wldn $r standing; do
 ok "a brief names crew role start and end where its drive runs the role on-demand, and not where it stands, every brief filled for a drive running all five on-demand"
 
 expect_ok crewpy brief wldn planner
-has "$out" "crew asks it again itself once no stage of the place runs, so you retry nothing by hand"
-ok "the planner's brief says crew asks an amendment's retry Flume refused while its place's stage was live again itself"
+has "$out" "Approval replaces the intent and reaches the unit's work, and never drops its place"
+has "$out" "crew raises its card, \`cancel/<name>\`, in your name, asking the user to cancel its place or keep it"
+ok "the planner's brief says an amendment never drops a live place and a drop of one waits on the user's cancel card"
 
 expect_ok crewpy brief wldn main-ops
 has "$out" "run the row's \`done\` or \`decline\` command, \`crew ops settle\`"
