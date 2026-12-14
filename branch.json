@@ -1,0 +1,23 @@
+{
+  "schema": "sluice/branch@1",
+  "branch": "bolt/crews-plugin-is-checked-and-released",
+  "log": "sluice/log@1",
+  "base": "7b18019efd17b961ec8122f3d7f71fa0085923d2",
+  "verified": true,
+  "covered_by": {
+    "at": "7b18019efd17b961ec8122f3d7f71fa0085923d2",
+    "result": "passed",
+    "ran": 0,
+    "replayed": 3
+  },
+  "window": 4,
+  "next_place": 3,
+  "next_candidate": 3,
+  "candidates": [],
+  "landing": null,
+  "release": [],
+  "outbox": [],
+  "lead": "deneb",
+  "landed": "7b18019efd17b961ec8122f3d7f71fa0085923d2",
+  "kept": "2026-12-14T20:35:19Z"
+}
