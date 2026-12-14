@@ -13,6 +13,7 @@ the runner launches each role's run from, written to match the teams file.
 Every function here decides on what it is given, the files' text and the runner's records as plan.py read them: it
 starts no process and reads nothing, and imports only the standard library, crew's fail where it refuses and crew's
 on_demand for how a role runs (code.1, code.2). plan.py writes what these decide through land() (state.1)."""
+
 import json
 import re
 
@@ -97,8 +98,10 @@ def pending(asks, waits, turns, role):
     asks, oldest first, and each place that waits on it (waits_on), that no turn ended by crew role end took; as
     (asks, waits)."""
     done = answered(turns, role)
-    return (sorted((a for a in asks if a["Role"] == role and took_of(a) not in done), key=lambda a: int(a["Id"])),
-            [w for w in waits if w[0] not in done])
+    return (
+        sorted((a for a in asks if a["Role"] == role and took_of(a) not in done), key=lambda a: int(a["Id"])),
+        [w for w in waits if w[0] not in done],
+    )
 
 
 def wanted(asks, waits, turns, role):
@@ -124,8 +127,12 @@ def confirmed(requests, address):
     """The took keys of every end a confirm of the role at address already names (design Decision 5, role-runs "An end a
     confirm names is not taken again"): end/<Of>/<Delivery> for each Delivery of each such confirm, whatever the runner
     answered it, none, done or refused."""
-    return {end_key(r.get("Of"), d) for r in requests if r.get("Act") == "confirm" and r.get("Recipient") == address
-            for d in deliveries(r)}
+    return {
+        end_key(r.get("Of"), d)
+        for r in requests
+        if r.get("Act") == "confirm" and r.get("Recipient") == address
+        for d in deliveries(r)
+    }
 
 
 def taken_ends(ends, requests, address):
@@ -138,7 +145,10 @@ def taken_ends(ends, requests, address):
 
 def open_turns(turns, run):
     """The run's turns neither ended nor superseded, oldest first."""
-    return sorted((t for t in turns if t["Run"] == run and not t.get("Ended") and not t.get("Superseded")), key=lambda t: int(t["Turn"]))
+    return sorted(
+        (t for t in turns if t["Run"] == run and not t.get("Ended") and not t.get("Superseded")),
+        key=lambda t: int(t["Turn"]),
+    )
 
 
 def open_turn(turns, run):
@@ -185,12 +195,25 @@ def role_record(drive, role, meta):
     a-roles-way-of-running-says-what-it-means), priority 0, its intent, and the definition's model and effort after
     the teams file's override (Decision 16). None for a role that stands."""
     from crew import on_demand
+
     if not on_demand(drive, role):
         return None
     label, o = drive["label"], (drive.get("roles") or {}).get(definition_of(role), {})
-    return {"Role": role, "Address": f"{label}/{role}", "Run": f"{label}-{role}", "Host": drive["machine"],
-            "Repository": drive["blueprints"][0], "Kinds": "crew", "Kind": f"crew-{role}", "Name": label, "Stream": label,
-            "Priority": "0", "Intent": f"{label}-{role}", "Model": o.get("model", meta["model"]), "Effort": o.get("effort", meta["effort"])}
+    return {
+        "Role": role,
+        "Address": f"{label}/{role}",
+        "Run": f"{label}-{role}",
+        "Host": drive["machine"],
+        "Repository": drive["blueprints"][0],
+        "Kinds": "crew",
+        "Kind": f"crew-{role}",
+        "Name": label,
+        "Stream": label,
+        "Priority": "0",
+        "Intent": f"{label}-{role}",
+        "Model": o.get("model", meta["model"]),
+        "Effort": o.get("effort", meta["effort"]),
+    }
 
 
 def roles_due(records, drive, metas):
@@ -200,6 +223,7 @@ def roles_due(records, drive, metas):
     records on the branch (parse_roles); metas, {role: its definition's frontmatter} for each role the drive's `runs`
     names on demand (crew.on_demand)."""
     from crew import KIND_ROLES, on_demand
+
     want = {r: role_record(drive, r, metas[r]) for r in KIND_ROLES if on_demand(drive, r)}
     have = {x["Role"]: x for x in records}
     return [rec for r, rec in want.items() if have.get(r) != rec], [r for r in have if r not in want]
@@ -230,8 +254,10 @@ def waiting(place):
     why, since, words = w.get("why"), w.get("since"), w.get("words")
     held = why == "on_hold" and w.get("stage") is None  # its submission held for a word
     if why in WAITS or held or place.get("stalled") is True:
-        return (since if isinstance(since, int) and not isinstance(since, bool) else None,
-                words if isinstance(words, str) and words else None)
+        return (
+            since if isinstance(since, int) and not isinstance(since, bool) else None,
+            words if isinstance(words, str) and words else None,
+        )
     return None
 
 
@@ -259,7 +285,11 @@ def waits_on(address, requests, places):
     Request records of requests.rec; places, each host's places.rec records as the runner wrote them, Request, Place
     and Status. A place delivered and going on through its kind waits on nobody, and one whose status can't be read is
     no wait."""
-    launches = {r["Request"]: r for r in requests if r.get("Act") == "launch" and r.get("Recipient") == address and whole(r.get("Request"))}
+    launches = {
+        r["Request"]: r
+        for r in requests
+        if r.get("Act") == "launch" and r.get("Recipient") == address and whole(r.get("Request"))
+    }
     out = []
     for p in places:
         r = launches.get(p.get("Request"))
@@ -292,8 +322,14 @@ def owed_to(place, address):
         if not isinstance(e, dict):
             continue
         key, delivery, owed = e.get("key"), e.get("delivery"), e.get("owed")
-        if not (isinstance(key, str) and key and isinstance(delivery, str) and delivery and isinstance(owed, list)
-                and all(isinstance(o, dict) and isinstance(o.get("recipient"), str) for o in owed)):
+        if not (
+            isinstance(key, str)
+            and key
+            and isinstance(delivery, str)
+            and delivery
+            and isinstance(owed, list)
+            and all(isinstance(o, dict) and isinstance(o.get("recipient"), str) for o in owed)
+        ):
             continue
         mine = next((o for o in owed if o["recipient"] == address), None)
         if mine is not None:
@@ -344,10 +380,16 @@ def turn_confirms(took, requests):
         n, key = (parts[1], parts[2]) if len(parts) == 3 else (None, None)
         if not (whole(n) and key):
             from crew import fail
-            fail(f"the turn took {t}, which is no end/<request>/<delivery key>: crew can't tell which launch's end it is, and asks no confirm")
+
+            fail(
+                f"the turn took {t}, which is no end/<request>/<delivery key>: crew can't tell which launch's end it is, and asks no confirm"
+            )
         if n not in launches:
             from crew import fail
-            fail(f"the turn took {t}, whose request {n} is no launch in requests.rec: crew can't tell whose place's end it is, and asks no confirm")
+
+            fail(
+                f"the turn took {t}, whose request {n} is no launch in requests.rec: crew can't tell whose place's end it is, and asks no confirm"
+            )
         by.setdefault(n, []).append(key)
     return [(n, launches[n].get("Work"), keys) for n, keys in sorted(by.items(), key=lambda x: int(x[0]))]
 
@@ -360,8 +402,10 @@ def indented(words):
 def ask_said(ask):
     """An ask as a run's start prints it (role-runs "A run's start prints its brief's path, then what it took in order"): its number, what
     it is, who asked and the record it names, then its words."""
-    return [f"ask {ask['Id']}: {ask.get('What')} from {ask.get('From')}" + (f" on {ask['Names']}" if ask.get("Names") else "")] \
-        + indented(ask.get("Words"))
+    return [
+        f"ask {ask['Id']}: {ask.get('What')} from {ask.get('From')}"
+        + (f" on {ask['Names']}" if ask.get("Names") else "")
+    ] + indented(ask.get("Words"))
 
 
 def wait_said(wait):
@@ -369,7 +413,9 @@ def wait_said(wait):
     the request that launched it, then its words; a role's own landed work says so."""
     key, n, work, place, words = wait
     how = "landed" if key.startswith("landed/") else "waits on you"
-    return [f"{work or f'request {n}'} {how}: the place {place or 'Flume has not named'}, launched by request {n} ({key})"] + indented(words)
+    return [
+        f"{work or f'request {n}'} {how}: the place {place or 'Flume has not named'}, launched by request {n} ({key})"
+    ] + indented(words)
 
 
 def ends_said(ends):
@@ -383,7 +429,9 @@ def ends_said(ends):
     if not by:
         return []
     return ["Flume holds these ends for you, each confirmed to it as you when your turn ends (crew role end):"] + [
-        f"{work or f'request {n}'} (the place {place or 'Flume has not named'}, request {n}): {', '.join(keys)}" for n, (work, place, keys) in by.items()]
+        f"{work or f'request {n}'} (the place {place or 'Flume has not named'}, request {n}): {', '.join(keys)}"
+        for n, (work, place, keys) in by.items()
+    ]
 
 
 def is_end(took):
@@ -408,12 +456,18 @@ def took_said(took, held):
         if is_end(t):
             continue
         a = by.get(t)
-        out.append(f"- {t}: {a.get('What')} from {a.get('From')}" + (f" on {a['Names']}" if a.get("Names") else "") if a else f"- {t}")
+        out.append(
+            f"- {t}: {a.get('What')} from {a.get('From')}" + (f" on {a['Names']}" if a.get("Names") else "")
+            if a
+            else f"- {t}"
+        )
     ends = [t for t in took if is_end(t)]
     if ends:
         ns = sorted({t.split("/", 2)[1] for t in ends}, key=lambda n: int(n) if n.isdigit() else 0)
-        out.append(f"- {len(ends)} {'end' if len(ends) == 1 else 'ends'} of {'request' if len(ns) == 1 else 'requests'} {listed(ns)}, "
-                   "their confirmation asked of the runners")
+        out.append(
+            f"- {len(ends)} {'end' if len(ends) == 1 else 'ends'} of {'request' if len(ns) == 1 else 'requests'} {listed(ns)}, "
+            "their confirmation asked of the runners"
+        )
     return out
 
 
@@ -428,23 +482,57 @@ def run_view(asks, turns, role):
     t = max(mine, key=lambda t: int(t["Turn"]), default=None)
     by = {took_of(a): a for a in asks}
     taken = set(t["Took"]) if t and not t.get("Ended") else set()
-    turn = None if t is None else {
-        "turn": t["Turn"], "ended": bool(t.get("Ended")),
-        "took": [{"took": x, "what": (by.get(x) or {}).get("What"), "from": (by.get(x) or {}).get("From"), "names": (by.get(x) or {}).get("Names")}
-                 for x in t["Took"] if not is_end(x)],
-        "ends": sum(1 for x in t["Took"] if is_end(x))}
+    turn = (
+        None
+        if t is None
+        else {
+            "turn": t["Turn"],
+            "ended": bool(t.get("Ended")),
+            "took": [
+                {
+                    "took": x,
+                    "what": (by.get(x) or {}).get("What"),
+                    "from": (by.get(x) or {}).get("From"),
+                    "names": (by.get(x) or {}).get("Names"),
+                }
+                for x in t["Took"]
+                if not is_end(x)
+            ],
+            "ends": sum(1 for x in t["Took"] if is_end(x)),
+        }
+    )
     return turn, [a for a in pending(asks, [], turns, role)[0] if took_of(a) not in taken]
 
 
 def report(turn, held, said, ended):
     """The report a run's end writes at its stage's deliverable (role-runs "A run's end answers what it took"): the turn,
     when it began and ended, what it took and what the run said it did."""
-    return "\n".join([f"# Turn {turn['Turn']} of {turn['Run']}", "", f"Began {turn['Began']}, ended {ended}, in {turn['Place']} on {turn['Host']}.",
-                      "", "## What it took", ""] + (took_said(turn["Took"], held) or ["- nothing"])
-                     + ["", "## What was done", "", said.strip() or "(nothing said)", ""])
+    return "\n".join(
+        [
+            f"# Turn {turn['Turn']} of {turn['Run']}",
+            "",
+            f"Began {turn['Began']}, ended {ended}, in {turn['Place']} on {turn['Host']}.",
+            "",
+            "## What it took",
+            "",
+        ]
+        + (took_said(turn["Took"], held) or ["- nothing"])
+        + ["", "## What was done", "", said.strip() or "(nothing said)", ""]
+    )
 
 
 def no_turn_report(run, said, ended):
     """The report of a run that found nothing pending, so took no turn: it says so, and what the run said."""
-    return "\n".join([f"# No turn of {run}", "", f"Ended {ended}: nothing waited for {run} at its start, so it took no turn "
-                      "and nothing is recorded on the branch.", "", "## What was done", "", said.strip() or "(nothing said)", ""])
+    return "\n".join(
+        [
+            f"# No turn of {run}",
+            "",
+            f"Ended {ended}: nothing waited for {run} at its start, so it took no turn "
+            "and nothing is recorded on the branch.",
+            "",
+            "## What was done",
+            "",
+            said.strip() or "(nothing said)",
+            "",
+        ]
+    )

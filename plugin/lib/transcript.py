@@ -66,6 +66,7 @@ whose message.content is the text as sent, crew's mark included; a slash command
 works is recorded at once as {"type": "queue-operation", "operation": "enqueue", "content": "<text>"}, then as a user
 record when Claude submits it. When these stop holding, no prompt reads as received: crew sends each twice and reports
 its stage as never started, loudly, never as a stage that began."""
+
 import datetime, json, os, pathlib, re, sys
 
 # A crew signal command line that carries an excerpt, the agent's own or an echo of it: from `crew signal` to the end of
@@ -113,7 +114,7 @@ def strings(v):
     if isinstance(v, str):
         yield v
     elif isinstance(v, (list, dict)):
-        for x in (v.values() if isinstance(v, dict) else v):
+        for x in v.values() if isinstance(v, dict) else v:
             yield from strings(x)
 
 
@@ -147,7 +148,14 @@ class Verdict:
     record is the user's word from the board, a tell from <user>@board."""
 
     def __init__(self, grade, reason=None, raw=None, n=None, value=None, asserted_by="unknown", board=False):
-        self.grade, self.reason, self.raw, self.n, self.asserted_by, self.board = grade, reason, raw, n, asserted_by, board
+        self.grade, self.reason, self.raw, self.n, self.asserted_by, self.board = (
+            grade,
+            reason,
+            raw,
+            n,
+            asserted_by,
+            board,
+        )
         v = value if isinstance(value, dict) else {}
         self.uuid = v["uuid"] if isinstance(v.get("uuid"), str) and v["uuid"] else None
         self.at = v["timestamp"] if isinstance(v.get("timestamp"), str) and v["timestamp"] else None
@@ -155,6 +163,7 @@ class Verdict:
     def line_hash(self):
         """The source line's sha256, in hex: a record's name where it has no uuid."""
         import hashlib
+
         return hashlib.sha256(self.raw).hexdigest()
 
 
@@ -171,7 +180,7 @@ def lines(path, start=0):
     except OSError as e:
         return f"the transcript {path} can't be read: {e.strerror or e}"
     if start:  # a line that began before start is not read, though it ends after it
-        data = data[start:] if data[start - 1:start] == b"\n" else data[start:].partition(b"\n")[2]
+        data = data[start:] if data[start - 1 : start] == b"\n" else data[start:].partition(b"\n")[2]
     out = []
     parts = data.split(b"\n")
     for n, raw in enumerate(parts[:-1], 1):  # the last part is empty, or a line not yet finished
@@ -248,8 +257,10 @@ def check(session, excerpt, skip=(), want=None):
     except OSError as e:
         return unverified(f"the transcript {path} can't be read: {e.strerror or e}")
     if age > FRESH:
-        return unverified(f"session {session}'s transcript has not been written for {int(age.total_seconds() // 60)} "
-                          "minutes: crew may be reading another session's")
+        return unverified(
+            f"session {session}'s transcript has not been written for {int(age.total_seconds() // 60)} "
+            "minutes: crew may be reading another session's"
+        )
     needle = collapse(excerpt)
     received = received_user = received_board = other = None
     for n, raw, v in found:
@@ -338,8 +349,11 @@ class Background:
         if isinstance(tid, str) and tid and tid not in self.started:
             m = v.get("message")
             content = m.get("content") if isinstance(m, dict) else None
-            self.started[tid] = [c["tool_use_id"] for c in (content if isinstance(content, list) else [])
-                                 if isinstance(c, dict) and c.get("type") == "tool_result" and isinstance(c.get("tool_use_id"), str)]
+            self.started[tid] = [
+                c["tool_use_id"]
+                for c in (content if isinstance(content, list) else [])
+                if isinstance(c, dict) and c.get("type") == "tool_result" and isinstance(c.get("tool_use_id"), str)
+            ]
         for x in strings(v):
             if NOTICE in x:
                 self.told.update(TASK_ID.findall(x))
@@ -418,8 +432,12 @@ def received(session, offset, text):
                 a = ARGS.search(s) if name and s.lstrip().startswith("<command-") and name in s else None
                 if a and collapse(a.group(1)) == args:
                     return {"received": True}
-        elif (kind(v) == "queue-operation" and v.get("operation") == "enqueue" and isinstance(v.get("content"), str)
-              and needle in collapse(v["content"])):
+        elif (
+            kind(v) == "queue-operation"
+            and v.get("operation") == "enqueue"
+            and isinstance(v.get("content"), str)
+            and needle in collapse(v["content"])
+        ):
             return {"received": True}
     return {"received": False}
 

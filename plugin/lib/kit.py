@@ -7,6 +7,7 @@ its own, and Boomdrive will use sluice's SDK for these same reads; the file beco
 is the one name that changes.
 
 These are the decisions, each a function of plain facts (code.7); plan.py runs their reads on the team's host."""
+
 import base64
 import binascii
 import re
@@ -30,8 +31,10 @@ def bolt_checks(text, kit, where=DECLARATION, branch="bolt/a-bolt", ref="main"):
     file and the ref, when the kit has none, it is not TOML, or no table names bolt branches with a check: a kit merges
     and lands only through sluice, so crew starts none of its bolts until its policy says what gates one."""
     if text is None:
-        crew.fail(f"{kit} merges only through sluice, and has no {where} on {ref}: write one whose "
-                  f"[branches.\"bolt/*\"] names the checks a bolt's merges must pass, then start the bolt again")
+        crew.fail(
+            f"{kit} merges only through sluice, and has no {where} on {ref}: write one whose "
+            f'[branches."bolt/*"] names the checks a bolt\'s merges must pass, then start the bolt again'
+        )
     try:
         branches = tomllib.loads(text).get("branches", {})
     except tomllib.TOMLDecodeError as e:
@@ -39,8 +42,10 @@ def bolt_checks(text, kit, where=DECLARATION, branch="bolt/a-bolt", ref="main"):
     table = branch_table(branches, branch)
     required = table.get("required") if table else None
     if not (isinstance(required, list) and required and all(isinstance(r, str) and r for r in required)):
-        crew.fail(f"{kit} merges only through sluice, and its {where} names no checks for its bolt branches: give "
-                  f"[branches.\"bolt/*\"] a `required` list of the checks a bolt's merges must pass, then start the bolt again")
+        crew.fail(
+            f"{kit} merges only through sluice, and its {where} names no checks for its bolt branches: give "
+            f'[branches."bolt/*"] a `required` list of the checks a bolt\'s merges must pass, then start the bolt again'
+        )
     return required
 
 
@@ -65,7 +70,9 @@ def bolt_lives(said, bolt):
     if not {"LOCAL", "TRACKED", "AT_LOCAL", "AT_TRACKED"} <= set(f):
         crew.fail(f"crew can't read where bolt/{bolt} lives from: {(said or '').strip()[:200] or 'nothing'}")
     where = "LOCAL" if f["LOCAL"] != "-" else "TRACKED" if f["TRACKED"] != "-" else None
-    where or crew.fail(f"crew can't tell where bolt/{bolt} lives: this host has neither bolt/{bolt} nor origin/bolt/{bolt}")
+    where or crew.fail(
+        f"crew can't tell where bolt/{bolt} lives: this host has neither bolt/{bolt} nor origin/bolt/{bolt}"
+    )
     at = f[f"AT_{where}"]
     try:
         text = None if at == "-" else base64.b64decode(at, validate=True).decode()
@@ -126,13 +133,36 @@ def main_now(out, kit, host):
     sha = re.compile(r"[0-9a-f]{40,64}")
     origin, fetched, github, own = said.get("ORIGIN"), said.get("FETCHED"), said.get("GITHUB"), said.get("OWN")
     if origin not in ("yes", "no") or not all(v == "-" or (v and sha.fullmatch(v)) for v in (github, own)):
-        return None, None, f"crew can't read what {kit}'s main on {host} holds: {(out or '').strip()[:200] or 'nothing was said'}"
+        return (
+            None,
+            None,
+            f"crew can't read what {kit}'s main on {host} holds: {(out or '').strip()[:200] or 'nothing was said'}",
+        )
     if origin == "yes":
         if fetched == "runner":
-            return (("origin/main", github, None) if github != "-" else
-                    (None, None, f"the runner's clone of {kit} on {host} holds no origin/main yet, and crew fetches "
-                                 "nothing there: its runner's next fetch brings it"))
+            return (
+                ("origin/main", github, None)
+                if github != "-"
+                else (
+                    None,
+                    None,
+                    f"the runner's clone of {kit} on {host} holds no origin/main yet, and crew fetches "
+                    "nothing there: its runner's next fetch brings it",
+                )
+            )
         if fetched != "ok":
-            return None, None, f"cannot fetch {kit} from GitHub on {host}, so cannot read its main now: {(fetched or 'no word').strip()}"
-        return ("origin/main", github, None) if github != "-" else (None, None, f"{kit}'s GitHub has no main, fetched on {host}")
-    return ("main", own, None) if own != "-" else (None, None, f"{kit}'s main checkout on {host} has no branch main and no origin")
+            return (
+                None,
+                None,
+                f"cannot fetch {kit} from GitHub on {host}, so cannot read its main now: {(fetched or 'no word').strip()}",
+            )
+        return (
+            ("origin/main", github, None)
+            if github != "-"
+            else (None, None, f"{kit}'s GitHub has no main, fetched on {host}")
+        )
+    return (
+        ("main", own, None)
+        if own != "-"
+        else (None, None, f"{kit}'s main checkout on {host} has no branch main and no origin")
+    )

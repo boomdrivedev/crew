@@ -38,6 +38,7 @@ its subscriptions' use is what each host published in this host's ~/.local/state
 host's configuration names writes and crew only reads, by no ssh and no credential (read.5), beside the work of the sessions on each.
 Each file holds its data, style and script, and loads nothing. Nothing reads it, it is never committed, and making it
 appends no entry (state.4, record.1)."""
+
 import argparse, datetime, html, json, math, os, pathlib, sys, tempfile
 
 LIB = pathlib.Path(__file__).resolve().parent
@@ -54,8 +55,18 @@ DRIVES = "<!--{{DRIVES}}-->"
 # The page's columns, in the flow's order; a chore stands in the units' column (plan.11).
 COLUMNS = ("signals/", "agenda/", "proposal/", ("unit/", "chore/"), "bolt/")
 # Present status, as the page colours it: open, in flight, done or dropped; None when it can't be told.
-UNIT = {"queued": "open", "waiting": "open", "ready": "open", "construct": "flight", "amended": "flight", "planned": "flight",
-        "code": "flight", "verify": "flight", "merged": "done", "landed": "done"}
+UNIT = {
+    "queued": "open",
+    "waiting": "open",
+    "ready": "open",
+    "construct": "flight",
+    "amended": "flight",
+    "planned": "flight",
+    "code": "flight",
+    "verify": "flight",
+    "merged": "done",
+    "landed": "done",
+}
 BOLT = {"planned": "open", "active": "flight", "waits": "flight", "landed": "done"}
 PROPOSAL = {"open": "open", "approved": "done", "dropped": "dropped"}
 ITEM = {"open": "open", "planned": "done", "decided": "done", "dropped": "dropped"}
@@ -68,6 +79,7 @@ def column(obj):
 
 
 # ------------------------------------------------------------------------------------------------- the data
+
 
 def data(entries, since=None):
     """The page's objects from the entries at or after since (an ISO stamp; all of them without it): nodes, every
@@ -84,7 +96,16 @@ def data(entries, since=None):
         for o in named:
             kind, name = o.split("/", 1)
             nodes.setdefault(o, {"id": o, "kind": kind, "name": name, "first": e["At"]})["last"] = e["At"]
-        linked = [o for o in named if not (e.get("Act") in ("unit.move", "chore.move") and o.startswith("bolt/") and o in e["From"] and o not in e["On"])]
+        linked = [
+            o
+            for o in named
+            if not (
+                e.get("Act") in ("unit.move", "chore.move")
+                and o.startswith("bolt/")
+                and o in e["From"]
+                and o not in e["On"]
+            )
+        ]
         cols = sorted({column(o) for o in linked})
         hub = next((o for o in e["On"] if o.startswith("proposal/")), None)
         for a, b in zip(cols, cols[1:]):
@@ -93,10 +114,12 @@ def data(entries, since=None):
                     if hub in (None, x, y):
                         edges.setdefault((x, y), []).append(e["Id"])
     index = record.named_by(entries)
-    return {"nodes": sorted(nodes.values(), key=lambda n: (column(n["id"]), n["first"], n["id"])),
-            "edges": [{"from": x, "to": y, "entries": ids} for (x, y), ids in edges.items()],
-            "histories": {o: [e["Id"] for e in record.lineage(entries, o, index)] for o in nodes},
-            "entries": {e["Id"]: e for e in entries}}
+    return {
+        "nodes": sorted(nodes.values(), key=lambda n: (column(n["id"]), n["first"], n["id"])),
+        "edges": [{"from": x, "to": y, "entries": ids} for (x, y), ids in edges.items()],
+        "histories": {o: [e["Id"] for e in record.lineage(entries, o, index)] for o in nodes},
+        "entries": {e["Id"]: e for e in entries},
+    }
 
 
 def from_entries(node, entries):
@@ -120,10 +143,25 @@ def describe(fleet, label, repo, tip, d, pl=None, sv=None):
     def recs(path, kind, key):
         text = plan.show(repo, tip, path)
         return {r.get(key): r for r in plan.Plan(text).recs(kind)} if text else {}
-    proposals, items, moves = recs("proposals.rec", "Proposal", "Proposal"), recs("agenda.rec", "Item", "Item"), recs("moves.rec", "Move", "Signal")
+
+    proposals, items, moves = (
+        recs("proposals.rec", "Proposal", "Proposal"),
+        recs("agenda.rec", "Item", "Item"),
+        recs("moves.rec", "Move", "Signal"),
+    )
     if sv is None:
-        sv = plan.survey(fleet, [(t, b.name()) for b in pl.bolts() for t in [plan.known_at(fleet, label, b)] if t], plans={label: pl})
-    labelled(d, pl, plan.Stages(fleet, pl, sv, label=label), proposals, items, moves, lambda name: plan.signal_text(fleet, label, name)[0])
+        sv = plan.survey(
+            fleet, [(t, b.name()) for b in pl.bolts() for t in [plan.known_at(fleet, label, b)] if t], plans={label: pl}
+        )
+    labelled(
+        d,
+        pl,
+        plan.Stages(fleet, pl, sv, label=label),
+        proposals,
+        items,
+        moves,
+        lambda name: plan.signal_text(fleet, label, name)[0],
+    )
     return {h: f"its kits: {v['error']}" for h, v in sv.items() if not v["ok"]}
 
 
@@ -140,18 +178,31 @@ def labelled(d, pl, st, proposals, items, moves, assertion_of):
                 from_entries(n, entries)
                 continue
             m = moves.get(name)
-            n.update(label=" ".join(assertion.split()), status="open" if not m else "dropped" if m.get("Move") == "drop" else "done")
+            n.update(
+                label=" ".join(assertion.split()),
+                status="open" if not m else "dropped" if m.get("Move") == "drop" else "done",
+            )
             n["facts"] = [m.get("Move")] if m else []
         elif kind == "agenda" and name in items:
             i = items[name]
-            n.update(label=i.get("Subject"), status=ITEM.get(i.get("State")), facts=[x for x in (i.get("Lane"), i.get("State")) if x])
+            n.update(
+                label=i.get("Subject"),
+                status=ITEM.get(i.get("State")),
+                facts=[x for x in (i.get("Lane"), i.get("State")) if x],
+            )
         elif kind == "proposal" and name in proposals:
             p = proposals[name]
-            n.update(label=((p.get("Case") or "").strip().splitlines() or [None])[0], status=PROPOSAL.get(p.get("State")), facts=[p.get("State")])
+            n.update(
+                label=((p.get("Case") or "").strip().splitlines() or [None])[0],
+                status=PROPOSAL.get(p.get("State")),
+                facts=[p.get("State")],
+            )
         elif kind == "unit" and pl.unit(name) or kind == "chore" and pl.chore(name):
             stage = st.of(name)["stage"]
             stage = None if stage == "unknown" else stage
-            n.update(label=pl.item(name).get("Intent"), status=UNIT.get(stage), stage=stage, facts=[stage] if stage else [])
+            n.update(
+                label=pl.item(name).get("Intent"), status=UNIT.get(stage), stage=stage, facts=[stage] if stage else []
+            )
         elif kind == "bolt" and pl.bolt(name):
             b = pl.bolt(name)
             state = st.bolt_state(b)
@@ -175,7 +226,10 @@ def release_notes(d, bolt):
                 seen.add(x)
                 todo.append(x)
     by = {n["id"]: n for n in d["nodes"]}
-    props = sorted((x for x in seen if x.startswith("proposal/")), key=lambda x: (not x[9:].isdigit(), int(x[9:]) if x[9:].isdigit() else 0, x))
+    props = sorted(
+        (x for x in seen if x.startswith("proposal/")),
+        key=lambda x: (not x[9:].isdigit(), int(x[9:]) if x[9:].isdigit() else 0, x),
+    )
     return [{"proposal": by[x]["name"], "label": by[x].get("label")} for x in props if x in by]
 
 
@@ -183,14 +237,26 @@ def deploys(d, entries, machine, since=None):
     """The deploys view: each environment's deploys that moved since since or are still open, and the operations waiting
     on it, from the ops entries the drive's main level's host wrote and the landings (ops.environments), each
     carried bolt with its release notes from the page's lineage: [{env, deploys, waiting}], by environment."""
-    mine = [e for e in entries if ((e.get("Act") or "").startswith("ops.") and e.get("Host") == machine)
-            or e.get("Act") == "bolt.land"]
-    return [{"env": env, "waiting": v["waiting"],
-             "deploys": [dict(x, notes=[{"bolt": b, "proposals": release_notes(d, b)} for b in x["bolts"] or []]) for x in v["deploys"]]}
-            for env, v in ops.environments(sorted(mine, key=lambda e: (e["At"], e["Id"])), since).items()]
+    mine = [
+        e
+        for e in entries
+        if ((e.get("Act") or "").startswith("ops.") and e.get("Host") == machine) or e.get("Act") == "bolt.land"
+    ]
+    return [
+        {
+            "env": env,
+            "waiting": v["waiting"],
+            "deploys": [
+                dict(x, notes=[{"bolt": b, "proposals": release_notes(d, b)} for b in x["bolts"] or []])
+                for x in v["deploys"]
+            ],
+        }
+        for env, v in ops.environments(sorted(mine, key=lambda e: (e["At"], e["Id"])), since).items()
+    ]
 
 
 # ------------------------------------------------------------------------------------------------- the fleet
+
 
 def fleet_data(fleet, bd, logs, usage, now):
     """The fleet page's data: every drive of the teams file in its order, from the board of all of them (bd, as
@@ -201,14 +267,32 @@ def fleet_data(fleet, bd, logs, usage, now):
     read, with why: each with the words the page says of it; nothing here reads (code.7)."""
     since = board.iso(now - WINDOW)
     by = {p["label"]: p for p in bd["drives"]}
-    parts = [fleet_drive(fleet, by[l], bd["unread"], sorted((e for e in logs.get(l, []) if e["At"] >= since), key=lambda e: (e["At"], e["Id"])), since)
-             for l in fleet["drives"] if l in by]
+    parts = [
+        fleet_drive(
+            fleet,
+            by[l],
+            bd["unread"],
+            sorted((e for e in logs.get(l, []) if e["At"] >= since), key=lambda e: (e["At"], e["Id"])),
+            since,
+        )
+        for l in fleet["drives"]
+        if l in by
+    ]
     readings, unread = usage_checked(usage)
     read = [h for h in usage if h not in {u["host"] for u in unread}]
-    said = ("no host has published any use" if not usage else f"as published by {', '.join(read)}" if read else "no published use could be read")
-    return {"made": {"at": board.iso(now), "since": since},
-            "subscriptions": {"said": said, "items": subscriptions(fleet, readings, now)},
-            "unread_usage": unread, "drives": parts}
+    said = (
+        "no host has published any use"
+        if not usage
+        else f"as published by {', '.join(read)}"
+        if read
+        else "no published use could be read"
+    )
+    return {
+        "made": {"at": board.iso(now), "since": since},
+        "subscriptions": {"said": said, "items": subscriptions(fleet, readings, now)},
+        "unread_usage": unread,
+        "drives": parts,
+    }
 
 
 def fleet_drive(fleet, part, unread, entries, since):
@@ -217,11 +301,18 @@ def fleet_drive(fleet, part, unread, entries, since):
     l = part["label"]
     attention = [board.attention_text(a) for a in part["attention"]]
     mine = {n: why for n, why in unread.items() if n.startswith(f"{l}/main of ") or n == f"the plan of {l}"}
-    return {"label": l, "plan": part["plan"], "unread": mine,
-            "commit": f"{l}/main " + (part["plan"][:7] if part["plan"] else "not read" if mine else "not started"),
-            "hosts": where(fleet, l, part["hosts"]), "kits": fleet_kits(part, entries, since),
-            "attention": attention, "attention_said": attention or ["nothing needs attention"], "cards": len(part["cards"]),
-            "cards_said": board.many(len(part["cards"]), "card open", "cards open")}
+    return {
+        "label": l,
+        "plan": part["plan"],
+        "unread": mine,
+        "commit": f"{l}/main " + (part["plan"][:7] if part["plan"] else "not read" if mine else "not started"),
+        "hosts": where(fleet, l, part["hosts"]),
+        "kits": fleet_kits(part, entries, since),
+        "attention": attention,
+        "attention_said": attention or ["nothing needs attention"],
+        "cards": len(part["cards"]),
+        "cards_said": board.many(len(part["cards"]), "card open", "cards open"),
+    }
 
 
 def placed_on(fleet):
@@ -251,10 +342,23 @@ def where(fleet, label, asked):
             sessions.setdefault(s, {"agents": [], "account": account})["agents"].append(agent)
         v = asked.get(h)
         answered = None if h not in asked else v is True
-        out.append({"host": h, "answered": answered, "why": None if answered in (True, None) else v,
-                    "said": "answered" if answered else "not asked" if answered is None else f"did not answer ({v})",
-                    "sessions": [{"session": s, "agents": x["agents"], "account": x["account"], "account_said": f"account {x['account']}"}
-                                 for s, x in sessions.items()]})
+        out.append(
+            {
+                "host": h,
+                "answered": answered,
+                "why": None if answered in (True, None) else v,
+                "said": "answered" if answered else "not asked" if answered is None else f"did not answer ({v})",
+                "sessions": [
+                    {
+                        "session": s,
+                        "agents": x["agents"],
+                        "account": x["account"],
+                        "account_said": f"account {x['account']}",
+                    }
+                    for s, x in sessions.items()
+                ],
+            }
+        )
     return out
 
 
@@ -276,29 +380,69 @@ def fleet_kits(part, entries, since):
     open or none, those in construction, and its planned bolts and queued units, counted."""
     out = []
     for kit in dict.fromkeys(part["kits"]):
-        land = next((e for e in reversed(entries) if e.get("Act") == "bolt.land" and not e.get("Refused")
-                     and e.get("Repo") == kit), None)
-        landing = land and {"bolt": next((o[5:] for o in land["On"] if o.startswith("bolt/")), None), "head": land.get("Head"), "at": land["At"], "by": land.get("By")}
+        land = next(
+            (
+                e
+                for e in reversed(entries)
+                if e.get("Act") == "bolt.land" and not e.get("Refused") and e.get("Repo") == kit
+            ),
+            None,
+        )
+        landing = land and {
+            "bolt": next((o[5:] for o in land["On"] if o.startswith("bolt/")), None),
+            "head": land.get("Head"),
+            "at": land["At"],
+            "by": land.get("By"),
+        }
         mine = [b for b in part["construction"] if b["repo"] == kit]
-        waits = [{"bolt": b["bolt"], "card": next((m["card"] for m in b["markers"] if m["card"]), None)} for b in mine if b["state"] == "waits"]
+        waits = [
+            {"bolt": b["bolt"], "card": next((m["card"] for m in b["markers"] if m["card"]), None)}
+            for b in mine
+            if b["state"] == "waits"
+        ]
         building = [{"bolt": b["bolt"], "state": b["state"]} for b in mine if b["state"] != "waits"]
         planned = sum(b["repo"] == kit for b in part["bolt_plan"]["planned"])
         queued = sum(u["repo"] == kit for u in part["bolt_plan"]["queue"])
-        said = ([f"{w['bolt']} waits to land, " + ("its card open" if w["card"] else "no card open") for w in waits]
-                + ([", ".join(b["bolt"] + (f" ({board.state_said(b['state'])})" if board.state_said(b["state"]) else "") for b in building) + " in construction"] if building else [])
-                + ([board.many(planned, "bolt planned", "bolts planned")] if planned else [])
-                + ([board.many(queued, "unit queued", "units queued")] if queued else []))
-        out.append({"kit": kit, "landing": landing, "since": since,
-                    "waits": waits, "building": building, "planned": planned, "queued": queued,
-                    "said": [landed_said(landing, since), "; ".join(said) or "nothing queued"]})
+        said = (
+            [f"{w['bolt']} waits to land, " + ("its card open" if w["card"] else "no card open") for w in waits]
+            + (
+                [
+                    ", ".join(
+                        b["bolt"] + (f" ({board.state_said(b['state'])})" if board.state_said(b["state"]) else "")
+                        for b in building
+                    )
+                    + " in construction"
+                ]
+                if building
+                else []
+            )
+            + ([board.many(planned, "bolt planned", "bolts planned")] if planned else [])
+            + ([board.many(queued, "unit queued", "units queued")] if queued else [])
+        )
+        out.append(
+            {
+                "kit": kit,
+                "landing": landing,
+                "since": since,
+                "waits": waits,
+                "building": building,
+                "planned": planned,
+                "queued": queued,
+                "said": [landed_said(landing, since), "; ".join(said) or "nothing queued"],
+            }
+        )
     return out
 
 
 def landed_said(landing, since):
     if not landing:
         return f"no landing since {since[:10]}"
-    return (f"last landed {landing['bolt']}" + (f" at {landing['head'][:7]}" if landing["head"] else "")
-            + f", {landing['at'][:10]} {landing['at'][11:16]}Z" + (f" by {landing['by']}" if landing["by"] else ""))
+    return (
+        f"last landed {landing['bolt']}"
+        + (f" at {landing['head'][:7]}" if landing["head"] else "")
+        + f", {landing['at'][:10]} {landing['at'][11:16]}Z"
+        + (f" by {landing['by']}" if landing["by"] else "")
+    )
 
 
 def fleet_links(path, labels):
@@ -423,9 +567,16 @@ def usage_checked(files):
         if why:
             unread.append({"host": host, "file": f["file"], "why": why})
             continue
-        readings += [{"host": host, "account": r["account"], "at": board.iso(board.when(r["at"])), "unread": r.get("unread"),
-                      "windows": {k: r.get(k) for k in [k for k, _ in USE + MODELS] + ["model_scoped"]}}
-                     for r in f["data"]["readings"]]
+        readings += [
+            {
+                "host": host,
+                "account": r["account"],
+                "at": board.iso(board.when(r["at"])),
+                "unread": r.get("unread"),
+                "windows": {k: r.get(k) for k in [k for k, _ in USE + MODELS] + ["model_scoped"]},
+            }
+            for r in f["data"]["readings"]
+        ]
     return readings, unread
 
 
@@ -449,23 +600,41 @@ def window(key, name, w, now):
     the reading leaves it out or gives no figure; pct, its number for the bar alone, clamped to 0 to 100."""
     u, resets = (w or {}).get("utilization"), (w or {}).get("resets_at")
     if u is None:
-        return {"window": key, "name": name, "utilization": None, "pct": None, "resets_at": resets, "said": f"{name} not given"}
-    return {"window": key, "name": name, "utilization": u, "pct": max(0, min(100, u)), "resets_at": resets,
-            "said": f"{name} {math.floor(u + 0.5)}%" + (f", resets {reset_said(resets, now)}" if resets else "")}
+        return {
+            "window": key,
+            "name": name,
+            "utilization": None,
+            "pct": None,
+            "resets_at": resets,
+            "said": f"{name} not given",
+        }
+    return {
+        "window": key,
+        "name": name,
+        "utilization": u,
+        "pct": max(0, min(100, u)),
+        "resets_at": resets,
+        "said": f"{name} {math.floor(u + 0.5)}%" + (f", resets {reset_said(resets, now)}" if resets else ""),
+    }
 
 
 def figures(r, now):
     """A made reading's figures: the five-hour and seven-day windows, always; then by model Opus, Sonnet and each of
     model_scoped in its order, each only where the reading gives it."""
     w = r["windows"]
-    return {"windows": [window(k, n, w[k], now) for k, n in USE],
-            "models": [window(k, n, w[k], now) for k, n in MODELS if w[k] is not None]
-                      + [window("model_scoped", m["display_name"], m, now) for m in w["model_scoped"] or []]}
+    return {
+        "windows": [window(k, n, w[k], now) for k, n in USE],
+        "models": [window(k, n, w[k], now) for k, n in MODELS if w[k] is not None]
+        + [window("model_scoped", m["display_name"], m, now) for m in w["model_scoped"] or []],
+    }
 
 
 def reading_said(r, now):
-    return (f"{r['host']} could not read {age_said(r['at'], now)}: {r['unread']}" if r["unread"]
-            else f"{r['host']} read {age_said(r['at'], now)}")
+    return (
+        f"{r['host']} could not read {age_said(r['at'], now)}: {r['unread']}"
+        if r["unread"]
+        else f"{r['host']} read {age_said(r['at'], now)}"
+    )
 
 
 def subscriptions(fleet, readings, now):
@@ -476,16 +645,32 @@ def subscriptions(fleet, readings, now):
     named = {x[4] for x in placed_on(fleet)}
     out = []
     for a in sorted(named | {r["account"] for r in readings}):
-        mine = sorted((r for r in readings if r["account"] == a), key=lambda r: (-board.when(r["at"]).timestamp(), r["host"]))
+        mine = sorted(
+            (r for r in readings if r["account"] == a), key=lambda r: (-board.when(r["at"]).timestamp(), r["host"])
+        )
         newest = next((r for r in mine if not r["unread"]), None)
         if newest:
             state, said = "read", f"read by {newest['host']} {age_said(newest['at'], now)}"
         else:
             state, said = ("unread", "its use could not be read") if mine else ("none", "no host has published its use")
-        out.append(dict({"account": a, "state": state, "said": said, "host": newest and newest["host"], "at": newest and newest["at"]},
-                        **(figures(newest, now) if newest else {"windows": [], "models": []}),
-                        others=[{"host": r["host"], "at": r["at"], "unread": r["unread"], "said": reading_said(r, now)} for r in mine if r is not newest],
-                        **on_subscription(fleet, a)))
+        out.append(
+            dict(
+                {
+                    "account": a,
+                    "state": state,
+                    "said": said,
+                    "host": newest and newest["host"],
+                    "at": newest and newest["at"],
+                },
+                **(figures(newest, now) if newest else {"windows": [], "models": []}),
+                others=[
+                    {"host": r["host"], "at": r["at"], "unread": r["unread"], "said": reading_said(r, now)}
+                    for r in mine
+                    if r is not newest
+                ],
+                **on_subscription(fleet, a),
+            )
+        )
     return out
 
 
@@ -499,12 +684,17 @@ def on_subscription(fleet, account):
     for label, h, s, agent, a in placed_on(fleet):
         if a == account:
             held.setdefault((h, s), []).append((label, agent))
-    sessions = [{"host": h, "session": s, "agents": [a for _, a in held[(h, s)]], "said": ", ".join(a for _, a in held[(h, s)])}
-                for h, s in sorted(held, key=lambda k: k[0])]
+    sessions = [
+        {"host": h, "session": s, "agents": [a for _, a in held[(h, s)]], "said": ", ".join(a for _, a in held[(h, s)])}
+        for h, s in sorted(held, key=lambda k: k[0])
+    ]
     on = {l for v in held.values() for l, _ in v}
-    return {"sessions": sessions, "sessions_said": None if sessions else "no drive's main-level role runs on it",
-            "drives": [{"label": l, "link": None} for l in labels if l in on],
-            "drives_said": None if on else "no drive's agents run on it"}
+    return {
+        "sessions": sessions,
+        "sessions_said": None if sessions else "no drive's main-level role runs on it",
+        "drives": [{"label": l, "link": None} for l in labels if l in on],
+        "drives_said": None if on else "no drive's agents run on it",
+    }
 
 
 # ------------------------------------------------------------------------------------------------- the docks
@@ -512,7 +702,14 @@ def on_subscription(fleet, account):
 # A lineage node's kind as a dock's key names it, a chore's a unit's (plan.11); an agenda item has no dock.
 DOCK = {"signals": "signal", "proposal": "proposal", "unit": "unit", "chore": "unit", "bolt": "bolt"}
 # A lineage node's kind as a dock names it in a row.
-KIND = {"signals": "signal", "agenda": "agenda item", "proposal": "proposal", "unit": "unit", "chore": "chore", "bolt": "bolt"}
+KIND = {
+    "signals": "signal",
+    "agenda": "agenda item",
+    "proposal": "proposal",
+    "unit": "unit",
+    "chore": "chore",
+    "bolt": "bolt",
+}
 
 
 def key_of(node):
@@ -530,7 +727,7 @@ def deploy_key(env, x):
 
 def fix_name(bolt, fix):
     """A fix's own name, its branch fix/<bolt>/<name> without the part its key already says."""
-    return fix[len(f"fix/{bolt}/"):] if fix.startswith(f"fix/{bolt}/") else fix
+    return fix[len(f"fix/{bolt}/") :] if fix.startswith(f"fix/{bolt}/") else fix
 
 
 def dock(kind, title, tail=(), form=None, facts=(), markers=(), parts=(), history=(), attention=None):
@@ -538,11 +735,21 @@ def dock(kind, title, tail=(), form=None, facts=(), markers=(), parts=(), histor
     facts [label, text] and [label, text, key] for one that opens another dock, its markers as the board's, its parts
     {title, rows [{text, key?}]} and its history, entry ids oldest first. A fact or part the data does not hold is left
     out, and nothing is said blank (read.2)."""
-    return {"kind": kind, "form": form, "title": title, "tail": " · ".join(t for t in tail if t),
-            "facts": [[f[0], f[1]] + ([f[2]] if len(f) > 2 and f[2] else []) for f in facts if f[1] not in (None, "")],
-            "markers": list(markers or []), "attention": attention,
-            "parts": [{"title": t, "rows": [r if r.get("key") else {"text": r["text"]} for r in rows]} for t, rows in parts if rows],
-            "history": list(history)}
+    return {
+        "kind": kind,
+        "form": form,
+        "title": title,
+        "tail": " · ".join(t for t in tail if t),
+        "facts": [[f[0], f[1]] + ([f[2]] if len(f) > 2 and f[2] else []) for f in facts if f[1] not in (None, "")],
+        "markers": list(markers or []),
+        "attention": attention,
+        "parts": [
+            {"title": t, "rows": [r if r.get("key") else {"text": r["text"]} for r in rows]}
+            for t, rows in parts
+            if rows
+        ],
+        "history": list(history),
+    }
 
 
 def word_said(x):
@@ -553,8 +760,11 @@ def word_said(x):
     if x["answer"] == "replaced" and x.get("spent"):
         return f"approved by {by}, {(x['word'] or {}).get('at')}, then the deploy of {x['spent'][:7]} ended before it was deployed"
     if x["answer"] == "replaced":
-        return (f"approved by {by}, {x['word']['at']}, then the word went to a newer offer before it was deployed" if x["word"]
-                else "not answered, and replaced by a newer offer")
+        return (
+            f"approved by {by}, {x['word']['at']}, then the word went to a newer offer before it was deployed"
+            if x["word"]
+            else "not answered, and replaced by a newer offer"
+        )
     if x["answer"] == "unasked":
         return "deployed with no word asked in the record (an auto environment's, or offered before its window)"
     return f"approved by {by}, {x['word']['at']}" if x["word"] else None
@@ -573,8 +783,15 @@ def deploy_said(x):
 
 def wait_said(w):
     """Where an operation waiting on an environment stands, as the board's Operation lane says it."""
-    return (f"handed to {w['agent'] or w['doer']}" if w["state"] == "handed" else "failed" if w["state"] == "failed"
-            else "waits on you" if w["doer"] == "user" else f"waits for {w['agent'] or w['doer'] or 'its doer'}")
+    return (
+        f"handed to {w['agent'] or w['doer']}"
+        if w["state"] == "handed"
+        else "failed"
+        if w["state"] == "failed"
+        else "waits on you"
+        if w["doer"] == "user"
+        else f"waits for {w['agent'] or w['doer'] or 'its doer'}"
+    )
 
 
 def docks(d, fleet, label):
@@ -610,14 +827,18 @@ def docks(d, fleet, label):
     for e in B.get("environments", []) + d["deploys"]:
         for x in e["deploys"]:
             x["dock"] = deploy_key(e["env"], x)
-            deps.setdefault(x["dock"], {"env": e["env"], "markers": []}).update({k: v for k, v in x.items() if k != "markers"})
+            deps.setdefault(x["dock"], {"env": e["env"], "markers": []}).update(
+                {k: v for k, v in x.items() if k != "markers"}
+            )
             deps[x["dock"]]["markers"] = x.get("markers") or deps[x["dock"]]["markers"]
         for w in e["waiting"]:
             w["dock"] = f"operation:{e['env']}/{w['key']}"
-            waits.setdefault(w["dock"], {"env": e["env"], "markers": []}).update({k: v for k, v in w.items() if k != "markers"})
+            waits.setdefault(w["dock"], {"env": e["env"], "markers": []}).update(
+                {k: v for k, v in w.items() if k != "markers"}
+            )
             waits[w["dock"]]["markers"] = w.get("markers") or waits[w["dock"]]["markers"]
     # the main level's, each role's session with the account the drive's `accounts` gives it (placed_on)
-    sessions = {agent[len(label) + 1:]: (s, a) for l, _, s, agent, a in placed_on(fleet) if l == label}
+    sessions = {agent[len(label) + 1 :]: (s, a) for l, _, s, agent, a in placed_on(fleet) if l == label}
     keys = {x["dock"] for x in walk(B, d["deploys"])} | {f"subscription:{a}" for _, a in sessions.values() if a}
 
     def link(key):
@@ -626,17 +847,27 @@ def docks(d, fleet, label):
     def named(node):
         """A lineage node as a row: its kind, its name and its label, a link where it has a dock."""
         n = nodes[node]
-        return {"text": f"{KIND[n['kind']]} {n['name']}" + (f" · {n['label']}" if n.get("label") else ""), "key": link(key_of(node))}
+        return {
+            "text": f"{KIND[n['kind']]} {n['name']}" + (f" · {n['label']}" if n.get("label") else ""),
+            "key": link(key_of(node)),
+        }
 
     def joined(node, way):
         """The rows of what the lineage joins to a node: those it leads to, those it came from, or both."""
-        return [named(e["to"] if e["from"] == node else e["from"]) for e in d["edges"]
-                if (e["from"] == node and way in ("out", "both")) or (e["to"] == node and way in ("in", "both"))]
+        return [
+            named(e["to"] if e["from"] == node else e["from"])
+            for e in d["edges"]
+            if (e["from"] == node and way in ("out", "both")) or (e["to"] == node and way in ("in", "both"))
+        ]
 
     def unit_row(u):
         """A unit in a bolt's dock, as its link in the ledger's chain: its stage, and its tasks while coded or verified."""
         tasks = f" {u['tasks'][0]}/{u['tasks'][1]}" if u.get("tasks") and u.get("stage") in ("code", "verify") else ""
-        return {"text": ("chore " if u.get("kind") == "chore" else "") + f"{u['unit']} · {stage_said(u.get('stage'))}{tasks}", "key": link(u["dock"])}
+        return {
+            "text": ("chore " if u.get("kind") == "chore" else "")
+            + f"{u['unit']} · {stage_said(u.get('stage'))}{tasks}",
+            "key": link(u["dock"]),
+        }
 
     def deploy_row(x):
         return {"text": f"deploy {x['to'][:7]} to {x['env']}", "key": link(x["dock"])}
@@ -650,61 +881,167 @@ def docks(d, fleet, label):
         node = f"signals/{s['signal']}"
         age = plan.age(board.when(s["at"]), read_at) if board.when(s["at"]) else None
         who = s["captured_by"] or "no one named"
-        out[s["dock"]] = dock("signal", words(s["first"] or s["signal"]), (s["kind"], f"captured by {who}", age and f"{age} ago"),
-                              facts=[("signal", s["signal"]), ("kind", s["kind"]), ("captured by", who), ("captured", s["at"]),
-                                     ("home", s["home"])],
-                              parts=[("assertion", [{"text": nodes[node]["label"]}] if nodes.get(node, {}).get("label") else
-                                      [{"text": s["first"]}] if s["first"] else []),
-                                     ("linked", joined(node, "both") if node in nodes else [])],
-                              history=d["histories"].get(node, []))
+        out[s["dock"]] = dock(
+            "signal",
+            words(s["first"] or s["signal"]),
+            (s["kind"], f"captured by {who}", age and f"{age} ago"),
+            facts=[
+                ("signal", s["signal"]),
+                ("kind", s["kind"]),
+                ("captured by", who),
+                ("captured", s["at"]),
+                ("home", s["home"]),
+            ],
+            parts=[
+                (
+                    "assertion",
+                    [{"text": nodes[node]["label"]}]
+                    if nodes.get(node, {}).get("label")
+                    else [{"text": s["first"]}]
+                    if s["first"]
+                    else [],
+                ),
+                ("linked", joined(node, "both") if node in nodes else []),
+            ],
+            history=d["histories"].get(node, []),
+        )
     for x in B["bolt_plan"]["proposals"]:
         node = f"proposal/{x['proposal']}"
-        out[x["dock"]] = dock("proposal", x["case"] or f"proposal {x['proposal']}",
-                              (f"proposal {x['proposal']}", x["by"] and f"by {x['by']}", x["opened"] and f"opened {x['opened']}"), form="sheet",
-                              facts=[("waiting on", "the user")], markers=x["markers"],
-                              parts=[("units and bolts", joined(node, "out") if node in nodes else [])],
-                              history=d["histories"].get(node, []))
+        out[x["dock"]] = dock(
+            "proposal",
+            x["case"] or f"proposal {x['proposal']}",
+            (f"proposal {x['proposal']}", x["by"] and f"by {x['by']}", x["opened"] and f"opened {x['opened']}"),
+            form="sheet",
+            facts=[("waiting on", "the user")],
+            markers=x["markers"],
+            parts=[("units and bolts", joined(node, "out") if node in nodes else [])],
+            history=d["histories"].get(node, []),
+        )
     for b, held in [(b, False) for b in B["bolt_plan"]["planned"]] + [(b, True) for b in B["construction"]]:
-        run = (" ".join(x for x in (f"on {b['host']}" if b["host"] else None, f"in stream {b['stream']}" if b.get("stream") else None) if x)
-               or "where it runs can't be told") if held else "planned, not started"
+        run = (
+            (
+                " ".join(
+                    x
+                    for x in (
+                        f"on {b['host']}" if b["host"] else None,
+                        f"in stream {b['stream']}" if b.get("stream") else None,
+                    )
+                    if x
+                )
+                or "where it runs can't be told"
+            )
+            if held
+            else "planned, not started"
+        )
         landed = landings.get(b["bolt"])
-        out[b["dock"]] = dock("bolt", b["bolt"], (b["repo"], run, held and stage_said(b["state"])), form="ledger",
-                              facts=[("goal", b["goal"]), ("repository", b["repo"]), ("host", b.get("host")), ("stream", b.get("stream")),
-                                     ("state", stage_said(b["state"]) if held else "planned"), ("server", b.get("url"))],
-                              markers=b.get("markers"),
-                              attention="every unit has landed, and the bolt is still in the plan" if held and b["state"] == "landed" else None,
-                              parts=[("units", [unit_row(u) for u in b["units"]]),
-                                     ("fixes", [{"text": f"{f['fix']} · {'merged' if f['merged'] else 'not merged'}", "key": link(f["dock"])}
-                                                for f in b.get("fixes", [])]),
-                                     ("landed", [{"text": f"landed {landed['at']}" + (f" by {landed['by']}" if landed["by"] else ""),
-                                                  "key": link(landed["dock"])}] if landed else []),
-                                     ("carried by", carrying(b["bolt"]))],
-                              history=d["histories"].get(f"bolt/{b['bolt']}", []))
+        out[b["dock"]] = dock(
+            "bolt",
+            b["bolt"],
+            (b["repo"], run, held and stage_said(b["state"])),
+            form="ledger",
+            facts=[
+                ("goal", b["goal"]),
+                ("repository", b["repo"]),
+                ("host", b.get("host")),
+                ("stream", b.get("stream")),
+                ("state", stage_said(b["state"]) if held else "planned"),
+                ("server", b.get("url")),
+            ],
+            markers=b.get("markers"),
+            attention="every unit has landed, and the bolt is still in the plan"
+            if held and b["state"] == "landed"
+            else None,
+            parts=[
+                ("units", [unit_row(u) for u in b["units"]]),
+                (
+                    "fixes",
+                    [
+                        {"text": f"{f['fix']} · {'merged' if f['merged'] else 'not merged'}", "key": link(f["dock"])}
+                        for f in b.get("fixes", [])
+                    ],
+                ),
+                (
+                    "landed",
+                    [
+                        {
+                            "text": f"landed {landed['at']}" + (f" by {landed['by']}" if landed["by"] else ""),
+                            "key": link(landed["dock"]),
+                        }
+                    ]
+                    if landed
+                    else [],
+                ),
+                ("carried by", carrying(b["bolt"])),
+            ],
+            history=d["histories"].get(f"bolt/{b['bolt']}", []),
+        )
         for u in b["units"]:
-            out[u["dock"]] = unit_dock(u, b, nodes, d["histories"], link, f"in {b['bolt']}" if held else f"planned in {b['bolt']}")
+            out[u["dock"]] = unit_dock(
+                u, b, nodes, d["histories"], link, f"in {b['bolt']}" if held else f"planned in {b['bolt']}"
+            )
         for f in b.get("fixes", []):
-            out[f["dock"]] = dock("fix", f["fix"], (f"fix of {b['bolt']}",),
-                                  facts=[("state", "merged" if f["merged"] else "not merged"), ("stage", (f.get("flume") or {}).get("stage")),
-                                         ("worktree", f["worktree"]), ("server", f["url"])],
-                                  parts=[("bolt", [{"text": b["bolt"], "key": link(b["dock"])}])])
+            out[f["dock"]] = dock(
+                "fix",
+                f["fix"],
+                (f"fix of {b['bolt']}",),
+                facts=[
+                    ("state", "merged" if f["merged"] else "not merged"),
+                    ("stage", (f.get("flume") or {}).get("stage")),
+                    ("worktree", f["worktree"]),
+                    ("server", f["url"]),
+                ],
+                parts=[("bolt", [{"text": b["bolt"], "key": link(b["dock"])}])],
+            )
     for u in B["bolt_plan"]["queue"]:
         out[u["dock"]] = unit_dock(u, None, nodes, d["histories"], link, "queued")
     for o in B["operation"]:
-        out[o["dock"]] = dock("landing", o["bolt"], ("landed " + o["at"] + (f" by {o['by']}" if o["by"] else ""),), form="record",
-                              facts=[("bolt", o["bolt"], link(f"bolt:{o['bolt']}")), ("landed", o["at"]), ("by", o["by"])],
-                              parts=[("units", [{"text": n, "key": link(f"unit:{n}")} for n in o["units"]]), ("carried by", carrying(o["bolt"]))],
-                              history=[e["Id"] for e in sorted(d["entries"].values(), key=lambda e: (e["At"], e["Id"]))
-                                       if e.get("Act") == "bolt.land" and f"bolt/{o['bolt']}" in e["On"] and not e.get("Refused")])
+        out[o["dock"]] = dock(
+            "landing",
+            o["bolt"],
+            ("landed " + o["at"] + (f" by {o['by']}" if o["by"] else ""),),
+            form="record",
+            facts=[("bolt", o["bolt"], link(f"bolt:{o['bolt']}")), ("landed", o["at"]), ("by", o["by"])],
+            parts=[
+                ("units", [{"text": n, "key": link(f"unit:{n}")} for n in o["units"]]),
+                ("carried by", carrying(o["bolt"])),
+            ],
+            history=[
+                e["Id"]
+                for e in sorted(d["entries"].values(), key=lambda e: (e["At"], e["Id"]))
+                if e.get("Act") == "bolt.land" and f"bolt/{o['bolt']}" in e["On"] and not e.get("Refused")
+            ],
+        )
     for key, x in deps.items():
         out[key] = deploy_dock(x, link)
     for key, w in waits.items():
-        out[key] = dock("operation", w["key"], (f"on {w['env']}", wait_said(w)), form="record",
-                        facts=[("state", wait_said(w)), ("environment", w["env"]), ("commit", w["to"]), ("held", "for the user's word" if w.get("held") else None),
-                               ("gate", w.get("gate")), ("at", w["at"])],
-                        markers=w["markers"], parts=[("text", [{"text": w["text"]}] if w["text"] else []), ("note", [{"text": w["note"]}] if w["note"] else [])])
+        out[key] = dock(
+            "operation",
+            w["key"],
+            (f"on {w['env']}", wait_said(w)),
+            form="record",
+            facts=[
+                ("state", wait_said(w)),
+                ("environment", w["env"]),
+                ("commit", w["to"]),
+                ("held", "for the user's word" if w.get("held") else None),
+                ("gate", w.get("gate")),
+                ("at", w["at"]),
+            ],
+            markers=w["markers"],
+            parts=[
+                ("text", [{"text": w["text"]}] if w["text"] else []),
+                ("note", [{"text": w["note"]}] if w["note"] else []),
+            ],
+        )
     for account in sorted({a for _, a in sessions.values() if a}):
-        rows = [{"text": f"{label}-{role} · {p['machine']} session {s}"} for role, (s, a) in sessions.items() if a == account]
-        out[f"subscription:{account}"] = dock("subscription", account, ("Claude account",), parts=[("sessions on it", rows)])
+        rows = [
+            {"text": f"{label}-{role} · {p['machine']} session {s}"}
+            for role, (s, a) in sessions.items()
+            if a == account
+        ]
+        out[f"subscription:{account}"] = dock(
+            "subscription", account, ("Claude account",), parts=[("sessions on it", rows)]
+        )
     for key, pg in out.items():
         pg["to"] = word_to(key, label)
     return out
@@ -747,13 +1084,23 @@ def unit_dock(u, b, nodes, histories, link, where):
     """A unit's or chore's dock: in a started bolt's ledger, planned in one not started, or queued, its head a slip's."""
     kind = "chore" if u.get("kind") == "chore" else "unit"
     node = f"{kind}/{u['unit']}"
-    return dock(kind, u["unit"], (kind, where), form="slip" if b is None else None,
-                facts=[("bolt", b and b["bolt"], b and link(b["dock"])), ("repository", (b or u).get("repo")),
-                       ("stage", stage_said(u.get("stage")) if b else "queued"),
-                       ("tasks", f"{u['tasks'][0]} of {u['tasks'][1]} tasks" if u.get("tasks") else None),
-                       ("worktree", u.get("worktree")), ("server", u.get("url")), ("sources", ", ".join(u.get("sources") or []))],
-                parts=[("intent", [{"text": nodes[node]["label"]}] if nodes.get(node, {}).get("label") else [])],
-                history=histories.get(node, []))
+    return dock(
+        kind,
+        u["unit"],
+        (kind, where),
+        form="slip" if b is None else None,
+        facts=[
+            ("bolt", b and b["bolt"], b and link(b["dock"])),
+            ("repository", (b or u).get("repo")),
+            ("stage", stage_said(u.get("stage")) if b else "queued"),
+            ("tasks", f"{u['tasks'][0]} of {u['tasks'][1]} tasks" if u.get("tasks") else None),
+            ("worktree", u.get("worktree")),
+            ("server", u.get("url")),
+            ("sources", ", ".join(u.get("sources") or [])),
+        ],
+        parts=[("intent", [{"text": nodes[node]["label"]}] if nodes.get(node, {}).get("label") else [])],
+        history=histories.get(node, []),
+    )
 
 
 def deploy_dock(x, link):
@@ -764,30 +1111,77 @@ def deploy_dock(x, link):
     else:
         carried = []
         for n in x.get("notes") or [{"bolt": b, "proposals": []} for b in x["bolts"]]:
-            carried.append({"text": f"bolt {n['bolt']}", "key": link(f"landing:{n['bolt']}") or link(f"bolt:{n['bolt']}")})
-            carried += [{"text": f"proposal {q['proposal']}" + (f" · {q['label']}" if q["label"] else ""), "key": link(f"proposal:{q['proposal']}")}
-                        for q in n["proposals"]]
+            carried.append(
+                {"text": f"bolt {n['bolt']}", "key": link(f"landing:{n['bolt']}") or link(f"bolt:{n['bolt']}")}
+            )
+            carried += [
+                {
+                    "text": f"proposal {q['proposal']}" + (f" · {q['label']}" if q["label"] else ""),
+                    "key": link(f"proposal:{q['proposal']}"),
+                }
+                for q in n["proposals"]
+            ]
         carried = carried or [{"text": "no landing"}]
-    return dock("deploy", f"deploy {x['to'][:7]}", (f"on {x['env']}", deploy_said(x)),
-                form="record",
-                facts=[("environment", x["env"]), ("to", x["to"]), ("from", x["from"] if x["from"] not in (None, "", "none") else "nothing deployed"),
-                       ("word", word_said(x)), ("offered", x["offered"]), ("started", x["started"]), ("ended", x["ended"]), ("outcome", x["outcome"])],
-                markers=x["markers"],
-                parts=[("steps", [{"text": " ".join(s for s in (s["step"], s["outcome"]) if s)} for s in x["steps"]]),
-                       ("checks", [{"text": " ".join(t for t in (c.get("name"), c.get("state"), c.get("verdict") and f"({c['verdict']} than before)",
-                                                                  c.get("detail")) if t)} for c in x.get("checks") or []]),
-                       ("carried", carried),
-                       ("after the deploy", [{"text": " · ".join(t for t in (a["key"], a["doer"], a["state"], a["note"]) if t)} for a in x.get("after") or []])])
+    return dock(
+        "deploy",
+        f"deploy {x['to'][:7]}",
+        (f"on {x['env']}", deploy_said(x)),
+        form="record",
+        facts=[
+            ("environment", x["env"]),
+            ("to", x["to"]),
+            ("from", x["from"] if x["from"] not in (None, "", "none") else "nothing deployed"),
+            ("word", word_said(x)),
+            ("offered", x["offered"]),
+            ("started", x["started"]),
+            ("ended", x["ended"]),
+            ("outcome", x["outcome"]),
+        ],
+        markers=x["markers"],
+        parts=[
+            ("steps", [{"text": " ".join(s for s in (s["step"], s["outcome"]) if s)} for s in x["steps"]]),
+            (
+                "checks",
+                [
+                    {
+                        "text": " ".join(
+                            t
+                            for t in (
+                                c.get("name"),
+                                c.get("state"),
+                                c.get("verdict") and f"({c['verdict']} than before)",
+                                c.get("detail"),
+                            )
+                            if t
+                        )
+                    }
+                    for c in x.get("checks") or []
+                ],
+            ),
+            ("carried", carried),
+            (
+                "after the deploy",
+                [
+                    {"text": " · ".join(t for t in (a["key"], a["doer"], a["state"], a["note"]) if t)}
+                    for a in x.get("after") or []
+                ],
+            ),
+        ],
+    )
 
 
 # ------------------------------------------------------------------------------------------------- the file
+
 
 def header(made):
     """As of when and which commit the page was drawn from; both commits, the run record's and the plan's, should the
     board's read have found the branch at another (read.1)."""
     plan_tip = made.get("plan")
-    return (f"as of {made['at'][:10]} {made['at'][11:16]}Z · {made['label']}/main {made['commit'][:7]}"
-            + (f" for the run record, {plan_tip[:7]} for the board and labels" if plan_tip and plan_tip != made["commit"] else ""))
+    return f"as of {made['at'][:10]} {made['at'][11:16]}Z · {made['label']}/main {made['commit'][:7]}" + (
+        f" for the run record, {plan_tip[:7]} for the board and labels"
+        if plan_tip and plan_tip != made["commit"]
+        else ""
+    )
 
 
 def beside(path, label, other):
@@ -818,19 +1212,33 @@ def nav(labels, label, path):
     """A link to the fleet page in the layout of this page's file, path (fleet_back), where it can be told; then the
     drives in the teams file's order, this page's marked current and each other a link to its page in that layout
     (beside), or named without a link when that layout names no drive."""
+
     def part(l):
         if l == label:
             return f'<span class="part" aria-current="page">{html.escape(l)}</span>'
         link = beside(path, label, l)
-        return f'<a class="part" href="{html.escape(link)}">{html.escape(l)}</a>' if link else f'<span class="part">{html.escape(l)}</span>'
+        return (
+            f'<a class="part" href="{html.escape(link)}">{html.escape(l)}</a>'
+            if link
+            else f'<span class="part">{html.escape(l)}</span>'
+        )
+
     back = fleet_back(path, label)
-    return (f'<a class="part fleet" href="{html.escape(back)}" title="every drive">fleet</a>' if back else "") + "".join(part(l) for l in labels)
+    return (
+        f'<a class="part fleet" href="{html.escape(back)}" title="every drive">fleet</a>' if back else ""
+    ) + "".join(part(l) for l in labels)
 
 
 def embedded(d):
     """The data as JSON a script block can hold, every < escaped so nothing in it can end the block."""
     text = json.dumps(d, separators=(",", ":"), ensure_ascii=False)
-    return text.replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
+    return (
+        text.replace("<", "\\u003c")
+        .replace(">", "\\u003e")
+        .replace("&", "\\u0026")
+        .replace("\u2028", "\\u2028")
+        .replace("\u2029", "\\u2029")
+    )
 
 
 def template(path, *marks):
@@ -844,7 +1252,9 @@ def template(path, *marks):
 def render(d, path):
     """The page to be written to path: the template with the drives' links in their placeholder, and the data in
     its own (embedded)."""
-    return template(TEMPLATE, DATA, DRIVES).replace(DRIVES, nav(d["drives"], d["label"], path)).replace(DATA, embedded(d))
+    return (
+        template(TEMPLATE, DATA, DRIVES).replace(DRIVES, nav(d["drives"], d["label"], path)).replace(DATA, embedded(d))
+    )
 
 
 def render_fleet(d):
@@ -875,11 +1285,17 @@ def page(fleet, a):
     repo, ref = plan.state_of(fleet, label)
     day, stamp = record.when(a.since) if a.since else ("0000-00-00", None)
     tips = {}
-    entries, missing = record.gather(fleet, [label], day, tips)  # the branch alone: no host is asked for the record (read.5)
+    entries, missing = record.gather(
+        fleet, [label], day, tips
+    )  # the branch alone: no host is asked for the record (read.5)
     branch = f"{label}/main"
     if missing:
-        fail(f"no page is written: {branch} of {repo} could not be read ({missing.get(branch)}), and the page names the commit it is drawn from")
-    tip = tips.get(label) or fail(f"no page is written: {branch} of {repo} is not started, so there is no commit to draw from: crew state init {label}")
+        fail(
+            f"no page is written: {branch} of {repo} could not be read ({missing.get(branch)}), and the page names the commit it is drawn from"
+        )
+    tip = tips.get(label) or fail(
+        f"no page is written: {branch} of {repo} is not started, so there is no commit to draw from: crew state init {label}"
+    )
     # The board's read, of this drive alone: the branch's tip is the one just fetched, so both views are of one
     # commit. A host, plan or signal home it could not read is in the board's attention, and the page still written.
     read = board.flow_read(fleet, [label])
@@ -888,9 +1304,18 @@ def page(fleet, a):
     part = bd["drives"][0]
     pl = next((f[3] for f in read["found"] if f[0] == label and f[2] == part["plan"]), None)
     d = data(entries, stamp)
-    unreachable = describe(fleet, label, repo, part["plan"] or tip, d, pl, read["sv"] if pl else None)  # hosts, for their kits alone
-    d["made"] = {"at": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "label": label, "repo": repo, "commit": tip, "plan": part["plan"], "since": stamp,
-                 "unreachable": unreachable}
+    unreachable = describe(
+        fleet, label, repo, part["plan"] or tip, d, pl, read["sv"] if pl else None
+    )  # hosts, for their kits alone
+    d["made"] = {
+        "at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "label": label,
+        "repo": repo,
+        "commit": tip,
+        "plan": part["plan"],
+        "since": stamp,
+        "unreachable": unreachable,
+    }
     d["board"] = dict(part, read_at=bd["read_at"], unread=bd["unread"])
     d["deploys"] = deploys(d, entries, fleet["drives"][label]["machine"], stamp)
     d["docks"] = docks(d, fleet, label)
@@ -954,13 +1379,17 @@ def main(argv):
     ap.add_argument("--fleet", action="store_true")
     ap.add_argument("--out")
     ap.add_argument("--since")
-    ap.add_argument("--json", action="store_true", help=argparse.SUPPRESS)  # the page's data, for tests: nothing is written
+    ap.add_argument(
+        "--json", action="store_true", help=argparse.SUPPRESS
+    )  # the page's data, for tests: nothing is written
     crew.answer_usage(ap, argv)
     plan.need_recutils()
     a = ap.parse_args(argv)
     if a.fleet:
         a.label is None or fail(f"crew page takes a drive's label or --fleet, not both: {a.label} and --fleet")
-        a.since is None or fail("crew page --fleet takes no --since: the fleet page reads the run record in the board's window")
+        a.since is None or fail(
+            "crew page --fleet takes no --since: the fleet page reads the run record in the board's window"
+        )
         return fleet_page(crew.load(), a)
     a.label or fail("crew page takes a drive's label, or --fleet for every drive")
     page(crew.load(), a)

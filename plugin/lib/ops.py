@@ -62,6 +62,7 @@ Every command acts on the drive's operations where its main level runs, on that 
 entries on env/<env>: run anywhere else, it is run there, as the one asking. An environment is a machine of the fleet,
 named as the deployer names it.
 """
+
 import argparse, datetime, json, pathlib, re, subprocess, sys
 
 LIB = pathlib.Path(__file__).resolve().parent
@@ -220,6 +221,7 @@ def step_cards(es, entries):
     (entries): {key, card, by, named, envs}, named the steps it names (card_steps), envs the environments its Heads
     name, its key's alone when it records none, on each of which it is the open step card (record 0031 §5)."""
     import cards  # its decisions only: what the run record shows posted and closed
+
     out = []
     for c in cards.posted_cards(entries):
         if c["state"] is None and re.fullmatch(r"op/[a-z0-9][a-z0-9-]*/\d+", c["key"]):
@@ -234,7 +236,11 @@ def group_key(group, opened):
     steps, the one naming its earliest-recorded step when several do, as the cards from before record 0070 each named
     one host's; with none open, op/<env>/<n> of its first-recorded step."""
     order = [k for _, k, _ in group["steps"]]
-    hits = [(min(order.index(s) for s in o["named"] if s in order), o["key"]) for o in opened if any(s in order for s in o["named"])]
+    hits = [
+        (min(order.index(s) for s in o["named"] if s in order), o["key"])
+        for o in opened
+        if any(s in order for s in o["named"])
+    ]
     if hits:
         return min(hits)[1]
     n, k, _ = group["steps"][0]
@@ -271,8 +277,16 @@ def waited_on(handed, es, env):
             continue
         mine = [(k, steps[k]) for k, w in worded.items() if w == words_of(s["text"]) and k in steps]
         k, latest = max(mine, key=lambda kv: (kv[1]["At"], kv[1]["Id"])) if mine else (None, None)
-        out.append(dict(n=s["n"], text=s["text"], why=s.get("why"), to=(k[1] or None) if k else None, key=k[2] if k else None,
-                        state=latest.get("State") if latest else None))
+        out.append(
+            dict(
+                n=s["n"],
+                text=s["text"],
+                why=s.get("why"),
+                to=(k[1] or None) if k else None,
+                key=k[2] if k else None,
+                state=latest.get("State") if latest else None,
+            )
+        )
     return out
 
 
@@ -281,7 +295,11 @@ def marked_before(doer, text, handed):
     step the offer was handed marked before (handed_steps'). The deployer records such a step as it records any
     user's step, with no mark, so crew carries the offer's mark onto the record by the
     step's words."""
-    return doer == "user" and bool(words_of(text)) and any(s.get("before") and words_of(s["text"]) == words_of(text) for s in handed or [])
+    return (
+        doer == "user"
+        and bool(words_of(text))
+        and any(s.get("before") and words_of(s["text"]) == words_of(text) for s in handed or [])
+    )
 
 
 def deploy_waits(es, env, handed=None):
@@ -290,10 +308,16 @@ def deploy_waits(es, env, handed=None):
     env marked before that still waits. Each {text, k, state}, k its (env, to, key), None while its deployer has not
     recorded it."""
     if handed is not None:
-        return [dict(text=w["text"], k=(env, w["to"] or "", w["key"]) if w["key"] else None, state=w["state"])
-                for w in waited_on(handed, es, env) if w["state"] != "done"]
-    return [dict(text=step_words(x.get("Text"))[0] or k[2], k=k, state=x.get("State")) for k, x in state(es)[2].items()
-            if k[0] == env and x.get("Doer") == "user" and waits_before(x) and x.get("State") in WAITING]
+        return [
+            dict(text=w["text"], k=(env, w["to"] or "", w["key"]) if w["key"] else None, state=w["state"])
+            for w in waited_on(handed, es, env)
+            if w["state"] != "done"
+        ]
+    return [
+        dict(text=step_words(x.get("Text"))[0] or k[2], k=k, state=x.get("State"))
+        for k, x in state(es)[2].items()
+        if k[0] == env and x.get("Doer") == "user" and waits_before(x) and x.get("State") in WAITING
+    ]
 
 
 def waits_said(env, waits, rowed):
@@ -301,12 +325,17 @@ def waits_said(env, waits, rowed):
     words and the card it is asked on (rowed, keyed's), or that its deployer has not recorded it on env yet, or the
     state it is recorded in."""
     import cards  # its words only
+
     said = []
     for w in waits:
         words = f'your step "{cards.by_words(w["text"], 60)}"'
-        said.append(f"{words}, asked on {rowed[w['k']]}" if w["k"] in rowed else
-                    f"{words}, which its deployer has not recorded on {env} yet" if not w["k"] else
-                    f"{words}, recorded {w['state']}")
+        said.append(
+            f"{words}, asked on {rowed[w['k']]}"
+            if w["k"] in rowed
+            else f"{words}, which its deployer has not recorded on {env} yet"
+            if not w["k"]
+            else f"{words}, recorded {w['state']}"
+        )
     return cards.joined(list(dict.fromkeys(said)))
 
 
@@ -335,6 +364,7 @@ def rows(fleet, label, es, entries=(), handed=None):
     (gate_of) said as the deploy waiting at its gate for the user. Each row's card is raised by crew in main-level ops's
     name (briefs.11); a step's row carries the heads its card names (head_word) and the deployer's key of its step."""
     import cards  # its words only
+
     offers, _, _ = state(es)
     rowed = keyed(es, entries)
     out = []
@@ -342,11 +372,26 @@ def rows(fleet, label, es, entries=(), handed=None):
         to, base = e["Head"], e.get("Base") or "none"
         waits = deploy_waits(es, env, (handed or {}).get(env) if env in (handed or {}) else None)
         head = f"deploy {env} ({label}) to {to[:7]}, from {base[:7] if base != 'none' else 'nothing deployed'}: "
-        what = [head + (f"it waits on {waits_said(env, waits, rowed)}, and crew raises its card in {label}-ops's name once "
-                        f"{'that is' if len(waits) == 1 else 'each is'} done" if waits else
-                        f"crew raises its card in {label}-ops's name, and holding it is the word to deploy")]
-        out.append(dict(group="operations", label=label, key=f"deploy/{env}", at=e["At"], what=what,
-                        cmds=[("answer", f"crew ops approve {env} --to {to} --label {label}")], **({"asks": False} if waits else {})))
+        what = [
+            head
+            + (
+                f"it waits on {waits_said(env, waits, rowed)}, and crew raises its card in {label}-ops's name once "
+                f"{'that is' if len(waits) == 1 else 'each is'} done"
+                if waits
+                else f"crew raises its card in {label}-ops's name, and holding it is the word to deploy"
+            )
+        ]
+        out.append(
+            dict(
+                group="operations",
+                label=label,
+                key=f"deploy/{env}",
+                at=e["At"],
+                what=what,
+                cmds=[("answer", f"crew ops approve {env} --to {to} --label {label}")],
+                **({"asks": False} if waits else {}),
+            )
+        )
     opened = step_cards(es, entries)
     for g in groups(es):
         key = group_key(g, opened)
@@ -357,18 +402,45 @@ def rows(fleet, label, es, entries=(), handed=None):
             what = [f"{deploy} waits at its gate ({label}), yours to approve there: {link}"]
         else:
             hosts = list(dict.fromkeys(s[0] for _, s, _ in g["steps"]))
-            after = (f"on {cards.joined(hosts)}" if len(hosts) > 1 else f"after the deploy of {env} to {to[:7]}" if to else f"on {env}")
-            whose = ("yours to do" + (", one answer settling it on each" if len(hosts) > 1 else "") if e.get("Doer") == "user"
-                     else f"{e.get('Agent') or e.get('Doer')}'s, held for your word")
+            after = (
+                f"on {cards.joined(hosts)}"
+                if len(hosts) > 1
+                else f"after the deploy of {env} to {to[:7]}"
+                if to
+                else f"on {env}"
+            )
+            whose = (
+                "yours to do" + (", one answer settling it on each" if len(hosts) > 1 else "")
+                if e.get("Doer") == "user"
+                else f"{e.get('Agent') or e.get('Doer')}'s, held for your word"
+            )
             what = [f"an operation {after} ({label}), {whose}: {e.get('Text') or k}"]
         if g["shared"]:
-            cmds = [(s, f"crew ops settle {key} --state {'done' if s == 'done' else 'declined'} --label {label}") for s in ("done", "decline")]
+            cmds = [
+                (s, f"crew ops settle {key} --state {'done' if s == 'done' else 'declined'} --label {label}")
+                for s in ("done", "decline")
+            ]
         else:
             to_arg = f" --to {to}" if to else ""
-            cmds = [(s, f"crew ops step {env}{to_arg} --key {k} --state {'done' if s == 'done' else 'declined'} --label {label}")
-                    for s in ("done", "decline")]
-        out.append(dict(group="operations", label=label, key=key, at=e["At"], what=what, cmds=cmds,
-                        heads=[head_word(s) for _, s, _ in g["steps"]], step=k))
+            cmds = [
+                (
+                    s,
+                    f"crew ops step {env}{to_arg} --key {k} --state {'done' if s == 'done' else 'declined'} --label {label}",
+                )
+                for s in ("done", "decline")
+            ]
+        out.append(
+            dict(
+                group="operations",
+                label=label,
+                key=key,
+                at=e["At"],
+                what=what,
+                cmds=cmds,
+                heads=[head_word(s) for _, s, _ in g["steps"]],
+                step=k,
+            )
+        )
     return out
 
 
@@ -381,10 +453,22 @@ def landings(es):
     entry has none."""
     out = []
     for e in es:
-        bolt = next((o[5:] for o in e["On"] if o.startswith("bolt/")), None) if e.get("Act") == "bolt.land" and not e.get("Refused") else None
+        bolt = (
+            next((o[5:] for o in e["On"] if o.startswith("bolt/")), None)
+            if e.get("Act") == "bolt.land" and not e.get("Refused")
+            else None
+        )
         if bolt:
-            out.append(dict(bolt=bolt, units=[o[5:] for o in e["On"] if o.startswith("unit/")], at=e["At"], by=e.get("By"),
-                            repo=e.get("Repo"), head=e.get("Head")))
+            out.append(
+                dict(
+                    bolt=bolt,
+                    units=[o[5:] for o in e["On"] if o.startswith("unit/")],
+                    at=e["At"],
+                    by=e.get("By"),
+                    repo=e.get("Repo"),
+                    head=e.get("Head"),
+                )
+            )
     return out
 
 
@@ -396,13 +480,13 @@ def carried(to, frm, lands):
     at = next((i for i, l in enumerate(lands) if l["head"] and l["head"] == to), None)
     if at is None:
         return None, f"{to[:7]} is no landing's commit in the record"
-    mine = [l for l in lands[:at + 1] if l["repo"] == lands[at]["repo"]]
+    mine = [l for l in lands[: at + 1] if l["repo"] == lands[at]["repo"]]
     if frm in (None, "", "none"):
         return [l["bolt"] for l in mine], None
     start = next((i for i, l in enumerate(mine) if l["head"] == frm), None)
     if start is None:
         return None, f"{frm[:7]} is no landing's commit in the record"
-    return [l["bolt"] for l in mine[start + 1:]], None
+    return [l["bolt"] for l in mine[start + 1 :]], None
 
 
 # How crew reads a deploy's range on its kit's main: each first-parent commit, its parents, its subject, and the
@@ -421,7 +505,15 @@ def first_parents(text):
         if len(f) != 5 or not SHA.match(f[0]):
             return None
         pr = PULL.search(f[4])
-        out.append(dict(sha=f[0], parents=f[1].split(), subject=f[2], landed=f[3].strip() or None, pr=int(pr.group(1)) if pr else None))
+        out.append(
+            dict(
+                sha=f[0],
+                parents=f[1].split(),
+                subject=f[2],
+                landed=f[3].strip() or None,
+                pr=int(pr.group(1)) if pr else None,
+            )
+        )
     return out
 
 
@@ -444,13 +536,26 @@ def kit_holding(fleet, label, to):
     else the one in the folder of a drive there that lists it): (its kept entry, {"name", "repo", "dir", "main"}, None),
     or (None, why) where no kit, or more than one, holds it (read.1)."""
     import plan
+
     p = crew.drive_of(fleet, label)
-    held = [k for k in crew.kept(fleet, p["machine"]) if pathlib.Path(k["main"]).is_dir()
-            and subprocess.run(["git", "-C", k["main"], "cat-file", "-e", f"{to}^{{commit}}"], capture_output=True, text=True,
-                               env=plan.gitenv()).returncode == 0]
+    held = [
+        k
+        for k in crew.kept(fleet, p["machine"])
+        if pathlib.Path(k["main"]).is_dir()
+        and subprocess.run(
+            ["git", "-C", k["main"], "cat-file", "-e", f"{to}^{{commit}}"],
+            capture_output=True,
+            text=True,
+            env=plan.gitenv(),
+        ).returncode
+        == 0
+    ]
     if len(held) != 1:
-        return None, (f"{to[:7]} is a commit of {len(held)} kits {label}'s main level keeps on {p['machine']}" if held
-                      else f"{to[:7]} is a commit of no kit {label}'s main level keeps on {p['machine']}")
+        return None, (
+            f"{to[:7]} is a commit of {len(held)} kits {label}'s main level keeps on {p['machine']}"
+            if held
+            else f"{to[:7]} is a commit of no kit {label}'s main level keeps on {p['machine']}"
+        )
     return held[0], None
 
 
@@ -463,8 +568,10 @@ def offer_refusal(deployers, kit, why=None):
     if kit is None:
         return f"crew offers no deploy: {why}; nothing is offered"
     if kit["repo"] not in deployers:
-        return (f"crew offers no deploy of {kit['repo']}: this host's teams file names no deployer for it in `deployers`, "
-                f"which names " + (", ".join(deployers) or "none") + "; nothing is offered")
+        return (
+            f"crew offers no deploy of {kit['repo']}: this host's teams file names no deployer for it in `deployers`, "
+            f"which names " + (", ".join(deployers) or "none") + "; nothing is offered"
+        )
     return None
 
 
@@ -476,13 +583,18 @@ def kit_range(fleet, label, frm, to):
 
     def git(where, *args):
         return subprocess.run(["git", "-C", where, *args], capture_output=True, text=True, env=plan.gitenv())
+
     kit, why = kit_holding(fleet, label, to)
     if why:
         return None, None, why
     held = [kit["main"]]
     r = git(held[0], "log", "--first-parent", f"--format={RANGE}", f"{frm}..{to}")
     if r.returncode:
-        return None, None, f"git can't read {frm[:7]}..{to[:7]} in {held[0]}: " + ((r.stderr or "").strip() or f"exit {r.returncode}")
+        return (
+            None,
+            None,
+            f"git can't read {frm[:7]}..{to[:7]} in {held[0]}: " + ((r.stderr or "").strip() or f"exit {r.returncode}"),
+        )
     commits = first_parents(r.stdout)
     if commits is None:
         return None, None, f"git's log of {frm[:7]}..{to[:7]} in {held[0]} is not in the form crew reads"
@@ -491,8 +603,12 @@ def kit_range(fleet, label, frm, to):
     if seconds:
         r = git(held[0], "log", "--no-walk=unsorted", "--format=%H%x1f%s", *seconds)
         if r.returncode:
-            return None, None, f"git can't read the branches landed in {frm[:7]}..{to[:7]} in {held[0]}: " + (
-                (r.stderr or "").strip() or f"exit {r.returncode}")
+            return (
+                None,
+                None,
+                f"git can't read the branches landed in {frm[:7]}..{to[:7]} in {held[0]}: "
+                + ((r.stderr or "").strip() or f"exit {r.returncode}"),
+            )
         merged = dict(line.split("\x1f", 1) for line in r.stdout.splitlines() if "\x1f" in line)
     return commits, merged, None
 
@@ -527,11 +643,24 @@ def environments(es, since=None, entries=()):
         E = envs.setdefault(env, {"deploys": [], "open": {}, "word": None, "started": set()})
 
         def new(frm, offered, answer):
-            d = {"to": to, "from": frm, "offered": offered, "word": None, "answer": answer, "spent": None, "started": None, "ended": None,
-                 "outcome": None, "steps": [], "checks": None, "at": e["At"]}
+            d = {
+                "to": to,
+                "from": frm,
+                "offered": offered,
+                "word": None,
+                "answer": answer,
+                "spent": None,
+                "started": None,
+                "ended": None,
+                "outcome": None,
+                "steps": [],
+                "checks": None,
+                "at": e["At"],
+            }
             E["deploys"].append(d)
             E["open"][to] = d
             return d
+
         d = E["open"].get(to)
         if act == "ops.offer":
             for o in [o for o in E["open"].values() if o["to"] != to and o["answer"] == "waiting" and not o["started"]]:
@@ -542,7 +671,9 @@ def environments(es, since=None, entries=()):
             E["word"], E["started"] = e, set()
             if not d:
                 continue
-            for o in [o for o in E["open"].values() if o["to"] != to and o["answer"] == "approved" and not o["started"]]:
+            for o in [
+                o for o in E["open"].values() if o["to"] != to and o["answer"] == "approved" and not o["started"]
+            ]:
                 o.update(answer="replaced", at=e["At"])
                 del E["open"][o["to"]]
             d.update(word={"at": e["At"], "by": e.get("By")}, answer="approved", at=e["At"])
@@ -575,15 +706,42 @@ def environments(es, since=None, entries=()):
             if since and d["at"] < since and not any(d is o for o in E["open"].values()):
                 continue
             bolts, why = carried(d["to"], d["from"], lands)
-            after = [{"key": key, "state": x.get("State"), "doer": x.get("Doer"), "agent": x.get("Agent"), "at": x["At"], "note": x.get("Note")}
-                     for (en, t, key), x in steps.items() if en == env and t == d["to"]]
+            after = [
+                {
+                    "key": key,
+                    "state": x.get("State"),
+                    "doer": x.get("Doer"),
+                    "agent": x.get("Agent"),
+                    "at": x["At"],
+                    "note": x.get("Note"),
+                }
+                for (en, t, key), x in steps.items()
+                if en == env and t == d["to"]
+            ]
             row = f"deploy/{env}" if d["answer"] == "waiting" else None
-            waits = list(dict.fromkeys(rowed[w["k"]] for w in deploy_waits(es, env) if w["k"] in rowed)) if row and env in offers else []
+            waits = (
+                list(dict.fromkeys(rowed[w["k"]] for w in deploy_waits(es, env) if w["k"] in rowed))
+                if row and env in offers
+                else []
+            )
             deploys.append(dict(d, bolts=bolts, bolts_why=why, after=after, row=row, waits=waits))
-        waiting = [{"key": key, "to": t or None, "state": x.get("State"), "doer": x.get("Doer"), "agent": x.get("Agent"), "at": x["At"],
-                    "text": next((l.strip() for l in (x.get("Text") or "").splitlines() if l.strip()), None), "note": x.get("Note"),
-                    "held": held(x), "gate": gate_of(x), "row": rowed.get((en, t, key))}
-                   for n, (en, t, key), x in numbered(steps) if en == env and x.get("State") in WAITING]
+        waiting = [
+            {
+                "key": key,
+                "to": t or None,
+                "state": x.get("State"),
+                "doer": x.get("Doer"),
+                "agent": x.get("Agent"),
+                "at": x["At"],
+                "text": next((l.strip() for l in (x.get("Text") or "").splitlines() if l.strip()), None),
+                "note": x.get("Note"),
+                "held": held(x),
+                "gate": gate_of(x),
+                "row": rowed.get((en, t, key)),
+            }
+            for n, (en, t, key), x in numbered(steps)
+            if en == env and x.get("State") in WAITING
+        ]
         out[env] = {"deploys": deploys, "waiting": waiting}
     return out
 
@@ -591,7 +749,9 @@ def environments(es, since=None, entries=()):
 # ----------------------------------------------------------------- the deploy's and the step's cards (record 0031)
 
 RELEASE = re.compile(r"^##\s+\[?([^\]\s(]+)", re.M)  # a release's heading in git-cliff's Markdown: ## v0.3.0 (date)
-FIELD = re.compile(r"(?:^|\s)[-*]\s+(why|where|command|done):\s*", re.I)  # a field of a step's text, on a line or flattened
+FIELD = re.compile(
+    r"(?:^|\s)[-*]\s+(why|where|command|done):\s*", re.I
+)  # a field of a step's text, on a line or flattened
 CARRIED = ("ok", "done")  # a deploy's end that left its environment running its commit
 
 
@@ -613,8 +773,10 @@ def handed_steps(text, env, label):
             continue
         f = line.split("\t", 6)
         if len(f) != 7 or f[0] != "step" or f[2] not in DOERS or not f[6].strip():
-            return None, (f"line {i} is no step crew reads: step <n> <doer> <when> <environments> <why> <text>, "
-                          f"tab-separated, the doer {', '.join(DOERS[:-1])} or {DOERS[-1]}")
+            return None, (
+                f"line {i} is no step crew reads: step <n> <doer> <when> <environments> <why> <text>, "
+                f"tab-separated, the doer {', '.join(DOERS[:-1])} or {DOERS[-1]}"
+            )
         when = f[3].split()
         if BEFORE in when and f[2] != "user":
             return None, f"line {i} is a step the deploy waits on, which is the user's alone, with the doer {f[2]}"
@@ -622,9 +784,20 @@ def handed_steps(text, env, label):
         if envs and env not in envs:
             continue
         if BEFORE in when and any(s["before"] and s["n"] == f[1].strip() for s in out):
-            return None, f"line {i} numbers a step the deploy waits on {f[1].strip()}, as an earlier line does, so the two can't be told apart"
-        out.append(dict(n=f[1].strip(), text=f[6].strip(), doer=doer_of(f[2], None, label, env), held="held" in when,
-                        before=BEFORE in when, why=f[5].strip() or None))
+            return (
+                None,
+                f"line {i} numbers a step the deploy waits on {f[1].strip()}, as an earlier line does, so the two can't be told apart",
+            )
+        out.append(
+            dict(
+                n=f[1].strip(),
+                text=f[6].strip(),
+                doer=doer_of(f[2], None, label, env),
+                held="held" in when,
+                before=BEFORE in when,
+                why=f[5].strip() or None,
+            )
+        )
     return out, None
 
 
@@ -647,11 +820,30 @@ def deploy_facts(env, offer, es, ranged, notes=None, steps=None, waited=None):
     base = None if base in (None, "", "none") else base
     commits, merged, why = ranged if base else (None, None, None)
     lands = range_landings(commits, merged or {}, landings(es)) if commits is not None else []
-    before = sorted({env_of(e) for e in es if e.get("Act") == "ops.deploy" and e.get("Phase") == "end" and e.get("Head") == to
-                     and e.get("Outcome") in CARRIED and env_of(e) not in (None, env)})
-    return dict(env=env, head=to, base=base, landings=lands, landings_why=why,
-                notes=notes or None, release=release_of(notes), steps=[s for s in steps or [] if not s.get("before")],
-                waited=list(waited or []), before=before, after=[])
+    before = sorted(
+        {
+            env_of(e)
+            for e in es
+            if e.get("Act") == "ops.deploy"
+            and e.get("Phase") == "end"
+            and e.get("Head") == to
+            and e.get("Outcome") in CARRIED
+            and env_of(e) not in (None, env)
+        }
+    )
+    return dict(
+        env=env,
+        head=to,
+        base=base,
+        landings=lands,
+        landings_why=why,
+        notes=notes or None,
+        release=release_of(notes),
+        steps=[s for s in steps or [] if not s.get("before")],
+        waited=list(waited or []),
+        before=before,
+        after=[],
+    )
 
 
 def deploy_move(es, env, held_card, waits=(), rowed=None, answered=False):
@@ -669,16 +861,31 @@ def deploy_move(es, env, held_card, waits=(), rowed=None, answered=False):
     if not offer:
         return None, f"no deploy of {env} is offered"
     if waits and held_card and not answered and env not in words:
-        return "withdraw", f"It now waits on {waits_said(env, waits, rowed or {})}: its card is raised again once that is done."
+        return (
+            "withdraw",
+            f"It now waits on {waits_said(env, waits, rowed or {})}: its card is raised again once that is done.",
+        )
     if waits:
-        return None, f"it waits on {waits_said(env, waits, rowed or {})}: its card is raised once {'that is' if len(waits) == 1 else 'each is'} done"
+        return (
+            None,
+            f"it waits on {waits_said(env, waits, rowed or {})}: its card is raised once {'that is' if len(waits) == 1 else 'each is'} done",
+        )
     if not held_card:
         return "post", None
     if env in words:
-        return None, (f"its card asks for the deploy of {words[env]['Head'][:7]}, approved, and the offer of "
-                      f"{offer['Head'][:7]} is raised once that deploy ends")
-    was = [e["Head"] for e in es if e.get("Act") == "ops.offer" and env_of(e) == env and e is not offer and e["Head"] != offer["Head"]
-           and (e["At"], e["Id"]) < (offer["At"], offer["Id"])]
+        return None, (
+            f"its card asks for the deploy of {words[env]['Head'][:7]}, approved, and the offer of "
+            f"{offer['Head'][:7]} is raised once that deploy ends"
+        )
+    was = [
+        e["Head"]
+        for e in es
+        if e.get("Act") == "ops.offer"
+        and env_of(e) == env
+        and e is not offer
+        and e["Head"] != offer["Head"]
+        and (e["At"], e["Id"]) < (offer["At"], offer["Id"])
+    ]
     return "change", f"Now offering {offer['Head'][:7]}" + (f", which includes {was[-1][:7]}" if was else "")
 
 
@@ -690,7 +897,7 @@ def deploy_outcome(es, env, to, outcome, log=None, does=None, word=None):
     (plan.14)."""
     mine = [e for e in es if e.get("Act") == "ops.deploy" and env_of(e) == env and e.get("Head") == to]
     starts = [i for i, e in enumerate(mine) if e.get("Phase") == "start"]
-    ran = [e for e in mine[starts[-1] if starts else 0:] if e.get("Phase") == "step" and e.get("Step")]
+    ran = [e for e in mine[starts[-1] if starts else 0 :] if e.get("Phase") == "step" and e.get("Step")]
     failed = next((e for e in ran if e.get("Outcome") == "failed"), None)
     newer = f", newer than the {word[:7]} you approved," if word and word != to else ""
     if failed or outcome == "failed":
@@ -701,8 +908,11 @@ def deploy_outcome(es, env, to, outcome, log=None, does=None, word=None):
         if not does:
             return said
         return f"{said} What you do: {does}" + ("" if does.endswith((".", "!", "?")) else ".")
-    return (f"Deployed {to[:7]} to {env}{newer[:-1]}" + (": " + ", ".join(f"{e['Step']} {e.get('Outcome') or 'done'}" for e in ran) if ran else "")
-            + ".")
+    return (
+        f"Deployed {to[:7]} to {env}{newer[:-1]}"
+        + (": " + ", ".join(f"{e['Step']} {e.get('Outcome') or 'done'}" for e in ran) if ran else "")
+        + "."
+    )
 
 
 def step_words(text):
@@ -743,10 +953,23 @@ def step_facts(env, n, e, label, working=None, group=None, waited=()):
     doer = "user" if e.get("Doer") == "user" else doer_of(e.get("Doer"), e.get("Agent"), label, env)
     steps = [s for _, s, _ in group] if group else [(env, e.get("Head") or "", e.get("Key"))]
     latest = [x for _, _, x in group] if group else [e]
-    f = dict(env=env, n=n, text=words or e.get("Key"), doer=doer, held=held(e), why=fields.get("why"), where=fields.get("where"),
-             commands=fields["commands"], done=fields.get("done"), gate=gate_of(e), to=e.get("Head") or None,
-             hosts=list(dict.fromkeys(s[0] for s in steps)), heads=[head_word(s) for s in steps],
-             before=any(waits_before(x) for x in latest) or any(s in set(waited) for s in steps), deployed=all(s[1] for s in steps))
+    f = dict(
+        env=env,
+        n=n,
+        text=words or e.get("Key"),
+        doer=doer,
+        held=held(e),
+        why=fields.get("why"),
+        where=fields.get("where"),
+        commands=fields["commands"],
+        done=fields.get("done"),
+        gate=gate_of(e),
+        to=e.get("Head") or None,
+        hosts=list(dict.fromkeys(s[0] for s in steps)),
+        heads=[head_word(s) for s in steps],
+        before=any(waits_before(x) for x in latest) or any(s in set(waited) for s in steps),
+        deployed=all(s[1] for s in steps),
+    )
     if f["held"]:
         if isinstance(working, str):
             now = f"It runs at once, whatever is working on {env}: crew could not tell what is ({working})"
@@ -766,6 +989,7 @@ def step_due(es, entries, env):
     steps recorded in opposite orders on two hosts raise one and then the other. (the group with its row key as row,
     None); (None, the open card's key) while one names env; (None, None)."""
     import cards  # its decisions only: what the run record shows posted and closed
+
     opened = step_cards(es, entries)
     busy = {}
     for o in opened:
@@ -826,6 +1050,7 @@ def step_again(es, entries, k, label):
     agent. A card whose step's entry this host's record no longer reaches before it is changed to the step as recorded,
     since what it shows can't be read (read.1)."""
     import cards  # its decisions only: what the run record shows posted and closed
+
     steps = state(es)[2]
     if k not in steps:
         return None
@@ -837,7 +1062,9 @@ def step_again(es, entries, k, label):
     if not hit:
         return None
     key, card, named = hit["key"], hit["card"], hit["named"]
-    out = dict(key=key, card=card, envs=hit["envs"], answered=False, close=None, note=None, kind_changed=False, left=False)
+    out = dict(
+        key=key, card=card, envs=hit["envs"], answered=False, close=None, note=None, kind_changed=False, left=False
+    )
     if any(e.get("Act") == "card.answer" and e.get("Card") == card and not e.get("Refused") for e in entries):
         return dict(out, answered=True)
     g = mine or next((g for g in gs if any(s in named for _, s, _ in g["steps"])), None)
@@ -848,21 +1075,31 @@ def step_again(es, entries, k, label):
     if {head_word(s) for s in now} != {head_word(s) for s in named}:
         joined = [s for s in now if s not in named]
         gone = [s for s in named if s not in now]
-        note = "; ".join([f"{s[0]} waits on it too" for s in joined] + [f"{s[0]}'s is recorded {steps[s].get('State')}" for s in gone if s in steps])
+        note = "; ".join(
+            [f"{s[0]} waits on it too" for s in joined]
+            + [f"{s[0]}'s is recorded {steps[s].get('State')}" for s in gone if s in steps]
+        )
         return dict(out, note=note or "Its hosts changed", left=k[0] not in {s[0] for s in now})
     env = k[0]
     latest, shown = None, None
     for e in entries:
         if e.get("Act") == "ops.step" and (env_of(e), e.get("Head") or "", e.get("Key")) == k:
             latest = e
-        elif e.get("Act") in ("card.post", "card.update") and not e.get("Refused") and (e.get("Card"), e.get("Key")) == (card, key):
+        elif (
+            e.get("Act") in ("card.post", "card.update")
+            and not e.get("Refused")
+            and (e.get("Card"), e.get("Key")) == (card, key)
+        ):
             shown = latest
     if shown is None:
         return dict(out, note="Recorded again")
     was, now_ = step_facts(env, 0, shown, label), step_facts(env, 0, steps[k], label)
     what = [w for w, fields in SHOWN if any(was[f] != now_[f] for f in fields)]
-    return dict(out, note="Recorded again: " + cards.joined(what) + " changed" if what else None,
-                kind_changed=(was["doer"] == "user") != (now_["doer"] == "user"))
+    return dict(
+        out,
+        note="Recorded again: " + cards.joined(what) + " changed" if what else None,
+        kind_changed=(was["doer"] == "user") != (now_["doer"] == "user"),
+    )
 
 
 def word_stands(key, es):
@@ -889,6 +1126,7 @@ def kept_text(path):
 def ops_where(fleet, label):
     """Where main-level ops's cards are asked from and filed: the drive's blueprints checkout, its own place."""
     import plan
+
     p = crew.drive_of(fleet, label)
     return plan.card_where({"main": p["checkout"], "repo": p["blueprints"][0]})
 
@@ -898,11 +1136,21 @@ def waited_card(es, entries, env, offer, waited, by):
     in by's name closed since the offer (offer's At) whose named steps (card_steps) hold one of env's the deploy waited
     on (waited, waited_on's), from the drive's ops entries and this host's card entries; its id, or None."""
     mine = {(env, w["to"] or "", w["key"]) for w in waited if w["key"]}
-    closed = {e["Card"]: e["At"] for e in entries if e.get("Act") == "card.close" and e.get("Card") and not e.get("Refused")}
-    keys = {e["Card"]: e.get("Key") or "" for e in entries if e.get("Act") == "card.post" and e.get("By") == by and e.get("Card")
-            and not e.get("Refused")}
-    hits = [(at, card) for card, at in closed.items() if keys.get(card, "").startswith("op/") and at >= offer["At"]
-            and card_steps(es, entries, keys[card], card) & mine]
+    closed = {
+        e["Card"]: e["At"] for e in entries if e.get("Act") == "card.close" and e.get("Card") and not e.get("Refused")
+    }
+    keys = {
+        e["Card"]: e.get("Key") or ""
+        for e in entries
+        if e.get("Act") == "card.post" and e.get("By") == by and e.get("Card") and not e.get("Refused")
+    }
+    hits = [
+        (at, card)
+        for card, at in closed.items()
+        if keys.get(card, "").startswith("op/")
+        and at >= offer["At"]
+        and card_steps(es, entries, keys[card], card) & mine
+    ]
     return max(hits)[1] if hits else None
 
 
@@ -925,6 +1173,7 @@ def raise_deploy(fleet, row, acts=None, note=None):
     and the rail's sweep alike. A card not posted or changed is said and recorded, and the offer stands. The card's
     id, or None."""
     import cards, plan
+
     acts = acts or plan.CardActs(fleet)
     label, key = row["label"], row["key"]
     env, owner = key.split("/", 1)[1], f"{label}-ops"
@@ -934,7 +1183,9 @@ def raise_deploy(fleet, row, acts=None, note=None):
     d = kept(label, env, offer["Head"]) if offer else None
     steps, _ = handed_steps(kept_text(d / "steps.txt"), env, label) if d else ([], None)
     waits = deploy_waits(es, env, steps) if offer else []
-    answered = bool(held) and any(e.get("Act") == "card.answer" and e.get("Card") == held and not e.get("Refused") for e in mine)
+    answered = bool(held) and any(
+        e.get("Act") == "card.answer" and e.get("Card") == held and not e.get("Refused") for e in mine
+    )
     move, said = deploy_move(es, env, held, waits, keyed(es, mine), answered)
     if move == "withdraw":
         plan.row_card_close(fleet, label, owner, key, reason=said, acts=acts)
@@ -945,8 +1196,10 @@ def raise_deploy(fleet, row, acts=None, note=None):
         return None
     since = (datetime.datetime.now(datetime.timezone.utc).date() - datetime.timedelta(days=DAYS)).isoformat()
     gathered, _ = record.gather(fleet, [label], since)
-    lands = sorted({e["Id"]: e for e in es + [e for e in gathered if e.get("Act") == "bolt.land"]}.values(),
-                   key=lambda e: (e["At"], e["Id"]))
+    lands = sorted(
+        {e["Id"]: e for e in es + [e for e in gathered if e.get("Act") == "bolt.land"]}.values(),
+        key=lambda e: (e["At"], e["Id"]),
+    )
     base = offer.get("Base")
     ranged = kit_range(fleet, label, base, offer["Head"]) if base not in (None, "", "none") else (None, None, None)
     waited = waited_on(steps, es, env)
@@ -955,15 +1208,28 @@ def raise_deploy(fleet, row, acts=None, note=None):
     facts["follows"] = cards.follows_of("deploy", {"env": env, "head": offer["Head"], "after": after}, gathered, owner)
     anew = cards.head_anew(mine, held, offer["Head"])
     if after and facts["follows"] == after:
-        since = [f"Each step of yours the deploy of {offer['Head'][:7]} to {env} waited on is done, and it waits on your word."]
+        since = [
+            f"Each step of yours the deploy of {offer['Head'][:7]} to {env} waited on is done, and it waits on your word."
+        ]
     else:
         earlier = cards.head_asked(mine, facts["follows"]) if facts["follows"] else (anew or {}).get("approved")
         since = cards.deploy_since(earlier, offer["Head"])
     since += [note] if note else []
     build = plan.built_again(cards.deploy_card) if row.get("dead") else cards.deploy_card
     moved = bool(held) and cards.form_asked(mine, held) == "boxes"
-    return plan.row_card_change(fleet, label, owner, build, facts, said or "Raised again", ops_where(fleet, label), acts,
-                                kind_changed=moved, anew=anew, since=since)
+    return plan.row_card_change(
+        fleet,
+        label,
+        owner,
+        build,
+        facts,
+        said or "Raised again",
+        ops_where(fleet, label),
+        acts,
+        kind_changed=moved,
+        anew=anew,
+        since=since,
+    )
 
 
 def places_working(fleet, label, env):
@@ -971,6 +1237,7 @@ def places_working(fleet, label, env):
     Flume's status of them (runner.working), a list, none where no runner of the drive answers there, since none
     of its places runs there; or why crew could not tell, a string (read.1)."""
     import plan
+
     try:
         repo, ref = plan.state_of(fleet, label)
         plan.tip_of(repo, ref)
@@ -990,9 +1257,14 @@ def answered_card(es, entries, group, by):
     under its key (card_steps), from the drive's ops entries and this host's card entries: its id, which the card of a
     host that recorded the step after that answer follows (record 0070); None when there is none."""
     import cards  # its decisions only: what the run record shows posted and closed
+
     for c in reversed(cards.posted_cards(entries)):
-        if (c["by"] == by and c["state"] == "closed" and c["key"].startswith("op/")
-                and any(s[2] == group["key"] for s in card_steps(es, entries, c["key"], c["card"]))):
+        if (
+            c["by"] == by
+            and c["state"] == "closed"
+            and c["key"].startswith("op/")
+            and any(s[2] == group["key"] for s in card_steps(es, entries, c["key"], c["card"]))
+        ):
             return c["card"]
     return None
 
@@ -1010,6 +1282,7 @@ def raise_step(fleet, row, acts=None, note="Raised again", kind_changed=False):
     (cards.step_since); one following its own card the user answered, its note (plan.row_card_change). None, saying
     why, before then; the step's own call and the rail's sweep alike. The card's id, or None."""
     import cards, plan
+
     acts = acts or plan.CardActs(fleet)
     label, key = row["label"], row["key"]
     owner, es, mine = f"{label}-ops", entries(label), acts.entries(label)
@@ -1020,18 +1293,44 @@ def raise_step(fleet, row, acts=None, note="Raised again", kind_changed=False):
     env, n = key.split("/")[1], int(key.split("/")[2])
     _, (first, _, _), e = g["steps"][0]
     offers = state(es)[0]
-    waited = {w["k"] for x in dict.fromkeys(s[0] for _, s, _ in g["steps"]) if x in offers
-              for w in deploy_waits(es, x, offered_steps(label, x, es)) if w["k"]} if g["shared"] else set()
+    waited = (
+        {
+            w["k"]
+            for x in dict.fromkeys(s[0] for _, s, _ in g["steps"])
+            if x in offers
+            for w in deploy_waits(es, x, offered_steps(label, x, es))
+            if w["k"]
+        }
+        if g["shared"]
+        else set()
+    )
     facts = step_facts(env, n, e, label, places_working(fleet, label, env) if held(e) else None, g["steps"], waited)
     facts["key"] = key
     answered = answered_card(es, mine, g, owner) if g["shared"] else None
     facts["follows"] = cards.follows_of("step", {"env": first, "key": key, "answered": answered}, mine, owner)
-    followed = next((x.get("Key") for x in mine if x.get("Act") == "card.post" and x.get("Card") == facts["follows"]
-                     and not x.get("Refused")), None) if facts["follows"] else None
-    since = None if cards.card_under(mine, key, owner) else cards.step_since(
-        followed, env, n, facts.get("to"), facts["hosts"] if answered and facts["follows"] == answered else None)
+    followed = (
+        next(
+            (
+                x.get("Key")
+                for x in mine
+                if x.get("Act") == "card.post" and x.get("Card") == facts["follows"] and not x.get("Refused")
+            ),
+            None,
+        )
+        if facts["follows"]
+        else None
+    )
+    since = (
+        None
+        if cards.card_under(mine, key, owner)
+        else cards.step_since(
+            followed, env, n, facts.get("to"), facts["hosts"] if answered and facts["follows"] == answered else None
+        )
+    )
     build = plan.built_again(cards.step_card) if row.get("dead") else cards.step_card
-    return plan.row_card_change(fleet, label, owner, build, facts, note, ops_where(fleet, label), acts, kind_changed, since=since)
+    return plan.row_card_change(
+        fleet, label, owner, build, facts, note, ops_where(fleet, label), acts, kind_changed, since=since
+    )
 
 
 def raise_next_step(fleet, label, env, k=None):
@@ -1041,12 +1340,15 @@ def raise_next_step(fleet, label, env, k=None):
     card of the group due next raised on each environment a card closed named, or on env, unless a step card naming it
     is open (step_due). The card's id that carries k, or the first raised, or None."""
     import plan
+
     acts, owner = plan.CardActs(fleet), f"{label}-ops"
     es, mine = entries(label), acts.entries(label)
     again = step_again(es, mine, k, label) if k else None
     envs = [env]
     if again and again["answered"]:
-        print(f"card {again['key']}: {again['card']} is answered: a step recorded since is asked once the user's answer is settled")
+        print(
+            f"card {again['key']}: {again['card']} is answered: a step recorded since is asked once the user's answer is settled"
+        )
         return again["card"]
     if again and again["close"]:
         plan.row_card_close(fleet, label, owner, again["key"], outcome=again["close"], acts=acts)
@@ -1090,7 +1392,11 @@ def carried_texts(text):
         got = json.loads(text or "")
     except ValueError as e:
         return None, None, f"it is not JSON: {e}"
-    if not isinstance(got, dict) or set(got) != {"notes", "steps"} or not all(v is None or isinstance(v, str) for v in got.values()):
+    if (
+        not isinstance(got, dict)
+        or set(got) != {"notes", "steps"}
+        or not all(v is None or isinstance(v, str) for v in got.values())
+    ):
         return None, None, 'it is not {"notes", "steps"}, each text or null'
     return got["notes"], got["steps"], None
 
@@ -1106,7 +1412,9 @@ def offered_texts(a):
         notes = handed(a.notes, "release notes") if a.notes else None
         steps = handed(a.steps, "steps") if a.steps else None
     _, why = handed_steps(steps, a.env, a.label)
-    why is None or fail(f"{f'the steps file {a.steps}' if a.steps else 'the steps handed'} can't be read: {why}; nothing is offered")
+    why is None or fail(
+        f"{f'the steps file {a.steps}' if a.steps else 'the steps handed'} can't be read: {why}; nothing is offered"
+    )
     return notes, steps
 
 
@@ -1114,8 +1422,11 @@ def handed_changed(kept_notes, kept_steps, notes, steps):
     """What an offer of the commit already offered changes of what its card shows (code.7): its release notes, its
     after-deploy steps, or both, as a change note names them, from the files kept with the offer and the text handed
     now, an empty text alike with none; [] when both are the same, and the offer then changes nothing."""
-    return [what for what, was, now in (("its release notes", kept_notes, notes), ("its after-deploy steps", kept_steps, steps))
-            if (was or None) != (now or None)]
+    return [
+        what
+        for what, was, now in (("its release notes", kept_notes, notes), ("its after-deploy steps", kept_steps, steps))
+        if (was or None) != (now or None)
+    ]
 
 
 def forwarded(a, argv, notes, steps, rows=None, text=None):
@@ -1130,8 +1441,10 @@ def forwarded(a, argv, notes, steps, rows=None, text=None):
         return without(argv, "--text") + ["--text", "-"], text
     if a.cmd != "offer" or not (a.notes or a.steps):
         return list(argv), None
-    return (["offer", a.env, "--label", a.label, "--to", a.to, "--from", getattr(a, "from"), "--handed", "-"],
-            json.dumps({"notes": notes, "steps": steps}))
+    return (
+        ["offer", a.env, "--label", a.label, "--to", a.to, "--from", getattr(a, "from"), "--handed", "-"],
+        json.dumps({"notes": notes, "steps": steps}),
+    )
 
 
 def without(argv, flag):
@@ -1163,6 +1476,7 @@ def offer_move(offers, env, to, changed, held):
 
 def offer(fleet, a):
     import cards, plan
+
     # A kit with no deployer named on this host gets no offer, and nothing is recorded or raised (record 0071).
     kit, why = kit_holding(fleet, a.label, a.to)
     refused = offer_refusal(fleet.get("deployers") or [], kit, why)
@@ -1205,14 +1519,19 @@ def offered_steps(label, env, es):
 
 def approve(fleet, a):
     import plan
+
     es = entries(a.label)
     offers, _, _ = state(es)
     why = approve_refusal(offers, a.env, a.to)
     if why:
         emit(a.label, "ops.approve", a.env, f"approve a deploy of {a.to[:7]}", refused=why, Head=a.to)
         fail(f"{why}: crew ops approve answers the offer the rail shows (crew rail --label {a.label})")
-    why = waited_refusal(a.env, a.to, deploy_waits(es, a.env, offered_steps(a.label, a.env, es)),
-                         keyed(es, plan.CardActs(fleet).entries(a.label)))
+    why = waited_refusal(
+        a.env,
+        a.to,
+        deploy_waits(es, a.env, offered_steps(a.label, a.env, es)),
+        keyed(es, plan.CardActs(fleet).entries(a.label)),
+    )
     if why:
         emit(a.label, "ops.approve", a.env, f"approve a deploy of {a.to[:7]}", refused=why, Head=a.to)
         fail(why)
@@ -1227,8 +1546,10 @@ def waited_refusal(env, to, waits, rowed):
     the word only once each is done, its card raised only then."""
     if not waits:
         return None
-    return (f"the deploy of {env} to {to[:7]} waits on {waits_said(env, waits, rowed)}: its card is raised, and your "
-            f"word given, once {'that step is' if len(waits) == 1 else 'each is'} done")
+    return (
+        f"the deploy of {env} to {to[:7]} waits on {waits_said(env, waits, rowed)}: its card is raised, and your "
+        f"word given, once {'that step is' if len(waits) == 1 else 'each is'} done"
+    )
 
 
 def approve_refusal(offers, env, to):
@@ -1243,7 +1564,9 @@ def word(fleet, a):
     _, words, _ = state(entries(a.label))
     e = words.get(a.env)
     if not e:
-        print(f"no word is given for a deploy of {a.env}: the user gives it by holding the offer's card", file=sys.stderr)
+        print(
+            f"no word is given for a deploy of {a.env}: the user gives it by holding the offer's card", file=sys.stderr
+        )
         sys.exit(1)
     print(e["Head"])
 
@@ -1256,7 +1579,9 @@ def recorded_rows(a):
         return None
     where = "carried on the stdin" if a.rows == "-" else f"file {a.rows}"
     try:
-        return json.dumps(json.loads(sys.stdin.read() if a.rows == "-" else pathlib.Path(a.rows).read_text()), separators=(",", ":"))
+        return json.dumps(
+            json.loads(sys.stdin.read() if a.rows == "-" else pathlib.Path(a.rows).read_text()), separators=(",", ":")
+        )
     except (OSError, ValueError) as e:
         fail(f"the rows {where} can't be read as JSON: {e}")
 
@@ -1264,16 +1589,34 @@ def recorded_rows(a):
 def record_cmd(fleet, a):
     rows_ = a.rows_json
     _, words, _ = state(entries(a.label))
-    emit(a.label, "ops.deploy", a.env, f"deploy {a.to[:7]}: {a.act}" + (f" {a.step}" if a.step else ""), Head=a.to,
-         Base=getattr(a, "from"), Phase=a.act, Step=a.step, Outcome=a.outcome, Log=a.log, Rows=rows_, Does=a.does)
+    emit(
+        a.label,
+        "ops.deploy",
+        a.env,
+        f"deploy {a.to[:7]}: {a.act}" + (f" {a.step}" if a.step else ""),
+        Head=a.to,
+        Base=getattr(a, "from"),
+        Phase=a.act,
+        Step=a.step,
+        Outcome=a.outcome,
+        Log=a.log,
+        Rows=rows_,
+        Does=a.does,
+    )
     if a.act != "end":
         return
     import plan
+
     es = entries(a.label)
     was = words.get(a.env)
     if was and a.env not in state(es)[1]:
-        plan.row_card_close(fleet, a.label, f"{a.label}-ops", f"deploy/{a.env}",
-                            outcome=deploy_outcome(es, a.env, a.to, a.outcome, a.log, a.does, was["Head"]))
+        plan.row_card_close(
+            fleet,
+            a.label,
+            f"{a.label}-ops",
+            f"deploy/{a.env}",
+            outcome=deploy_outcome(es, a.env, a.to, a.outcome, a.log, a.does, was["Head"]),
+        )
     if state(es)[0].get(a.env):
         raise_deploy(fleet, {"label": a.label, "key": f"deploy/{a.env}"})
 
@@ -1315,6 +1658,7 @@ def settled_steps(es, entries, key, card):
 def settle(fleet, a):
     """crew ops settle: the user's answer on a step's card, recorded on every step it named (Decision 6)."""
     import cards, plan
+
     acts, owner = plan.CardActs(fleet), f"{a.label}-ops"
     es, mine = entries(a.label), acts.entries(a.label)
     card = cards.card_under(mine, a.key, owner)
@@ -1325,12 +1669,25 @@ def settle(fleet, a):
     waited = {env: {w["k"] for w in deploy_waits(es, env, offered_steps(a.label, env, es)) if w["k"]} for env in offers}
     for k in ks:
         x = steps[k]
-        emit(a.label, "ops.step", k[0], f"{k[2]} {a.state}", Head=k[1] or None, Key=k[2], State=a.state, Doer="user",
-             When=x.get("When") or "", Note=f"answered on {a.key}")
+        emit(
+            a.label,
+            "ops.step",
+            k[0],
+            f"{k[2]} {a.state}",
+            Head=k[1] or None,
+            Key=k[2],
+            State=a.state,
+            Doer="user",
+            When=x.get("When") or "",
+            Note=f"answered on {a.key}",
+        )
     if card:
         plan.row_card_close(fleet, a.label, owner, a.key, outcome=CLOSED[a.state], acts=acts)
     envs = list(dict.fromkeys([k[0] for k in ks] + (cards.heads_envs(mine, card, a.key) if card else [])))
-    print(f"step {a.key}: recorded {a.state} on " + (cards.joined([head_word(k) for k in ks]) if ks else "no step, none waiting"))
+    print(
+        f"step {a.key}: recorded {a.state} on "
+        + (cards.joined([head_word(k) for k in ks]) if ks else "no step, none waiting")
+    )
     for env in envs:
         raise_next_step(fleet, a.label, env)
     es = entries(a.label)
@@ -1346,23 +1703,46 @@ def step(fleet, a):
     k = (a.env, a.to or "", a.key)
     waited = {w["k"] for w in deploy_waits(es, a.env, handed)} if a.env in offers else set()
     before = marked_before(a.doer, a.step_text, handed) if a.doer == "user" and a.step_text else False
-    emit(a.label, "ops.step", a.env, f"{a.key} {a.state}", Head=a.to, Key=a.key, State=a.state, Doer=a.doer, Agent=a.agent,
-         When=" ".join(w for w in (a.when, "held" if a.held else None, BEFORE if before else None) if w), Text=a.step_text,
-         Changes=a.changes, Note=a.note)
+    emit(
+        a.label,
+        "ops.step",
+        a.env,
+        f"{a.key} {a.state}",
+        Head=a.to,
+        Key=a.key,
+        State=a.state,
+        Doer=a.doer,
+        Agent=a.agent,
+        When=" ".join(w for w in (a.when, "held" if a.held else None, BEFORE if before else None) if w),
+        Text=a.step_text,
+        Changes=a.changes,
+        Note=a.note,
+    )
     if before:
-        print(f"step {a.key}: the deploy of {a.env} offered waits on it, so the deploy's card is raised once the step is done")
+        print(
+            f"step {a.key}: the deploy of {a.env} offered waits on it, so the deploy's card is raised once the step is done"
+        )
     if a.state in CLOSED or a.state == "failed" or a.state == "waiting" and (a.doer == "user" or a.held):
         raise_next_step(fleet, a.label, a.env, k)
     if a.env in offers and (before or a.state == "waiting" and k in waited):
-        raise_deploy(fleet, {"label": a.label, "key": f"deploy/{a.env}"})  # a card it held unanswered withdrawn (deploy_move)
+        raise_deploy(
+            fleet, {"label": a.label, "key": f"deploy/{a.env}"}
+        )  # a card it held unanswered withdrawn (deploy_move)
     elif a.env in offers and a.state == "done" and k in waited and not deploy_waits(entries(a.label), a.env, handed):
         raise_deploy(fleet, {"label": a.label, "key": f"deploy/{a.env}"})
 
 
 def steps(fleet, a):
     _, _, st = state(entries(a.label))
-    print(json.dumps([dict(to=to, key=key, state=e.get("State"), by=e.get("By"), at=e["At"], note=e.get("Note"))
-                      for (env, to, key), e in ordered(st) if env == a.env]))
+    print(
+        json.dumps(
+            [
+                dict(to=to, key=key, state=e.get("State"), by=e.get("By"), at=e["At"], note=e.get("Note"))
+                for (env, to, key), e in ordered(st)
+                if env == a.env
+            ]
+        )
+    )
 
 
 # What `quiet` runs on the environment's host: how many of crew's tests hold a test slot there (tests/slot).
@@ -1383,13 +1763,18 @@ print(busy)
 def quiet(fleet, a):
     """Whether the environment's host is quiet: no Flume place of the drive's with a stage working there
     (places_working), and no test of crew's running."""
-    a.env in fleet["hosts"] or fail(f"{a.env} is no host the teams file's hosts name. hosts: " + (" ".join(sorted(fleet["hosts"])) or "none"))
+    a.env in fleet["hosts"] or fail(
+        f"{a.env} is no host the teams file's hosts name. hosts: " + (" ".join(sorted(fleet["hosts"])) or "none")
+    )
     working = places_working(fleet, a.label, a.env)
     not isinstance(working, str) or fail(f"crew can't tell whether a place works on {a.env}: {working}")
     said = [f"{w} is working" for w in working]
     r = crew.on_machine(fleet, a.env, ["python3", "-c", SLOTS])
     if r.returncode or not r.stdout.strip().isdigit():
-        fail(f"crew can't tell whether a test runs on {a.env}: " + (crew.unanswered(a.env, r) or (r.stderr or "").strip() or "no answer"))
+        fail(
+            f"crew can't tell whether a test runs on {a.env}: "
+            + (crew.unanswered(a.env, r) or (r.stderr or "").strip() or "no answer")
+        )
     if int(r.stdout.strip()):
         said.append(f"{r.stdout.strip()} of crew's tests are running on {a.env}")
     if said:
@@ -1397,12 +1782,22 @@ def quiet(fleet, a):
         sys.exit(1)
 
 
-COMMANDS = {"offer": offer, "approve": approve, "word": word, "record": record_cmd, "step": step, "settle": settle, "steps": steps,
-            "quiet": quiet}
+COMMANDS = {
+    "offer": offer,
+    "approve": approve,
+    "word": word,
+    "record": record_cmd,
+    "step": step,
+    "settle": settle,
+    "steps": steps,
+    "quiet": quiet,
+}
 
 
 def parser():
-    ap = argparse.ArgumentParser(prog="crew ops", description="The operations on a drive's environments, a deploy being one kind.")
+    ap = argparse.ArgumentParser(
+        prog="crew ops", description="The operations on a drive's environments, a deploy being one kind."
+    )
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     def cmd(name, to=True):
@@ -1411,6 +1806,7 @@ def parser():
         p.add_argument("--label", required=True)
         p.add_argument("--to", required=to)
         return p
+
     p = cmd("offer")
     p.add_argument("--from", required=True)
     p.add_argument("--notes")
@@ -1485,7 +1881,9 @@ def main(argv):
         r = crew.on_machine(fleet, machine, crew.crew_argv(fleet, machine, "ops", *args), input=carried)
         sys.stdout.write(r.stdout), sys.stderr.write(r.stderr)
         if r.returncode == 255 and crew.unanswered(machine, r):
-            sys.exit(f"{a.label}'s operations are kept on {machine}, which did not answer: {crew.unanswered(machine, r)}")
+            sys.exit(
+                f"{a.label}'s operations are kept on {machine}, which did not answer: {crew.unanswered(machine, r)}"
+            )
         sys.exit(r.returncode)
     COMMANDS[a.cmd](fleet, a)
 

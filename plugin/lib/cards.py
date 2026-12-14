@@ -14,6 +14,7 @@ refusal is a result marked isError, whose first text block is Pending You's word
 
 Everything here but Bridge and the reads named so is a decision: a function of plain facts that starts no process
 (code.7)."""
+
 import json, os, re, select, struct, subprocess, time
 
 import picture
@@ -61,7 +62,9 @@ def post_args(card, key, name, machine, cwd, area):
 def area_of(matched):
     """The area match_area chose for the card, or None when one is to be made: its first suggestion's, unless its
     decision is create, as Pending You's CLI reads it."""
-    suggestions = [s for s in matched.get("suggestions") or [] if isinstance(s, dict)] if isinstance(matched, dict) else []
+    suggestions = (
+        [s for s in matched.get("suggestions") or [] if isinstance(s, dict)] if isinstance(matched, dict) else []
+    )
     top = suggestions[0].get("areaId") if suggestions else None
     if matched.get("decision") != "create" and isinstance(top, str) and AREA_ID.match(top):
         return top
@@ -73,9 +76,14 @@ def create_area_args(remote, label, matched):
     the drive's group, with match_area's proposed tint, and the remote linked so later posts match it."""
     repo = remote.rsplit("/", 1)[1]
     tint = matched.get("proposedTint") if isinstance(matched, dict) else None
-    return {"idempotencyKey": f"create-area:{kit_of(remote)}", "name": repo,
-            "description": f"What crew's agents ask about {repo}.", "tint": tint if tint in TINTS else "sky",
-            "group": label, "repo": {"remote": remote}}
+    return {
+        "idempotencyKey": f"create-area:{kit_of(remote)}",
+        "name": repo,
+        "description": f"What crew's agents ask about {repo}.",
+        "tint": tint if tint in TINTS else "sky",
+        "group": label,
+        "repo": {"remote": remote},
+    }
 
 
 def reply_object(result):
@@ -113,8 +121,10 @@ def bridge_said(error):
     words = error.get("message") if isinstance(error, dict) and isinstance(error.get("message"), str) else ""
     words = re.split(r"\s+Run:", words, maxsplit=1)[0].strip().rstrip(".")
     if code == SIGNED_OUT:
-        return (f"this host can't ask through Pending You: {words or 'it is not signed in'}. The user signs it in with "
-                "pendingyou-signin")
+        return (
+            f"this host can't ask through Pending You: {words or 'it is not signed in'}. The user signs it in with "
+            "pendingyou-signin"
+        )
     return f"crew could not reach Pending You: {words or 'its bridge gave no reason'}"
 
 
@@ -150,9 +160,18 @@ def run_cards(listed):
     Pending You's own wake mod reads list_pending (pendingyou 0.39.0, mod/hooks/wake.js handedOf): `requests`, each with
     its card's `id`, `title` and whose `turn` it is; a request of any other shape is left out (read.2)."""
     requests = listed.get("requests") if isinstance(listed, dict) else None
-    return [(r["id"], r["title"] if isinstance(r.get("title"), str) and r["title"].strip() else None) for r in requests
-            if isinstance(r, dict) and isinstance(r.get("id"), str) and REQUEST_ID.match(r["id"]) and r.get("turn") == "agent"] \
-        if isinstance(requests, list) else []
+    return (
+        [
+            (r["id"], r["title"] if isinstance(r.get("title"), str) and r["title"].strip() else None)
+            for r in requests
+            if isinstance(r, dict)
+            and isinstance(r.get("id"), str)
+            and REQUEST_ID.match(r["id"])
+            and r.get("turn") == "agent"
+        ]
+        if isinstance(requests, list)
+        else []
+    )
 
 
 def pending_turns(listed):
@@ -164,7 +183,11 @@ def pending_turns(listed):
     requests = listed.get("requests") if isinstance(listed, dict) else None
     if not isinstance(requests, list):
         return None
-    return {r["id"]: r.get("turn") for r in requests if isinstance(r, dict) and isinstance(r.get("id"), str) and REQUEST_ID.match(r["id"])}
+    return {
+        r["id"]: r.get("turn")
+        for r in requests
+        if isinstance(r, dict) and isinstance(r.get("id"), str) and REQUEST_ID.match(r["id"])
+    }
 
 
 def stranded(entries, key, owner, here):
@@ -225,14 +248,22 @@ def lost_said(key, card, words):
     row's card, while its row still waits, the rail's next read posts again under the key, the summary saying the older
     copy is dead; a question its asker asks again, if it still matters. A card held in another assistant's name is said
     so, naming that assistant."""
-    again = ("While the row still waits, the rail's next read posts it again under its key, its summary saying an older "
-             "copy is dead and to dismiss it in the app" if row_object(key) else
-             "Ask it again if it still matters, saying in it that an older copy is dead and to dismiss it in the app")
+    again = (
+        "While the row still waits, the rail's next read posts it again under its key, its summary saying an older "
+        "copy is dead and to dismiss it in the app"
+        if row_object(key)
+        else "Ask it again if it still matters, saying in it that an older copy is dead and to dismiss it in the app"
+    )
     m = HOLDER.match(words) if isinstance(words, str) else None
-    how = (f"Pending You holds it in {m.group(1)}'s name, not its owner's" if m else
-           "it was posted under another sign-in than this host's")
-    return (f"card {card} under {key} is lost to its owner (Pending You: \"{words}\"): {how}, and the user may still "
-            f"see it and answer it, to nobody. {again}")
+    how = (
+        f"Pending You holds it in {m.group(1)}'s name, not its owner's"
+        if m
+        else "it was posted under another sign-in than this host's"
+    )
+    return (
+        f'card {card} under {key} is lost to its owner (Pending You: "{words}"): {how}, and the user may still '
+        f"see it and answer it, to nobody. {again}"
+    )
 
 
 # A name crew raises its own cards in: a drive's planner, main-level ops or design agent (plan.row_owner, the
@@ -258,14 +289,19 @@ def left_said(owner, key, stands=False):
     kind, _, rest = (key or "").partition("/")
     parts = rest.split("/")
     again = {
-        "deploy": (f"Your word on {parts[0]}'s deploy stands, and the deploy goes on." if stands else
-                   f"The deploy is offered again in the name of the ops of the drive that holds {parts[0]} now."),
+        "deploy": (
+            f"Your word on {parts[0]}'s deploy stands, and the deploy goes on."
+            if stands
+            else f"The deploy is offered again in the name of the ops of the drive that holds {parts[0]} now."
+        ),
         "op": f"The step on {parts[0]} is recorded again by the drive that holds it now, its card in its ops's name.",
         "land": "Its landings are carded by the ops of the drive that holds them now.",
         "proposal": f"Proposal {parts[0]} is carded by the planner of the drive that holds it now.",
         "batch": f"Batch {parts[0]} is carded by the planner of the drive that holds it now.",
-        "record": (f"Record {parts[1] if len(parts) > 1 else ''} of {parts[0]} is carded again with crew record by the design "
-                   "agent of the drive that holds it now."),
+        "record": (
+            f"Record {parts[1] if len(parts) > 1 else ''} of {parts[0]} is carded again with crew record by the design "
+            "agent of the drive that holds it now."
+        ),
     }.get(kind, "Whoever holds its work now asks it again.")
     return f"{owner} left the fleet, so an answer here reaches nobody. {again}"
 
@@ -273,14 +309,18 @@ def left_said(owner, key, stands=False):
 def version_of(got, card):
     """A card's version, as get_request gives it; refused when it gives none, since a change or an ack needs it."""
     v = got.get("version") if isinstance(got, dict) else None
-    isinstance(v, int) and not isinstance(v, bool) or fail(f"Pending You gave no version for {card}, so crew can't change it")
+    isinstance(v, int) and not isinstance(v, bool) or fail(
+        f"Pending You gave no version for {card}, so crew can't change it"
+    )
     return v
 
 
 def request_id(got, tool):
     """The card's id in a reply, refused as unread when it is missing or not a card's."""
     card = got.get("requestId") if isinstance(got, dict) else None
-    isinstance(card, str) and REQUEST_ID.match(card) or fail(f"Pending You's answer to {tool} names no card: crew can't tell what it did")
+    isinstance(card, str) and REQUEST_ID.match(card) or fail(
+        f"Pending You's answer to {tool} names no card: crew can't tell what it did"
+    )
     return card
 
 
@@ -310,7 +350,13 @@ def answer_lines(key, card, got):
     if isinstance(answer.get("approved"), bool):
         lines.append(f"  approved: {'yes' if answer['approved'] else 'no'}")
     for q, a in (answer.get("answers") or {}).items() if isinstance(answer.get("answers"), dict) else []:
-        said = a if isinstance(a, str) else ", ".join(c for c in a.get("choiceIds") or [] if isinstance(c, str)) if isinstance(a, dict) else ""
+        said = (
+            a
+            if isinstance(a, str)
+            else ", ".join(c for c in a.get("choiceIds") or [] if isinstance(c, str))
+            if isinstance(a, dict)
+            else ""
+        )
         if isinstance(a, dict) and isinstance(a.get("approved"), bool):
             said = "approved" if a["approved"] else "declined"
         if said:
@@ -397,7 +443,7 @@ def by_words(text, width):
     text = " ".join(text.split())
     if len(text) <= width:
         return text
-    head = text[:width - 1]
+    head = text[: width - 1]
     return (head.rsplit(" ", 1)[0] if " " in head else head).rstrip(" ,;:") + "…"
 
 
@@ -405,8 +451,13 @@ def new_units(argvs):
     """The units and chores a proposal makes new to a bolt, in its order and once each: every one a `unit add` or
     `chore add` names, to a bolt or to the queue, which is the first the user hears of it, and every one a `unit move`
     or `chore move` puts into a bolt. Each is the user's to keep or leave out, row by row (plan.3, signals.7)."""
-    return list(dict.fromkeys(a.unit for a in argvs if a.cmd in ("unit", "chore")
-                              and (a.sub == "add" or (a.sub == "move" and a.bolt != "queue"))))
+    return list(
+        dict.fromkeys(
+            a.unit
+            for a in argvs
+            if a.cmd in ("unit", "chore") and (a.sub == "add" or (a.sub == "move" and a.bolt != "queue"))
+        )
+    )
 
 
 def new_row_words(kind, unit, bolt, repo, came_from, running, starts, after):
@@ -496,7 +547,9 @@ def drawn(before, after, argvs):
     where = {u.name(): u.get("Bolt") for u in before.work()}
     repo = {u.name(): u.get("Repo") for u in before.work()}
     # A chore's words are said as its intent, marked as a chore's, on the picture and in its option (plan.11).
-    intent = {u.name(): chore_words(u.get("Intent")) if u.get("Kind") == "chore" else u.get("Intent") for u in before.work()}
+    intent = {
+        u.name(): chore_words(u.get("Intent")) if u.get("Kind") == "chore" else u.get("Intent") for u in before.work()
+    }
     kits = {b.name(): b.get("Repo") for b in before.bolts()}
     goals = {b.name(): b.get("Goal") for b in before.bolts()}
     dropped, out, came_from, amended, split, parts, ordered, queued = {}, {}, {}, {}, {}, {}, set(), set()
@@ -504,22 +557,42 @@ def drawn(before, after, argvs):
 
     def group(u):
         return ("bolt", where[u]) if where.get(u) else ("queue", repo[u])
+
     for a in argvs:
         key = ("unit" if a.cmd == "chore" else a.cmd, a.sub)  # a chore's command draws as the unit's
         if a.cmd in ("unit", "chore"):
             touched.add(a.unit)
         if key == ("bolt", "new"):
             kits[a.bolt], goals[a.bolt] = a.repo, a.goal
-            secs, b = [("bolt", a.bolt)], block("NEW BOLT", a.bolt, wrap(a.goal, SAYS, 3) + (wrap(STAYS, SAYS) if stays_of(a) else []))
+            secs, b = (
+                [("bolt", a.bolt)],
+                block("NEW BOLT", a.bolt, wrap(a.goal, SAYS, 3) + (wrap(STAYS, SAYS) if stays_of(a) else [])),
+            )
         elif key == ("bolt", "start"):
-            secs, b = [("bolt", a.bolt)], block("START", a.bolt, wrap("its work launched through Flume", SAYS)
-                                                + (wrap(STAYS, SAYS) if stays_of(a) else []))
+            secs, b = (
+                [("bolt", a.bolt)],
+                block(
+                    "START",
+                    a.bolt,
+                    wrap("its work launched through Flume", SAYS) + (wrap(STAYS, SAYS) if stays_of(a) else []),
+                ),
+            )
         elif key == ("bolt", "unstay"):
-            secs, b = [("bolt", a.bolt)], block("UNSTAY", a.bolt, wrap("its mark to stay lifted: it lands on its next proof", SAYS))
+            secs, b = (
+                [("bolt", a.bolt)],
+                block("UNSTAY", a.bolt, wrap("its mark to stay lifted: it lands on its next proof", SAYS)),
+            )
         elif key == ("bolt", "order"):
             counts["moved"] += 1
             bolt_moves[a.bolt] = bolt_moves.get(a.bolt, 0) + 1
-            secs, b = [("bolt", a.bolt)], block("ORDER BOLT", a.bolt, wrap(f"before {a.before}" if a.before else "first" if a.first else "last", SAYS))
+            secs, b = (
+                [("bolt", a.bolt)],
+                block(
+                    "ORDER BOLT",
+                    a.bolt,
+                    wrap(f"before {a.before}" if a.before else "first" if a.first else "last", SAYS),
+                ),
+            )
         elif key == ("bolt", "drop"):
             units = [u for u, x in where.items() if x == a.bolt]
             secs = [("bolt", a.bolt)] + ([("queue", kits[a.bolt])] if a.requeue and units else [])
@@ -558,7 +631,15 @@ def drawn(before, after, argvs):
             for m, i in a.into:
                 parts[m], where[m], repo[m], intent[m] = a.unit, where[a.unit], repo[a.unit], i
                 touched.add(m)
-            secs, b = [group(a.unit)], block("SPLIT", a.unit, wrap(a.intent, SAYS, 2) + list(dict.fromkeys(x for m, _ in a.into for x in wrap(f"into {m}", SAYS))))
+            secs, b = (
+                [group(a.unit)],
+                block(
+                    "SPLIT",
+                    a.unit,
+                    wrap(a.intent, SAYS, 2)
+                    + list(dict.fromkeys(x for m, _ in a.into for x in wrap(f"into {m}", SAYS))),
+                ),
+            )
         elif key == ("unit", "amend"):
             counts["amended"] += 1
             amended.setdefault(a.unit, intent[a.unit])
@@ -569,8 +650,15 @@ def drawn(before, after, argvs):
         elif key in (("unit", "order"), ("unit", "after")):
             counts["moved"] += 1
             ordered.add(a.unit)
-            said = (("after " + ", ".join(a.deps) if a.deps else "after nothing") if a.sub == "after" else
-                    f"before {a.before}" if a.before else "first" if a.first else "last")
+            said = (
+                ("after " + ", ".join(a.deps) if a.deps else "after nothing")
+                if a.sub == "after"
+                else f"before {a.before}"
+                if a.before
+                else "first"
+                if a.first
+                else "last"
+            )
             secs, b = [group(a.unit)], block(a.sub.upper(), a.unit, wrap(said, SAYS))
         else:  # unit drop
             counts["dropped"] += 1
@@ -585,14 +673,24 @@ def drawn(before, after, argvs):
             was = [u.name() for u in before.work_of(name)] if before.bolt(name) else []
             now = numbered = [u.name() for u in after.work_of(name)] if after.bolt(name) else []
             heading = name
-            said = (f"a new bolt → {len(now)}" if not before.bolt(name) else f"{plural(len(was), 'unit')} → "
-                    + (str(len(now)) if after.bolt(name) else "dropped"))
-            line = (f"A new bolt; {plural(len(now), 'unit')} once approved" if not before.bolt(name) else
-                    f"{plural(len(was), 'unit')} now; " + (f"{len(now)} once approved" if after.bolt(name) else "dropped once approved"))
+            said = (
+                f"a new bolt → {len(now)}"
+                if not before.bolt(name)
+                else f"{plural(len(was), 'unit')} → " + (str(len(now)) if after.bolt(name) else "dropped")
+            )
+            line = (
+                f"A new bolt; {plural(len(now), 'unit')} once approved"
+                if not before.bolt(name)
+                else f"{plural(len(was), 'unit')} now; "
+                + (f"{len(now)} once approved" if after.bolt(name) else "dropped once approved")
+            )
         else:
             moved_in = (renamed.get((kind, name)) or (None, None, []))[2]
             was_all, numbered = [u.name() for u in before.queue(name)] + moved_in, [u.name() for u in after.queue(name)]
-            was, now = [u for u in was_all if u in touched | set(moved_in)], [u for u in numbered if u in touched | set(moved_in)]
+            was, now = (
+                [u for u in was_all if u in touched | set(moved_in)],
+                [u for u in numbered if u in touched | set(moved_in)],
+            )
             heading, said = f"the {name} queue", f"{len(was_all)} queued → {len(numbered)}"
             line = f"{len(was_all)} queued now; {len(numbered)} once approved"
         if (kind, name) in renamed:
@@ -611,16 +709,34 @@ def drawn(before, after, argvs):
             elif u not in was:
                 r.update(tag="new", outline="solid", colour="new", mark="+")
             elif u in amended or u in split:
-                r.update(tag="amend" if u in amended else "split", old=amended.get(u, split.get(u)), colour="amended", mark="~")
+                r.update(
+                    tag="amend" if u in amended else "split",
+                    old=amended.get(u, split.get(u)),
+                    colour="amended",
+                    mark="~",
+                )
             elif u in ordered:
                 r.update(tag="moved", colour="moved", mark="↕")
             rows.append(r)
         tags = [r["tag"] for r in rows]
-        mine = {"dropped": tags.count("drop"), "amended": tags.count("amend"), "new": tags.count("new"),
-                "moved": tags.count("moved") + tags.count("out") + bolt_moves.get(name, 0) * (kind == "bolt"),
-                "split": sum(1 for r in rows if r["tag"] == "split" and r["name"] not in parts)}
-        sections.append({"kind": kind, "name": name, "heading": heading, "said": said, "line": line, "rows": rows,
-                         "counts": [(f"{mine[c]} {c}", colour) for c, colour in COUNTS if mine[c]]})
+        mine = {
+            "dropped": tags.count("drop"),
+            "amended": tags.count("amend"),
+            "new": tags.count("new"),
+            "moved": tags.count("moved") + tags.count("out") + bolt_moves.get(name, 0) * (kind == "bolt"),
+            "split": sum(1 for r in rows if r["tag"] == "split" and r["name"] not in parts),
+        }
+        sections.append(
+            {
+                "kind": kind,
+                "name": name,
+                "heading": heading,
+                "said": said,
+                "line": line,
+                "rows": rows,
+                "counts": [(f"{mine[c]} {c}", colour) for c, colour in COUNTS if mine[c]],
+            }
+        )
         lines += ([""] if lines else []) + wrap(heading, TEXT) + [said, ""]
         for sec, b in blocks:
             if sec == (kind, name):
@@ -637,13 +753,28 @@ def drawn(before, after, argvs):
             lines += ([""] if lines else []) + b
     renames = [(a.old, a.new) for a in argvs if (a.cmd, a.sub) == ("kit", "rename")]
 
-    return {"sections": sections, "lines": lines, "counts": counts, "intent": intent, "dropped": dropped,
-            "amended": amended, "came_from": came_from, "parts": parts, "goals": goals, "renames": renames}
+    return {
+        "sections": sections,
+        "lines": lines,
+        "counts": counts,
+        "intent": intent,
+        "dropped": dropped,
+        "amended": amended,
+        "came_from": came_from,
+        "parts": parts,
+        "goals": goals,
+        "renames": renames,
+    }
 
 
 # --------------------------------------------------------------------------------- the words rule (briefs.13)
 
-TITLE, SUMMARY, DETAIL, LABEL = 140, 400, 200, 80  # Pending You's budgets: a title, a summary, a detail, consequence or rationale, an option's label
+TITLE, SUMMARY, DETAIL, LABEL = (
+    140,
+    400,
+    200,
+    80,
+)  # Pending You's budgets: a title, a summary, a detail, consequence or rationale, an option's label
 STEP = 299  # an action step's words: post_request's refusal "Keep each step’s words under 300 characters." (deneb, 2026-11-06); its schema states none
 ABOUT, NOTE = 120, 120  # a card's about title, when it asks questions; update_request's changeNote
 OUTCOME = 200  # Pending You's budget for a close's words: ack_answer's outcome and cancel_request's reason
@@ -705,8 +836,13 @@ def link(title, url):
 
 def context(background="", links=()):
     """A card's details: what the user reads only when its face is not enough, and its links as (label, url)."""
-    return {"background": background, "trace": [], "filesTouched": [], "tried": [],
-            "links": [{"label": label, "url": url} for label, url in links]}
+    return {
+        "background": background,
+        "trace": [],
+        "filesTouched": [],
+        "tried": [],
+        "links": [{"label": label, "url": url} for label, url in links],
+    }
 
 
 def unfit(png):
@@ -714,14 +850,25 @@ def unfit(png):
     when it fits."""
     w, h = struct.unpack(">II", png[16:24])
     if w * h > IMAGE_PIXELS:
-        return f"at {w} by {h} pixels it is past the {IMAGE_PIXELS // 10 ** 6} megapixels Pending You takes for an image"
+        return f"at {w} by {h} pixels it is past the {IMAGE_PIXELS // 10**6} megapixels Pending You takes for an image"
     if len(png) > IMAGE_BYTES:
-        return f"at {len(png) / 10 ** 6:.1f} MB it is past the {IMAGE_BYTES // 10 ** 6} MB Pending You takes for an image"
+        return f"at {len(png) / 10**6:.1f} MB it is past the {IMAGE_BYTES // 10**6} MB Pending You takes for an image"
     return None
 
 
-def built(key, title, summary, background="", links=(), artifacts=(), follows=None, urgency="today", picture=None,
-          head=None, **form):
+def built(
+    key,
+    title,
+    summary,
+    background="",
+    links=(),
+    artifacts=(),
+    follows=None,
+    urgency="today",
+    picture=None,
+    head=None,
+    **form,
+):
     """A card of crew's as a builder hands it to the act: its row's key, post_request's arguments but the area and the
     session, which the act sets, the picture's PNG when it has one, and the head it asks about, a landing's or a
     deploy's, which the act records with each post and change of it (head_anew). Its title cut to Pending You's
@@ -732,8 +879,14 @@ def built(key, title, summary, background="", links=(), artifacts=(), follows=No
     if why:
         artifacts, picture = [a for a in artifacts if not a.get("upload")], None
         background = "\n\n".join(x for x in (background, f"Its picture is left off the card: {why}.") if x)
-    card = {"title": cut(title, TITLE), "summary": prose(summary), "context": context(background, links),
-            "blocking": False, "urgency": urgency, **form}
+    card = {
+        "title": cut(title, TITLE),
+        "summary": prose(summary),
+        "context": context(background, links),
+        "blocking": False,
+        "urgency": urgency,
+        **form,
+    }
     if artifacts:
         card["artifacts"] = list(artifacts)
     if follows:
@@ -749,6 +902,7 @@ def high(action):
 
 
 # ---------------------------------------------------------------------------------------- the six builders
+
 
 def preview_said(p):
     """What a landing card says of a preview of the bolt's head (rail-cards, record 0043; Decision 4 of
@@ -766,25 +920,43 @@ def preview_said(p):
         return "", []
     h, host, state = p["head"][:7], p.get("host"), p.get("state")
     was = p.get("released")
-    gone = (f" Its preview of {was[:7]} was released as the head moved." if was and was != p["head"] else
-            f" Its preview of {h} was put away." if was else "")
+    gone = (
+        f" Its preview of {was[:7]} was released as the head moved."
+        if was and was != p["head"]
+        else f" Its preview of {h} was put away."
+        if was
+        else ""
+    )
     if state == "ask":
-        return (f"Try it running from {p['branch']} at {h}: write on this card to bring it up, and that you are done to "
-                f"put it away. It is not held while the card waits.{gone}\n\n"), []
+        return (
+            f"Try it running from {p['branch']} at {h}: write on this card to bring it up, and that you are done to "
+            f"put it away. It is not held while the card waits.{gone}\n\n"
+        ), []
     if state == "asked":
-        return (f"A preview of {h} is asked of the runner on {host}, which brings it up at its next pass; it is not there "
-                "yet. Nothing waits on it.\n\n"), []
+        return (
+            f"A preview of {h} is asked of the runner on {host}, which brings it up at its next pass; it is not there "
+            "yet. Nothing waits on it.\n\n"
+        ), []
     if state == "held":
-        return (f"A preview of {h} waits for room on {host}; its runner asks for it again at its next pass. Nothing waits "
-                "on it.\n\n"), []
+        return (
+            f"A preview of {h} waits for room on {host}; its runner asks for it again at its next pass. Nothing waits "
+            "on it.\n\n"
+        ), []
     if state in ("waiting", "starting", "up"):
         shown = list(p["addresses"].items())
-        where = f"a preview of {h}, up at these addresses" if state == "up" else (
-            f"a preview of {h} sluice brings up, at these addresses once it is up")
-        return (f"Try it running: {where}. It lands nothing; approving this card is the word to land. Write on this card "
-                "that you are done with it to put it away.\n"
-                + "".join(f"{label}: {url}\n" for label, url in shown) + "\n"), shown
-    return f"A preview of {h} was asked for and is not there: {preview_gone(p).rstrip('.')}. Nothing waits on it.\n\n", []
+        where = (
+            f"a preview of {h}, up at these addresses"
+            if state == "up"
+            else (f"a preview of {h} sluice brings up, at these addresses once it is up")
+        )
+        return (
+            f"Try it running: {where}. It lands nothing; approving this card is the word to land. Write on this card "
+            "that you are done with it to put it away.\n" + "".join(f"{label}: {url}\n" for label, url in shown) + "\n"
+        ), shown
+    return (
+        f"A preview of {h} was asked for and is not there: {preview_gone(p).rstrip('.')}. Nothing waits on it.\n\n",
+        [],
+    )
 
 
 def preview_gone(p):
@@ -837,30 +1009,57 @@ def landing_card(f):
     what = joined(parts) if parts else "nothing"
     read = sorted({batches[u] for u in units if u in batches})
     approved, head = f.get("approved"), f["head"][:7]
-    said = [] if approved is None else [  # the head moved after the user's answer and before the landing (plan.16)
-        f"Its head moved since your approval, from {approved[:7]} to {head}: approving this lands {head}." if approved else
-        f"Its head is now {head}, and crew holds no record of the head you approved: approving this lands {head}."]
+    said = (
+        []
+        if approved is None
+        else [  # the head moved after the user's answer and before the landing (plan.16)
+            f"Its head moved since your approval, from {approved[:7]} to {head}: approving this lands {head}."
+            if approved
+            else f"Its head is now {head}, and crew holds no record of the head you approved: approving this lands {head}."
+        ]
+    )
     if f.get("stopped"):  # its last landing at its head stopped by the runner or Flume, which holds nothing
         said.append(stopped_said(f))
-    said.append(f"{what[0].upper()}{what[1:]} {'lands' if len(units) + len(chores) == 1 else 'land'}, every one merged"
-                + (f" and every unit read in a batch ({joined([str(b) for b in read])})." if read else "."))
+    said.append(
+        f"{what[0].upper()}{what[1:]} {'lands' if len(units) + len(chores) == 1 else 'land'}, every one merged"
+        + (f" and every unit read in a batch ({joined([str(b) for b in read])})." if read else ".")
+    )
     pr = f.get("pr")
-    said.append(f"sluice is green at {f['head'][:7]}" + (f" since {f['at']}" if f.get("at") else "")
-                + (f", its pull request #{pr['number']} linked below." if pr else "."))
+    said.append(
+        f"sluice is green at {f['head'][:7]}"
+        + (f" since {f['at']}" if f.get("at") else "")
+        + (f", its pull request #{pr['number']} linked below." if pr else ".")
+    )
     moved = f.get("moved") or 0
-    said.append(f"main has moved {plural(moved, 'landing')} since the bolt was cut." if moved else
-                "main has not moved since the bolt was cut.")
-    if "forecast" in f:  # a row of its kit's landings card (rail-cards "Each landings row carries its forecast conflicts, or why none could be made")
+    said.append(
+        f"main has moved {plural(moved, 'landing')} since the bolt was cut."
+        if moved
+        else "main has not moved since the bolt was cut."
+    )
+    if (
+        "forecast" in f
+    ):  # a row of its kit's landings card (rail-cards "Each landings row carries its forecast conflicts, or why none could be made")
         said.append(forecast_said(f["forecast"], f.get("forecast_why"), f.get("would_main")))
     offers = list(f.get("offers") or [])
-    then = ("After you approve: crew asks the runner to land it, Flume submits it through the merge queue, and every host "
-            "takes it once it lands" + (f"; {joined(offers)}'s deploy will be offered on a card." if offers else "."))
-    lands = text_list(f"What lands: {plural(len(units), 'unit') if units else 'no units'}, "
-                      f"{plural(len(chores), 'chore') if chores else 'no chores'}", f"land-{f['bolt']}.txt",
-                      units + [f"{c} (chore)" for c in chores])
+    then = (
+        "After you approve: crew asks the runner to land it, Flume submits it through the merge queue, and every host "
+        "takes it once it lands" + (f"; {joined(offers)}'s deploy will be offered on a card." if offers else ".")
+    )
+    lands = text_list(
+        f"What lands: {plural(len(units), 'unit') if units else 'no units'}, "
+        f"{plural(len(chores), 'chore') if chores else 'no chores'}",
+        f"land-{f['bolt']}.txt",
+        units + [f"{c} (chore)" for c in chores],
+    )
     counted = [f"batch {b}: {plural(sum(1 for u in units if batches.get(u) == b), 'unit')}" for b in read]
-    reading = (f"Read the bolt in one crit reading: {f['link']}\n\n"
-               "It lands nothing: approving this card is the word to land.\n\n") if f.get("link") else ""
+    reading = (
+        (
+            f"Read the bolt in one crit reading: {f['link']}\n\n"
+            "It lands nothing: approving this card is the word to land.\n\n"
+        )
+        if f.get("link")
+        else ""
+    )
     tried, addresses = preview_said(f.get("preview"))
     held = list(f.get("held") or [])
     if held:
@@ -870,31 +1069,76 @@ def landing_card(f):
     if f.get("told"):  # bolts of its kit landed on proof, told first on its face and in its opening (Decision 4)
         said.insert(0, told_opening(f["told"]))
     if "key" in f and f.get("unread") and not f.get("link"):
-        said.insert(1, f"Its reading could not be opened: crew tries it again when the rail is read, and "
-                       f"main-level ops starts it with crew card session land/{f['bolt']}; this card "
-                       "then carries its link.")
-    defect = ("A note naming a defect holds the landing: crew withdraws this card, and raises it again, following this "
-              "one, once the bolt is green again." if "key" not in f else
-              f"A note naming a defect in {f['bolt']} goes to main-level ops, and holds it on "
-              "this card with no box until its fix merges.")
-    unread = (f"The reading could not be opened: {f['unread']}\n\n"
-              if "key" in f and f.get("unread") and not f.get("link") else "")
-    background = (unread + reading + tried + ("Read in its batches:\n" + "\n".join(counted) + "\n\n" if counted else "")
-                  + defect)
+        said.insert(
+            1,
+            f"Its reading could not be opened: crew tries it again when the rail is read, and "
+            f"main-level ops starts it with crew card session land/{f['bolt']}; this card "
+            "then carries its link.",
+        )
+    defect = (
+        "A note naming a defect holds the landing: crew withdraws this card, and raises it again, following this "
+        "one, once the bolt is green again."
+        if "key" not in f
+        else f"A note naming a defect in {f['bolt']} goes to main-level ops, and holds it on "
+        "this card with no box until its fix merges."
+    )
+    unread = (
+        f"The reading could not be opened: {f['unread']}\n\n"
+        if "key" in f and f.get("unread") and not f.get("link")
+        else ""
+    )
+    background = (
+        unread + reading + tried + ("Read in its batches:\n" + "\n".join(counted) + "\n\n" if counted else "") + defect
+    )
     pr_title = f"Pull request #{pr['number']} on GitHub, opened by sluice" if pr else None
     read = [(f"Read bolt {f['bolt']}", f["link"])] if f.get("link") else []
     pulled = [(pr_title, pr["url"])] if pr else []
     previews = [(f"Preview: {label}", url) for label, url in addresses]
-    landed = [text_list(f"Landed on {f['kit']}'s main on proof since your last look", f"landed-{f['kit']}.txt",
-                        [(t["bolt"], f"main at {t['commit'][:7]}" + (f", {landed_when(t['at'])}" if t.get("at") else ""))
-                         for t in f["told"]])] if f.get("told") else []
-    shown = landed + [lands] + ([markdown(f"Held on {f['kit']}'s main, with no box", f"held-{f['kit']}.md",
-                                          "\n\n".join(f"**{h['bolt']}**: {h['why']}" for h in held))] if held else [])
+    landed = (
+        [
+            text_list(
+                f"Landed on {f['kit']}'s main on proof since your last look",
+                f"landed-{f['kit']}.txt",
+                [
+                    (t["bolt"], f"main at {t['commit'][:7]}" + (f", {landed_when(t['at'])}" if t.get("at") else ""))
+                    for t in f["told"]
+                ],
+            )
+        ]
+        if f.get("told")
+        else []
+    )
+    shown = (
+        landed
+        + [lands]
+        + (
+            [
+                markdown(
+                    f"Held on {f['kit']}'s main, with no box",
+                    f"held-{f['kit']}.md",
+                    "\n\n".join(f"**{h['bolt']}**: {h['why']}" for h in held),
+                )
+            ]
+            if held
+            else []
+        )
+    )
     room = ARTIFACTS - len(shown) - len(read) - len(pulled)  # the face's lists, the reading and the pull request kept
-    return built(f.get("key") or f"land/{f['bolt']}", f"Land the bolt {f['bolt']} on {f['kit']}'s main", " ".join(said),
-                 background, read + previews + pulled, shown + [link(title, url) for title, url in read + previews[:room] + pulled],
-                 f.get("follows"), head=f["head"], kind="approve", intent="approve",
-                 approve=high(f"Land {f['bolt']} on {f['kit']}'s main"), recommendedIds=["approve"], rationale=by_words(then, DETAIL))
+    return built(
+        f.get("key") or f"land/{f['bolt']}",
+        f"Land the bolt {f['bolt']} on {f['kit']}'s main",
+        " ".join(said),
+        background,
+        read + previews + pulled,
+        shown + [link(title, url) for title, url in read + previews[:room] + pulled],
+        f.get("follows"),
+        head=f["head"],
+        kind="approve",
+        intent="approve",
+        approve=high(f"Land {f['bolt']} on {f['kit']}'s main"),
+        recommendedIds=["approve"],
+        rationale=by_words(then, DETAIL),
+    )
 
 
 def fix_said(f):
@@ -904,10 +1148,14 @@ def fix_said(f):
     its last landing at its head, where the runner or Flume stopped it (stopped_said; rail-cards "A fix of main's land
     that did not land comes back on its kit's card")."""
     if f.get("stopped"):
-        return (f"It fixes main's red: {(f.get('brief') or 'no words').rstrip('.')}. {stopped_said(f)} Your send is carried to "
-                "the runner, which lands it through the merge queue.")
-    return (f"It fixes main's red: {(f.get('brief') or 'no words').rstrip('.')}. Its code delivered at {f['head'][:7]} and its "
-            "submission waits held: your send of it is carried to the runner, which lands it through the merge queue.")
+        return (
+            f"It fixes main's red: {(f.get('brief') or 'no words').rstrip('.')}. {stopped_said(f)} Your send is carried to "
+            "the runner, which lands it through the merge queue."
+        )
+    return (
+        f"It fixes main's red: {(f.get('brief') or 'no words').rstrip('.')}. Its code delivered at {f['head'][:7]} and its "
+        "submission waits held: your send of it is carried to the runner, which lands it through the merge queue."
+    )
 
 
 def fix_card(f):
@@ -916,11 +1164,26 @@ def fix_card(f):
     held = list(f.get("held") or [])
     said = [fix_said(f)] + ([f"Held, with no box: {joined([h['bolt'] for h in held])}."] if held else [])
     background = "A note on this card goes to main-level ops; it holds nothing of the fix."
-    shown = [text_list(f"What lands: fix {f['bolt']}", f"land-{f['bolt']}.txt", [f"{f['bolt']}: {f.get('brief') or ''}"])]
-    return built(f.get("key") or f"land/{f['kit']}", f"Land the fix {f['bolt']} on {f['kit']}'s main", " ".join(said),
-                 background, [], shown, f.get("follows"), head=f["head"], kind="approve", intent="approve",
-                 approve=high(f"Land {f['bolt']} on {f['kit']}'s main"), recommendedIds=["approve"],
-                 rationale=by_words("After it lands: crew asks the runner to land what you approved, and every host takes it.", DETAIL))
+    shown = [
+        text_list(f"What lands: fix {f['bolt']}", f"land-{f['bolt']}.txt", [f"{f['bolt']}: {f.get('brief') or ''}"])
+    ]
+    return built(
+        f.get("key") or f"land/{f['kit']}",
+        f"Land the fix {f['bolt']} on {f['kit']}'s main",
+        " ".join(said),
+        background,
+        [],
+        shown,
+        f.get("follows"),
+        head=f["head"],
+        kind="approve",
+        intent="approve",
+        approve=high(f"Land {f['bolt']} on {f['kit']}'s main"),
+        recommendedIds=["approve"],
+        rationale=by_words(
+            "After it lands: crew asks the runner to land what you approved, and every host takes it.", DETAIL
+        ),
+    )
 
 
 def forecast_said(forecast, why=None, would=None):
@@ -934,21 +1197,31 @@ def forecast_said(forecast, why=None, would=None):
         forecast = [(w, p) for w, p in forecast if w != "main"]
     hits = [(w, p) for w, p in forecast if p]
     unmade = [w for w, p in forecast if p is None]
-    said = (["It is forecast to conflict with " + "; and with ".join(f"{w} on {joined(list(p))}" for w, p in hits) + "."]
-            if hits else [] if unmade else ["No conflict is forecast."])
+    said = (
+        ["It is forecast to conflict with " + "; and with ".join(f"{w} on {joined(list(p))}" for w, p in hits) + "."]
+        if hits
+        else []
+        if unmade
+        else ["No conflict is forecast."]
+    )
     if unmade:
-        said.append(f"Its forecast against {joined(unmade)} could not be made: {(why or 'git could not tell').rstrip('.')}.")
+        said.append(
+            f"Its forecast against {joined(unmade)} could not be made: {(why or 'git could not tell').rstrip('.')}."
+        )
     if would:
-        said = [f"It would take main first if you tick it: forecast to conflict with main on {joined(list(would[1]))} at "
-                f"{would[0][:7]}. Ticked, it waits for a fix taking main in, your send standing through it."] + (
-            [] if said == ["No conflict is forecast."] else said)
+        said = [
+            f"It would take main first if you tick it: forecast to conflict with main on {joined(list(would[1]))} at "
+            f"{would[0][:7]}. Ticked, it waits for a fix taking main in, your send standing through it."
+        ] + ([] if said == ["No conflict is forecast."] else said)
     return " ".join(said)
 
 
 # What a tick on a row taking main first does (rail-cards "A ticked bolt taking main in lands on its send once it reads proven at a new head"): the send
 # stands through its take-main fix, and crew asks the runner to land it once it reads proven at its new head.
-TAKING_TICKED = ("Ticked, it lands once a fix on it has taken main in and it reads proven at its new head, your send standing "
-                 "through it.")
+TAKING_TICKED = (
+    "Ticked, it lands once a fix on it has taken main in and it reads proven at its new head, your send standing "
+    "through it."
+)
 
 
 def taking_said(r):
@@ -961,7 +1234,11 @@ def taking_said(r):
 def row_said(r):
     """What a row of a kit's landings card says of where it stands against main and the rows above it: taking main
     first (taking_said), else its forecast (forecast_said)."""
-    return taking_said(r) if r.get("taking") else forecast_said(r.get("forecast") or [], r.get("forecast_why"), r.get("would_main"))
+    return (
+        taking_said(r)
+        if r.get("taking")
+        else forecast_said(r.get("forecast") or [], r.get("forecast_why"), r.get("would_main"))
+    )
 
 
 def landings_form(n, told=()):
@@ -989,7 +1266,9 @@ def landed_when(at):
 def told_said(told):
     """The bolts landed on proof a kit's landings card tells (Decision 4 of a-proven-bolt-lands-on-proof), as words: each
     with the commit its kit's main holds after it and when, `y at 9f1c2ab (2026-11-13 03:12Z)`."""
-    return joined([f"{t['bolt']} at {t['commit'][:7]}" + (f" ({landed_when(t['at'])})" if t.get("at") else "") for t in told])
+    return joined(
+        [f"{t['bolt']} at {t['commit'][:7]}" + (f" ({landed_when(t['at'])})" if t.get("at") else "") for t in told]
+    )
 
 
 def told_opening(told):
@@ -1010,14 +1289,30 @@ def landings_notice(f):
     and linked, since it has no reading."""
     kit, told = f["kit"], list(f["told"])
     bolts = joined([t["bolt"] for t in told])
-    said = (f"{told_said(told)} landed on {kit}'s main on proof, each proven and its forecast clear of main, with nothing "
-            "asked of you. Nothing waits on this card: tap it to clear it.")
-    lines = [(t["bolt"], f"main at {t['commit'][:7]}" + (f", {landed_when(t['at'])}" if t.get("at") else "")) for t in told]
+    said = (
+        f"{told_said(told)} landed on {kit}'s main on proof, each proven and its forecast clear of main, with nothing "
+        "asked of you. Nothing waits on this card: tap it to clear it."
+    )
+    lines = [
+        (t["bolt"], f"main at {t['commit'][:7]}" + (f", {landed_when(t['at'])}" if t.get("at") else "")) for t in told
+    ]
     shown = [text_list(f"Landed on {kit}'s main on proof", f"landed-{kit}.txt", lines)]
-    background = ("A proven bolt not marked to stay lands on proof, at any hour; a bolt marked to stay waits for your send "
-                  "on this card, and a hold on the drive or the kit stops both.")
-    out = built(f"land/{kit}", f"Landed on {kit}'s main: {bolts}", said, background, (), shown, f.get("follows"),
-                urgency="whenever", kind="fyi", intent="tell")
+    background = (
+        "A proven bolt not marked to stay lands on proof, at any hour; a bolt marked to stay waits for your send "
+        "on this card, and a hold on the drive or the kit stops both."
+    )
+    out = built(
+        f"land/{kit}",
+        f"Landed on {kit}'s main: {bolts}",
+        said,
+        background,
+        (),
+        shown,
+        f.get("follows"),
+        urgency="whenever",
+        kind="fyi",
+        intent="tell",
+    )
     out.update(heads=told_heads(told), linked=True)
     return out
 
@@ -1044,9 +1339,11 @@ def row_bits(r):
     units, chores, batches = list(r["units"]), list(r.get("chores") or []), r.get("batches") or {}
     parts = ([plural(len(units), "unit")] if units else []) + ([plural(len(chores), "chore")] if chores else [])
     read = sorted({batches[u] for u in units if u in batches})
-    return (joined(parts) if parts else "nothing to land",
-            f"read in batch{'' if len(read) == 1 else 'es'} {joined([str(b) for b in read])}" if read else None,
-            f"green at {r['head'][:7]}" + (f" since {r['at']}" if r.get("at") else ""))
+    return (
+        joined(parts) if parts else "nothing to land",
+        f"read in batch{'' if len(read) == 1 else 'es'} {joined([str(b) for b in read])}" if read else None,
+        f"green at {r['head'][:7]}" + (f" since {r['at']}" if r.get("at") else ""),
+    )
 
 
 def stopped_said(r):
@@ -1059,13 +1356,21 @@ def stopped_said(r):
         return ""
     head, words = r["stopped"]
     if r.get("fix"):  # a fix of main's land, posted on a send alone (state.3)
-        return (f"Its last landing at {head[:7]} was stopped, nothing of the fix's: {words.rstrip('.')}. "
-                "Your send of it is spent: ticked again, it lands on this send.")
-    if r.get("stopped_on") == "proof":  # crew's land on proof, which no send of the user's made (a-proven-bolt-lands-on-proof)
-        return (f"Its land on proof at {head[:7]} was stopped, nothing of the bolt's: {words.rstrip('.')}. "
-                "Ticked, it lands on this send.")
-    return (f"Its last landing at {head[:7]} was stopped, nothing of the bolt's: {words.rstrip('.')}. "
-            "Your send of it is spent: ticked again, it lands on this send.")
+        return (
+            f"Its last landing at {head[:7]} was stopped, nothing of the fix's: {words.rstrip('.')}. "
+            "Your send of it is spent: ticked again, it lands on this send."
+        )
+    if (
+        r.get("stopped_on") == "proof"
+    ):  # crew's land on proof, which no send of the user's made (a-proven-bolt-lands-on-proof)
+        return (
+            f"Its land on proof at {head[:7]} was stopped, nothing of the bolt's: {words.rstrip('.')}. "
+            "Ticked, it lands on this send."
+        )
+    return (
+        f"Its last landing at {head[:7]} was stopped, nothing of the bolt's: {words.rstrip('.')}. "
+        "Your send of it is spent: ticked again, it lands on this send."
+    )
 
 
 def row_counts(r):
@@ -1087,18 +1392,36 @@ def row_paragraph(n, r, boxed=True):
         return f"**{n}. fix {r['bolt']}**{waits}\n\n{fix_said(r)}"
     units, chores = list(r["units"]), list(r.get("chores") or [])
     moved = r.get("moved") or 0
-    lines = [f"**{n}. {r['bolt']}**"
-             + (" · *takes main first*" if r.get("taking") else " · *left on your last send*" if r.get("left") else "")
-             + waits, ""]
+    lines = [
+        f"**{n}. {r['bolt']}**"
+        + (" · *takes main first*" if r.get("taking") else " · *left on your last send*" if r.get("left") else "")
+        + waits,
+        "",
+    ]
     lines += [f"- {u}" for u in units] + [f"- {c} (chore)" for c in chores] + [""]
     _, read, green = row_bits(r)
-    said = ([stopped_said(r)] if r.get("stopped") else []) + ([f"Read in {read[8:]}."] if read else []) + [f"sluice is {green}."]
-    said.append(f"main has moved {plural(moved, 'landing')} since it was cut." if moved else "main has not moved since it was cut.")
+    said = (
+        ([stopped_said(r)] if r.get("stopped") else [])
+        + ([f"Read in {read[8:]}."] if read else [])
+        + [f"sluice is {green}."]
+    )
+    said.append(
+        f"main has moved {plural(moved, 'landing')} since it was cut."
+        if moved
+        else "main has not moved since it was cut."
+    )
     said.append(row_said(r))
     lines.append(" ".join(said))
-    links = ([f"[Read {r['bolt']}]({r['link']})"] if r.get("link") else
-             [f"Its reading could not be opened: {r['unread']}; crew tries it again when the rail is read, and "
-              f"main-level ops starts it with crew card session land/{r['bolt']}"] if r.get("unread") else [])
+    links = (
+        [f"[Read {r['bolt']}]({r['link']})"]
+        if r.get("link")
+        else [
+            f"Its reading could not be opened: {r['unread']}; crew tries it again when the rail is read, and "
+            f"main-level ops starts it with crew card session land/{r['bolt']}"
+        ]
+        if r.get("unread")
+        else []
+    )
     _, addresses = preview_said(r.get("preview"))
     links += [f"[Preview {label}]({url})" for label, url in addresses]
     if r.get("preview") and not addresses:
@@ -1138,8 +1461,12 @@ def landings_card(f):
     for r in rows:
         r["left"], r["ops"] = r["bolt"] in left, f.get("ops")
     boxed = set(landings_boxed(rows))
-    heads = [f"{r['bolt']}@{r['head'][:7]}" + (":main" if r.get("taking") else ":left" if r["left"] else "")
-             + ("" if r["bolt"] in boxed else ":next") for r in rows] + told_heads(told)
+    heads = [
+        f"{r['bolt']}@{r['head'][:7]}"
+        + (":main" if r.get("taking") else ":left" if r["left"] else "")
+        + ("" if r["bolt"] in boxed else ":next")
+        for r in rows
+    ] + told_heads(told)
     unread = [(r["bolt"], r["unread"]) for r in rows if r.get("unread")]
     why = unread[0][1] if len(rows) == 1 and unread else "; ".join(f"{b}: {w}" for b, w in unread)
     if form == "approve":
@@ -1148,51 +1475,111 @@ def landings_card(f):
         return out
     n = len(rows)
     about = f"{kit}'s main"
-    face = ((f"**{told_opening(told)}**\n\n" if told else "")
-            + "\n\n".join(row_paragraph(i, r, r["bolt"] in boxed) for i, r in enumerate(rows, 1)))
+    face = (f"**{told_opening(told)}**\n\n" if told else "") + "\n\n".join(
+        row_paragraph(i, r, r["bolt"] in boxed) for i, r in enumerate(rows, 1)
+    )
     if held:
         face += "\n\n**Held, with no box**\n\n" + "\n".join(f"- **{h['bolt']}**: {h['why']}" for h in held)
     left_said = [r["bolt"] for r in rows if r["left"] and not r.get("taking")]
     taking = [r["bolt"] for r in rows if r.get("taking")]
     waiting = n - len(boxed)
-    summary = ((f"{told_opening(told)} " if told else "")
-               + f"{n} bolts wait to land on {about}, in the order below. One send lands the ticked ones in that order, each "
-               "queued behind the one before; clear a box to leave that bolt waiting."
-               + (f" {waiting} more wait below with no box yet; the card that follows your send asks for them."
-                  if waiting else "")
-               + " A note can move one in the order, or name a defect in one, which goes to main-level ops."
-               + (f" {joined(left_said)} {'was' if len(left_said) == 1 else 'were'} left on your last send, and "
-                  f"{'is' if len(left_said) == 1 else 'are'} unticked." if left_said else "")
-               + (f" {joined(taking)} {'takes' if len(taking) == 1 else 'take'} main first, and "
-                  f"{'is' if len(taking) == 1 else 'are'} unticked." if taking else "")
-               + (f" Held, with no box: {joined([h['bolt'] for h in held])}." if held else ""))
+    summary = (
+        (f"{told_opening(told)} " if told else "")
+        + f"{n} bolts wait to land on {about}, in the order below. One send lands the ticked ones in that order, each "
+        "queued behind the one before; clear a box to leave that bolt waiting."
+        + (
+            f" {waiting} more wait below with no box yet; the card that follows your send asks for them."
+            if waiting
+            else ""
+        )
+        + " A note can move one in the order, or name a defect in one, which goes to main-level ops."
+        + (
+            f" {joined(left_said)} {'was' if len(left_said) == 1 else 'were'} left on your last send, and "
+            f"{'is' if len(left_said) == 1 else 'are'} unticked."
+            if left_said
+            else ""
+        )
+        + (
+            f" {joined(taking)} {'takes' if len(taking) == 1 else 'take'} main first, and "
+            f"{'is' if len(taking) == 1 else 'are'} unticked."
+            if taking
+            else ""
+        )
+        + (f" Held, with no box: {joined([h['bolt'] for h in held])}." if held else "")
+    )
 
     def option(i, r):
-        return {"id": f"land:{r['bolt']}", "label": cut(f"{i}. {r['bolt']}", LABEL),
-                "detail": by_words((f"{r['taking'][0].upper()}{r['taking'][1:].rstrip('.')}. " if r.get("taking") else
-                                    "Left on your last send. " if r["left"] else "") + row_counts(r), DETAIL),
-                "consequence": by_words(TAKING_TICKED if r.get("taking") else row_said(r), DETAIL)}
+        return {
+            "id": f"land:{r['bolt']}",
+            "label": cut(f"{i}. {r['bolt']}", LABEL),
+            "detail": by_words(
+                (
+                    f"{r['taking'][0].upper()}{r['taking'][1:].rstrip('.')}. "
+                    if r.get("taking")
+                    else "Left on your last send. "
+                    if r["left"]
+                    else ""
+                )
+                + row_counts(r),
+                DETAIL,
+            ),
+            "consequence": by_words(TAKING_TICKED if r.get("taking") else row_said(r), DETAIL),
+        }
+
     options = [(option(i, r), r) for i, r in enumerate(rows, 1) if r["bolt"] in boxed]
     ticked = [o["id"] for o, r in options if not r["left"] and not r.get("taking")]
-    then = by_words("After you send: crew asks the runner to land them in this order, Flume submits each through the merge "
-                    "queue, each closed as it lands, and every host takes them.", DETAIL)
-    shape = dict(kind="multi", intent="decide", options=[o for o, _ in options], multi={"min": 0, "max": len(options)},
-                 recommendedIds=ticked, rationale=then, highStakes=True)
+    then = by_words(
+        "After you send: crew asks the runner to land them in this order, Flume submits each through the merge "
+        "queue, each closed as it lands, and every host takes them.",
+        DETAIL,
+    )
+    shape = dict(
+        kind="multi",
+        intent="decide",
+        options=[o for o, _ in options],
+        multi={"min": 0, "max": len(options)},
+        recommendedIds=ticked,
+        rationale=then,
+        highStakes=True,
+    )
     reads = [(f"Read {r['bolt']}", r["link"]) for r in rows if r.get("link")]
-    previews = [(f"Preview {r['bolt']}: {label}", url) for r in rows for label, url in preview_said(r.get("preview"))[1]]
-    pulls = [(f"Pull request #{r['pr']['number']} for {r['bolt']}, opened by sluice", r["pr"]["url"]) for r in rows if r.get("pr")]
+    previews = [
+        (f"Preview {r['bolt']}: {label}", url) for r in rows for label, url in preview_said(r.get("preview"))[1]
+    ]
+    pulls = [
+        (f"Pull request #{r['pr']['number']} for {r['bolt']}, opened by sluice", r["pr"]["url"])
+        for r in rows
+        if r.get("pr")
+    ]
     links = reads + previews + pulls
-    background = ("\n\n".join(f"{i}. {r['bolt']}: {row_counts(r)}. "
-                              + (taking_said(r) if r.get("taking") else forecast_said(r.get("forecast") or [], r.get("forecast_why")))
-                              + (f" Read it: {r['link']}" if r.get("link") else
-                                 f" Its reading could not be opened: {r['unread']}" if r.get("unread") else "")
-                              for i, r in enumerate(rows, 1))
-                  + ("\n\nA preview lands nothing; your send is the word to land." if previews else "")
-                  + "\n\nA note naming a defect in a bolt goes to main-level ops, and holds that bolt on this card with no "
-                    "box until its fix merges.")
+    background = (
+        "\n\n".join(
+            f"{i}. {r['bolt']}: {row_counts(r)}. "
+            + (taking_said(r) if r.get("taking") else forecast_said(r.get("forecast") or [], r.get("forecast_why")))
+            + (
+                f" Read it: {r['link']}"
+                if r.get("link")
+                else f" Its reading could not be opened: {r['unread']}"
+                if r.get("unread")
+                else ""
+            )
+            for i, r in enumerate(rows, 1)
+        )
+        + ("\n\nA preview lands nothing; your send is the word to land." if previews else "")
+        + "\n\nA note naming a defect in a bolt goes to main-level ops, and holds that bolt on this card with no "
+        "box until its fix merges."
+    )
     shown = [markdown(f"What lands on {about}, in order", f"land-{kit}.md", face)]
-    out = built(key, f"Land on {about}: {n} bolts in order", summary, background, links,
-                shown + [link(t, u) for t, u in links[:ARTIFACTS - len(shown)]], f.get("follows"), **shape)
+    out = built(
+        key,
+        f"Land on {about}: {n} bolts in order",
+        summary,
+        background,
+        links,
+        shown + [link(t, u) for t, u in links[: ARTIFACTS - len(shown)]],
+        f.get("follows"),
+        **shape,
+    )
     out.update(heads=heads, linked=True, **({"unread": why} if why else {}))
     return out
 
@@ -1214,9 +1601,13 @@ def deploy_card(f):
     why, first = f.get("landings_why"), not f.get("base")
     since = f"in the first deploy to {env}" if first else f"since {env}'s last deploy ({f['base'][:7]})"
     said = [f"It waited on {plural(len(waited), 'step')} of yours, each done."] if waited else []
-    said += [f"Which landings it carries {since} can't be read: {why}." if why else
-            f"The first deploy to {env}, carrying all of main up to {head}." if first else
-            f"{plural(len(landings), 'landing')} since {env}'s last deploy ({f['base'][:7]})."]
+    said += [
+        f"Which landings it carries {since} can't be read: {why}."
+        if why
+        else f"The first deploy to {env}, carrying all of main up to {head}."
+        if first
+        else f"{plural(len(landings), 'landing')} since {env}'s last deploy ({f['base'][:7]})."
+    ]
     if not f.get("notes"):
         said.append("The kit handed no release notes.")
     if f.get("before"):
@@ -1224,34 +1615,81 @@ def deploy_card(f):
     after = list(f.get("after") or [])
     auto = [a["env"] for a in after if a.get("policy") == "auto"]
     manual = [a["env"] for a in after if a.get("policy") != "auto"]
-    then = ([f"{joined([f'{e} (auto)' for e in auto])} {'follows' if len(auto) == 1 else 'follow'} on "
-             f"{'its' if len(auto) == 1 else 'their'} own"] if auto else []) + \
-           ([f"{joined(manual)} {'is' if len(manual) == 1 else 'are'} offered after {env}"] if manual else [])
+    then = (
+        [
+            f"{joined([f'{e} (auto)' for e in auto])} {'follows' if len(auto) == 1 else 'follow'} on "
+            f"{'its' if len(auto) == 1 else 'their'} own"
+        ]
+        if auto
+        else []
+    ) + ([f"{joined(manual)} {'is' if len(manual) == 1 else 'are'} offered after {env}"] if manual else [])
     if then:
         said.append("; ".join(then) + ".")
     yours = sum(1 for s in steps if s["doer"] == "user")
     if steps:
         said.append(f"After the deploy: {plural(len(steps), 'step')}, {yours} yours.")
     subjects = [(f"#{l['pr']} " if l.get("pr") else "") + l["subject"] for l in landings]
-    shown = ([markdown("What's in it" + (f": {f['release']}" if f.get("release") else ""), f"deploy-{env}.md", f["notes"])]
-             if f.get("notes") else [text_list("What's in it" + ("" if why or first else f": {plural(len(landings), 'landing')}"),
-                                               f"deploy-{env}.txt", subjects or ([why] if why else [f"All of main up to {head}"] if first else []))])
+    shown = (
+        [markdown("What's in it" + (f": {f['release']}" if f.get("release") else ""), f"deploy-{env}.md", f["notes"])]
+        if f.get("notes")
+        else [
+            text_list(
+                "What's in it" + ("" if why or first else f": {plural(len(landings), 'landing')}"),
+                f"deploy-{env}.txt",
+                subjects or ([why] if why else [f"All of main up to {head}"] if first else []),
+            )
+        ]
+    )
     if steps:
-        shown.append(text_list(f"After the deploy: {plural(len(steps), 'step')}, {yours} yours", f"deploy-{env}-steps.txt",
-                               [(f"{s['n']}  {s['text']}", "you" if s["doer"] == "user" else
-                                 f"{s['doer']}, held for your word" if s.get("held") else s["doer"]) for s in steps]))
+        shown.append(
+            text_list(
+                f"After the deploy: {plural(len(steps), 'step')}, {yours} yours",
+                f"deploy-{env}-steps.txt",
+                [
+                    (
+                        f"{s['n']}  {s['text']}",
+                        "you"
+                        if s["doer"] == "user"
+                        else f"{s['doer']}, held for your word"
+                        if s.get("held")
+                        else s["doer"],
+                    )
+                    for s in steps
+                ],
+            )
+        )
     if waited:
-        shown.insert(0, text_list(f"Before the deploy: {plural(len(waited), 'step')}, yours, done", f"deploy-{env}-before.txt",
-                                  [(f"{w['n']}  {w['text']}", "done") for w in waited]))
+        shown.insert(
+            0,
+            text_list(
+                f"Before the deploy: {plural(len(waited), 'step')}, yours, done",
+                f"deploy-{env}-before.txt",
+                [(f"{w['n']}  {w['text']}", "done") for w in waited],
+            ),
+        )
     background = f"Landings since {env}'s last deploy:\n" + "\n".join(subjects) if subjects else ""
-    return built(f"deploy/{env}", f"Deploy main {head} to {env}", " ".join(said), background, (), shown, f.get("follows"),
-                 head=f["head"], kind="approve", intent="approve", approve=high(f"Deploy {head} to {env}"),
-                 recommendedIds=["approve"], rationale=f"{env} deploys only on your word, and a deploy is not undone.")
+    return built(
+        f"deploy/{env}",
+        f"Deploy main {head} to {env}",
+        " ".join(said),
+        background,
+        (),
+        shown,
+        f.get("follows"),
+        head=f["head"],
+        kind="approve",
+        intent="approve",
+        approve=high(f"Deploy {head} to {env}"),
+        recommendedIds=["approve"],
+        rationale=f"{env} deploys only on your word, and a deploy is not undone.",
+    )
 
 
-QUIET = {"quiet": ("When the host is quiet", "No stage is cut; it could be hours"),
-         "now": ("Now", "It runs at once, whatever is running"),
-         "skip": ("Skip it", "It is not done")}
+QUIET = {
+    "quiet": ("When the host is quiet", "No stage is cut; it could be hours"),
+    "now": ("Now", "It runs at once, whatever is running"),
+    "skip": ("Skip it", "It is not done"),
+}
 
 
 def step(words, command=None, short=None):
@@ -1275,6 +1713,7 @@ def step_tail(f):
         if f.get("deployed", bool(f.get("to"))):
             return f"after {names}'s deploy" if one else f"after the deploys of {names}"
         return f"on {names}"
+
     said = tail(joined(hosts), len(hosts) == 1)
     return said if len(said) <= TITLE // 2 else tail(f"{len(hosts)} hosts", False)
 
@@ -1284,8 +1723,11 @@ def step_said(f):
     releases, for a step a deploy waits on, else which hosts it waits on the user on; and, for more than one host,
     that one answer settles it on each."""
     hosts = list(f.get("hosts") or [f["env"]])
-    said = (f"It releases the deploy{'s' if len(hosts) > 1 else ''} of {joined(hosts)}" if f.get("before")
-            else f"It waits on you on {joined(hosts)}")
+    said = (
+        f"It releases the deploy{'s' if len(hosts) > 1 else ''} of {joined(hosts)}"
+        if f.get("before")
+        else f"It waits on you on {joined(hosts)}"
+    )
     return said + ("; one answer settles it on each." if len(hosts) > 1 else ".")
 
 
@@ -1308,38 +1750,72 @@ def step_card(f):
     face = [markdown("The step", f"op-{f['env']}-{f['n']}.md", words)]
     if f.get("gate"):
         link, of = f["gate"], f" of {f['to'][:7]}" if f.get("to") else ""
-        said = (f"The deploy{of} to {f['env']} waits at its gate for your approval there. Approving it at the gate is the "
-                "word to deploy; nothing else asks for it.")
-        out = built(key, f"Approve the deploy{of} to {f['env']} at its gate", said + (f" {f['why']}" if f.get("why") else ""),
-                    links=[("The gate", link)], follows=f.get("follows"), kind="action", intent="do",
-                    action={"steps": [step(link, short="Open the gate at this card's link and approve the deploy there.")],
-                            "where": link, "done": "The run goes on past its gate."})
+        said = (
+            f"The deploy{of} to {f['env']} waits at its gate for your approval there. Approving it at the gate is the "
+            "word to deploy; nothing else asks for it."
+        )
+        out = built(
+            key,
+            f"Approve the deploy{of} to {f['env']} at its gate",
+            said + (f" {f['why']}" if f.get("why") else ""),
+            links=[("The gate", link)],
+            follows=f.get("follows"),
+            kind="action",
+            intent="do",
+            action={
+                "steps": [step(link, short="Open the gate at this card's link and approve the deploy there.")],
+                "where": link,
+                "done": "The run goes on past its gate.",
+            },
+        )
         return dict(out, heads=heads)
     if f["doer"] == "user":
         plain = " ".join(words.split())
         plain = plain[:-1] if plain.endswith(".") else plain
         tail = ", " + step_tail(f)
         titled = by_words(plain, TITLE - len(tail))
-        steps = ([step(c, c, "Run this command.") for c in f.get("commands") or []]
-                 or [step(words, short=prose(words, STEP))])
+        steps = [step(c, c, "Run this command.") for c in f.get("commands") or []] or [
+            step(words, short=prose(words, STEP))
+        ]
         own = f.get("why") or words
         own = own.rstrip() + ("" if own.rstrip().endswith((".", "!", "?", "…")) else ".")
         summary = f"{own} {step_said(f)}"
-        whole = (titled == plain or [s["text"] for s in steps] == [words]
-                 or (not f.get("why") and prose(summary) == prose(summary, 10 ** 6)))
+        whole = (
+            titled == plain
+            or [s["text"] for s in steps] == [words]
+            or (not f.get("why") and prose(summary) == prose(summary, 10**6))
+        )
         action = dict({"steps": steps}, **{k: f[k] for k in ("where", "done") if f.get(k)})
-        out = built(key, titled + tail, summary, artifacts=() if whole else face, follows=f.get("follows"),
-                    kind="action", intent="do", action=action)
+        out = built(
+            key,
+            titled + tail,
+            summary,
+            artifacts=() if whole else face,
+            follows=f.get("follows"),
+            kind="action",
+            intent="do",
+            action=action,
+        )
         return dict(out, heads=heads)
     said = dict(f.get("consequences") or {})
-    options = [{"id": k, "label": label, "consequence": by_words(said.get(k) or then, DETAIL)}
-               for k, (label, then) in QUIET.items()]
+    options = [
+        {"id": k, "label": label, "consequence": by_words(said.get(k) or then, DETAIL)}
+        for k, (label, then) in QUIET.items()
+    ]
     asks = ", now or when the host is quiet?"
     titled = by_words(words, TITLE - len(head) - len(asks))
-    out = built(key, head + titled + asks,
-                f"{f['doer']} can do it. " + (f"{f['why']} " if f.get("why") else "") + "Held for your word.",
-                artifacts=() if titled == " ".join(words.split()) else face, follows=f.get("follows"),
-                urgency="whenever", kind="choice", intent="decide", options=options, recommendedIds=["quiet"])
+    out = built(
+        key,
+        head + titled + asks,
+        f"{f['doer']} can do it. " + (f"{f['why']} " if f.get("why") else "") + "Held for your word.",
+        artifacts=() if titled == " ".join(words.split()) else face,
+        follows=f.get("follows"),
+        urgency="whenever",
+        kind="choice",
+        intent="decide",
+        options=options,
+        recommendedIds=["quiet"],
+    )
     return dict(out, heads=heads)
 
 
@@ -1373,28 +1849,63 @@ def record_card(f):
     def titled(head):
         head += f" {n} in {f['kit']}: "
         return head + (by_words(amended, TITLE - len(head)) if amended else f["title"])
+
     if not alt:
-        return built(f"record/{f['kit']}/{n}", titled("Accept an amendment to record" if amended else "Accept record"),
-                     f["opening"] + ("\n\n" + words if words else ""), words, (), [record], f.get("follows"),
-                     urgency="whenever", kind="approve", intent="approve",
-                     approve={"action": f"Accept record {n}", "risk": "low", "reversible": True}, recommendedIds=["approve"])
+        return built(
+            f"record/{f['kit']}/{n}",
+            titled("Accept an amendment to record" if amended else "Accept record"),
+            f["opening"] + ("\n\n" + words if words else ""),
+            words,
+            (),
+            [record],
+            f.get("follows"),
+            urgency="whenever",
+            kind="approve",
+            intent="approve",
+            approve={"action": f"Accept record {n}", "risk": "low", "reversible": True},
+            recommendedIds=["approve"],
+        )
     rules = joined(list(alt["rules"]))
-    options = [{"id": "loosen", "label": cut(f"Loosen {rules} as drafted", LABEL), "detail": by_words(f"Take the other path: {alt['other']}", DETAIL),
-                "consequence": "The design agent rewrites the record and amends the rules in one commit"},
-               {"id": "accept", "label": "Accept the record as ruled", "consequence": "The record stands as written"},
-               {"id": "back", "label": "Send it back with a note", "consequence": "The design agent revises it from your note"}]
-    summary = (f"Your rules decided this one: {rules} chose the record's path over the other, {alt['other']}. One decision: "
-               "the record as ruled, or loosen the rules as drafted and take the other path.")
-    return built(f"record/{f['kit']}/{n}", titled("An amendment to record" if amended else "Record"), summary, words, (),
-                 [markdown("Where your rules decided, and the rules loosened", f"record-{n}-rules.md", alt["text"]), record],
-                 f.get("follows"), urgency="whenever", kind="choice", intent="decide", options=options,
-                 recommendedIds=[alt.get("recommended") or "accept"])
+    options = [
+        {
+            "id": "loosen",
+            "label": cut(f"Loosen {rules} as drafted", LABEL),
+            "detail": by_words(f"Take the other path: {alt['other']}", DETAIL),
+            "consequence": "The design agent rewrites the record and amends the rules in one commit",
+        },
+        {"id": "accept", "label": "Accept the record as ruled", "consequence": "The record stands as written"},
+        {
+            "id": "back",
+            "label": "Send it back with a note",
+            "consequence": "The design agent revises it from your note",
+        },
+    ]
+    summary = (
+        f"Your rules decided this one: {rules} chose the record's path over the other, {alt['other']}. One decision: "
+        "the record as ruled, or loosen the rules as drafted and take the other path."
+    )
+    return built(
+        f"record/{f['kit']}/{n}",
+        titled("An amendment to record" if amended else "Record"),
+        summary,
+        words,
+        (),
+        [markdown("Where your rules decided, and the rules loosened", f"record-{n}-rules.md", alt["text"]), record],
+        f.get("follows"),
+        urgency="whenever",
+        kind="choice",
+        intent="decide",
+        options=options,
+        recommendedIds=[alt.get("recommended") or "accept"],
+    )
 
 
 # What a card carrying a thing that must run says of bringing it up (rail-cards "The user asks for a preview by writing
 # on the card"): the user's own words on the card, never a command (briefs.13).
-TRY = ("To try it running, write on this card naming it; it is put away when you write that you are done, or when this "
-       "card closes.")
+TRY = (
+    "To try it running, write on this card naming it; it is put away when you write that you are done, or when this "
+    "card closes."
+)
 MADE = ("name", "kind", "address", "branch", "revision")  # a made line's fields, as flume record 0007 names them
 
 
@@ -1408,8 +1919,12 @@ def made_line(text):
         d = json.loads(text)
     except ValueError:
         d = None
-    if not (isinstance(d, dict) and isinstance(d.get("name"), str) and isinstance(d.get("kind"), str)
-            and all(d.get(k) is None or isinstance(d[k], str) for k in MADE)):
+    if not (
+        isinstance(d, dict)
+        and isinstance(d.get("name"), str)
+        and isinstance(d.get("kind"), str)
+        and all(d.get(k) is None or isinstance(d[k], str) for k in MADE)
+    ):
         return {"text": text, "unread": True}
     return {k: d[k] for k in MADE if d.get(k) is not None}
 
@@ -1430,8 +1945,11 @@ def made_said(unit, stages, up=None):
                 out.append(f"- `{stage}`: crew could not read this line as a made thing: {m['text']}")
                 continue
             said = f"- `{stage}`: {m['name']}, {m['kind']}"
-            where = (f"{m['branch']} at {m['revision']}" if "branch" in m and "revision" in m else
-                     m.get("branch") or (f"revision {m['revision']}" if "revision" in m else None))
+            where = (
+                f"{m['branch']} at {m['revision']}"
+                if "branch" in m and "revision" in m
+                else m.get("branch") or (f"revision {m['revision']}" if "revision" in m else None)
+            )
             if "address" in m:
                 out.append(said + f", at {m['address']}" + (f" (from {where})" if where else ""))
                 continue
@@ -1442,8 +1960,11 @@ def made_said(unit, stages, up=None):
             said += f", brought up from {where}"
             state = (p or {}).get("state")
             if state in ("waiting", "starting", "up"):
-                said += ("; up at " if state == "up" else "; coming up at ") + ", ".join(
-                    f"{label} {url}" for label, url in p["addresses"].items()) + "; it lands nothing"
+                said += (
+                    ("; up at " if state == "up" else "; coming up at ")
+                    + ", ".join(f"{label} {url}" for label, url in p["addresses"].items())
+                    + "; it lands nothing"
+                )
             elif state == "asked":
                 said += f"; it is asked of the runner on {p.get('host')}"
             elif state == "held":
@@ -1452,9 +1973,12 @@ def made_said(unit, stages, up=None):
                 said += f"; {preview_gone(p)}"
             elif p and state != "ask":
                 said += "; it could not be brought up: " + (
-                    f"sluice on {p.get('host')} lists it failed" if state == "failed" else
-                    (p.get("words") or "the runner gave no words").rstrip(".") if state == "refused" else
-                    (p.get("why") or "crew can't read it").rstrip("."))
+                    f"sluice on {p.get('host')} lists it failed"
+                    if state == "failed"
+                    else (p.get("words") or "the runner gave no words").rstrip(".")
+                    if state == "refused"
+                    else (p.get("why") or "crew can't read it").rstrip(".")
+                )
             else:
                 said += f"; write on this card naming {unit}/{m['name']} to bring it up"
             out.append(said)
@@ -1463,8 +1987,12 @@ def made_said(unit, stages, up=None):
 
 def made_running(units):
     """Whether any unit's made lines name a thing that must run (made_line), so its card says how to bring one up."""
-    return any("address" not in m and "branch" in m and "revision" in m
-               for u in units for _, lines in u.get("made") or [] for m in map(made_line, lines))
+    return any(
+        "address" not in m and "branch" in m and "revision" in m
+        for u in units
+        for _, lines in u.get("made") or []
+        for m in map(made_line, lines)
+    )
 
 
 def batch_card(f):
@@ -1479,23 +2007,54 @@ def batch_card(f):
     n, units = f["n"], list(f["units"])
     subjects = list(dict.fromkeys(u["subject"] for u in units if u.get("subject"))) or [u["unit"] for u in units]
     tail = f" (batch {n})"
-    about = next(said for k in range(len(subjects), 0, -1)
-                 for said in [joined(subjects[:k] + ([f"{len(subjects) - k} more"] if k < len(subjects) else []))]
-                 if len(said) + len(tail) <= TITLE or k == 1)
-    first = f"{plural(len(units), 'change')} to read, nothing to approve" + (f", since batch {f['previous']}." if f.get("previous") else ".")
+    about = next(
+        said
+        for k in range(len(subjects), 0, -1)
+        for said in [joined(subjects[:k] + ([f"{len(subjects) - k} more"] if k < len(subjects) else []))]
+        if len(said) + len(tail) <= TITLE or k == 1
+    )
+    first = f"{plural(len(units), 'change')} to read, nothing to approve" + (
+        f", since batch {f['previous']}." if f.get("previous") else "."
+    )
     paragraphs = [f"{u['bolt']} · {u['unit']}: {u['paragraph']}" for u in units]
-    notes = ("Notes go in the reading or in this card's note, naming the unit; each reaches the planner as your words, who "
-             "hands it on to the unit's work, and the units go on building whatever you do with this card.")
+    notes = (
+        "Notes go in the reading or in this card's note, naming the unit; each reaches the planner as your words, who "
+        "hands it on to the unit's work, and the units go on building whatever you do with this card."
+    )
     made = {u["unit"]: made_said(u["unit"], u.get("made") or [], u.get("up")) for u in units}
     tried = f"\n\n{TRY}" if made_running(units) else ""
-    background = ((f"Read it all in one crit reading: {f['link']}\n\n" if f.get("link") else "") + notes + "\n\n"
-                  + "\n\n".join(f"{u['unit']} ({u['bolt']})\n{prose(u['paragraph'], 10 ** 6)}"
-                                + "".join(f"\n{m}" for m in made[u["unit"]]) for u in units) + tried)
-    summary = "\n\n".join(f"**{u['bolt']} · {u['unit']}**\n\n{u['paragraph'].strip()}"
-                          + ("\n\n" + "\n".join(made[u["unit"]]) if made[u["unit"]] else "") for u in units) + tried
-    shown = [markdown("The reviewer's summary", f"batch-{n}.md", summary)] + ([link(f"Read batch {n}", f["link"])] if f.get("link") else [])
-    return built(f"batch/{n}", about[0].upper() + about[1:] + tail, "\n\n".join([first] + paragraphs), background,
-                 [(f"Read batch {n}", f["link"])] if f.get("link") else (), shown, urgency="whenever", kind="fyi", intent="tell")
+    background = (
+        (f"Read it all in one crit reading: {f['link']}\n\n" if f.get("link") else "")
+        + notes
+        + "\n\n"
+        + "\n\n".join(
+            f"{u['unit']} ({u['bolt']})\n{prose(u['paragraph'], 10**6)}" + "".join(f"\n{m}" for m in made[u["unit"]])
+            for u in units
+        )
+        + tried
+    )
+    summary = (
+        "\n\n".join(
+            f"**{u['bolt']} · {u['unit']}**\n\n{u['paragraph'].strip()}"
+            + ("\n\n" + "\n".join(made[u["unit"]]) if made[u["unit"]] else "")
+            for u in units
+        )
+        + tried
+    )
+    shown = [markdown("The reviewer's summary", f"batch-{n}.md", summary)] + (
+        [link(f"Read batch {n}", f["link"])] if f.get("link") else []
+    )
+    return built(
+        f"batch/{n}",
+        about[0].upper() + about[1:] + tail,
+        "\n\n".join([first] + paragraphs),
+        background,
+        [(f"Read batch {n}", f["link"])] if f.get("link") else (),
+        shown,
+        urgency="whenever",
+        kind="fyi",
+        intent="tell",
+    )
 
 
 def proposal_rows(argvs):
@@ -1504,8 +2063,12 @@ def proposal_rows(argvs):
     new bolt is no row: it is drawn on the card's face and applies with it (briefs.13)."""
     new, seen, rows = new_units(argvs), set(), []
     for a in argvs:
-        if (a.cmd in ("unit", "chore") and (a.sub == "add" or (a.sub == "move" and a.bolt != "queue"))
-                and a.unit in new and a.unit not in seen):
+        if (
+            a.cmd in ("unit", "chore")
+            and (a.sub == "add" or (a.sub == "move" and a.bolt != "queue"))
+            and a.unit in new
+            and a.unit not in seen
+        ):
             seen.add(a.unit)
             rows.append(("new", a))
     return rows
@@ -1530,30 +2093,55 @@ def proposal_since(old_argvs, old_case, new_argvs, new_case):
     new that it no longer does (new_units); each whose intent it words otherwise; each it newly drops, or no longer
     drops; how many of its other commands changed; and that its case is rewritten. Sentences, [] when its commands and
     its case are the old's."""
+
     def intents(argvs):
-        return {a.unit: " ".join(a.intent.split()) for a in argvs
-                if a.cmd in ("unit", "chore") and a.sub in ("add", "amend", "split") and getattr(a, "intent", None)}
+        return {
+            a.unit: " ".join(a.intent.split())
+            for a in argvs
+            if a.cmd in ("unit", "chore") and a.sub in ("add", "amend", "split") and getattr(a, "intent", None)
+        }
 
     def drops(argvs):
         return [a.unit for a in argvs if a.cmd in ("unit", "chore") and a.sub == "drop"]
+
     was, now = new_units(old_argvs), new_units(new_argvs)
     added, gone = [u for u in now if u not in was], [u for u in was if u not in now]
-    dropping, undropped = [u for u in drops(new_argvs) if u not in drops(old_argvs)], [u for u in drops(old_argvs) if u not in drops(new_argvs)]
+    dropping, undropped = (
+        [u for u in drops(new_argvs) if u not in drops(old_argvs)],
+        [u for u in drops(old_argvs) if u not in drops(new_argvs)],
+    )
     old_i, new_i = intents(old_argvs), intents(new_argvs)
     worded = [u for u in new_i if u in old_i and new_i[u] != old_i[u]]
     named = set(added + gone + dropping + undropped)
 
     def others(argvs):  # every other command, its words of intent left to worded
-        return [tuple(sorted((k, repr(v)) for k, v in vars(a).items() if k not in ("do", "label", "intent")))
-                for a in argvs if getattr(a, "unit", None) not in named]
+        return [
+            tuple(sorted((k, repr(v)) for k, v in vars(a).items() if k not in ("do", "label", "intent")))
+            for a in argvs
+            if getattr(a, "unit", None) not in named
+        ]
+
     o, n = others(old_argvs), others(new_argvs)
-    changed = max(sum(max(n.count(k) - o.count(k), 0) for k in set(n)), sum(max(o.count(k) - n.count(k), 0) for k in set(o)))
+    changed = max(
+        sum(max(n.count(k) - o.count(k), 0) for k in set(n)), sum(max(o.count(k) - n.count(k), 0) for k in set(o))
+    )
     said = ([f"It adds {joined(added)}."] if added else []) + ([f"It no longer adds {joined(gone)}."] if gone else [])
-    said += ([f"It words {worded[0]}'s intent otherwise." if len(worded) == 1 else f"It words the intents of {joined(worded)} otherwise."]
-             if worded else [])
-    said += ([f"It drops {joined(dropping)}."] if dropping else []) + ([f"It no longer drops {joined(undropped)}."] if undropped else [])
+    said += (
+        [
+            f"It words {worded[0]}'s intent otherwise."
+            if len(worded) == 1
+            else f"It words the intents of {joined(worded)} otherwise."
+        ]
+        if worded
+        else []
+    )
+    said += ([f"It drops {joined(dropping)}."] if dropping else []) + (
+        [f"It no longer drops {joined(undropped)}."] if undropped else []
+    )
     said += [f"It changes {plural(changed, 'other command' if said else 'command')}."] if changed else []
-    return said + (["Its case is rewritten."] if " ".join((old_case or "").split()) != " ".join((new_case or "").split()) else [])
+    return said + (
+        ["Its case is rewritten."] if " ".join((old_case or "").split()) != " ".join((new_case or "").split()) else []
+    )
 
 
 def proposal_card(f):
@@ -1574,9 +2162,12 @@ def proposal_card(f):
     counts = ", ".join(f"{d['counts'][c]} {c}" for c, _ in COUNTS if d["counts"][c])
     headings = [s["heading"] for s in d["sections"]] or [old for old, _ in d["renames"]]  # a rename draws no section
     room = TITLE - len(f"Plan change to : {counts}")
-    to = next(said for k in range(len(headings), 0, -1)
-              for said in [joined(headings[:k] + ([f"{len(headings) - k} more"] if k < len(headings) else []))]
-              if len(said) <= room or k == 1)
+    to = next(
+        said
+        for k in range(len(headings), 0, -1)
+        for said in [joined(headings[:k] + ([f"{len(headings) - k} more"] if k < len(headings) else []))]
+        if len(said) <= room or k == 1
+    )
     title = f"Plan change to {to}" + (f": {counts}" if counts else "")
     new, made, units, rows = new_units(argvs), {a.unit: a for _, a in proposal_rows(argvs)}, {}, []
     starting = {a.bolt for a in argvs if (a.cmd, a.sub) == ("bolt", "start")}
@@ -1586,13 +2177,33 @@ def proposal_card(f):
         if made.get(a.unit) is a:
             units[a.unit] = a
             # Started as plan.started reads it, on the plan at the tip: the plan the commands leave is built with no runner.
-            into, was, now = a.bolt or None, f["before"].item(a.unit), f["after"].item(a.unit)  # never `to`, the title's
+            into, was, now = (
+                a.bolt or None,
+                f["before"].item(a.unit),
+                f["after"].item(a.unit),
+            )  # never `to`, the title's
             tip = f["before"].bolt(into) if into else None
-            words = new_row_words(a.sub, a.unit, into, a.repo if a.sub == "add" else was.get("Repo") if was else None,
-                                  d["came_from"].get(a.unit), tip is not None and tip.get("Path") == "flume", into in starting,
-                                  now.all("After") if now else [])
-            rows.append({"id": f"add:{a.unit}", "unit": a.unit, "is": "new", "ticked": True, "label": words["go"],
-                         "detail": d["intent"].get(a.unit) or "", **{k: words[k] for k in ("went", "leave", "left")}})
+            words = new_row_words(
+                a.sub,
+                a.unit,
+                into,
+                a.repo if a.sub == "add" else was.get("Repo") if was else None,
+                d["came_from"].get(a.unit),
+                tip is not None and tip.get("Path") == "flume",
+                into in starting,
+                now.all("After") if now else [],
+            )
+            rows.append(
+                {
+                    "id": f"add:{a.unit}",
+                    "unit": a.unit,
+                    "is": "new",
+                    "ticked": True,
+                    "label": words["go"],
+                    "detail": d["intent"].get(a.unit) or "",
+                    **{k: words[k] for k in ("went", "leave", "left")},
+                }
+            )
         elif a.sub == "drop" and a.unit not in made:
             units[a.unit] = a
     session = len(new) > CARD_NEW
@@ -1603,61 +2214,137 @@ def proposal_card(f):
         """A row's choice: on a box, its consequence what happens kept and, whole after "Left out, ", what happens not;
         a lone unit's going ahead, what happens kept alone."""
         left = " Left out, " + r["left"]
-        return {"id": r["id"], "label": cut(r["label"], LABEL), "detail": by_words(r["detail"], DETAIL),
-                "consequence": by_words(r["went"], DETAIL - len(left)) + left if box else by_words(r["went"], DETAIL)}
+        return {
+            "id": r["id"],
+            "label": cut(r["label"], LABEL),
+            "detail": by_words(r["detail"], DETAIL),
+            "consequence": by_words(r["went"], DETAIL - len(left)) + left if box else by_words(r["went"], DETAIL),
+        }
+
     if shape == "approve":
-        how = ["Approved, all of it applies."] + (["Declined, none of it does, and your note tells the planner what to keep."]
-                                                  if also and not session else [])
-        form = dict(kind="approve", intent="approve", recommendedIds=["approve"],
-                    approve={"action": f"Apply the plan change to {to}", "risk": "low", "reversible": True})
+        how = ["Approved, all of it applies."] + (
+            ["Declined, none of it does, and your note tells the planner what to keep."] if also and not session else []
+        )
+        form = dict(
+            kind="approve",
+            intent="approve",
+            recommendedIds=["approve"],
+            approve={"action": f"Apply the plan change to {to}", "risk": "low", "reversible": True},
+        )
     elif shape == "choice":
         r = rows[0]
         how = []  # its two choices say what happens
-        options = [option(r, box=False), {"id": "unticked", "label": cut(r["leave"], LABEL),
-                                          "consequence": by_words(r["left"][0].upper() + r["left"][1:], DETAIL)}]
+        options = [
+            option(r, box=False),
+            {
+                "id": "unticked",
+                "label": cut(r["leave"], LABEL),
+                "consequence": by_words(r["left"][0].upper() + r["left"][1:], DETAIL),
+            },
+        ]
         form = dict(kind="choice", intent="decide", options=options, recommendedIds=[r["id"]])
     else:
         how = ["Each new unit below goes ahead as proposed unless you leave it out."]
         g = -(-len(rows) // BOXES)
         sizes = [len(rows) // g + (1 if k < len(rows) % g else 0) for k in range(g)]
-        groups = [rows[sum(sizes[:k]):sum(sizes[:k + 1])] for k in range(g)]
-        lists = [{"options": [option(r) for r in grp], "multi": {"min": 0, "max": len(grp)},
-                  "recommendedIds": [r["id"] for r in grp]} for grp in groups]
-        form = (dict(kind="multi", intent="decide", **lists[0]) if g == 1 else
-                dict(intent="decide", about={"kind": "other", "title": cut(f"Plan change to {to}", ABOUT)},
-                     questions=[dict(id=f"rows-{k}", kind="multi", title=f"The change, part {k} of {g}: each row as proposed", **q)
-                                for k, q in enumerate(lists, 1)]))
+        groups = [rows[sum(sizes[:k]) : sum(sizes[: k + 1])] for k in range(g)]
+        lists = [
+            {
+                "options": [option(r) for r in grp],
+                "multi": {"min": 0, "max": len(grp)},
+                "recommendedIds": [r["id"] for r in grp],
+            }
+            for grp in groups
+        ]
+        form = (
+            dict(kind="multi", intent="decide", **lists[0])
+            if g == 1
+            else dict(
+                intent="decide",
+                about={"kind": "other", "title": cut(f"Plan change to {to}", ABOUT)},
+                questions=[
+                    dict(id=f"rows-{k}", kind="multi", title=f"The change, part {k} of {g}: each row as proposed", **q)
+                    for k, q in enumerate(lists, 1)
+                ],
+            )
+        )
     if shape != "approve" and also:
         how.append("What it drops or amends applies with it.")
     staying = list(dict.fromkeys(a.bolt for a in argvs if stays_of(a)))  # each bolt it marks to stay, said on its face
     if staying:
-        how.append(f"{joined(staying)} " + ("stays unlanded until you say to land it." if len(staying) == 1 else
-                                             "stay unlanded until you say to land them."))
-    case = prose(f["case"], 10 ** 6)
-    said = ((f"Read it all in its crit reading: {f['session']}\n\n" if f.get("session") else "")
-            + " ".join([SENTENCE.split(case)[0] if case else ""] + how))
+        how.append(
+            f"{joined(staying)} "
+            + (
+                "stays unlanded until you say to land it."
+                if len(staying) == 1
+                else "stay unlanded until you say to land them."
+            )
+        )
+    case = prose(f["case"], 10**6)
+    said = (f"Read it all in its crit reading: {f['session']}\n\n" if f.get("session") else "") + " ".join(
+        [SENTENCE.split(case)[0] if case else ""] + how
+    )
     paragraphs = []
     for u, a in units.items():
         if a.sub == "drop":
             paragraphs.append(f"**Drop {u}**\n\n{d['intent'].get(u) or ''}\n\nWhy: {a.reason}")
         else:
-            where = (f"from {d['came_from'].get(u) or 'the queue'} into {a.bolt}" if a.sub == "move" else
-                     (f"into {a.bolt}" if a.bolt else f"to the {a.repo} queue") + (f", before {a.before}" if a.before else "")
-                     + (f", after {joined(list(a.after))}" if a.after else ""))
-            paragraphs.append(f"**{'Move' if a.sub == 'move' else 'Add'} {u}**\n\n{d['intent'].get(u) or ''}\n\nDirection: {where}.")
+            where = (
+                f"from {d['came_from'].get(u) or 'the queue'} into {a.bolt}"
+                if a.sub == "move"
+                else (f"into {a.bolt}" if a.bolt else f"to the {a.repo} queue")
+                + (f", before {a.before}" if a.before else "")
+                + (f", after {joined(list(a.after))}" if a.after else "")
+            )
+            paragraphs.append(
+                f"**{'Move' if a.sub == 'move' else 'Add'} {u}**\n\n{d['intent'].get(u) or ''}\n\nDirection: {where}."
+            )
     named = ["dropped" if a.sub == "drop" else "new" for a in units.values()]
-    shown = ([markdown(f"The {joined([w for w in ('new', 'dropped') if w in named])} units", f"proposal-{n}-units.md",
-                       "\n\n".join(paragraphs))] if paragraphs else [])
-    shown += [{"kind": "image", "title": "The change, once approved", "ref": f"proposal-{n}.png", "upload": True, "caption": CAPTION},
-              {"kind": "code", "lang": "text", "title": "The change, in text", "ref": f"proposal-{n}.txt", "lines": d["lines"]}]
+    shown = (
+        [
+            markdown(
+                f"The {joined([w for w in ('new', 'dropped') if w in named])} units",
+                f"proposal-{n}-units.md",
+                "\n\n".join(paragraphs),
+            )
+        ]
+        if paragraphs
+        else []
+    )
+    shown += [
+        {
+            "kind": "image",
+            "title": "The change, once approved",
+            "ref": f"proposal-{n}.png",
+            "upload": True,
+            "caption": CAPTION,
+        },
+        {
+            "kind": "code",
+            "lang": "text",
+            "title": "The change, in text",
+            "ref": f"proposal-{n}.txt",
+            "lines": d["lines"],
+        },
+    ]
     background = f["case"].strip()
     links = [(f"Read proposal {n}", f["session"])] if f.get("session") else ()
-    out = built(f"proposal/{f.get('first') or n}", title, said, background, links, shown, picture=picture.draw(d["sections"]), **form)
+    out = built(
+        f"proposal/{f.get('first') or n}",
+        title,
+        said,
+        background,
+        links,
+        shown,
+        picture=picture.draw(d["sections"]),
+        **form,
+    )
     out.update(boxes=[{k: r[k] for k in ("id", "unit", "is", "ticked")} for r in rows], session=session)
     return out
 
 
 # ------------------------------------------------------------------------------------- what a card follows
+
 
 def posted_cards(entries):
     """Each card the run record's entries show posted, oldest first: {key, card, by, state, rows}, by the agent its post
@@ -1699,6 +2386,7 @@ def follows_of(kind, thing, entries, by):
 
     def landing(bolt):  # a bolt's landing cards, keyed by the bolt, or by its head before record 0031
         return [c for c in cards if c["key"] == f"land/{bolt}" or c["key"].startswith(f"land/{bolt}/")]
+
     if kind == "land":
         mine = landing(thing["bolt"])
         return mine[-1]["card"] if mine and mine[-1]["state"] else None
@@ -1713,8 +2401,13 @@ def follows_of(kind, thing, entries, by):
         deploys = [i for i, c in enumerate(cards) if c["key"] == f"deploy/{thing['env']}"]
         if not deploys:
             return None
-        steps = [c for c in cards[deploys[-1] + 1:] if c["key"].startswith("op/") and c["key"] != thing.get("key")
-                 and thing["env"] in heads_envs(entries, c["card"], c["key"])]
+        steps = [
+            c
+            for c in cards[deploys[-1] + 1 :]
+            if c["key"].startswith("op/")
+            and c["key"] != thing.get("key")
+            and thing["env"] in heads_envs(entries, c["card"], c["key"])
+        ]
         return (steps[-1] if steps else cards[deploys[-1]])["card"]
     return None
 
@@ -1732,7 +2425,9 @@ def heads_envs(entries, card, key):
 # ------------------------------------------------------------------------- a card asked again (record 0031)
 
 STANDS = "stands"  # the State of a follow-on crew withheld, its earlier card's answer standing (plan.card_posted)
-GIVEN = "given back"  # the State of a post Pending You answered with no new card, refused (given_back, plan.card_posted)
+GIVEN = (
+    "given back"  # the State of a post Pending You answered with no new card, refused (given_back, plan.card_posted)
+)
 
 
 def standing(entries, key, owner):
@@ -1758,10 +2453,17 @@ def answered_before(entries, follows, key, owner):
     posted, answered, answer}: when its last post and its close were recorded, as the run record writes them, and what
     the user answered as its close recorded it (answer_said), None when it recorded none; None when the post follows
     no card the user answered."""
+
     def last(act, card):
-        return next((e for e in reversed(entries) if e.get("Act") == act and e.get("Card") == card and not e.get("Refused")), None)
+        return next(
+            (e for e in reversed(entries) if e.get("Act") == act and e.get("Card") == card and not e.get("Refused")),
+            None,
+        )
+
     shut = last("card.close", follows) if follows else None
-    card = follows if shut and (shut.get("State") or "closed") in ("closed", "declined") else standing(entries, key, owner)
+    card = (
+        follows if shut and (shut.get("State") or "closed") in ("closed", "declined") else standing(entries, key, owner)
+    )
     if not card:
         return None
     shut, post = last("card.close", card) or {}, last("card.post", card) or {}
@@ -1795,7 +2497,9 @@ def answered_opening(earlier, since):
     if not said:
         return None
     posted, answered = earlier.get("posted"), earlier.get("answered")
-    times = (f", posted {said_at(posted)}" if posted else "") + (f", by {said_at(answered, posted)}" if answered else "")
+    times = (f", posted {said_at(posted)}" if posted else "") + (
+        f", by {said_at(answered, posted)}" if answered else ""
+    )
     what = earlier.get("answer") or "crew holds no record of what you answered"
     return f"You answered the card before this one{times}: {what}. Since then: {sentences(said)}"
 
@@ -1813,8 +2517,11 @@ def deploy_since(earlier, head):
     holds no record of that one; nothing when the head is the one they answered on."""
     if earlier and (head.startswith(earlier) or earlier.startswith(head)):
         return []
-    return [f"The offer is now {head[:7]}, where you answered on {earlier[:7]}." if earlier else
-            f"The offer is now {head[:7]}, and crew holds no record of the head you answered on."]
+    return [
+        f"The offer is now {head[:7]}, where you answered on {earlier[:7]}."
+        if earlier
+        else f"The offer is now {head[:7]}, and crew holds no record of the head you answered on."
+    ]
 
 
 def step_since(followed, env, n, to=None, hosts=None):
@@ -1823,7 +2530,9 @@ def step_since(followed, env, n, to=None, hosts=None):
     0070); its deploy's, deploy/<env>, ended, and this is its step n; a step's before it, op/<env>/<m>, is behind them,
     and this is step n; nothing for any other key, or none."""
     if hosts:
-        return [f"{joined(list(hosts))} {'has' if len(hosts) == 1 else 'have'} recorded this step, which that answer did not settle."]
+        return [
+            f"{joined(list(hosts))} {'has' if len(hosts) == 1 else 'have'} recorded this step, which that answer did not settle."
+        ]
     m = re.fullmatch(r"op/[a-z0-9][a-z0-9-]*/(\d+)", followed or "")
     if m:
         return [f"Step {m.group(1)} is behind you, and this is step {n}."]
@@ -1836,20 +2545,40 @@ def opened(card, opening, follows):
     """A card that follows one the user answered, its summary opening with what they answered and what changed since
     (answered_opening), cut again at whole sentences, and its details opening with it too; following that card,
     follows, when its builder set none."""
-    context = dict(card["context"], background="\n\n".join(x for x in (opening, card["context"].get("background")) if x))
-    return dict(card, summary=prose(f"{opening}\n\n{card['summary']}"), context=context, follows=card.get("follows") or follows)
+    context = dict(
+        card["context"], background="\n\n".join(x for x in (opening, card["context"].get("background")) if x)
+    )
+    return dict(
+        card, summary=prose(f"{opening}\n\n{card['summary']}"), context=context, follows=card.get("follows") or follows
+    )
 
 
 # ---------------------------------------------------------------------------------------- the act's decisions
 
-ROWS = ((re.compile(r"^proposal/(\d+)$"), "proposal/{}"), (re.compile(r"^batch/(\d+)$"), "batch/{}"),
-        (re.compile(r"^land/([a-z0-9][a-z0-9-]*)$"), "bolt/{}"), (re.compile(r"^deploy/([a-z0-9][a-z0-9-]*)$"), "env/{}"),
-        (re.compile(r"^op/([a-z0-9][a-z0-9-]*)/\d+$"), "env/{}"),
-        (re.compile(r"^record/([a-z0-9][a-z0-9-]*)/(\d{4})(?:/[0-9a-f]{7,40})?$"), "record/{}/{}"))
+ROWS = (
+    (re.compile(r"^proposal/(\d+)$"), "proposal/{}"),
+    (re.compile(r"^batch/(\d+)$"), "batch/{}"),
+    (re.compile(r"^land/([a-z0-9][a-z0-9-]*)$"), "bolt/{}"),
+    (re.compile(r"^deploy/([a-z0-9][a-z0-9-]*)$"), "env/{}"),
+    (re.compile(r"^op/([a-z0-9][a-z0-9-]*)/\d+$"), "env/{}"),
+    (re.compile(r"^record/([a-z0-9][a-z0-9-]*)/(\d{4})(?:/[0-9a-f]{7,40})?$"), "record/{}/{}"),
+)
 # What update_request takes of a card crew built. It changes neither a card's kind nor its questions, so a card whose
 # kind changed, or one that carries questions, a proposal's rows in lists, is followed by a new card (revision).
-CHANGED = ("title", "summary", "context", "artifacts", "approve", "options", "multi", "recommendedIds", "action",
-           "rationale", "urgency", "blocking")
+CHANGED = (
+    "title",
+    "summary",
+    "context",
+    "artifacts",
+    "approve",
+    "options",
+    "multi",
+    "recommendedIds",
+    "action",
+    "rationale",
+    "urgency",
+    "blocking",
+)
 DEAD = "An older copy of this card was lost: dismiss it in the app."
 # The fewest characters Pending You takes in an idempotencyKey (post_request's schema, pendingyou 0.35.1), and what
 # fills a shorter key of crew's out to it: no row key, label or revision holds it, so a filled key is no other row's.
@@ -1876,8 +2605,11 @@ def record_keys(entries, obj, by, kits=()):
     """The keys under which the agent `by` holds a decision record's card open, the record's object obj, in either
     form (row_object, kits as it takes them), in the order of their first post; entries are in the order they were
     written."""
-    keys = dict.fromkeys(e["Key"] for e in entries if e.get("Act") == "card.post" and e.get("By") == by and e.get("Key")
-                         and row_object(e["Key"], kits) == obj)
+    keys = dict.fromkeys(
+        e["Key"]
+        for e in entries
+        if e.get("Act") == "card.post" and e.get("By") == by and e.get("Key") and row_object(e["Key"], kits) == obj
+    )
     return [k for k in keys if card_under(entries, k, by)]
 
 
@@ -1899,7 +2631,9 @@ def change_args(card, note):
     """update_request's arguments for a card crew built again, but the card's id, name and version: what it takes of
     the card, its face emptied when the card carries none now, so a step's words a face held whole go once its title
     or its step holds them, and the change note the user sees."""
-    return dict({k: card[k] for k in CHANGED if k in card}, artifacts=card.get("artifacts") or [], changeNote=cut(note, NOTE))
+    return dict(
+        {k: card[k] for k in CHANGED if k in card}, artifacts=card.get("artifacts") or [], changeNote=cut(note, NOTE)
+    )
 
 
 # The statuses get_request gives a card that waits on nobody any more: picked up or acked (resolved, or closed),
@@ -1971,7 +2705,11 @@ def reply_due(got, words):
     close refused again after the reply is recorded refused and never replied to twice."""
     if not follow_asked(words):
         return False
-    said = [m for m in (got.get("messages") if isinstance(got, dict) else None) or [] if isinstance(m, dict) and m.get("author") == "agent"]
+    said = [
+        m
+        for m in (got.get("messages") if isinstance(got, dict) else None) or []
+        if isinstance(m, dict) and m.get("author") == "agent"
+    ]
     return not said or said[-1].get("body") != ASKS_NOTHING
 
 
@@ -2069,7 +2807,11 @@ def key_revision(entries, key, by, label, spent=0):
     counting closed cards alone asked its revision again, 2026-12-04, bafb266)."""
     held = card_under(entries, key, by)
     if held:
-        own = [revision_of(e, key, label) for e in posts_under(entries, key, by) if e["Card"] == held and not e.get("Refused")]
+        own = [
+            revision_of(e, key, label)
+            for e in posts_under(entries, key, by)
+            if e["Card"] == held and not e.get("Refused")
+        ]
         if own and own[-1] is not None:
             return own[-1]
     return max(spent_revision(entries, key, by, label, held), spent) + 1
@@ -2089,7 +2831,11 @@ def spent_revision(entries, key, by, label, held=None):
 
 def posts_under(entries, key, by):
     """`by`'s posts under a row's key that name a card, done or given back, in written order."""
-    return [e for e in entries if e.get("Act") == "card.post" and e.get("Key") == key and e.get("By") == by and e.get("Card")]
+    return [
+        e
+        for e in entries
+        if e.get("Act") == "card.post" and e.get("Key") == key and e.get("By") == by and e.get("Card")
+    ]
 
 
 def key_posted(entries, key, by):
@@ -2106,7 +2852,9 @@ def revision_of(e, key, label):
     r = e.get("Revision")
     if isinstance(r, int) or isinstance(r, str) and r.isdigit():
         return int(r)
-    m = e.get("State") == GIVEN and re.search(rf"\bfor {re.escape(f'{key}@{label}')}(?::(\d+))?: it is no new card", e.get("Refused") or "")
+    m = e.get("State") == GIVEN and re.search(
+        rf"\bfor {re.escape(f'{key}@{label}')}(?::(\d+))?: it is no new card", e.get("Refused") or ""
+    )
     return (int(m.group(1)) if m.group(1) else 1) if m else None
 
 
@@ -2115,7 +2863,9 @@ def given_under(entries, key, by):
     each post Pending You answered with no new card, refused as given back (GIVEN), the card it named, one a post,
     in written order, since each spends the revision it asked. entries are in written order."""
     mine = posts_under(entries, key, by)
-    return {e["Card"] for e in mine if not e.get("Refused")}, [e["Card"] for e in mine if e.get("Refused") and e.get("State") == GIVEN]
+    return {e["Card"] for e in mine if not e.get("Refused")}, [
+        e["Card"] for e in mine if e.get("Refused") and e.get("State") == GIVEN
+    ]
 
 
 def given_back(entries, key, by, card, got):
@@ -2160,7 +2910,11 @@ def close_call(got, card, name, outcome=None, reason=None, here=False):
     words = close_words(got, outcome, reason)
     said = cut(words, OUTCOME) if isinstance(words, str) else words
     if got.get("status") == "answered":
-        return "ack_answer", {"requestId": card, "name": name, "expectedVersion": version_of(got, card), "outcome": said}, "closed"
+        return (
+            "ack_answer",
+            {"requestId": card, "name": name, "expectedVersion": version_of(got, card), "outcome": said},
+            "closed",
+        )
     if here:
         return "cancel_request", {"requestId": card, "name": name, "reason": said, "answeredHere": True}, "closed"
     return "cancel_request", {"requestId": card, "name": name, "reason": said}, "withdrawn"
@@ -2183,17 +2937,23 @@ def declined_outcome(words):
 def upload_of(got, title):
     """The upload URL Pending You gave for the artifact titled so, from a post's or a change's uploads; None when it
     gave none."""
-    ups = [u for u in got.get("uploads") or [] if isinstance(u, dict) and isinstance(u.get("uploadUrl"), str)] if isinstance(got, dict) else []
+    ups = (
+        [u for u in got.get("uploads") or [] if isinstance(u, dict) and isinstance(u.get("uploadUrl"), str)]
+        if isinstance(got, dict)
+        else []
+    )
     hit = next((u for u in ups if u.get("title") == title), ups[0] if len(ups) == 1 else None)
     return hit["uploadUrl"] if hit else None
 
 
 # ------------------------------------------------------------------------------------- reads and the bridge
 
+
 def host_entries(record, label, host):
     """This host's run record entries for the label, the last DAYS days', oldest first: an owner posts from its own
     host, so its card acts are here before they reach the branch."""
     import datetime
+
     since = (datetime.datetime.now(datetime.timezone.utc).date() - datetime.timedelta(days=DAYS)).isoformat()
     return record.host_days(label, host, since)  # each day's file read only where it grew (record.day_entries)
 
@@ -2201,7 +2961,9 @@ def host_entries(record, label, host):
 def git_remote(cwd):
     """The origin remote of the folder a command runs in, as Pending You files by it, or None."""
     try:
-        r = subprocess.run(["git", "-C", cwd, "remote", "get-url", "origin"], capture_output=True, text=True, timeout=10)
+        r = subprocess.run(
+            ["git", "-C", cwd, "remote", "get-url", "origin"], capture_output=True, text=True, timeout=10
+        )
     except (OSError, subprocess.TimeoutExpired):
         return None
     return remote_of(r.stdout.splitlines()[0]) if r.returncode == 0 and r.stdout.strip() else None
@@ -2213,10 +2975,12 @@ def put(url, data, kind):
     as a banned browser signature (403 Forbidden, "error code: 1010"), as every proposal card's picture was refused on
     2026-10-18; curl's and a named agent's are taken."""
     import urllib.error, urllib.request
+
     try:
-        with urllib.request.urlopen(urllib.request.Request(url, data=data, method="PUT",
-                                                           headers={"Content-Type": kind, "User-Agent": AGENT}),
-                                    timeout=CALL) as r:
+        with urllib.request.urlopen(
+            urllib.request.Request(url, data=data, method="PUT", headers={"Content-Type": kind, "User-Agent": AGENT}),
+            timeout=CALL,
+        ) as r:
             return None if 200 <= r.status < 300 else f"its upload answered {r.status}"
     except (OSError, urllib.error.URLError) as e:
         return f"its upload failed: {getattr(e, 'reason', None) or e}"
@@ -2233,12 +2997,16 @@ class Bridge:
 
     def __enter__(self):
         try:
-            self.proc = subprocess.Popen(BRIDGE, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+            self.proc = subprocess.Popen(
+                BRIDGE, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL
+            )
         except OSError as e:
             fail(f"crew could not start Pending You's bridge, `{' '.join(BRIDGE)}`: {e.strerror or e}. {self.later}")
         try:
-            self.request("initialize", {"protocolVersion": PROTOCOL, "capabilities": {},
-                                        "clientInfo": {"name": "crew", "version": "1"}})
+            self.request(
+                "initialize",
+                {"protocolVersion": PROTOCOL, "capabilities": {}, "clientInfo": {"name": "crew", "version": "1"}},
+            )
             self.send({"jsonrpc": "2.0", "method": "notifications/initialized"})
             self.call("whoami", {"name": self.name})
         except BaseException:

@@ -33,6 +33,7 @@ folder under openspec/explorations/ on main with the first line of its first .md
 system and portless and, for a change whose workflow it does not read itself, openspec, and changes
 nothing.
 It needs nothing but python3's standard library, since it is sent to hosts whose crew may be older."""
+
 import contextlib, fnmatch, hashlib, json, os, re, signal, subprocess, sys, tempfile, time, tomllib
 
 
@@ -46,14 +47,16 @@ def run(args, cwd):
 
 def changes(main, ref):
     """The OpenSpec changes a branch holds, open or archived (an archived one loses its YYYY-MM-DD- prefix)."""
-    out = run(["git", "ls-tree", "-d", "--name-only", ref, "openspec/changes/", "openspec/changes/archive/"], main) or ""
+    out = (
+        run(["git", "ls-tree", "-d", "--name-only", ref, "openspec/changes/", "openspec/changes/archive/"], main) or ""
+    )
     names = set()
     for line in out.splitlines():
-        rest = line[len("openspec/changes/"):]
+        rest = line[len("openspec/changes/") :]
         if rest == "archive":
             continue
         if rest.startswith("archive/"):
-            rest = rest[len("archive/"):]
+            rest = rest[len("archive/") :]
             if len(rest) > 11 and rest[4] == "-" and rest[7] == "-" and rest[10] == "-":
                 rest = rest[11:]
         names.add(rest)
@@ -68,8 +71,13 @@ def archived(main, ref):
     """The OpenSpec changes a branch holds archived, by name, without the archive's YYYY-MM-DD- prefix: what a unit's
     merge has delivered once the bolt holds its change so (teams.17)."""
     out = run(["git", "ls-tree", "-d", "--name-only", ref, "openspec/changes/archive/"], main) or ""
-    return sorted({n[11:] for n in (l[len("openspec/changes/archive/"):] for l in out.splitlines())
-                   if len(n) > 11 and DATED.fullmatch(n[:11])})
+    return sorted(
+        {
+            n[11:]
+            for n in (l[len("openspec/changes/archive/") :] for l in out.splitlines())
+            if len(n) > 11 and DATED.fullmatch(n[:11])
+        }
+    )
 
 
 # A chore's name, as a commit's `Chore:` trailer gives it (plan.11).
@@ -79,7 +87,13 @@ CHORE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 def chores(main, ref):
     """The chores a branch's history holds: the name each commit's `Chore:` trailer gives, as git parses trailers, of
     the commits whose message has a line starting `Chore: `. [] for a branch that is not there."""
-    out = run(["git", "log", "--grep=^Chore: ", "--format=%(trailers:key=Chore,valueonly,separator=%x0a)", ref, "--"], main) or ""
+    out = (
+        run(
+            ["git", "log", "--grep=^Chore: ", "--format=%(trailers:key=Chore,valueonly,separator=%x0a)", ref, "--"],
+            main,
+        )
+        or ""
+    )
     return sorted({l.strip() for l in out.splitlines() if CHORE.match(l.strip())})
 
 
@@ -87,9 +101,17 @@ def chore_place(path, bolt, ref):
     """A chore's place: its head and the head's time, and how many commits of its own it holds beyond its bolt (ahead),
     read at the ref the bolt is read at (ref, bolt_at): its first-parent line with no merges, so the work it took of
     what it comes after is not counted; None when it tracks no bolt crew can read or git can't count them."""
-    ahead = (run(["git", "rev-list", "--count", "--first-parent", "--no-merges", f"{ref}..HEAD"], path) or "").strip() if bolt and ref else ""
-    return {"path": path, "head": (run(["git", "rev-parse", "HEAD"], path) or "").strip() or None, "head_at": head_at(path, "HEAD"),
-            "ahead": int(ahead) if ahead.isdigit() else None}
+    ahead = (
+        (run(["git", "rev-list", "--count", "--first-parent", "--no-merges", f"{ref}..HEAD"], path) or "").strip()
+        if bolt and ref
+        else ""
+    )
+    return {
+        "path": path,
+        "head": (run(["git", "rev-parse", "HEAD"], path) or "").strip() or None,
+        "head_at": head_at(path, "HEAD"),
+        "ahead": int(ahead) if ahead.isdigit() else None,
+    }
 
 
 def worktrees(main):
@@ -111,8 +133,19 @@ def worktrees(main):
 
 def upstreams(main):
     out = {}
-    for line in (run(["git", "for-each-ref", "--format=%(refname:short) %(upstream:short)", "refs/heads/unit/", "refs/heads/chore/"],
-                     main) or "").splitlines():
+    for line in (
+        run(
+            [
+                "git",
+                "for-each-ref",
+                "--format=%(refname:short) %(upstream:short)",
+                "refs/heads/unit/",
+                "refs/heads/chore/",
+            ],
+            main,
+        )
+        or ""
+    ).splitlines():
         b, _, up = line.partition(" ")
         out[b] = up
     return out
@@ -124,8 +157,8 @@ def bolt_ref(up):
     refs/heads/bolt/<bolt>, or for origin/bolt/<bolt>, GitHub's refs/remotes/origin/bolt/<bolt> as this host last
     fetched it (plan.19); (None, None) for any other."""
     for short, ref in (("bolt/", "refs/heads/bolt/"), ("origin/bolt/", "refs/remotes/origin/bolt/")):
-        if up.startswith(short) and up[len(short):]:
-            return up[len(short):], ref + up[len(short):]
+        if up.startswith(short) and up[len(short) :]:
+            return up[len(short) :], ref + up[len(short) :]
     return None, None
 
 
@@ -142,8 +175,10 @@ POLICY = ".config/sluice.toml"
 def branch_table(branches, branch):
     """The [branches."<pattern>"] table of a policy's branches whose pattern matches the branch, the most specific
     first, as sluice matches it; None when none does."""
-    matching = sorted((p for p in (branches if isinstance(branches, dict) else {}) if fnmatch.fnmatchcase(branch, p)),
-                      key=lambda p: (p.count("*"), -len(p)))
+    matching = sorted(
+        (p for p in (branches if isinstance(branches, dict) else {}) if fnmatch.fnmatchcase(branch, p)),
+        key=lambda p: (p.count("*"), -len(p)),
+    )
     return branches[matching[0]] if matching and isinstance(branches[matching[0]], dict) else None
 
 
@@ -174,8 +209,10 @@ def bolt_read(main, bolt, tracked=None, local=None):
     """Where a bolt is read in a kit's main checkout (bolt_at), from what the host holds of it, asked of git unless the
     caller has listed it (tracked, local): (ref, None), (None, None) when the host has no copy of it, or (None, why)
     when the policy at GitHub's copy is not TOML, which reads nothing from the host's copy (read.1)."""
+
     def there(ref):
         return run(["git", "rev-parse", "--verify", "-q", f"{ref}^{{commit}}"], main) is not None
+
     github = f"refs/remotes/origin/bolt/{bolt}"
     tracked = there(github) if tracked is None else tracked
     remote = None
@@ -223,8 +260,10 @@ def bolt_lines(main, now, refs):
 
 # The trailers sluice writes on a landing commit (sluice clause 23) that a bolt's verification reads at its head: the
 # submission it landed and the verdict it landed on, each value folded onto one line, values apart by \x1f.
-TRAILERS = ("%(trailers:key=Sluice-Submission,valueonly,unfold,separator=%x1f)%x1e"
-            "%(trailers:key=Sluice-Result,valueonly,unfold,separator=%x1f)")
+TRAILERS = (
+    "%(trailers:key=Sluice-Submission,valueonly,unfold,separator=%x1f)%x1e"
+    "%(trailers:key=Sluice-Result,valueonly,unfold,separator=%x1f)"
+)
 
 
 def head_landing(main, head, line, why=None):
@@ -242,15 +281,17 @@ def head_landing(main, head, line, why=None):
     if out is None or "\x1e" not in out:
         return {"error": f"git could not read the trailers of {head[:7]}"}
     subs, results = out.strip("\n").split("\x1e", 1)
-    return {"submissions": [v.strip() for v in subs.split("\x1f") if v.strip()],
-            "results": [v.strip() for v in results.strip("\n").split("\x1f") if v.strip()]}
+    return {
+        "submissions": [v.strip() for v in subs.split("\x1f") if v.strip()],
+        "results": [v.strip() for v in results.strip("\n").split("\x1f") if v.strip()],
+    }
 
 
 def short(ref):
     """A ref's short form, as git takes it and a person reads it: origin/bolt/<bolt> or bolt/<bolt>; None for None."""
     for long in ("refs/remotes/", "refs/heads/"):
         if ref and ref.startswith(long):
-            return ref[len(long):]
+            return ref[len(long) :]
     return ref
 
 
@@ -268,7 +309,9 @@ SPACE = "\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufef
 WS = f"[{SPACE}]"
 # openspec's TASK_LINE_PATTERN: a list item (-, *, + or 1. / 1)) holding a checkbox of at most one marker; only x or X
 # is done. Not anchored at the end, so a CRLF line still matches.
-TASK = re.compile(rf"^{WS}*(?:[-*+]|[0-9]{{1,9}}[.)]){WS}*\[(?:{WS}*([^\]{SPACE}]?){WS}*\](?![(\[])|{WS}+\]){WS}*([^\n\r\u2028\u2029]*)")
+TASK = re.compile(
+    rf"^{WS}*(?:[-*+]|[0-9]{{1,9}}[.)]){WS}*\[(?:{WS}*([^\]{SPACE}]?){WS}*\](?![(\[])|{WS}+\]){WS}*([^\n\r\u2028\u2029]*)"
+)
 # The spec-driven schema's outputs: an artifact is complete when a file it generates exists.
 PLANNED = ("proposal.md", "design.md", "tasks.md")
 
@@ -335,13 +378,22 @@ def planned(change, root):
     if os.path.lexists(metadata) and not any(k == "schema" for k, _, _ in meta):
         return None  # openspec refuses metadata with no schema
     for k, v, more in meta:
-        if more or not (k == "schema" and v == "spec-driven" or k == "created" and re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", v)
-                        or k == "skip_specs" and v in ("true", "false")):
+        if more or not (
+            k == "schema"
+            and v == "spec-driven"
+            or k == "created"
+            and re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", v)
+            or k == "skip_specs"
+            and v in ("true", "false")
+        ):
             return None
     for k, v, more in conf:
         if k == "schema" and (more or v != "spec-driven") or k not in ("schema", "context", "rules", "operations"):
             return None
-    if any(os.path.exists(os.path.join(d, "spec-driven")) for d in (os.path.join(root, "openspec", "schemas"), os.path.join(data_dir(), "schemas"))):
+    if any(
+        os.path.exists(os.path.join(d, "spec-driven"))
+        for d in (os.path.join(root, "openspec", "schemas"), os.path.join(data_dir(), "schemas"))
+    ):
         return None
     if not os.path.isdir(change):
         return False
@@ -374,9 +426,19 @@ def place(path, unit):
     tasks. The tasks and the planning are read from the change's files, or
     through openspec when planned() hands the change to it. A change its merge archived in the place, as a unit's merge
     stage does first (teams.17), is read from the archive, its planning complete, and the place says it is archived."""
-    info = {"path": path, "head": (run(["git", "rev-parse", "HEAD"], path) or "").strip() or None,
-            "head_at": head_at(path, "HEAD"), "tasks": None, "planning": False, "open": [], "archived": False}
-    change, archive = os.path.join(path, "openspec", "changes", unit), os.path.join(path, "openspec", "changes", "archive")
+    info = {
+        "path": path,
+        "head": (run(["git", "rev-parse", "HEAD"], path) or "").strip() or None,
+        "head_at": head_at(path, "HEAD"),
+        "tasks": None,
+        "planning": False,
+        "open": [],
+        "archived": False,
+    }
+    change, archive = (
+        os.path.join(path, "openspec", "changes", unit),
+        os.path.join(path, "openspec", "changes", "archive"),
+    )
     if not os.path.isdir(change) and os.path.isdir(archive):
         gone = sorted(d for d in os.listdir(archive) if d[11:] == unit and DATED.fullmatch(d[:11]))
         if gone:
@@ -474,9 +536,11 @@ def group_ended(p, group):
     """A try's process group ended at its limit, as weir-bounded's end_group: asked with SIGTERM, given GRACE, then
     killed with SIGKILL and looked at for up to five seconds, its leader (p) reaped before each look, since a leader left
     a zombie keeps its group there; at once when no process of the group is left. The leader is reaped at the end."""
+
     def gone():
         p.poll()
         return not group_left(group)
+
     if not gone():
         with contextlib.suppress(OSError):
             os.killpg(group, signal.SIGTERM)
@@ -573,7 +637,7 @@ def git_dirs(main):
             line = f.read().strip()
         if not line.startswith("gitdir: "):
             return None
-        gitdir = os.path.join(main, line[len("gitdir: "):])
+        gitdir = os.path.join(main, line[len("gitdir: ") :])
     try:
         with open(os.path.join(gitdir, "commondir"), encoding="utf-8") as f:
             return gitdir, os.path.normpath(os.path.join(gitdir, f.read().strip()))
@@ -604,7 +668,9 @@ def stamp(req):
         tree(os.path.join(common, "refs"))
         places = os.path.join(kdir, "places")
         try:
-            linked = sorted(e.path for e in os.scandir(os.path.join(common, "worktrees")) if e.is_dir(follow_symlinks=False))
+            linked = sorted(
+                e.path for e in os.scandir(os.path.join(common, "worktrees")) if e.is_dir(follow_symlinks=False)
+            )
         except FileNotFoundError:
             linked = []
         for w in linked:
@@ -619,7 +685,7 @@ def stamp(req):
                 continue
             if os.path.dirname(path) != places or not head.startswith("ref: refs/heads/unit/"):
                 continue
-            unit, changes = head[len("ref: refs/heads/unit/"):], os.path.join(path, "openspec", "changes")
+            unit, changes = head[len("ref: refs/heads/unit/") :], os.path.join(path, "openspec", "changes")
             tree(os.path.join(changes, unit))
             note(os.path.join(changes, "archive"))
             try:
@@ -714,32 +780,50 @@ def kit(req, sites=False, running=None, board=False, fetch=False, stamped=False)
     now = now_ref(has_origin(main))
     main_at = run(["git", "rev-parse", "--verify", "-q", f"{now}^{{commit}}"], main)
     if main_at is None:
-        return {"ok": False, "error": f"{main} has no {now[len('refs/remotes/'):] if now.startswith('refs/remotes/') else 'branch main'} to read"}
+        return {
+            "ok": False,
+            "error": f"{main} has no {now[len('refs/remotes/') :] if now.startswith('refs/remotes/') else 'branch main'} to read",
+        }
     # main_at, the revision of main it was read at, by which the rail's sweep tells main moved under a kit's landings
     # card (plan.landings_moved).
-    out = {"ok": True, "main": changes(main, now), "chores": chores(main, now), "main_at": main_at.strip(), "bolts": {},
-           "places": {}, "chore_places": {}}
+    out = {
+        "ok": True,
+        "main": changes(main, now),
+        "chores": chores(main, now),
+        "main_at": main_at.strip(),
+        "bolts": {},
+        "places": {},
+        "chore_places": {},
+    }
     # The kit's policy, as its main holds it: what gates its bolt branches, which crew reads before it gives a bolt.
     out["policy"] = run(["git", "show", f"{now}:.config/sluice.toml"], main)
     # Every local bolt branch, so one answer serves every step of a command, whichever bolt it asks about; a bolt
     # asked for, or tracked by a place, that has no branch is marked missing. Each is read where it lives (bolt_read):
     # GitHub's copy as this host last fetched it for a bolt on GitHub, never the host's copy, which is sluice's.
-    refs = (run(["git", "for-each-ref", "--format=%(refname)", "refs/heads/bolt/", "refs/remotes/origin/bolt/"], main) or "").split()
-    have = [r[len("refs/heads/bolt/"):] for r in refs if r.startswith("refs/heads/bolt/")]
-    github = {r[len("refs/remotes/origin/bolt/"):] for r in refs if r.startswith("refs/remotes/origin/bolt/")}
+    refs = (
+        run(["git", "for-each-ref", "--format=%(refname)", "refs/heads/bolt/", "refs/remotes/origin/bolt/"], main) or ""
+    ).split()
+    have = [r[len("refs/heads/bolt/") :] for r in refs if r.startswith("refs/heads/bolt/")]
+    github = {r[len("refs/remotes/origin/bolt/") :] for r in refs if r.startswith("refs/remotes/origin/bolt/")}
     tracked = [b for b in map(bolt_of, ups.values()) if b]
     reads = {}
     for b in sorted(set(have + req.get("bolts", []) + tracked)):
         ref, why = bolt_read(main, b, b in github, b in have)
         reads[b] = ref
         wt = os.path.join(kdir, "bolts", b)
-        out["bolts"][b] = {"exists": ref is not None, "at": short(ref), "changes": changes(main, ref) if ref else [],
-                           "archived": archived(main, ref) if ref else [],
-                           "chores": chores(main, ref) if ref else [],
-                           "worktree": wt if at.get(wt) == f"bolt/{b}" else None,
-                           "head": (run(["git", "rev-parse", "--verify", "-q", f"{ref}^{{commit}}"], main) or "").strip() or None if ref else None,
-                           "head_at": head_at(main, ref) if ref else None,
-                           **({"error": why} if why else {})}
+        out["bolts"][b] = {
+            "exists": ref is not None,
+            "at": short(ref),
+            "changes": changes(main, ref) if ref else [],
+            "archived": archived(main, ref) if ref else [],
+            "chores": chores(main, ref) if ref else [],
+            "worktree": wt if at.get(wt) == f"bolt/{b}" else None,
+            "head": (run(["git", "rev-parse", "--verify", "-q", f"{ref}^{{commit}}"], main) or "").strip() or None
+            if ref
+            else None,
+            "head_at": head_at(main, ref) if ref else None,
+            **({"error": why} if why else {}),
+        }
     # Each open bolt's own line beyond main, read where it lives, GitHub's copy for a bolt on GitHub (bolt_lines), and
     # what each open bolt read carries of another's (carries, carried_bolts): a bolt never carries another bolt's work
     # to main (plan.8). Only a bolt the plan holds open has a line: a dropped bolt's branch is kept work, and its commits
@@ -748,21 +832,37 @@ def kit(req, sites=False, running=None, board=False, fetch=False, stamped=False)
     opened = req.get("open")
     if opened is not None:
         out["open"] = opened
-    lines, lwhy = bolt_lines(main, now, {b: reads.get(b) or (f"refs/remotes/origin/bolt/{b}" if b in github else f"refs/heads/bolt/{b}")
-                                         for b in sorted(github | set(have) | {b for b, r in reads.items() if r}) if b in opened}
-                             ) if opened is not None else (None, NO_PLAN)
+    lines, lwhy = (
+        bolt_lines(
+            main,
+            now,
+            {
+                b: reads.get(b) or (f"refs/remotes/origin/bolt/{b}" if b in github else f"refs/heads/bolt/{b}")
+                for b in sorted(github | set(have) | {b for b, r in reads.items() if r})
+                if b in opened
+            },
+        )
+        if opened is not None
+        else (None, NO_PLAN)
+    )
     for b, ref in reads.items():
         if not ref or opened is not None and b not in opened:
             continue
         holds = run(["git", "rev-list", ref, f"^{now}"], main) if not lwhy else None
         if holds is None:
-            out["bolts"][b]["carries_error"] = lwhy or f"git could not list what bolt/{b} holds beyond main at {short(ref)}"
+            out["bolts"][b]["carries_error"] = (
+                lwhy or f"git could not list what bolt/{b} holds beyond main at {short(ref)}"
+            )
         else:
             out["bolts"][b]["carries"] = carried_bolts(holds.split(), lines, b)
         # Whether the head is a landing sluice made on the bolt itself, with the verdict it landed on (head_landing).
         out["bolts"][b]["head_landing"] = head_landing(
-            main, out["bolts"][b]["head"], (lines or {}).get(b), lwhy or (None if lines is not None and b in lines else
-                                                                          f"git could not list bolt/{b}'s own commits beyond main"))
+            main,
+            out["bolts"][b]["head"],
+            (lines or {}).get(b),
+            lwhy
+            or (None if lines is not None and b in lines else f"git could not list bolt/{b}'s own commits beyond main"),
+        )
     places = os.path.join(kdir, "places")
     for path, branch in at.items():
         if os.path.dirname(path) != places or not branch:
@@ -788,13 +888,18 @@ def read(request, running=None):
     the host's follower's, its stamp too, taken before the kit is read, so anything that moves while it is read moves
     the stamp the follower next compares. It runs no sluice."""
     if request.get("stamp"):
-        return {"kits": {k["main"]: stamp(k) for k in request["kits"]}, "readings": readings_stamp(request.get("labels", [])),
-                **({"routes": routes()} if request.get("routes") else {})}
+        return {
+            "kits": {k["main"]: stamp(k) for k in request["kits"]},
+            "readings": readings_stamp(request.get("labels", [])),
+            **({"routes": routes()} if request.get("routes") else {}),
+        }
     out = {}
     for k in request["kits"]:
         s = stamp(k) if request.get("stamped") else None
-        out[k["main"]] = dict(kit(k, request.get("sites"), running, request.get("board"), k.get("fetch"), request.get("stamped")),
-                              **({"stamp": s} if request.get("stamped") else {}))
+        out[k["main"]] = dict(
+            kit(k, request.get("sites"), running, request.get("board"), k.get("fetch"), request.get("stamped")),
+            **({"stamp": s} if request.get("stamped") else {}),
+        )
     return out
 
 

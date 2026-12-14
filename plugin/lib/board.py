@@ -38,6 +38,7 @@ agents' mods, in crew's cache, each one redraw and not state (state.4). A host h
 it follows: a job of the host's running crew _follow, or, where none runs, a rail tab's own loop. Its refresh, as it prints
 the rail, ends the card sessions whose card is closed or whose row is gone, as crew rail does; crew board ends nothing.
 The board answers nothing and prints no command: the rail and its shell are where things are answered."""
+
 import argparse, contextlib, datetime, fcntl, io, json, os, pathlib, re, shlex, shutil, signal, subprocess, sys, tempfile, time
 
 LIB = pathlib.Path(__file__).resolve().parent
@@ -52,8 +53,19 @@ ATTENTION = "!"
 # A unit's stage as one pip, filling as it goes: not begun, being designed, coded, every task ticked, merged; a stage
 # crew could not read is "?". A bolt is its units' pips in the plan's order; a crossed piece the runner is launching
 # has not begun (pip).
-PIP = {"queued": "○", "waiting": "○", "ready": "○", "launching": "○", "amended": "◔", "construct": "◔", "planned": "◔", "code": "◑",
-       "verify": "◕", "merged": "●", "landed": "●"}
+PIP = {
+    "queued": "○",
+    "waiting": "○",
+    "ready": "○",
+    "launching": "○",
+    "amended": "◔",
+    "construct": "◔",
+    "planned": "◔",
+    "code": "◑",
+    "verify": "◕",
+    "merged": "●",
+    "landed": "●",
+}
 # How many explorations an agent's view names before it counts the rest.
 SHOWN = 6
 # The frames the host's follower writes for the rail and board tabs and the agents' mods, by label.
@@ -87,6 +99,7 @@ def stamp(at):
 
 # ------------------------------------------------------------------------------------------------- the read
 
+
 def texts(repo, tip, paths):
     """The text of each path at tip in crew's cache of the repo, {path: text}, a path that is not there left out: in one
     git cat-file --batch, or from the follower's kept blobs when it reads (plan.Kept)."""
@@ -104,14 +117,23 @@ def signals_at(repo, tip, home, moved):
     its kind and the first line of its body."""
     sigs = [m.groups() for m in map(SIGNAL.match, plan.paths_at(repo, tip, "signals/")) if m]
     sigs = [(c, n) for c, n in sigs if f"{c}/{n}" not in moved]
-    got = texts(repo, tip, sorted({f"signals/{c}/capture.md" for c, _ in sigs}) + [f"signals/{c}/{n}.md" for c, n in sigs])
+    got = texts(
+        repo, tip, sorted({f"signals/{c}/capture.md" for c, _ in sigs}) + [f"signals/{c}/{n}.md" for c, n in sigs]
+    )
     out = []
     for c, n in sigs:
         cap, text = got.get(f"signals/{c}/capture.md"), got.get(f"signals/{c}/{n}.md")
         body = re.sub(r"^---\n.*?\n---\n", "", text or "", count=1, flags=re.S)
-        out.append({"signal": f"{c}/{n}", "home": home, "captured_by": plan.field(cap, "captured_by") or plan.field(cap, "source") or None,
-                    "at": stamp(plan.field(cap, "at") or plan.field(cap, "event_date")), "kind": plan.field(text, "kind") or None,
-                    "first": next((l.strip() for l in body.splitlines() if l.strip()), None)})
+        out.append(
+            {
+                "signal": f"{c}/{n}",
+                "home": home,
+                "captured_by": plan.field(cap, "captured_by") or plan.field(cap, "source") or None,
+                "at": stamp(plan.field(cap, "at") or plan.field(cap, "event_date")),
+                "kind": plan.field(text, "kind") or None,
+                "first": next((l.strip() for l in body.splitlines() if l.strip()), None),
+            }
+        )
     return out
 
 
@@ -122,7 +144,9 @@ def signals(fleet, label, tip):
     signals are moved can't be known, and none is listed (read.1)."""
     repo, ref = plan.state_of(fleet, label)
     try:
-        moved = {m.get("Signal") for m in plan.Plan(plan.show(repo, tip, "moves.rec") or "").recs("Move")} if tip else set()
+        moved = (
+            {m.get("Signal") for m in plan.Plan(plan.show(repo, tip, "moves.rec") or "").recs("Move")} if tip else set()
+        )
         out = signals_at(repo, tip, "branch", moved) if tip else []
     except Refusal as e:
         return [], {f"{ref} of {repo}": str(e)}
@@ -158,12 +182,17 @@ def roles_read(fleet, found):
         p = crew.drive_of(fleet, l)
         kinds = {r: l for r in crew.KIND_ROLES if crew.on_demand(p, r)}
         if kinds:
-            out[l] = {"kinds": kinds, "asks": plan.show(repo, tip, "asks.rec") if tip else None, "host": p["machine"],
-                      "reading": runner.of_host(plan.runners(repo, l), l, p["machine"])}
+            out[l] = {
+                "kinds": kinds,
+                "asks": plan.show(repo, tip, "asks.rec") if tip else None,
+                "host": p["machine"],
+                "reading": runner.of_host(plan.runners(repo, l), l, p["machine"]),
+            }
     return out
 
 
 # ------------------------------------------------------------------------------------------------- the data
+
 
 def marker(r, cards, label, logs):
     """A rail row as a marker: its group, its card key, its glyph, when it began to wait, its card, the one open in the
@@ -172,17 +201,33 @@ def marker(r, cards, label, logs):
     Pending You's refusal of the last post under its key, as the rail's card line gives them (plan.last_refusal), or
     None; logs are the label's run-record entries the rail read."""
     card, _ = plan.row_cards(cards, dict(r, label=label))
-    return {"group": r["group"], "key": r["key"], "glyph": GLYPH[r["group"]], "at": r.get("date") or iso(r["at"]),
-            "card": {"by": card["by"], "host": card["host"], "at": iso(card["at"]),
-                     "answered": iso(card["answered"]["at"]) if card.get("answered") else None} if card else None,
-            "refused": None if card else plan.last_refusal(logs, r["key"])}
+    return {
+        "group": r["group"],
+        "key": r["key"],
+        "glyph": GLYPH[r["group"]],
+        "at": r.get("date") or iso(r["at"]),
+        "card": {
+            "by": card["by"],
+            "host": card["host"],
+            "at": iso(card["at"]),
+            "answered": iso(card["answered"]["at"]) if card.get("answered") else None,
+        }
+        if card
+        else None,
+        "refused": None if card else plan.last_refusal(logs, r["key"]),
+    }
 
 
 def markers(rows, cards, label, group, obj, logs):
     """The rail's rows for an object, as markers: a held bolt's landing row is its kit's, land/<kit>, which names it
     among its bolts (record 0031 as amended 2026-10-23); any other row is the object's by its key."""
-    return [marker(r, cards, label, logs) for r in rows if r["label"] == label and r["group"] == group
-            and (obj in [b["bolt"] for b in r.get("bolts", [])] if group == "land" else r["key"].split("/")[1] == obj)]
+    return [
+        marker(r, cards, label, logs)
+        for r in rows
+        if r["label"] == label
+        and r["group"] == group
+        and (obj in [b["bolt"] for b in r.get("bolts", [])] if group == "land" else r["key"].split("/")[1] == obj)
+    ]
 
 
 def keyed(rows, cards, label, key, logs):
@@ -199,7 +244,12 @@ def records_proposed(entries, cards):
     out = []
     for obj, r in records_open(entries).items():
         open_ = [c for c in cards if c["key"] and (c["key"] == obj or c["key"].startswith(obj + "/"))]
-        out.append(dict(r, card={"by": open_[-1]["by"], "card": open_[-1]["card"], "at": iso(open_[-1]["at"])} if open_ else None))
+        out.append(
+            dict(
+                r,
+                card={"by": open_[-1]["by"], "card": open_[-1]["card"], "at": iso(open_[-1]["at"])} if open_ else None,
+            )
+        )
     return out
 
 
@@ -210,12 +260,21 @@ def records_open(entries):
     out = {}
     for e in entries:
         m = re.fullmatch(r"record\.(proposed|accepted|rejected)", e.get("Act") or "")
-        obj = next((o for o in e.get("On") or [] if re.fullmatch(r"record/[a-z0-9][a-z0-9-]*/[0-9]{4}", o)), None) if m else None
+        obj = (
+            next((o for o in e.get("On") or [] if re.fullmatch(r"record/[a-z0-9][a-z0-9-]*/[0-9]{4}", o)), None)
+            if m
+            else None
+        )
         if not m or not obj or e.get("Refused"):
             continue
         out.pop(obj, None)
         if m.group(1) == "proposed":
-            out[obj] = {"kit": obj.split("/")[1], "number": obj.split("/")[2], "at": e["At"], "settled": e.get("State") == "settled in the pane"}
+            out[obj] = {
+                "kit": obj.split("/")[1],
+                "number": obj.split("/")[2],
+                "at": e["At"],
+                "settled": e.get("State") == "settled in the pane",
+            }
     return out
 
 
@@ -225,10 +284,14 @@ def environments(fleet, label, entries, rows, cards, since, logs):
     card entries it read (logs), each deploy and operation with its rail row's marker, every host's entry of a shared
     step the one row that carries it (record 0070)."""
     carded = card_acts(logs)
-    return [{"env": env,
-             "deploys": [dict(d, markers=keyed(rows, cards, label, d["row"], logs)) for d in v["deploys"]],
-             "waiting": [dict(w, markers=keyed(rows, cards, label, w["row"], logs)) for w in v["waiting"]]}
-            for env, v in lane_environments(entries, iso(since), carded).items()]
+    return [
+        {
+            "env": env,
+            "deploys": [dict(d, markers=keyed(rows, cards, label, d["row"], logs)) for d in v["deploys"]],
+            "waiting": [dict(w, markers=keyed(rows, cards, label, w["row"], logs)) for w in v["waiting"]],
+        }
+        for env, v in lane_environments(entries, iso(since), carded).items()
+    ]
 
 
 @record.once_over
@@ -278,9 +341,15 @@ def board_data(fleet, labels, read, now):
             hosts[h] = f"its kits: {v['error']}" if v and not v["ok"] else True
         attention = [{"what": "host", "name": h, "why": v} for h, v in hosts.items() if v is not True]
         attention += [{"what": "plan", "name": n, "why": f"its run record: {why}"} for n, why in unread.items()]
-        attention += [{"what": "plan", "name": n, "why": why} for n, why in read["errors"].items() if n.startswith(f"{l}/main of ") or n == f"the plan of {l}"]
+        attention += [
+            {"what": "plan", "name": n, "why": why}
+            for n, why in read["errors"].items()
+            if n.startswith(f"{l}/main of ") or n == f"the plan of {l}"
+        ]
         if found and not tip:
-            attention.append({"what": "plan", "name": f"{l}/main of {repo}", "why": "not started, so there is no plan to read"})
+            attention.append(
+                {"what": "plan", "name": f"{l}/main of {repo}", "why": "not started, so there is no plan to read"}
+            )
         sigs, sunread = read["signals"].get(l, ([], {}))
         attention += [{"what": "signals", "name": n, "why": why} for n, why in sunread.items()]
 
@@ -291,9 +360,17 @@ def board_data(fleet, labels, read, now):
             if k.get("ok") and "explorations" in k:
                 explorations += [{"kit": kit, "name": e["name"], "first": e["first"]} for e in k["explorations"]]
 
-        proposals = [{"proposal": d["proposal"], "by": d["by"], "opened": d["opened"], "case": (d["case"] or "").splitlines()[0] if d["case"] else None,
-                      "markers": markers(rows, cards, l, "proposals", str(d.get("first") or d["proposal"]), logs)}
-                     for d in read["props"] if d["label"] == l]
+        proposals = [
+            {
+                "proposal": d["proposal"],
+                "by": d["by"],
+                "opened": d["opened"],
+                "case": (d["case"] or "").splitlines()[0] if d["case"] else None,
+                "markers": markers(rows, cards, l, "proposals", str(d.get("first") or d["proposal"]), logs),
+            }
+            for d in read["props"]
+            if d["label"] == l
+        ]
         planned, queue, construction = [], [], []
         runs = (read.get("runs") or {}).get(l)
         if pl:
@@ -301,8 +378,17 @@ def board_data(fleet, labels, read, now):
             for b in pl.bolts():
                 units = pl.work_of(b.name())
                 if not plan.started(b):
-                    planned.append({"bolt": b.name(), "repo": b.get("Repo"), "goal": b.get("Goal"),
-                                    "units": [{"unit": u.name(), "kind": plan.kind_of(u), "stage": st.of(u.name())["stage"]} for u in units]})
+                    planned.append(
+                        {
+                            "bolt": b.name(),
+                            "repo": b.get("Repo"),
+                            "goal": b.get("Goal"),
+                            "units": [
+                                {"unit": u.name(), "kind": plan.kind_of(u), "stage": st.of(u.name())["stage"]}
+                                for u in units
+                            ],
+                        }
+                    )
                     continue
                 t = st.at(b)[0]  # where its work runs, as the runner that took it reported (plan.bolt_at)
                 k, _ = st.kit(b) if t else (None, None)
@@ -313,42 +399,100 @@ def board_data(fleet, labels, read, now):
                 if silent:
                     attention.append({"what": "runner", "name": silent[0], "why": silent[1]})
                 recorded = landing_of(logs, b.name())
-                ledger = {"bolt": b.name(), "repo": b.get("Repo"), "goal": b.get("Goal"), "host": st.host(b),  # plan.Stages.host
-                          "stays": b.get("Stays") == "yes",  # marked to stay: it lands on the user's send (record 0067)
-                          "head": (k.get("bolts", {}).get(b.name()) or {}).get("head"),
-                          "stream": t["stream"] if t else None, "state": state, "url": None,  # its places are Flume's (crew-board)
-                          "markers": markers(rows, cards, l, "land", b.name(), logs), "units": [], "fixes": [],
-                          "record": recorded, "landing": st.landing(b),
-                          "time": plan.held_time(fleet, logs, read["unread"].get(l, {}), pl, b, k, now)}
+                ledger = {
+                    "bolt": b.name(),
+                    "repo": b.get("Repo"),
+                    "goal": b.get("Goal"),
+                    "host": st.host(b),  # plan.Stages.host
+                    "stays": b.get("Stays") == "yes",  # marked to stay: it lands on the user's send (record 0067)
+                    "head": (k.get("bolts", {}).get(b.name()) or {}).get("head"),
+                    "stream": t["stream"] if t else None,
+                    "state": state,
+                    "url": None,  # its places are Flume's (crew-board)
+                    "markers": markers(rows, cards, l, "land", b.name(), logs),
+                    "units": [],
+                    "fixes": [],
+                    "record": recorded,
+                    "landing": st.landing(b),
+                    "time": plan.held_time(fleet, logs, read["unread"].get(l, {}), pl, b, k, now),
+                }
                 for u in units:
                     s = st.of(u.name())
-                    ledger["units"].append({"unit": u.name(), "kind": plan.kind_of(u), "stage": s["stage"], "tasks": s["tasks"],
-                                            "worktree": s["worktree"], "url": None, "flume": s.get("flume")})
-                ledger["fixes"] = [{"fix": w, "merged": x["stage"] in ("merged", "landed"), "worktree": None,
-                                    "url": None, "flume": x} for w, _, x in st.fixes(b)]
+                    ledger["units"].append(
+                        {
+                            "unit": u.name(),
+                            "kind": plan.kind_of(u),
+                            "stage": s["stage"],
+                            "tasks": s["tasks"],
+                            "worktree": s["worktree"],
+                            "url": None,
+                            "flume": s.get("flume"),
+                        }
+                    )
+                ledger["fixes"] = [
+                    {"fix": w, "merged": x["stage"] in ("merged", "landed"), "worktree": None, "url": None, "flume": x}
+                    for w, _, x in st.fixes(b)
+                ]
                 construction.append(ledger)
                 if state == "landed" or unclosed(ledger):
-                    attention.append({"what": "landed", "name": b.name(), "why": f"it landed on main and was not closed: {unclosed(ledger)}"
-                                      if unclosed(ledger) else "every unit has landed on main, and the bolt is still in the plan"})
-            queue = [{"unit": u.name(), "kind": plan.kind_of(u), "repo": u.get("Repo"), "sources": u.all("Source")} for u in pl.queue()]
+                    attention.append(
+                        {
+                            "what": "landed",
+                            "name": b.name(),
+                            "why": f"it landed on main and was not closed: {unclosed(ledger)}"
+                            if unclosed(ledger)
+                            else "every unit has landed on main, and the bolt is still in the plan",
+                        }
+                    )
+            queue = [
+                {"unit": u.name(), "kind": plan.kind_of(u), "repo": u.get("Repo"), "sources": u.all("Source")}
+                for u in pl.queue()
+            ]
         asking, fixing = flume_waits(construction, runs, l)
         kinds, waits = kind_runs(l, (read.get("roles") or {}).get(l))
         attention += waits
-        operation = [{"bolt": x["bolt"], "at": iso(x["at"]), "by": x["by"], "units": x["units"]}
-                     for x in sorted(read["landings"], key=lambda x: x["at"], reverse=True) if x["label"] == l and x["at"] and x["at"] >= since]
+        operation = [
+            {"bolt": x["bolt"], "at": iso(x["at"]), "by": x["by"], "units": x["units"]}
+            for x in sorted(read["landings"], key=lambda x: x["at"], reverse=True)
+            if x["label"] == l and x["at"] and x["at"] >= since
+        ]
         envs = environments(fleet, l, read.get("ops", {}).get(l, []), rows, cards, since, logs)
         mine = sorted((c for c in cards if c["label"] == l), key=lambda c: (c["at"], c["card"]))
-        parts.append({"label": l, "plan": tip, "hosts": hosts, "kits": list(read["kits"].get(l, [])),
-                      "cards": [{"key": c["key"], "card": c["card"], "by": c["by"], "host": c["host"], "at": iso(c["at"]),
-                                 "kind": plan.card_kind(c["key"]), "answered": iso(c["answered"]["at"]) if c.get("answered") else None,
-                                 "answer": c["answered"]["answer"] if c.get("answered") else None} for c in mine],
-                      "records": records_proposed(logs, mine),
-                      "inception": {"signals": sorted(sigs,
-                                                      key=lambda s: (when(s["at"]) is None, when(s["at"]) or now, s["signal"])),
-                                    "explorations": explorations},
-                      "bolt_plan": {"proposals": proposals, "planned": planned, "queue": queue},
-                      "construction": construction, "operation": operation, "environments": envs, "attention": attention,
-                      "asking": asking, "fixing": fixing, "runs": kinds, "holds": plan.holds_of(pl)})
+        parts.append(
+            {
+                "label": l,
+                "plan": tip,
+                "hosts": hosts,
+                "kits": list(read["kits"].get(l, [])),
+                "cards": [
+                    {
+                        "key": c["key"],
+                        "card": c["card"],
+                        "by": c["by"],
+                        "host": c["host"],
+                        "at": iso(c["at"]),
+                        "kind": plan.card_kind(c["key"]),
+                        "answered": iso(c["answered"]["at"]) if c.get("answered") else None,
+                        "answer": c["answered"]["answer"] if c.get("answered") else None,
+                    }
+                    for c in mine
+                ],
+                "records": records_proposed(logs, mine),
+                "inception": {
+                    "signals": sorted(sigs, key=lambda s: (when(s["at"]) is None, when(s["at"]) or now, s["signal"])),
+                    "explorations": explorations,
+                },
+                "bolt_plan": {"proposals": proposals, "planned": planned, "queue": queue},
+                "construction": construction,
+                "operation": operation,
+                "environments": envs,
+                "attention": attention,
+                "asking": asking,
+                "fixing": fixing,
+                "runs": kinds,
+                "holds": plan.holds_of(pl),
+            }
+        )
     return {"read_at": iso(now), "from": here, "drives": parts, "unread": read["errors"]}
 
 
@@ -367,8 +511,16 @@ def kind_runs(label, roles):
     runs, attention, unread = [], [], {}
     for role, stream in roles["kinds"].items():
         turn, waiting = asks.run_view(held, turns, role)
-        runs.append({"role": role, "run": f"{label}-{role}", "stream": stream, "turn": turn, "waiting": len(waiting),
-                     "since": waiting[0]["At"] if waiting else None})
+        runs.append(
+            {
+                "role": role,
+                "run": f"{label}-{role}",
+                "stream": stream,
+                "turn": turn,
+                "waiting": len(waiting),
+                "since": waiting[0]["At"] if waiting else None,
+            }
+        )
         address, host = f"{label}/{role}", roles["host"]
         why = runner.role_run(roles["reading"], address)["why"]
         if why:
@@ -378,14 +530,32 @@ def kind_runs(label, roles):
         if w and w[0] in ("answer", "lost"):
             first = (w[1] or "").strip().splitlines()[0] if (w[1] or "").strip() else "no words"
             how = "stopped short" if w[0] == "answer" else "lost"
-            attention.append({"what": "run", "name": f"{label}'s {role} run", "run": f"{label}-{role}", "how": how, "place": w[2],
-                              "host": host, "words": w[1],
-                              "why": f"{how}, its place {w[2]} on {host}" + (f": {first}" if how == "stopped short" else "")})
+            attention.append(
+                {
+                    "what": "run",
+                    "name": f"{label}'s {role} run",
+                    "run": f"{label}-{role}",
+                    "how": how,
+                    "place": w[2],
+                    "host": host,
+                    "words": w[1],
+                    "why": f"{how}, its place {w[2]} on {host}" + (f": {first}" if how == "stopped short" else ""),
+                }
+            )
     for why, rs in unread.items():
         named = rs[0] if len(rs) == 1 else ", ".join(rs[:-1]) + " and " + rs[-1]
-        attention.append({"what": "run", "name": f"{label}'s {named} {'run' if len(rs) == 1 else 'runs'}", "run": None, "how": "unknown",
-                          "place": None, "host": roles["host"], "words": None,
-                          "why": f"crew can't tell how {'it stands' if len(rs) == 1 else 'they stand'}: {why}"})
+        attention.append(
+            {
+                "what": "run",
+                "name": f"{label}'s {named} {'run' if len(rs) == 1 else 'runs'}",
+                "run": None,
+                "how": "unknown",
+                "place": None,
+                "host": roles["host"],
+                "words": None,
+                "why": f"crew can't tell how {'it stands' if len(rs) == 1 else 'they stand'}: {why}",
+            }
+        )
     return runs, attention
 
 
@@ -403,8 +573,14 @@ def flume_waits(construction, runs, label):
     for l, s in runner.fixes_on(*runs, "main") if runs else []:
         if s["stage"] not in ("merged", "landed", "dropped"):
             took = runner.taken(runs[1], runner.number(l.get("Request")))[0]
-            fixing.append(dict(fix=l.get("Name"), repo=(l.get("Work") or "").split("/")[2], host=took["host"] if took else None,
-                               **dict(zip(("stage", "said"), runner.piece_said(s)))))
+            fixing.append(
+                dict(
+                    fix=l.get("Name"),
+                    repo=(l.get("Work") or "").split("/")[2],
+                    host=took["host"] if took else None,
+                    **dict(zip(("stage", "said"), runner.piece_said(s))),
+                )
+            )
     for b in construction:
         for x in b["units"] + b["fixes"]:
             s = x.get("flume")
@@ -413,16 +589,25 @@ def flume_waits(construction, runs, label):
             name, said = x.get("unit") or runner.bare(x["fix"]), dict(zip(("stage", "said"), runner.piece_said(s)))
             if runner.answer_retry(name, s)[0]:
                 asking.append(dict(bolt=b["bolt"], repo=b["repo"], name=name, **said))
-            if x.get("fix", "").startswith(f"fix/{b['bolt']}/take-main-") and s["stage"] not in ("merged", "landed", "dropped"):
+            if x.get("fix", "").startswith(f"fix/{b['bolt']}/take-main-") and s["stage"] not in (
+                "merged",
+                "landed",
+                "dropped",
+            ):
                 fixing.append(dict(fix=name, repo=b["repo"], host=b["host"], **said))
-    for b in construction:  # each live landing fix of a bolt's base place, after the take-main fixes (runner.landing_fix)
+    for (
+        b
+    ) in construction:  # each live landing fix of a bolt's base place, after the take-main fixes (runner.landing_fix)
         live = ((b.get("landing") or {}).get("fix") or {}).get("live")
         if live:
-            fixing.append(dict(fix=live["name"], repo=b["repo"], host=b["host"], stage="landing fix", said=live["note"]))
+            fixing.append(
+                dict(fix=live["name"], repo=b["repo"], host=b["host"], stage="landing fix", said=live["note"])
+            )
     return asking, fixing
 
 
 # ------------------------------------------------------------------------------------------------- the text
+
 
 def fields(*xs):
     """Segments joined by two spaces, an empty one left out: each a string, (string, style), or a list of those."""
@@ -443,9 +628,19 @@ def card_of(ms):
     """What each marker of a line says of its card at the line's end: open and who asked it, answered and whose act it
     waits on (design Decision 3 of a-wait-on-the-user-is-one-open-card-the-rail-agrees-with), none open, or none open
     because Pending You refused its row's last post, which the row then owes."""
-    return [(f"card answered, waits on {m['card']['by']}" if m["card"] and m["card"].get("answered") else
-             f"card open, asked by {m['card']['by']}" if m["card"] else
-             "no card open, its post refused" if m.get("refused") else "no card open", None) for m in ms]
+    return [
+        (
+            f"card answered, waits on {m['card']['by']}"
+            if m["card"] and m["card"].get("answered")
+            else f"card open, asked by {m['card']['by']}"
+            if m["card"]
+            else "no card open, its post refused"
+            if m.get("refused")
+            else "no card open",
+            None,
+        )
+        for m in ms
+    ]
 
 
 def row(segs, gutter=None, indent=0, ms=()):
@@ -466,8 +661,11 @@ def stage_of(u):
     crossed piece's as the runner's records give it (runner.piece_said)."""
     if u.get("flume"):
         return ("chore " if u.get("kind") == "chore" else "") + runner.piece_said(u["flume"])[0]
-    return (("chore " if u.get("kind") == "chore" else "") + u["stage"]
-            + (f" {u['tasks'][0]}/{u['tasks'][1]}" if u["stage"] in ("code", "verify") and u["tasks"] else ""))
+    return (
+        ("chore " if u.get("kind") == "chore" else "")
+        + u["stage"]
+        + (f" {u['tasks'][0]}/{u['tasks'][1]}" if u["stage"] in ("code", "verify") and u["tasks"] else "")
+    )
 
 
 def fix_stage(f):
@@ -512,19 +710,32 @@ def deploy_fields(env, d):
     """A deploy on one line: its environment, the commit and the one it comes from, where it stands, whose word it was
     deployed on, and the bolts it carries, or why the record can't tell."""
     frm = "from nothing deployed" if d["from"] in (None, "", "none") else f"from {d['from'][:7]}"
-    carries = (f"carrying {', '.join(d['bolts'])}" if d["bolts"] else "carrying no landing") if d["bolts"] is not None else f"carrying what can't be read: {d['bolts_why']}"
-    return fields(env, f"deploy {d['to'][:7]} {frm}", deploy_state(d), f"approved by {d['word']['by']}" if d["word"] and d["word"]["by"] else "",
-                  (carries, "dim"))
+    carries = (
+        (f"carrying {', '.join(d['bolts'])}" if d["bolts"] else "carrying no landing")
+        if d["bolts"] is not None
+        else f"carrying what can't be read: {d['bolts_why']}"
+    )
+    return fields(
+        env,
+        f"deploy {d['to'][:7]} {frm}",
+        deploy_state(d),
+        f"approved by {d['word']['by']}" if d["word"] and d["word"]["by"] else "",
+        (carries, "dim"),
+    )
 
 
 def waiting_fields(env, w):
     """An operation waiting on an environment: its key, who has it, held for the user's word or not, a deploy waiting
     at its gate for the user (plan.14), and its first line or note."""
     said = {"handed": f"handed to {w['agent'] or w['doer']}", "failed": "failed"}.get(w["state"]) or (
-        "waits at its gate for the user" if w.get("gate") else
-        "waits on the user" if w["doer"] == "user" else
-        f"held for the user's word, for {w['agent'] or w['doer'] or 'its doer'}" if w.get("held") else
-        f"waits for {w['agent'] or w['doer'] or 'its doer'}")
+        "waits at its gate for the user"
+        if w.get("gate")
+        else "waits on the user"
+        if w["doer"] == "user"
+        else f"held for the user's word, for {w['agent'] or w['doer'] or 'its doer'}"
+        if w.get("held")
+        else f"waits for {w['agent'] or w['doer'] or 'its doer'}"
+    )
     return fields(env, w["key"], said, w["text"] or w["note"] or "")
 
 
@@ -542,19 +753,28 @@ def board_text(data, width=None, color=False, stale=None):
         text, n = "", 0
         for s, style in segs:
             if width is not None:
-                s = s[:max(0, width - n)]
+                s = s[: max(0, width - n)]
             n += len(s)
             text += f"{STYLES[style]}{s}\033[0m" if color and style and s else s
         out.append(text.rstrip())
 
     def heading(name):
         line([(name, "bold")])
+
     for i, p in enumerate(data["drives"]):
         if i:
             out.append("")
         answered = [h for h, v in p["hosts"].items() if v is True]
-        line([(f"{p['label']} board, as of {read_at.astimezone():%H:%M:%S}" + (f" ({stale} ago: the host's follower has not refreshed it since)" if stale else "")
-                      + f", read from {', '.join(answered) or 'no host'}", None)])
+        line(
+            [
+                (
+                    f"{p['label']} board, as of {read_at.astimezone():%H:%M:%S}"
+                    + (f" ({stale} ago: the host's follower has not refreshed it since)" if stale else "")
+                    + f", read from {', '.join(answered) or 'no host'}",
+                    None,
+                )
+            ]
+        )
 
         heading("Inception")
         sigs, groups = p["inception"]["signals"], {}
@@ -562,8 +782,16 @@ def board_text(data, width=None, color=False, stale=None):
             groups.setdefault(s["captured_by"], []).append(s)
         for who, mine in groups.items():
             oldest = next((s["at"] for s in mine if when(s["at"])), None)
-            said = "" if not oldest else f", the oldest captured {oldest}" if len(oldest) == 10 else f", the oldest captured {plan.age(when(oldest), read_at)} ago"
-            line(gutter=" ", segs=fields(f"signals captured by {who or 'no one named'}", f"{len(mine)} not moved{said}"))
+            said = (
+                ""
+                if not oldest
+                else f", the oldest captured {oldest}"
+                if len(oldest) == 10
+                else f", the oldest captured {plan.age(when(oldest), read_at)} ago"
+            )
+            line(
+                gutter=" ", segs=fields(f"signals captured by {who or 'no one named'}", f"{len(mine)} not moved{said}")
+            )
             for s in mine:
                 line(fields(s["kind"] or "-", s["first"] or "", (s["signal"], "dim")), " ", 2)
         for e in p["inception"]["explorations"]:
@@ -574,20 +802,39 @@ def board_text(data, width=None, color=False, stale=None):
         heading("Bolt plan")
         bp = p["bolt_plan"]
         for d in bp["proposals"]:
-            line(fields(f"proposal {d['proposal']} by {d['by']}", d["case"] or ""), gutter(d["markers"]), 0, d["markers"])
+            line(
+                fields(f"proposal {d['proposal']} by {d['by']}", d["case"] or ""), gutter(d["markers"]), 0, d["markers"]
+            )
         for b in bp["planned"]:
             line(fields(named(b["repo"], b["bolt"]), b["goal"] or ""), " ")
             for u in b["units"]:
                 line(fields(u["unit"], stage_of(u)), " ", 2)
         for u in sorted(bp["queue"], key=lambda u: u["repo"] or ""):
-            line(fields(named(u["repo"], u["unit"]), "chore queued" if u.get("kind") == "chore" else "queued", ", ".join(u["sources"])), " ")
+            line(
+                fields(
+                    named(u["repo"], u["unit"]),
+                    "chore queued" if u.get("kind") == "chore" else "queued",
+                    ", ".join(u["sources"]),
+                ),
+                " ",
+            )
         if not (bp["proposals"] or bp["planned"] or bp["queue"]):
             line([("none", None)], " ")
 
         heading("Construction")
         for b in p["construction"]:
-            line(fields(named(b["repo"], b["bolt"]), f"on {b['host']}" if b["host"] else "", stream_of(b),
-                        head_said(b), time_of(b)), gutter(b["markers"], needs_eye(b)), 0, b["markers"])
+            line(
+                fields(
+                    named(b["repo"], b["bolt"]),
+                    f"on {b['host']}" if b["host"] else "",
+                    stream_of(b),
+                    head_said(b),
+                    time_of(b),
+                ),
+                gutter(b["markers"], needs_eye(b)),
+                0,
+                b["markers"],
+            )
             for u in b["units"]:
                 line(fields(u["unit"], stage_of(u), detail_of(u), u["url"] or ""), " ", 2)
             for f in b["fixes"]:
@@ -599,8 +846,12 @@ def board_text(data, width=None, color=False, stale=None):
 
         heading("Operation")
         for o in p["operation"]:
-            line(gutter=" ", segs=fields(o["bolt"], f"landed {local(o['at'])}" + (f" by {o['by']}" if o["by"] else ""),
-                               ", ".join(o["units"])))
+            line(
+                gutter=" ",
+                segs=fields(
+                    o["bolt"], f"landed {local(o['at'])}" + (f" by {o['by']}" if o["by"] else ""), ", ".join(o["units"])
+                ),
+            )
         envs = p.get("environments", [])
         for e in envs:
             for d in e["deploys"]:
@@ -620,13 +871,18 @@ def board_text(data, width=None, color=False, stale=None):
 
 def attention_text(a):
     """What needs attention, as the board says it."""
-    return {"host": f"{a['name']} did not answer ({a['why']})", "plan": f"the plan, {a['name']}: {a['why']}",
-            "signals": f"the signals on {a['name']}: {a['why']}", "landed": f"bolt {a['name']}: {a['why']}",
-            "runner": f"{a['name']} can't be read ({a['why']}): the stages of the work crossed to Flume there are unknown",
-            "run": f"{a['name']}: {a['why']}"}[a["what"]]
+    return {
+        "host": f"{a['name']} did not answer ({a['why']})",
+        "plan": f"the plan, {a['name']}: {a['why']}",
+        "signals": f"the signals on {a['name']}: {a['why']}",
+        "landed": f"bolt {a['name']}: {a['why']}",
+        "runner": f"{a['name']} can't be read ({a['why']}): the stages of the work crossed to Flume there are unknown",
+        "run": f"{a['name']}: {a['why']}",
+    }[a["what"]]
 
 
 # ------------------------------------------------------------------------------------------------- the agents' views
+
 
 def many(n, one, more):
     return f"{n} {one if n == 1 else more}"
@@ -703,8 +959,15 @@ def record_landing(b):
     recorded it, with its number; nothing for any other state or none."""
     record, landing = b.get("record") or {}, b.get("landing") or {}
     if landing.get("outcome") in ("asked", "submitted") or record.get("state") in ("queued", "again", "asked"):
-        return plan.landing_line(landing if landing.get("outcome") in ("asked", "submitted") else None, record, b.get("head"),
-                                 b.get("bolt")) or ""
+        return (
+            plan.landing_line(
+                landing if landing.get("outcome") in ("asked", "submitted") else None,
+                record,
+                b.get("head"),
+                b.get("bolt"),
+            )
+            or ""
+        )
     return ""
 
 
@@ -724,16 +987,31 @@ def bolt_row(b):
     (stream_of), its state unless active, or what its landing is (head_said), how many of its units have merged, and its
     age and who held its time (time_of); its landing's marker in the gutter, or attention once every unit has
     landed or its close was refused (needs_eye). A bolt marked to stay says so beside its name (record 0067)."""
-    return row(fields(b["repo"] or "", pips(b["units"]), b["bolt"], ("stays", "dim") if b.get("stays") else "", stream_of(b), head_said(b),
-                      merged(b), time_of(b)), gutter(b["markers"], needs_eye(b)), 0, b["markers"])
+    return row(
+        fields(
+            b["repo"] or "",
+            pips(b["units"]),
+            b["bolt"],
+            ("stays", "dim") if b.get("stays") else "",
+            stream_of(b),
+            head_said(b),
+            merged(b),
+            time_of(b),
+        ),
+        gutter(b["markers"], needs_eye(b)),
+        0,
+        b["markers"],
+    )
 
 
 def ledger_rows(b):
     """A started bolt as a ledger: the bolt (bolt_row), then a unit or chore to a line, its pip, its stage and what goes
     with it, a submission among it as the runner carries it, then each fix with its stage; no slot."""
-    return ([bolt_row(b)]
-            + [row(fields(pip(u), u["unit"], stage_of(u), detail_of(u)), " ", 2) for u in b["units"]]
-            + [row(fields(f["fix"], fix_stage(f), detail_of(f)), " ", 2) for f in b["fixes"]])
+    return (
+        [bolt_row(b)]
+        + [row(fields(pip(u), u["unit"], stage_of(u), detail_of(u)), " ", 2) for u in b["units"]]
+        + [row(fields(f["fix"], fix_stage(f), detail_of(f)), " ", 2) for f in b["fixes"]]
+    )
 
 
 def in_flight(p):
@@ -754,11 +1032,23 @@ def next_rows(p):
     out = []
     for repo in dict.fromkeys(b["repo"] for b in planned):
         mine = [b for b in planned if b["repo"] == repo]
-        out.append(row(fields(repo or "", ("next", "dim"), mine[0]["bolt"], f"and {len(mine) - 1} more planned" if len(mine) > 1 else ""), " "))
+        out.append(
+            row(
+                fields(
+                    repo or "",
+                    ("next", "dim"),
+                    mine[0]["bolt"],
+                    f"and {len(mine) - 1} more planned" if len(mine) > 1 else "",
+                ),
+                " ",
+            )
+        )
     counts = {}
     for u in queued:
         counts[u["repo"] or "no repository"] = counts.get(u["repo"] or "no repository", 0) + 1
-    return out + ([row(fields(("queued", "dim"), ", ".join(f"{n} in {r}" for r, n in counts.items())), " ")] if counts else [])
+    return out + (
+        [row(fields(("queued", "dim"), ", ".join(f"{n} in {r}" for r, n in counts.items())), " ")] if counts else []
+    )
 
 
 def attention_rows(p, keep=lambda a: True):
@@ -770,8 +1060,18 @@ def hold_rows(p):
     crew-board "A bolt marked to stay is marked in the bands, and each hold opens them"): what it holds, its words, and
     that no land is posted until the user lifts it with crew plan go, in the attention gutter. They open a band below its
     head line rather than above it, so the head line keeps the crew its agent runs at its end (agent_views)."""
-    return [row(fields(("held", "bold"), h["kit"] or f"every kit of {p['label']}", f"\"{h['why']}\"",
-                       "no land is posted until the user lifts it with crew plan go"), ATTENTION) for h in p.get("holds") or []]
+    return [
+        row(
+            fields(
+                ("held", "bold"),
+                h["kit"] or f"every kit of {p['label']}",
+                f'"{h["why"]}"',
+                "no land is posted until the user lifts it with crew plan go",
+            ),
+            ATTENTION,
+        )
+        for h in p.get("holds") or []
+    ]
 
 
 def planner_view(p):
@@ -781,11 +1081,24 @@ def planner_view(p):
     (crew-board "A question in the planner's band"); the open proposals, what is planned next and queued, and what needs
     attention. Each hold standing opens it, below its head line (hold_rows)."""
     bp, asking = p["bolt_plan"], p.get("asking", [])
-    head = row(fields((f"{p['label']} plan", "bold"), f"{len(p['construction'])} in flight", f"{len(bp['planned'])} planned",
-                      f"{len(bp['queue'])} queued", many(len(bp["proposals"]), "proposal open", "proposals open"),
-                      many(len(asking), "place waits on an answer", "places wait on an answer") if asking else ""))
-    return ([head] + hold_rows(p) + [r for b in in_flight(p) for r in ledger_rows(b)] + [proposal_row(d) for d in bp["proposals"]]
-            + next_rows(p) + attention_rows(p))
+    head = row(
+        fields(
+            (f"{p['label']} plan", "bold"),
+            f"{len(p['construction'])} in flight",
+            f"{len(bp['planned'])} planned",
+            f"{len(bp['queue'])} queued",
+            many(len(bp["proposals"]), "proposal open", "proposals open"),
+            many(len(asking), "place waits on an answer", "places wait on an answer") if asking else "",
+        )
+    )
+    return (
+        [head]
+        + hold_rows(p)
+        + [r for b in in_flight(p) for r in ledger_rows(b)]
+        + [proposal_row(d) for d in bp["proposals"]]
+        + next_rows(p)
+        + attention_rows(p)
+    )
 
 
 def record_row(r):
@@ -793,8 +1106,16 @@ def record_row(r):
     record's number, when it was proposed, and its card, open or none, or that the user's yes was given in the pane, so
     it has none."""
     ms = [] if r["settled"] else [{"glyph": "✓", "card": r["card"]}]
-    return row(fields(named(r["kit"], f"record {r['number']}"), f"proposed {local(r['at'])}", "settled in the pane" if r["settled"] else ""),
-               gutter(ms), 0, ms)
+    return row(
+        fields(
+            named(r["kit"], f"record {r['number']}"),
+            f"proposed {local(r['at'])}",
+            "settled in the pane" if r["settled"] else "",
+        ),
+        gutter(ms),
+        0,
+        ms,
+    )
 
 
 def design_view(p):
@@ -805,15 +1126,29 @@ def design_view(p):
     for s in inc["signals"]:
         groups.setdefault(s["captured_by"], []).append(s)
     es = inc["explorations"]
-    head = row(fields((f"{p['label']} inception", "bold"), many(len(inc["signals"]), "signal not moved", "signals not moved"),
-                      many(len(records), "record proposed", "records proposed") if records else "",
-                      many(len(es), "exploration", "explorations")))
-    return ([head]
-            + [row(fields(f"signals captured by {who or 'no one named'}", f"{len(mine)} not moved"), " ") for who, mine in groups.items()]
-            + [record_row(r) for r in records]
-            + [row(fields(named(e["kit"], e["name"]), e["first"] or ""), " ") for e in es[:SHOWN]]
-            + ([row(fields(("and " + many(len(es) - SHOWN, "more exploration", "more explorations"), "dim")), " ")] if len(es) > SHOWN else [])
-            + attention_rows(p, lambda a: a["what"] in ("plan", "signals")))
+    head = row(
+        fields(
+            (f"{p['label']} inception", "bold"),
+            many(len(inc["signals"]), "signal not moved", "signals not moved"),
+            many(len(records), "record proposed", "records proposed") if records else "",
+            many(len(es), "exploration", "explorations"),
+        )
+    )
+    return (
+        [head]
+        + [
+            row(fields(f"signals captured by {who or 'no one named'}", f"{len(mine)} not moved"), " ")
+            for who, mine in groups.items()
+        ]
+        + [record_row(r) for r in records]
+        + [row(fields(named(e["kit"], e["name"]), e["first"] or ""), " ") for e in es[:SHOWN]]
+        + (
+            [row(fields(("and " + many(len(es) - SHOWN, "more exploration", "more explorations"), "dim")), " ")]
+            if len(es) > SHOWN
+            else []
+        )
+        + attention_rows(p, lambda a: a["what"] in ("plan", "signals"))
+    )
 
 
 def environment_row(e):
@@ -821,29 +1156,63 @@ def environment_row(e):
     deploy or an operation of it waiting on the user in the gutter."""
     ms = [m for d in e["deploys"] for m in d["markers"]] + [m for w in e["waiting"] for m in w["markers"]]
     d = e["deploys"][0] if e["deploys"] else None
-    return row(fields(e["env"], f"deploy {d['to'][:7]}  {deploy_state(d)}" if d else "",
-                      many(len(e["waiting"]), "operation waiting", "operations waiting") if e["waiting"] else ""), gutter(ms))
+    return row(
+        fields(
+            e["env"],
+            f"deploy {d['to'][:7]}  {deploy_state(d)}" if d else "",
+            many(len(e["waiting"]), "operation waiting", "operations waiting") if e["waiting"] else "",
+        ),
+        gutter(ms),
+    )
 
 
 def operator_view(p):
     """An operator's: the drive's board in brief, a line to each lane with each bolt in flight under Construction
     (bolt_row) and each environment with a deploy or an operation waiting under Operation, the rail's rows waiting on the user counted,
     and what needs attention."""
-    inc, bp, lands, envs = p["inception"], p["bolt_plan"], p["operation"], [e for e in p.get("environments", []) if e["deploys"] or e["waiting"]]
-    approve = (sum(len(d["markers"]) for d in bp["proposals"]) + len({m["key"] for b in p["construction"] for m in b["markers"]})
-               + sum(len(x["markers"]) for e in envs for x in e["deploys"] + e["waiting"]))  # a kit's landing row once, whatever it names
+    inc, bp, lands, envs = (
+        p["inception"],
+        p["bolt_plan"],
+        p["operation"],
+        [e for e in p.get("environments", []) if e["deploys"] or e["waiting"]],
+    )
+    approve = (
+        sum(len(d["markers"]) for d in bp["proposals"])
+        + len({m["key"] for b in p["construction"] for m in b["markers"]})
+        + sum(len(x["markers"]) for e in envs for x in e["deploys"] + e["waiting"])
+    )  # a kit's landing row once, whatever it names
     last = f"the last {lands[0]['bolt']}, {plan.utc(lands[0]['at']).astimezone():%a %H:%M}" if lands else ""
-    return ([row(fields((f"{p['label']} board", "bold"), f"read from {', '.join(h for h, v in p['hosts'].items() if v is True) or 'no host'}")),
-             row(fields(("Inception", "bold"), many(len(inc["signals"]), "signal not moved", "signals not moved"),
-                        many(len(inc["explorations"]), "exploration", "explorations"))),
-             row(fields(("Bolt plan", "bold"), many(len(bp["proposals"]), "proposal open", "proposals open"), f"{len(bp['planned'])} planned",
-                        f"{len(bp['queue'])} queued")),
-             row([("Construction", "bold")])]
-            + [bolt_row(b) for b in in_flight(p)]
-            + [row(fields(("Operation", "bold"), f"{len(lands)} landed in seven days", last))]
-            + [environment_row(e) for e in envs]
-            + ([row(fields(("waits on the user", "bold"), f"✓ {approve} to approve"))] if approve else [])
-            + attention_rows(p))
+    return (
+        [
+            row(
+                fields(
+                    (f"{p['label']} board", "bold"),
+                    f"read from {', '.join(h for h, v in p['hosts'].items() if v is True) or 'no host'}",
+                )
+            ),
+            row(
+                fields(
+                    ("Inception", "bold"),
+                    many(len(inc["signals"]), "signal not moved", "signals not moved"),
+                    many(len(inc["explorations"]), "exploration", "explorations"),
+                )
+            ),
+            row(
+                fields(
+                    ("Bolt plan", "bold"),
+                    many(len(bp["proposals"]), "proposal open", "proposals open"),
+                    f"{len(bp['planned'])} planned",
+                    f"{len(bp['queue'])} queued",
+                )
+            ),
+            row([("Construction", "bold")]),
+        ]
+        + [bolt_row(b) for b in in_flight(p)]
+        + [row(fields(("Operation", "bold"), f"{len(lands)} landed in seven days", last))]
+        + [environment_row(e) for e in envs]
+        + ([row(fields(("waits on the user", "bold"), f"✓ {approve} to approve"))] if approve else [])
+        + attention_rows(p)
+    )
 
 
 def ops_view(p):
@@ -861,7 +1230,12 @@ def ops_view(p):
     hosts too; and what keeps a host or the plan from being read. The head line counts the deploys waiting on a step
     apart from those waiting on the word, and an operation once however many hosts' entries its row carries. Each hold
     standing opens it, below its head line (hold_rows)."""
-    pending = [(e["env"], d) for e in p.get("environments", []) for d in e["deploys"] if not d["ended"] and d["answer"] != "replaced"]
+    pending = [
+        (e["env"], d)
+        for e in p.get("environments", [])
+        for d in e["deploys"]
+        if not d["ended"] and d["answer"] != "replaced"
+    ]
     steps = [(e["env"], w) for e in p.get("environments", []) for w in e["waiting"]]
     word = sum(d["answer"] == "waiting" and not d.get("waits") for _, d in pending)
     stepped = sum(d["answer"] == "waiting" and bool(d.get("waits")) for _, d in pending)
@@ -869,40 +1243,92 @@ def ops_view(p):
     fixing = p.get("fixing", [])
     carried = [w["row"] or f"{env}/{w['key']}" for env, w in steps]
     shared = {k for k in carried if carried.count(k) > 1}
-    head = row(fields((f"{p['label']} operations", "bold"), many(word, "deploy waits on the user's word", "deploys wait on the user's word"),
-                      many(stepped, "deploy waits on the user's step", "deploys wait on the user's steps") if stepped else "",
-                      many(running, "deploy running", "deploys running"), many(len(set(carried)), "operation waiting", "operations waiting"),
-                      many(len(fixing), "fix in flight", "fixes in flight") if fixing else ""))
-    out = [head] + hold_rows(p) + [row(fields(f["repo"] or "", f"fix {f['fix']}", f["stage"], f["said"], (f"on {f['host']}", "dim")), " ")
-                                    for f in fixing]
+    head = row(
+        fields(
+            (f"{p['label']} operations", "bold"),
+            many(word, "deploy waits on the user's word", "deploys wait on the user's word"),
+            many(stepped, "deploy waits on the user's step", "deploys wait on the user's steps") if stepped else "",
+            many(running, "deploy running", "deploys running"),
+            many(len(set(carried)), "operation waiting", "operations waiting"),
+            many(len(fixing), "fix in flight", "fixes in flight") if fixing else "",
+        )
+    )
+    out = (
+        [head]
+        + hold_rows(p)
+        + [
+            row(fields(f["repo"] or "", f"fix {f['fix']}", f["stage"], f["said"], (f"on {f['host']}", "dim")), " ")
+            for f in fixing
+        ]
+    )
     lands = {}
     for b in p.get("construction", []):
         for m in b["markers"]:
             if m["group"] == "land":
                 lands.setdefault(m["key"], (m, []))[1].append(b["bolt"])
-    marked = {b["bolt"] for b in p.get("construction", []) if b.get("stays")}  # a bolt marked to stay says so (record 0067)
+    marked = {
+        b["bolt"] for b in p.get("construction", []) if b.get("stays")
+    }  # a bolt marked to stay says so (record 0067)
 
     def named_(x):
         return f"{x} stays" if x in marked else x
-    landing = {b["bolt"]: f"{named_(b['bolt'])} {record_landing(b)}" for b in p.get("construction", []) if record_landing(b)}
+
+    landing = {
+        b["bolt"]: f"{named_(b['bolt'])} {record_landing(b)}" for b in p.get("construction", []) if record_landing(b)
+    }
     for key, (m, bolts) in lands.items():  # a card the user answered: crew carries the send to the runner (Decision 4)
-        out.append(row(fields(key, ", ".join(landing.get(x, named_(x)) for x in bolts), "wait to land" if len(bolts) > 1 else "waits to land",
-                              "answered: crew asks the runner to land what the user ticked" if m["card"] and m["card"].get("answered") else ""),
-                       gutter([m]), 0, [m]))
+        out.append(
+            row(
+                fields(
+                    key,
+                    ", ".join(landing.get(x, named_(x)) for x in bolts),
+                    "wait to land" if len(bolts) > 1 else "waits to land",
+                    "answered: crew asks the runner to land what the user ticked"
+                    if m["card"] and m["card"].get("answered")
+                    else "",
+                ),
+                gutter([m]),
+                0,
+                [m],
+            )
+        )
     rowed = {x for _, bolts in lands.values() for x in bolts}
-    out += [row(fields(b["repo"] or "", named_(b["bolt"]), record_landing(b)), " ") for b in p.get("construction", [])
-            if record_landing(b) and b["bolt"] not in rowed]
+    out += [
+        row(fields(b["repo"] or "", named_(b["bolt"]), record_landing(b)), " ")
+        for b in p.get("construction", [])
+        if record_landing(b) and b["bolt"] not in rowed
+    ]
     out += [bolt_row(b) for b in p.get("construction", []) if unclosed(b) or legacy(b)]
     for e in p.get("environments", []):
         for d in (d for env, d in pending if env == e["env"]):
-            said = f"waits on your step, {', '.join(d['waits'])}" if d["answer"] == "waiting" and d.get("waits") else deploy_state(d)
+            said = (
+                f"waits on your step, {', '.join(d['waits'])}"
+                if d["answer"] == "waiting" and d.get("waits")
+                else deploy_state(d)
+            )
             out.append(row(fields(e["env"], f"deploy {d['to'][:7]}", said), gutter(d["markers"]), 0, d["markers"]))
         for w in (w for env, w in steps if env == e["env"]):
-            doer = (w["doer"] or "no doer named") + (f", {w['agent']}" if w["agent"] else "") + (", held for the user's word" if w.get("held") else "")
-            of = (f"gate of {w['to'][:7]}" if w["to"] else "gate") if w.get("gate") else f"after {w['to'][:7]}" if w["to"] else ""
+            doer = (
+                (w["doer"] or "no doer named")
+                + (f", {w['agent']}" if w["agent"] else "")
+                + (", held for the user's word" if w.get("held") else "")
+            )
+            of = (
+                (f"gate of {w['to'][:7]}" if w["to"] else "gate")
+                if w.get("gate")
+                else f"after {w['to'][:7]}"
+                if w["to"]
+                else ""
+            )
             on = f"on {w['row']}" if w["row"] in shared else ""
-            out.append(row(fields(e["env"], w["key"], (of, "dim") if of else "", w["state"], f"doer {doer}", on),
-                           gutter(w["markers"]), 0, w["markers"]))
+            out.append(
+                row(
+                    fields(e["env"], w["key"], (of, "dim") if of else "", w["state"], f"doer {doer}", on),
+                    gutter(w["markers"]),
+                    0,
+                    w["markers"],
+                )
+            )
     return out + attention_rows(p, lambda a: a["what"] in ("host", "plan"))
 
 
@@ -914,15 +1340,30 @@ def run_rows(r, now):
     what it is, who asked and the record it names, a waiting place by its key."""
     t = r["turn"]
     ends = t.get("ends", 0) if t else 0
-    took = "no turn taken" if t is None else f"turn {t['turn']} took {len(t['took'])}" + (
-        f" and {ends} {'end' if ends == 1 else 'ends'}" if ends else "") + (", ended" if t["ended"] else "")
+    took = (
+        "no turn taken"
+        if t is None
+        else f"turn {t['turn']} took {len(t['took'])}"
+        + (f" and {ends} {'end' if ends == 1 else 'ends'}" if ends else "")
+        + (", ended" if t["ended"] else "")
+    )
     n, since = r["waiting"], when(r["since"]) if r["since"] else None
     old = plan.age(since, now) if since else "a time crew can't read"
-    waits = ("nothing waits" if not n else f"1 ask waits, for {old}" if n == 1 else f"{n} asks wait, the oldest for {old}")
+    waits = (
+        "nothing waits" if not n else f"1 ask waits, for {old}" if n == 1 else f"{n} asks wait, the oldest for {old}"
+    )
     head = row(fields((f"{r['run']} run", "bold"), f"in stream {r['stream']}", took, waits))
-    return [head] + [row(fields(f"ask {x['took'][4:]}" if x["took"].startswith("ask/") else x["took"],
-                                f"{x['what']} from {x['from']}" if x["what"] else "", f"on {x['names']}" if x["names"] else ""), " ")
-                     for x in (t["took"] if t else [])]
+    return [head] + [
+        row(
+            fields(
+                f"ask {x['took'][4:]}" if x["took"].startswith("ask/") else x["took"],
+                f"{x['what']} from {x['from']}" if x["what"] else "",
+                f"on {x['names']}" if x["names"] else "",
+            ),
+            " ",
+        )
+        for x in (t["took"] if t else [])
+    ]
 
 
 def card_line(c, now):
@@ -930,8 +1371,11 @@ def card_line(c, now):
     its id, dim, and how long it has been open, or, once the user has answered it, how long ago and that it is the
     agent's to act on (crew-board "An agent's band says which of its cards the user answered")."""
     what = {"question": "your question", "record": "your record's card"}.get(c["kind"], "your card")
-    since = (f"answered {plan.age(when(c['answered']), now)} ago, yours to act on" if c.get("answered") else
-             f"open {plan.age(when(c['at']), now)}")
+    since = (
+        f"answered {plan.age(when(c['answered']), now)} ago, yours to act on"
+        if c.get("answered")
+        else f"open {plan.age(when(c['at']), now)}"
+    )
     return row(fields(what, c["key"] or "", (c["card"], "dim"), since), " ")
 
 
@@ -957,7 +1401,13 @@ def agent_views(data):
     changes these views and plugin/hooks/status.js with it, each with its cases (code.8)."""
     views, cards, now = {}, {}, plan.utc(data["read_at"])
     for p in data["drives"]:
-        views.update({f"{p['label']}-planner": planner_view(p), f"{p['label']}-design": design_view(p), f"{p['label']}-ops": ops_view(p)})
+        views.update(
+            {
+                f"{p['label']}-planner": planner_view(p),
+                f"{p['label']}-design": design_view(p),
+                f"{p['label']}-ops": ops_view(p),
+            }
+        )
         views[f"{p['label']}-operator"] = operator_view(p)
         for r in p.get("runs", []):  # a role's run, under the name its standing agent had, its own lines first
             views[r["run"]] = run_rows(r, now) + views.get(r["run"], [])
@@ -967,13 +1417,26 @@ def agent_views(data):
     if here:
         for name, f in here["agents"].items():  # each a main-level role (crew.agents_here), which has a view
             if views.get(name):
-                views[name] = [views[name][0] + [("  ", None), (crew_said(f, here["version"]), "dim")]] + views[name][1:]
+                views[name] = [views[name][0] + [("  ", None), (crew_said(f, here["version"]), "dim")]] + views[name][
+                    1:
+                ]
         if here["held"]:
             views = {name: [held_row(here["host"], here["held"])] + v for name, v in views.items()}
-    return {"read_at": data["read_at"], "stale_after_ms": STALE * 1000,
-            "stale": row([(f"crew: the board was last read at {local(data['read_at'])}, too long ago to show; crew's follower on "
-                           f"{data['from']} has not refreshed it since", "dim")]),
-            "views": views, "cards": {a: lines for a, lines in cards.items() if a in views}}
+    return {
+        "read_at": data["read_at"],
+        "stale_after_ms": STALE * 1000,
+        "stale": row(
+            [
+                (
+                    f"crew: the board was last read at {local(data['read_at'])}, too long ago to show; crew's follower on "
+                    f"{data['from']} has not refreshed it since",
+                    "dim",
+                )
+            ]
+        ),
+        "views": views,
+        "cards": {a: lines for a, lines in cards.items() if a in views},
+    }
 
 
 def crew_said(f, now):
@@ -987,7 +1450,12 @@ def crew_said(f, now):
 def held_row(host, h):
     """The line every band on a held host opens with (teams.19): who held it, since when, and why."""
     since = f" since {h['at']}" if h.get("at") else ""
-    return row([(f"{host} is held", "bold"), (f" by {h['by']}{since}: {h['why']}. Start nothing new; crew go {host} lifts it", None)])
+    return row(
+        [
+            (f"{host} is held", "bold"),
+            (f" by {h['by']}{since}: {h['why']}. Start nothing new; crew go {host} lifts it", None),
+        ]
+    )
 
 
 def here_read(fleet, label):
@@ -1004,7 +1472,9 @@ def here_read(fleet, label):
             agents[name] = {"version": started[name]["version"], "due": due}
     return {"host": crew.this_host(), "version": version, "held": crew.held(), "agents": agents}
 
+
 # ------------------------------------------------------------------------------------------------- the board tab
+
 
 def frame_path(label):
     return FRAMES / f"{label}.json"
@@ -1030,8 +1500,10 @@ def write_frame(label, data, path=None):
 
 
 def no_frame(label):
-    return (f"No board for {label} yet: the host's follower writes it each time it refreshes, a job of the host's or the "
-            f"console's rail tab, which crew console up {label} opens while no job runs.")
+    return (
+        f"No board for {label} yet: the host's follower writes it each time it refreshes, a job of the host's or the "
+        f"console's rail tab, which crew console up {label} opens while no job runs."
+    )
 
 
 def frame_text(label, data, width, color, now):
@@ -1045,7 +1517,11 @@ def frame_text(label, data, width, color, now):
 def read_frame(label):
     try:
         data = json.loads(frame_path(label).read_text())
-        return data if isinstance(data, dict) and plan.utc(data.get("read_at")) and isinstance(data.get("drives"), list) else None
+        return (
+            data
+            if isinstance(data, dict) and plan.utc(data.get("read_at")) and isinstance(data.get("drives"), list)
+            else None
+        )
     except (OSError, ValueError, AttributeError):
         return None
 
@@ -1081,6 +1557,7 @@ def follow(label, once=False):
 
 # ------------------------------------------------------------------------------------------------- the host's follower
 
+
 def lock_path():
     """The host's follower lock, beside the frames the follower writes."""
     return FRAMES / "follower.lock"
@@ -1107,7 +1584,14 @@ def lock_follower(kind, label=None, wait=True):
         f.close()
         return None
     f.truncate(0)
-    f.write(" ".join([kind] + ([label] if kind == "tab" else []) + [str(os.getpid()), iso(datetime.datetime.now(datetime.timezone.utc))]) + "\n")
+    f.write(
+        " ".join(
+            [kind]
+            + ([label] if kind == "tab" else [])
+            + [str(os.getpid()), iso(datetime.datetime.now(datetime.timezone.utc))]
+        )
+        + "\n"
+    )
     f.flush()
     return f
 
@@ -1158,7 +1642,11 @@ def rail_path(label):
 def read_rail(label):
     try:
         data = json.loads(rail_path(label).read_text())
-        return data if isinstance(data, dict) and plan.utc(data.get("read_at")) and isinstance(data.get("text"), str) else None
+        return (
+            data
+            if isinstance(data, dict) and plan.utc(data.get("read_at")) and isinstance(data.get("text"), str)
+            else None
+        )
     except (OSError, ValueError, AttributeError):
         return None
 
@@ -1168,11 +1656,19 @@ def rail_frame_text(label, data, now):
     said when that round did; headed with its age once it is older than STALE; and, when there is none, that the host's
     follower writes it."""
     if data is None:
-        return (f"No rail for {label} yet: the host's follower writes it each time it refreshes, a job of the host's or the "
-                f"console's rail tab, which crew console up {label} opens while no job runs.")
+        return (
+            f"No rail for {label} yet: the host's follower writes it each time it refreshes, a job of the host's or the "
+            f"console's rail tab, which crew console up {label} opens while no job runs."
+        )
     read_at = plan.utc(data["read_at"])
-    head = (f"{label}'s rail as read at {read_at.astimezone():%Y-%m-%d %H:%M:%S}, {plan.age(read_at, now)} ago: the host's follower"
-            f"{' on ' + data['from'] if data.get('from') else ''} has not refreshed it since\n\n") if (now - read_at).total_seconds() > STALE else ""
+    head = (
+        (
+            f"{label}'s rail as read at {read_at.astimezone():%Y-%m-%d %H:%M:%S}, {plan.age(read_at, now)} ago: the host's follower"
+            f"{' on ' + data['from'] if data.get('from') else ''} has not refreshed it since\n\n"
+        )
+        if (now - read_at).total_seconds() > STALE
+        else ""
+    )
     return head + data["text"] + (f"\n\n{data['updated']}" if data.get("updated") else "")
 
 
@@ -1188,18 +1684,36 @@ def moved(kept, now):
     whether anything did. A stamp None, which could not be read, counts as moved, as does one either side lacks
     (read.1); with no kept read, everything has moved. A decision on plain facts (code.7)."""
     if kept is None:
-        return {"crew": True, "state": set(now["state"]), "blueprints": set(now["blueprints"]), "kits": set(now["kits"]),
-                "readings": set(now.get("readings", {})), "cards": True, "read": True, "any": True}
+        return {
+            "crew": True,
+            "state": set(now["state"]),
+            "blueprints": set(now["blueprints"]),
+            "kits": set(now["kits"]),
+            "readings": set(now.get("readings", {})),
+            "cards": True,
+            "read": True,
+            "any": True,
+        }
 
     def apart(a, b):
         return {k for k in a.keys() | b.keys() if a.get(k) is None or b.get(k) is None or a[k] != b[k]}
-    out = {"crew": None in kept["crew"] or None in now["crew"] or tuple(kept["crew"]) != tuple(now["crew"]),
-           "state": apart(kept["state"], now["state"]) | apart(kept.get("runners", {}), now.get("runners", {})),
-           "blueprints": apart(kept["blueprints"], now["blueprints"]),
-           "kits": apart(kept["kits"], now["kits"]), "readings": apart(kept.get("readings", {}), now.get("readings", {})),
-           "cards": kept.get("cards") != now.get("cards")}
+
+    out = {
+        "crew": None in kept["crew"] or None in now["crew"] or tuple(kept["crew"]) != tuple(now["crew"]),
+        "state": apart(kept["state"], now["state"]) | apart(kept.get("runners", {}), now.get("runners", {})),
+        "blueprints": apart(kept["blueprints"], now["blueprints"]),
+        "kits": apart(kept["kits"], now["kits"]),
+        "readings": apart(kept.get("readings", {}), now.get("readings", {})),
+        "cards": kept.get("cards") != now.get("cards"),
+    }
     # a kit's main the clock's fetch moved (look's mains) is read again, its started bolts read on it (Decision 7)
-    read = bool(out["crew"] or out["state"] or out["blueprints"] or out["kits"] or apart(kept.get("mains", {}), now.get("mains", {})))
+    read = bool(
+        out["crew"]
+        or out["state"]
+        or out["blueprints"]
+        or out["kits"]
+        or apart(kept.get("mains", {}), now.get("mains", {}))
+    )
     return dict(out, read=read, any=read or bool(out["readings"]) or out["cards"])
 
 
@@ -1217,9 +1731,14 @@ def cards_stamp(found, why, left, asks, listed=None, owned=None):
     a-followers-tick-reads-nothing-while-nothing-moved). A decision on plain facts (code.7)."""
     if why is not None or left:
         return ["again", asks]
-    return sorted([card, plan.cards.lost(words)] for card, (_, words) in found.items()) + sorted(
-        ["owned", card, "refused" if words is not None else str((got or {}).get("status"))] for card, (got, words) in (owned or {}).items()) + sorted(
-        ["asker", name, here] for name, (here, _) in (listed or {}).items())
+    return (
+        sorted([card, plan.cards.lost(words)] for card, (_, words) in found.items())
+        + sorted(
+            ["owned", card, "refused" if words is not None else str((got or {}).get("status"))]
+            for card, (got, words) in (owned or {}).items()
+        )
+        + sorted(["asker", name, here] for name, (here, _) in (listed or {}).items())
+    )
 
 
 def kept_stamp(kept, left, asks, listed):
@@ -1233,15 +1752,21 @@ def card_left(swept):
     clock's next tick tries again (cards_stamp). A landings card left as the user answered it, waiting on its owner to
     land what they ticked (plan.WAITS_ON_OWNER), is no act that did not go through: the landing's own entry moves the
     record, and the read after it sweeps the card."""
-    return bool(swept) and (any(d["did"] == "left" and not (d["words"] or "").startswith(plan.WAITS_ON_OWNER) for d in swept["done"])
-                            or bool(swept["unswept"]))
+    return bool(swept) and (
+        any(d["did"] == "left" and not (d["words"] or "").startswith(plan.WAITS_ON_OWNER) for d in swept["done"])
+        or bool(swept["unswept"])
+    )
 
 
 def routes_moved(kits, asked):
     """The hosts whose portless routes the clock's tick read (asked, {host: routes}) differ from those a kit answer of the
     kept read holds there (kits, {host: {main: (request, answer)}}): their routes are drawn again with nothing
     gathered (Decision 8 of a-rail-refresh-after-no-change-reads-nothing). A decision on plain facts (code.7)."""
-    return {h for h, r in asked.items() if any(a.get("routes") != r for _, a in kits.get(h, {}).values() if (a or {}).get("ok"))}
+    return {
+        h
+        for h, r in asked.items()
+        if any(a.get("routes") != r for _, a in kits.get(h, {}).values() if (a or {}).get("ok"))
+    }
 
 
 # seconds: the longest the follower goes without asking a host for its check, or Pending You and herdr after the cards,
@@ -1281,8 +1806,11 @@ def cards_due(cards, askers, answers, listed, at, now):
         return False
     if answers is None or listed is None or at is None or answers[1] is not None:
         return True
-    return (any(c not in answers[0] for c in cards) or any(a not in listed or listed[a][0] is None for a in askers)
-            or now - at >= DISCOVERY)
+    return (
+        any(c not in answers[0] for c in cards)
+        or any(a not in listed or listed[a][0] is None for a in askers)
+        or now - at >= DISCOVERY
+    )
 
 
 def fetches(fleet, labels, kits=()):
@@ -1364,11 +1892,14 @@ def look(fleet, labels, kits=()):
     here is swept within seconds; and, as mains, the main of each kit's repository in kits (kit_mains) as this host's
     cache holds it, {repo: tip}, which the read hands in (a-landed-bolt-is-closed-and-offered-no-more, Decision 7),
     named mains since a refresh's stamps hold its kits' answers under kits."""
-    return {"crew": moved_at(), "state": {l: plan.tip_here(*plan.state_of(fleet, l)) for l in labels},
-            "runners": {l: plan.runner_tips(plan.state_of(fleet, l)[0], l, fetch=False) for l in labels},
-            "blueprints": {l: plan.tip_here(crew.drive_of(fleet, l)["blueprints"][0], "main") for l in labels},
-            "mains": {repo: plan.tip_here(repo, "main") for repo in kits},
-            "readings here": gather.readings_stamp(readings_hosts(fleet, labels).get(crew.this_host(), []))}
+    return {
+        "crew": moved_at(),
+        "state": {l: plan.tip_here(*plan.state_of(fleet, l)) for l in labels},
+        "runners": {l: plan.runner_tips(plan.state_of(fleet, l)[0], l, fetch=False) for l in labels},
+        "blueprints": {l: plan.tip_here(crew.drive_of(fleet, l)["blueprints"][0], "main") for l in labels},
+        "mains": {repo: plan.tip_here(repo, "main") for repo in kits},
+        "readings here": gather.readings_stamp(readings_hosts(fleet, labels).get(crew.this_host(), [])),
+    }
 
 
 def wake(now, tick_at, seen, looked):
@@ -1444,7 +1975,9 @@ def stamps_now(fleet, kits, readings, routes=(), hosts=None):
         if hosts is not None and host not in hosts:
             continue
         ks = kits.get(host, {})
-        got, why = plan.stamped(fleet, host, [req for req, _ in ks.values()], readings.get(host, ()), host in routes and bool(ks))
+        got, why = plan.stamped(
+            fleet, host, [req for req, _ in ks.values()], readings.get(host, ()), host in routes and bool(ks)
+        )
         out["kits"].update({(host, m): ((got or {}).get("kits") or {}).get(m) for m in ks})
         if host in readings:
             out["readings"][host] = (got or {}).get("readings")
@@ -1490,7 +2023,9 @@ def answers_watched(fleet, host):
     "The follower hears Pending You's notice while a role here runs as its kind"): while a drive whose main level
     runs on the host names a role on demand in its `runs` (crew.on_demand), and only then, since the notice marks each
     change it hands in the host's Pending You state, which a session's pickup at its start reads."""
-    return any(p["machine"] == host and any(crew.on_demand(p, r) for r in crew.KIND_ROLES) for p in fleet["drives"].values())
+    return any(
+        p["machine"] == host and any(crew.on_demand(p, r) for r in crew.KIND_ROLES) for p in fleet["drives"].values()
+    )
 
 
 def notice_argv():
@@ -1580,13 +2115,20 @@ class Follower:
             self.kept.cards = self.kept.listed = None
             return
         now, at = datetime.datetime.now(datetime.timezone.utc), time.monotonic()
-        cards, askers = plan.cards_asked(fleet, read, crew.this_host(), now), plan.askers_asked(fleet, read, crew.this_host(), now)
-        owned = plan.owners_asked(fleet, read, crew.this_host(), now)  # each owner's cards, read in its name (plan.owners_read)
+        cards, askers = (
+            plan.cards_asked(fleet, read, crew.this_host(), now),
+            plan.askers_asked(fleet, read, crew.this_host(), now),
+        )
+        owned = plan.owners_asked(
+            fleet, read, crew.this_host(), now
+        )  # each owner's cards, read in its name (plan.owners_read)
         if not cards and not askers:  # nothing to ask after: no bridge and no listing
             self.kept.cards, self.kept.listed = ({}, None), {}
         elif cards_due(cards, askers, self.kept.cards, self.kept.listed, self.cards_at, at):
             self.asks, self.cards_at = self.asks + 1, at
-            self.kept.cards = plan.cards_fetched(fleet, cards, owned=owned) if owned else plan.cards_fetched(fleet, cards)
+            self.kept.cards = (
+                plan.cards_fetched(fleet, cards, owned=owned) if owned else plan.cards_fetched(fleet, cards)
+            )
             self.kept.listed = plan.askers_listed(fleet, askers)
         else:
             return
@@ -1623,9 +2165,14 @@ class Follower:
         try:
             HEARD.parent.mkdir(parents=True, exist_ok=True)
             with open(HEARD, "a") as log:
-                self.notice = subprocess.Popen(notice_argv(), stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT)
+                self.notice = subprocess.Popen(
+                    notice_argv(), stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT
+                )
         except OSError as e:
-            print(f"crew's follower could not run Pending You's notice, `{shlex.join(notice_argv()[:2])}`: {e.strerror or e}", file=sys.stderr)
+            print(
+                f"crew's follower could not run Pending You's notice, `{shlex.join(notice_argv()[:2])}`: {e.strerror or e}",
+                file=sys.stderr,
+            )
 
     def unhear(self):
         if self.notice is None:
@@ -1689,7 +2236,10 @@ class Follower:
             hosts = clock = set(self.kept.kits) | set(readings_hosts(fleet, self.labels))
         at, bases = time.monotonic(), self.bases(fleet, self.kept.kits, readings_hosts(fleet, self.labels))
         for h in hosts:
-            whole = all(s is not None for (sh, _), s in now["kits"].items() if sh == h) and now["readings"].get(h, "") is not None
+            whole = (
+                all(s is not None for (sh, _), s in now["kits"].items() if sh == h)
+                and now["readings"].get(h, "") is not None
+            )
             for memo, asked in ((self.asked, True), (self.asked_at_tick, h in clock)):
                 if not asked:
                     continue
@@ -1711,7 +2261,12 @@ class Follower:
         routes = routes_moved(kits, now["routes"])  # read on the clock's tick alone (Decision 8)
         m = dict(m, routes=routes, any=m["any"] or bool(routes))
         lag = self.lagging()
-        how = refresh_plan(m, kept is not None, None not in looked["crew"] and None not in (kept["stamps"]["crew"] if kept else ()), lag)
+        how = refresh_plan(
+            m,
+            kept is not None,
+            None not in looked["crew"] and None not in (kept["stamps"]["crew"] if kept else ()),
+            lag,
+        )
         if how == "update":
             self.again(fleet, lag=lag)
             how = "read"
@@ -1738,20 +2293,33 @@ class Follower:
         error kept for the rail's frames, and the kits whose main the clock fetches next taken from it (kit_mains)."""
         plan.READ.memory.clear()
         for l in self.labels:
-            for (repo, ref), tip in ((plan.state_of(fleet, l), looked["state"][l]),
-                                     ((crew.drive_of(fleet, l)["blueprints"][0], "main"), looked["blueprints"][l])):
+            for (repo, ref), tip in (
+                (plan.state_of(fleet, l), looked["state"][l]),
+                ((crew.drive_of(fleet, l)["blueprints"][0], "main"), looked["blueprints"][l]),
+            ):
                 if tip is not None:
                     plan.READ.keep_tip(repo, ref, tip)
-        for repo, tip in (looked.get("mains") or {}).items():  # each kit's main, which plan.main_tip serves (Decision 7)
+        for repo, tip in (
+            looked.get("mains") or {}
+        ).items():  # each kit's main, which plan.main_tip serves (Decision 7)
             if tip is not None:
                 plan.READ.keep_tip(repo, "main", tip)
-        self.kept.stamps, plan.READ.follower, said, asked = stamps["kits"], self.kept, io.StringIO(), self.kept.cards is None
+        self.kept.stamps, plan.READ.follower, said, asked = (
+            stamps["kits"],
+            self.kept,
+            io.StringIO(),
+            self.kept.cards is None,
+        )
         try:
             with contextlib.redirect_stderr(said):
                 read = flow_read(fleet, self.labels, sweep=True)
         except Exception as e:  # a read that fails is said in the frames, and the follower goes on
-            print(f"crew's follower could not read: {e}" if isinstance(e, Refusal) else
-                  f"crew's follower could not read: {type(e).__name__}: {e}", file=said)
+            print(
+                f"crew's follower could not read: {e}"
+                if isinstance(e, Refusal)
+                else f"crew's follower could not read: {type(e).__name__}: {e}",
+                file=said,
+            )
             read = None
         finally:
             plan.READ.follower = None
@@ -1763,8 +2331,11 @@ class Follower:
             self.kits = kit_mains(fleet, read)
             self.left = card_left(read.get("swept"))
             self.told = {l: (tip, read["told"][l]) for l, _, tip, _ in read["found"] if l in (read.get("told") or {})}
-            self.last = {"read": read, "stamps": dict(looked, kits=kept_stamps(self.kept.kits), readings=stamps["readings"], cards=self.cards),
-                         "said": said.getvalue().strip()}
+            self.last = {
+                "read": read,
+                "stamps": dict(looked, kits=kept_stamps(self.kept.kits), readings=stamps["readings"], cards=self.cards),
+                "said": said.getvalue().strip(),
+            }
         else:
             self.last = {"read": None, "stamps": None, "said": said.getvalue().strip()}
 
@@ -1781,17 +2352,38 @@ class Follower:
         swept = {"done": [], "unswept": []}
         if todo["cards"]:
             swept = plan.sweep_cards(fleet, read, answers=self.kept.cards, listed=self.kept.listed)
-            read = dict(read, cards=plan.swept_cards(read["cards"], swept, crew.this_host(), datetime.datetime.now(datetime.timezone.utc),
-                                                     read["kits"]))
+            read = dict(
+                read,
+                cards=plan.swept_cards(
+                    read["cards"], swept, crew.this_host(), datetime.datetime.now(datetime.timezone.utc), read["kits"]
+                ),
+            )
             self.left = card_left(swept)
-        ended, unchecked = plan.sweep_sessions(fleet, read["found"], read["sv"], read["rows"], read["cards"], read["unread"],
-                                               read.get("batched") or {}, todo["sessions"], read.get("runs")) if todo["sessions"] else ([], [])
+        ended, unchecked = (
+            plan.sweep_sessions(
+                fleet,
+                read["found"],
+                read["sv"],
+                read["rows"],
+                read["cards"],
+                read["unread"],
+                read.get("batched") or {},
+                todo["sessions"],
+                read.get("runs"),
+            )
+            if todo["sessions"]
+            else ([], [])
+        )
         said = io.StringIO()
         with contextlib.redirect_stderr(said):
             told = plan.reckon_batches(fleet, read["found"], read, plan.batch_told(self.told, read["found"], tick))
         self.told.update({l: (tip, told[l]) for l, _, tip, _ in read["found"] if l in told})
-        self.last = dict(self.last, said=said.getvalue().strip(), read=dict(read, swept=swept, moved={"raised": [], "unread": []}, ended=ended, unchecked=unchecked),
-                         stamps=dict(self.last["stamps"], readings=stamps["readings"], cards=self.cards))
+        self.last = dict(
+            self.last,
+            said=said.getvalue().strip(),
+            read=dict(read, swept=swept, moved={"raised": [], "unread": []}, ended=ended, unchecked=unchecked),
+            stamps=dict(self.last["stamps"], readings=stamps["readings"], cards=self.cards),
+        )
 
     def lagging(self):
         """Whether this follower is to start again as the installed crew before it reads, running another (behind_here),
@@ -1803,8 +2395,11 @@ class Follower:
         lag = behind_here()
         what = crew.move_due(lag, os.environ.get(crew.MOVED_TO), crew.installed()["commit"] if lag else None)
         if what == "stuck" and not self.said_lag:
-            print(f"crew's follower on {crew.this_host()} was started again as the crew the host has installed and still "
-                  "runs another, its release not the one the installed crew names: it follows as it is", file=sys.stderr)
+            print(
+                f"crew's follower on {crew.this_host()} was started again as the crew the host has installed and still "
+                "runs another, its release not the one the installed crew names: it follows as it is",
+                file=sys.stderr,
+            )
             self.said_lag = True
         return what == "move"
 
@@ -1818,21 +2413,33 @@ class Follower:
         again it reads afresh here."""
         installed = crew.installed_here()
         cmd = ["bash", installed or crew.crew_command()]
-        updated = {l: subprocess.run(cmd + ["_update", "--label", l], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True).stdout.strip() or None
-                   for l in self.labels}
+        updated = {
+            l: subprocess.run(
+                cmd + ["_update", "--label", l], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True
+            ).stdout.strip()
+            or None
+            for l in self.labels
+        }
         self.unhear()
         try:
             os.set_inheritable(self.lock.fileno(), True)
             sys.stdout.flush()
-            env = dict(os.environ, CREW_FOLLOWER_LOCK=str(self.lock.fileno()), CREW_FOLLOWER_UPDATED=json.dumps(updated),
-                       **{crew.MOVED_TO: crew.installed_commit() or ""})
+            env = dict(
+                os.environ,
+                CREW_FOLLOWER_LOCK=str(self.lock.fileno()),
+                CREW_FOLLOWER_UPDATED=json.dumps(updated),
+                **{crew.MOVED_TO: crew.installed_commit() or ""},
+            )
             if installed and not crew.own_command(installed):
                 os.execvpe("bash", ["bash", installed, *sys.argv[1:]], env)
             else:
                 os.execve(sys.executable, [sys.executable, str(LIB / "board.py"), *sys.argv[1:]], env)
         except OSError as e:
-            print(f"crew's follower could not start again as the {'installed' if lag else 'new'} crew ({e.strerror or e}); it reads afresh "
-                  "as it is", file=sys.stderr)
+            print(
+                f"crew's follower could not start again as the {'installed' if lag else 'new'} crew ({e.strerror or e}); it reads afresh "
+                "as it is",
+                file=sys.stderr,
+            )
             self.updated, self.last = updated, None
 
     def write(self, fleet):
@@ -1846,16 +2453,47 @@ class Follower:
                 text = last["said"] or f"crew's follower on {crew.this_host()} has no read of {l}"
                 data = None
             else:
-                read = dict(read, errors={**read["errors"], **{k: f"could not fetch it, so it is shown as this host last fetched it: {v}"
-                                                               for k, v in unfetched.items() if k.startswith(f"{l}/main of ")}})
+                read = dict(
+                    read,
+                    errors={
+                        **read["errors"],
+                        **{
+                            k: f"could not fetch it, so it is shown as this host last fetched it: {v}"
+                            for k, v in unfetched.items()
+                            if k.startswith(f"{l}/main of ")
+                        },
+                    },
+                )
                 sigs, sunread = read["signals"].get(l, ([], {}))
-                read["signals"] = dict(read["signals"], **{l: (sigs, {**sunread, **{k: f"could not fetch it: {v}" for k, v in unfetched.items()
-                                                                                       if not k.startswith(f"{l}/main of ")}})})
+                read["signals"] = dict(
+                    read["signals"],
+                    **{
+                        l: (
+                            sigs,
+                            {
+                                **sunread,
+                                **{
+                                    k: f"could not fetch it: {v}"
+                                    for k, v in unfetched.items()
+                                    if not k.startswith(f"{l}/main of ")
+                                },
+                            },
+                        )
+                    },
+                )
                 errors = label_errors(read["errors"], l)
-                text = "\n".join([plan.rail_text(fleet, [l], read, now)] + ([last["said"]] if last["said"] else []) + list(errors.values()))
+                text = "\n".join(
+                    [plan.rail_text(fleet, [l], read, now)]
+                    + ([last["said"]] if last["said"] else [])
+                    + list(errors.values())
+                )
                 data = dict(board_data(fleet, [l], read, now), unread=errors)
             try:
-                write_frame(l, {"read_at": iso(now), "from": crew.this_host(), "text": text, "updated": self.updated.get(l)}, rail_path(l))
+                write_frame(
+                    l,
+                    {"read_at": iso(now), "from": crew.this_host(), "text": text, "updated": self.updated.get(l)},
+                    rail_path(l),
+                )
                 if data is not None:
                     key = here_key(self.seen["crew"])
                     if self.here.get(l, (None,))[0] != key:
@@ -1940,9 +2578,12 @@ def ended_by_signal():
 
 # ------------------------------------------------------------------------------------------------- commands
 
+
 def main(argv):
     sub, argv = (argv[0], argv[1:]) if argv else ("board", [])
-    sub in ("board", "_views", "_board", "_rail", "_follow") or fail(f"board.py runs crew board, _views, _board, _rail or _follow, not {sub}")
+    sub in ("board", "_views", "_board", "_rail", "_follow") or fail(
+        f"board.py runs crew board, _views, _board, _rail or _follow, not {sub}"
+    )
     ap = argparse.ArgumentParser(prog=f"crew {sub}")
     if sub in ("_board", "_rail", "_views"):
         ap.add_argument("label")
@@ -1983,7 +2624,11 @@ def main(argv):
         print(json.dumps(data, indent=1))
     else:
         tty = sys.stdout.isatty()
-        print(board_text(data, shutil.get_terminal_size().columns if tty else None, tty and not os.environ.get("NO_COLOR")))
+        print(
+            board_text(
+                data, shutil.get_terminal_size().columns if tty else None, tty and not os.environ.get("NO_COLOR")
+            )
+        )
     if read["errors"]:
         sys.exit("\n".join(read["errors"].values()))
 
