@@ -1687,9 +1687,9 @@ class ReadSent:
 
     PLAN = "%rec: Bolt\n\nBolt: y\nRepo: crew\n\nBolt: z\nRepo: crew\n\n%rec: Unit\n\n"
 
-    def __init__(self, monkeypatch, got, told=(), branch=(), held=PLAN, now=None):
+    def __init__(self, monkeypatch, got, told=(), branch=(), held=PLAN, now=None, entries=None, facts=None):
         import argparse
-        self.entries = [post("land/crew", "swancloud-ops", "req_k1", Heads="y@abc1234 z@abc1234")]
+        self.entries = list(entries or [post("land/crew", "swancloud-ops", "req_k1", Heads="y@abc1234 z@abc1234")])
         self.raised, self.calls, self.worked, self.emitted = [], [], [], []
         acts = self
 
@@ -1712,6 +1712,8 @@ class ReadSent:
         monkeypatch.setattr(plan, "land_hand", raised)
         monkeypatch.setattr(plan, "drive_entries", lambda fleet, label: list(branch))
         monkeypatch.setattr(plan, "plan_of", lambda fleet, label: held and plan.Plan(held))
+        # the drive's requests and runners, as runner_facts reads them: none unless the case gives them
+        monkeypatch.setattr(plan, "runner_facts", lambda fleet, label: facts or ([], {}))
 
         def work(fleet, label, kit, moves):  # each bolt's head now where it lives, at the head the card showed unless now
             self.worked.append(moves)
@@ -1798,6 +1800,79 @@ def test_a_card_still_waiting_on_the_user_is_not_raised(monkeypatch, capsys):
     read = ReadSent(monkeypatch, {"status": "pending", "turn": "you", "version": 2})
     read.run()
     assert read.raised == [] and read.emitted == []
+
+
+class TestASentFixOfMainStands:
+    """rail-cards "The landings card's read prints the lands crew posted", a fix of main sent (fix
+    a-sent-row-survives-a-later-main-fix). On 2026-12-14 the user sent boomdrive's landings card with
+    main--sluices-range-holds-the-sets-sluice ticked (card req_91f5868d), and later the card that followed it with
+    main--the-set-takes-flume-v0-55-0 (req_937d28fc), each after ops had launched another fix of boomdrive's main; crew's
+    raise posted each land (requests 4759 and 4779), and the read said each "left the plan since the card was posted, so
+    it is no bolt to land", judging a fix of main's row by the plan's bolts, which never hold one, so ops retried each
+    submission by hand (boomdrive-ops and boomdrive-planner; afterthought/crew-state boomdrive/main, runs/deneb/2026-12-14.rec).
+    Here crew's main--red, launch 4, its code delivered at bf67379 and its submission held, as Flume 0.3.6's held fixture
+    has it, and main--blue, launch 6, a fix of crew's main launched after the card was posted, coding; the raise posted
+    red's land as request 7."""
+    FIX = "fix/main/crew/red"
+    HEAD = "bf67379258f5c2165f8c8ee7454753332cab33f3"
+    LAND = dict(Act="fix.merge", On=[FIX], Card="req_k1", Head=HEAD, Request="7", Outcome="asked")
+    APPROVED = {"status": "answered", "turn": "agent", "version": 3, "answer": {"approved": True}}
+    CARD = post("land/crew", "swancloud-ops", "req_k1", Heads="main--red@bf67379")
+
+    def facts(self, red="held", dropped=False, landed=False):
+        """requests.rec and deneb's runner: red's launch, blue's after it, red's land, and a drop of red where asked;
+        red's place at the fixture named, blue's coding."""
+        from facts import ran
+        from test_runner import held, rec
+        fix = dict(Kind="fix", Base="main", Hold="submission", Intent="swancloud/main/crew", Recipient="swancloud/ops")
+        requests = [rec(4, "launch", self.FIX, Name="main--red", **fix),
+                    rec(6, "launch", "fix/main/crew/blue", Name="main--blue", **fix), rec(7, "land", self.FIX, Of=4)]
+        requests += [rec(8, "drop", self.FIX, Of=4)] if dropped else []
+        return held(*requests), ran({4: "landed" if landed else red, 6: "code"}, label="swancloud")
+
+    def test_a_fix_whose_launch_stands_is_not_gone_however_many_fixes_were_launched_since(self):
+        assert plan.fixes_now("crew", ["main--red"], *self.facts()) == {"main--red": (None, self.HEAD)}
+        assert plan.ticked_gone(["main--red"], set(), set(), plan.fixes_now("crew", ["main--red"], *self.facts())) == {}
+
+    def test_a_fix_is_gone_only_once_dropped_or_landed(self):
+        assert plan.fixes_now("crew", ["main--red"], *self.facts(dropped=True)) == {"main--red": ("was dropped", None)}
+        assert plan.fixes_now("crew", ["main--red"], *self.facts(red="dropped")) == {"main--red": ("was dropped", None)}
+        assert plan.fixes_now("crew", ["main--red"], *self.facts(landed=True)) == {"main--red": ("landed", None)}
+        assert plan.ticked_gone(["y", "main--red"], {"y"}, set(), {"main--red": ("was dropped", None)}) == {"main--red": "was dropped"}
+
+    def test_a_fix_crew_cant_read_stands_and_bolts_are_judged_as_before(self):
+        requests, _ = self.facts()
+        assert plan.fixes_now("crew", ["main--red", "y"], requests, {}) == {"main--red": (None, None)}
+        assert plan.ticked_gone(["main--red", "w"], {"y"}, set()) == {"w": "left the plan"}
+
+    def test_the_read_names_the_land_the_raise_posted_and_not_that_it_left_the_plan(self, monkeypatch, capsys):
+        read = ReadSent(monkeypatch, self.APPROVED, told=[self.LAND], entries=[self.CARD], facts=self.facts())
+        read.run()
+        out = capsys.readouterr().out
+        assert out.splitlines()[-2:] == ["  to land, in the card's order: main--red", "  main--red: asked of the runner to land, request 7"]
+        assert "left the plan" not in out
+
+    def test_the_read_of_a_dropped_fix_says_it_is_no_fix_to_land(self, monkeypatch, capsys):
+        read = ReadSent(monkeypatch, self.APPROVED, entries=[self.CARD], facts=self.facts(dropped=True))
+        read.run()
+        assert capsys.readouterr().out.splitlines()[-1] == "  main--red was dropped since the card was posted, so it is no fix to land"
+
+    def test_an_earlier_sends_fix_is_named_while_the_card_that_followed_waits(self, monkeypatch, capsys):
+        """The raise closed req_k1 keeping red's send as its Heads, since blue's code delivered and a card followed it
+        asking for blue; the read of land/crew, the card that followed waiting on the user, names red's land."""
+        entries = [self.CARD, self.LAND, dict(close("req_k1", by="swancloud-ops"), Key="land/crew", Heads="main--red@bf67379"),
+                   post("land/crew", "swancloud-ops", "req_k2", Heads="main--blue@bf67379")]
+        read = ReadSent(monkeypatch, {"status": "pending", "turn": "you", "version": 1}, entries=entries, facts=self.facts())
+        read.run()
+        assert capsys.readouterr().out.splitlines()[-2:] == [
+            "  to land on the user's send of an earlier card: main--red", "  main--red: asked of the runner to land, request 7"]
+        # its place no longer read at the head sent, crew can't tell, and says why
+        read = ReadSent(monkeypatch, {"status": "pending", "turn": "you", "version": 1}, entries=entries,
+                        facts=(self.facts()[0], {}))
+        read.run()
+        assert capsys.readouterr().out.splitlines()[-1] == (
+            "  can't tell whether the user's earlier send still lands main--red: crew can't tell main--red's head: "
+            "Flume's status of its place, as the runner carried it, names none")
 
 
 def test_reading_a_sent_landings_card_records_the_users_answer_once_before_its_raise(monkeypatch, capsys):

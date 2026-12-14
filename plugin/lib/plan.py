@@ -14524,7 +14524,8 @@ def landing_lines(label, got, heads, earlier=(), unknown=(), stopped=None, main_
     record holds forecast to conflict with main at the head the card showed (main_first, main_conflict) is left out of
     it too, said to take main first with the user's send standing for it (rail-cards "A ticked bolt taking main in lands
     on its send once it reads proven at a new head"). Each ticked bolt that landed since the card was posted or left the plan (gone, ticked_gone) is
-    said so and left out of it, so a send some of whose bolts landed gives the rest alone (rail-cards "The landings
+    said so and left out of it, so a send some of whose bolts landed gives the rest alone, a fix of main's row only once
+    it landed or was dropped, said no fix to land, never because it is no bolt of the plan (rail-cards "The landings
     card's read prints the lands crew posted"). Each bolt it lands whose last landing the runner or Flume stopped
     (stopped, {bolt: (head, words)}, stops) is said with what stopped it and the head it was at, and that it lands
     again only on the user's next send, with no land named for it, its last land being spent (rail-cards "A landing the
@@ -14548,7 +14549,8 @@ def landing_lines(label, got, heads, earlier=(), unknown=(), stopped=None, main_
         lines += [f"  to land, in the card's order: {joined(lands)}"]
     lines += [f"  {b} takes main first until a fix taking main in moves its head, and the user's send stands for it"
               for b in ticked or [] if b in main_first and b not in gone]
-    lines += [f"  {b} {gone[b]} since the card was posted, so it is no bolt to land" for b in ticked or [] if b in gone]
+    lines += [f"  {b} {gone[b]} since the card was posted, so it is no {'fix' if b.startswith('main--') else 'bolt'} to land"
+              for b in ticked or [] if b in gone]
     both = earlier + lands
     unspent = set(on_proof) | set(on_send)
     lines += [f"  {b}'s land on proof at {stopped[b][0][:7]} was stopped, nothing of the bolt's: {stopped[b][1].rstrip('.')}; "
@@ -14617,12 +14619,47 @@ def landed_since(entries, card):
             for o in e.get("On") or [] if o.startswith("bolt/")}
 
 
-def ticked_gone(ticked, in_plan, landed):
+def ticked_gone(ticked, in_plan, landed, fixes=None):
     """Of the bolts the user ticked on a kit's landings card (ticked, ticked_of), each that no longer lands on it, with
     why: landed since the card was posted (landed, landed_since), as the bolts of a group landing sluice took are while
     another it refused takes main in, or no longer in the plan (in_plan, the plan's bolts of the kit): {bolt: "landed"
-    or "left the plan"}. A decision of facts alone (code.7)."""
-    return {b: "landed" if b in landed else "left the plan" for b in ticked or [] if b in landed or b not in in_plan}
+    or "left the plan"}. A fix of main's row, main--<name>, is no bolt of the plan: it is gone only as fixes_now reads
+    it (fixes, {row: (gone, head)}), landed or dropped, and stands otherwise, however many fixes of the kit's main were
+    launched since the card was posted, a row fixes does not name among them (read.1). A decision of facts alone
+    (code.7)."""
+    fixes, out = fixes or {}, {}
+    for b in ticked or []:
+        if b.startswith("main--"):
+            if (fixes.get(b) or (None,))[0]:
+                out[b] = fixes[b][0]
+        elif b in landed or b not in in_plan:
+            out[b] = "landed" if b in landed else "left the plan"
+    return out
+
+
+def fixes_now(kit, rows, requests, reads):
+    """Each fix of a kit's main among a landings card's rows (rows, main--<name>) as the card's read judges it (rail-cards
+    "The landings card's read prints the lands crew posted"), from facts alone (code.7): {row: (gone, head)}, gone
+    "landed" where Flume's status, as the runner carried it, has its place over and landed (runner.landing_of), "was
+    dropped" where no launch of fix/main/<kit>/<name> stands in requests (runner.launch_of) or Flume has its place over
+    and dropped, else None, the fix standing whatever else the kit's main has launched since; head, for a fix that
+    stands, the head Flume's status names its place at (runner.base_facts), None where crew can't read one (read.1)."""
+    out = {}
+    for b in rows:
+        if not b.startswith("main--"):
+            continue
+        launch = runner.launch_of(requests, f"fix/main/{kit}/{b[len('main--'):]}")
+        l = runner.landing_of(launch, runner.lands_of(requests, launch), reads) if launch is not None else {"outcome": "dropped"}
+        gone = {"landed": "landed", "dropped": "was dropped"}.get(l["outcome"])
+        out[b] = (gone, None if gone else (runner.base_facts(launch, reads) or {}).get("head"))
+    return out
+
+
+def fixes_read(fleet, label, kit, rows):
+    """fixes_now of a kit's fixes of main among rows, read from the drive's requests and runners (runner_facts) only when
+    any row is one: {} for none."""
+    fixed = [b for b in rows if b.startswith("main--")]
+    return fixes_now(kit, fixed, *runner_facts(fleet, label)) if fixed else {}
 
 
 def landings_earlier(fleet, label, kit, key, who, entries, heads, acts=None):
@@ -14630,17 +14667,23 @@ def landings_earlier(fleet, label, kit, key, who, entries, heads, acts=None):
     (heads its rows, [] for none), from this host's run record (entries), where ops's closes and submissions are
     (landings_sent, refusals), the drive's plan, read only when such a send stands, and each sent bolt's head now
     and its own work since the send, read by one acts.work where the kit's forecasts are made (bolt_work): (bolts,
-    [(bolt, why)]) as sent_left gives them, a bolt on a row of the card read now being that card's to ask for. Refused
-    naming the plan when it can't be read, since what the send still lands can't be told without it (read.1)."""
+    [(bolt, why)]) as sent_left gives them, a bolt on a row of the card read now being that card's to ask for. A fix of
+    main the send ticked stands unless fixes_now reads it landed or dropped, its head now the one Flume's status names
+    its place at, compared by prefix as the raise compares it (fixes_read). Refused naming the plan when it can't be
+    read, since what the send still lands can't be told without it (read.1)."""
     on = {b for b, _, _ in heads}
     sent = {b: h for b, h in landings_sent(entries, key, who).items() if b not in on}
     if not sent:
         return [], []
     plan = plan_of(fleet, label) or fail(f"{label}/main could not be read, so what an earlier send on {key} still lands can't be told")
-    in_plan = {b.name() for b in plan.bolts() if b.get("Repo") == kit}
-    moves = {b: (h, None) for b, h in sent.items() if b in in_plan}
-    work = (acts or CardActs(fleet)).work(label, kit, moves) if moves else {}
-    return sent_left(sent, {b: (work.get(b) or {}).get("head") for b in moves}, in_plan, refusals(entries), work)
+    fixes = {b: head for b, (gone, head) in fixes_read(fleet, label, kit, sent).items() if not gone}
+    in_plan = {b.name() for b in plan.bolts() if b.get("Repo") == kit} | set(fixes)
+    moves = {b: (h, None) for b, h in sent.items() if b in in_plan and b not in fixes}
+    work = dict((acts or CardActs(fleet)).work(label, kit, moves) if moves else {})
+    work.update({b: {"why": f"crew can't tell {b}'s head: Flume's status of its place, as the runner carried it, names none"}
+                 for b, head in fixes.items() if not head})
+    now = dict({b: (work.get(b) or {}).get("head") for b in moves}, **fixes)
+    return sent_left(sent, now, in_plan, refusals(entries), work)
 
 
 def landings_unopened(fleet, a, label, who, kit, entries, acts=None):
@@ -14666,7 +14709,8 @@ def card_read(fleet, a, acts=None):
     landings card, land/<kit>, the bolts they ticked in the card's order and the land crew posted for each, no command,
     those an earlier send still lands, whose card closed as this one followed it, first (landings_earlier,
     landing_lines), each ticked bolt that landed since the card was posted or left the plan said so and left out of it
-    (ticked_gone), the plan read for it, and refused naming it when it can't be (read.1), each whose last landing the runner or Flume stopped said with what stopped it (stops), and with no
+    (ticked_gone), the plan read for it, and refused naming it when it can't be (read.1), a fix of main's row only once
+    the runner's report has it landed or its launch dropped (fixes_read), each whose last landing the runner or Flume stopped said with what stopped it (stops), and with no
     card of the kit open, those alone (landings_unopened). A kit's landings card the user sent is raised first, here on
     the drive's main machine (land_hand), what it says on standard error, so the send is acted on at once: a bolt
     ticked that was left and conflicts with main is held taking main first, recorded so and nobody told (main_told),
@@ -14721,7 +14765,8 @@ def card_read(fleet, a, acts=None):
             whole = send_entries(fleet, label, entries)
             plan = plan_of(fleet, label) or fail(f"{label}/main could not be read, so which bolts {a.key}'s send still lands can't be told")
             first = firsts_now(fleet, label, kind[1], whole, heads)
-            gone = ticked_gone(ticked, {b.name() for b in plan.bolts() if b.get("Repo") == kind[1]}, landed_since(whole, card))
+            gone = ticked_gone(ticked, {b.name() for b in plan.bolts() if b.get("Repo") == kind[1]}, landed_since(whole, card),
+                               fixes_read(fleet, label, kind[1], ticked))
         if ticked or earlier:  # a hold on the kit or its drive holds what this send and an earlier one land
             plan = plan_of(fleet, label) or fail(f"{label}/main could not be read, so whether a hold stands on {kind[1]} can't be told")
             hold = hold_on(plan, kind[1])

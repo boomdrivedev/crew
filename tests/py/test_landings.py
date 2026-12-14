@@ -3420,6 +3420,31 @@ class TestAFixOfMainLeavesItsCardOnlyOnMain:
         assert got == [("card.close", "Landed on GitHub's main: main--red at d185a87; each host's folder follows as "
                                       "that host updates it.", None)]
 
+    def test_its_send_after_a_later_fix_of_main_was_launched_posts_its_land_and_keeps_its_row(self, monkeypatch, capsys):
+        """main-level "A fix of main's land is carried to the runner on the user's send of its row", the card posted
+        with main--red alone, ops then launching main--blue, a later fix of crew's main (launch 5), and the user
+        sending red (fix a-sent-row-survives-a-later-main-fix; boomdrive's cards req_91f5868d and req_937d28fc of
+        2026-12-14): the raise appends one land of red's launch, the runner's retry of its held submission, and the
+        card is left while it lands; with blue's code delivered too, the card closes keeping red's send as its Heads
+        and the card that follows asks for blue alone; a raise after either posts no land of red again."""
+        from test_runner import rec
+        blue = rec(5, "launch", "fix/main/crew/blue", Kind="fix", Name="main--blue", Base="main", Hold="submission",
+                   Intent="swancloud/main/crew", Recipient="swancloud/ops")
+        card = [dict(Act="card.post", Key="land/crew", By="swancloud-ops", Card="req_k1", Heads="main--red@bf67379")]
+        answer = {"status": "answered", "turn": "agent", "version": 3, "answer": {"approved": True}}
+        for at, got in (("code", []), ("held", [("card.close", "main--red@bf67379"), ("card.post", "main--blue@bf67379")])):
+            acts = proof_acts(monkeypatch, {}, card, answers=dict(ANEW, get_request=(answer, None)), text="%rec: Bolt\n\n%rec: Unit\n\n",
+                              lands=[TestLandsDue().requests()[3], blue], reads=TestLandsDue().reads(launched={5: at}))
+            plan.raise_landings(FLEET, "swancloud", "crew", acts)
+            assert [(a, on, f) for _, a, on, f, _ in acts.posts] == [
+                ("fix.merge", [self.FIX], dict(Card="req_k1", Head=self.HEAD, Request="6", Outcome="asked"))]
+            lands = [(r.get("Request"), r.get("Act"), r.get("Work"), r.get("Of")) for r in plan.Plan(acts.requests).recs("Request")]
+            assert lands[-1] == ("6", "land", self.FIX, "4")
+            assert [(e["Act"], e.get("Heads")) for e in acts.emitted if e["Act"] in ("card.close", "card.post")] == got
+            assert "main--red is asked of the runner to land at bf67379 (request 6), on the user's send" in capsys.readouterr().out
+            plan.raise_landings(FLEET, "swancloud", "crew", acts)
+            assert [on for _, _, on, _, _ in acts.posts].count([self.FIX]) == 1
+
     def test_a_fix_flume_reports_landed_that_no_card_carries_is_no_row_and_reads_no_main(self):
         import runner
         from test_runner import rec
