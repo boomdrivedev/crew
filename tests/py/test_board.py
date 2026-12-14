@@ -2118,6 +2118,19 @@ class TestCards:
             f"  atlas-kit record 0022  proposed {board.local(ago(50))}  settled in the pane", "  and 1 more exploration"]
         assert board.agent_views(data(logs=logs, cards=[rec]))["cards"]["wldn-design"]
 
+    def test_a_claims_card_is_named_in_the_design_agents_band_as_its_card_of_booms_waiting_batches(self):
+        """Decision 8 of crews-design-role-keeps-each-decision-in-boom (code.8): claims/waiting, wldn-design's, open 14
+        minutes, is drawn above its prompt as its card of Boom's waiting batches, and the board lists it as of kind
+        claims; tapped, it says so."""
+        cc = dict(QUESTION, card="req_c1", key="claims/waiting", by="wldn-design")
+        v = board.agent_views(data(cards=[cc]))
+        assert ["".join(t for t, _ in l) for l in v["cards"]["wldn-design"]] == [
+            "  your card of Boom's waiting batches  claims/waiting  req_c1  open 14m"]
+        assert [(c["card"], c["kind"]) for c in data(cards=[cc])["drives"][0]["cards"]] == [("req_c1", "claims")]
+        tapped = dict(cc, answered=dict(at=NOW - datetime.timedelta(minutes=5), answer="seen", heads=None))
+        assert ["".join(t for t, _ in l) for l in board.agent_views(data(cards=[tapped]))["cards"]["wldn-design"]] == [
+            "  your card of Boom's waiting batches  claims/waiting  req_c1  answered 5m ago, yours to act on"]
+
 
 def test_a_chore_is_marked_in_a_ledger_a_planned_bolt_and_the_queue(monkeypatch):
     """A chore stands among the units in build order, its kind in the JSON and `chore` before its stage in the text
