@@ -393,7 +393,10 @@
 #                                      the status with none of the file's words; a card held on a host the main level
 #                                      left, or lost to the design agent, is posted again saying the older copy is
 #                                      dead; --accepted or --rejected closes it with the commit. A status the file
-#                                      does not hold is refused
+#                                      does not hold is refused, and so is every status of a kit whose main's
+#                                      .config/boom.toml declares it keeps its decisions in Boom, recording nothing:
+#                                      its decision is proposed with boom propose, its batch put on the claims card
+#                                      with crew claims
 #   crew console  up|down <label> [flow] [rail] [board]
 #                                      the drive's console in this host's operator session <label>, starting no
 #                                      agent: a shell tab with crew on its path, and only the tabs named, a flow tab
