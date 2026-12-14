@@ -9805,6 +9805,30 @@ def kit_declared(fleet, label, kit_, fresh):
     return declaration_at(fleet, host, checkout, rev)
 
 
+def boom_kits_read(fleet, label, kept):
+    """Each kept kit's declaration for the design agent's brief (Decision 4), read in its checkout on the drive's
+    main-level host at origin/main as that host last fetched it, fetching nothing (declaration_at, Decision 2): [(kit,
+    declaration_of's reading)], in the order kept gives them (crew.kits_kept)."""
+    host = crew.drive_of(fleet, label)["machine"]
+    return [(k["name"], declaration_at(fleet, host, k["main"], "last")) for k in kept]
+
+
+def boom_kits_said(read):
+    """The design agent's brief's {{BOOM_KITS}} (main-level "The design agent's brief names the repositories that keep
+    their decisions in Boom", Decision 4): from boom_kits_read's [(kit, declaration)], each kit that keeps its
+    decisions in Boom with the name Boom knows it by, each whose declaration crew can't read with why, for the agent to
+    read itself (read.1), and that every other keeps its records in docs/adr/; "none yet" where none does and none is
+    unread. A decision of facts alone (code.7)."""
+    held = [f"`{k}` (Boom's repository `{d['name']}`)" for k, d in read if "name" in d]
+    unread = [f"`{k}`, whose `{BOOM_TOML}` crew can't read on its main ({d['why']})" for k, d in read if "why" in d]
+    if not held and not unread:
+        return "none yet: no repository of the drive keeps its decisions in Boom yet, so each keeps its decision records in `docs/adr/`"
+    said = (", ".join(held) if held else "none yet") + "; every other keeps its decision records in `docs/adr/`"
+    return said + (
+        "; read the declaration yourself, crew could not, of " + "; ".join(unread) if unread else ""
+    )
+
+
 def record_boom_refusal(kit_, name):
     """crew record's words for a kit that keeps its decisions in Boom (main-level "crew record refuses a repository that
     keeps its decisions in Boom", Decision 9): what declares it, and where the decision goes instead."""

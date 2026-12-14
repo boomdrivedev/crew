@@ -1,6 +1,8 @@
 """A repository that keeps its decisions in Boom (main-level "A repository keeps its decisions in Boom once its main
 declares it"; crews-design-role-keeps-each-decision-in-boom): its main's .config/boom.toml read as the repository's
 name, no file, or why it can't be read (plan.boom_declared)."""
+import pathlib
+
 import pytest
 
 import plan
@@ -172,3 +174,55 @@ class TestGrouped:
         with pytest.raises(plan.Refusal) as e:
             plan.claims_grouped(waiting(self.NARRATIVE, bare))
         assert str(e.value) == "boom accept --waiting's batch 2 (a-hold-is-read-once) has no title, command or refused"
+
+
+class TestBrief:
+    """The design agent's brief's {{BOOM_KITS}} (plan.boom_kits_said, crew.main_tokens; Decision 4, main-level "The
+    design agent's brief names the repositories that keep their decisions in Boom"): each kept kit that keeps its
+    decisions in Boom, each whose declaration can't be read with why, or none yet; built for the design role alone."""
+
+    def test_brief_names_each_kit_that_keeps_its_decisions_in_boom(self):
+        assert plan.boom_kits_said([("sluice", {"name": "sluice"}), ("crew", {}), ("flume", {"name": "flume"})]) == (
+            "`sluice` (Boom's repository `sluice`), `flume` (Boom's repository `flume`); every other keeps its decision "
+            "records in `docs/adr/`")
+
+    def test_brief_says_none_yet_where_no_kit_declares_itself(self):
+        assert plan.boom_kits_said([("crew", {}), ("sluice", {})]) == plan.boom_kits_said([]) == (
+            "none yet: no repository of the drive keeps its decisions in Boom yet, so each keeps its decision records in "
+            "`docs/adr/`")
+
+    def test_brief_names_a_kit_whose_declaration_cant_be_read_with_why_and_still_builds(self):
+        assert plan.boom_kits_said([("flume", {"why": "it holds no key repository, which names the repository as Boom does"}),
+                                    ("sluice", {"name": "sluice"})]) == (
+            "`sluice` (Boom's repository `sluice`); every other keeps its decision records in `docs/adr/`; read the "
+            "declaration yourself, crew could not, of `flume`, whose `.config/boom.toml` crew can't read on its main (it "
+            "holds no key repository, which names the repository as Boom does)")
+        assert plan.boom_kits_said([("flume", {"why": "on deneb: git can't read refs/heads/main in /w/flume"})]).startswith(
+            "none yet; every other keeps its decision records in `docs/adr/`; read the declaration yourself")
+
+    def test_brief_token_is_built_for_the_design_role_alone(self, tmp_path, monkeypatch):
+        """teams.10: a token a brief uses has data; only design.md names {{BOOM_KITS}}, so no other role's brief reads
+        git for it."""
+        import crew
+        from test_teams import BOX, HOSTS, STANDING, every, loaded
+        part = {"state": "WilldanGroup/crew-state", "review": {"after_changes": 5, "after_hours": 4}, "runs": STANDING}
+        teams = {"version": 6, "hosts": HOSTS, "drives": [
+            dict(part, label="wldn", blueprints=["WilldanGroup/willdan-blueprints"], machine=BOX, session="wldn-3",
+                 folder="/box/willdan", repos=["WilldanGroup/willdan-blueprints", "agentplot/sluice"], accounts=every("ia"))]}
+        fleet = loaded(tmp_path, monkeypatch, teams)
+        monkeypatch.setattr(crew, "this_host", lambda: BOX)
+        monkeypatch.setattr(plan, "kits_read", lambda fleet, label, fresh=True: ["agentplot/sluice"])
+        asked = []
+
+        def read(fleet, label, kept):
+            asked.append((label, [k["name"] for k in kept]))
+            return [(k["name"], {"name": k["name"]}) for k in kept]
+        monkeypatch.setattr(plan, "boom_kits_read", read)
+        for role in ("planner", "main-ops", "operator", "reviewer"):
+            assert "BOOM_KITS" not in crew.main_tokens(fleet, crew.drive_of(fleet, "wldn"), role, "")
+        assert asked == []
+        tok = crew.main_tokens(fleet, crew.drive_of(fleet, "wldn"), "design", "")
+        assert tok["BOOM_KITS"] == "`sluice` (Boom's repository `sluice`); every other keeps its decision records in `docs/adr/`"
+        assert asked == [("wldn", ["sluice"])]
+        roles = pathlib.Path(plan.__file__).resolve().parents[1] / "roles"
+        assert [f.stem for f in sorted(roles.glob("*.md")) if "{{BOOM_KITS}}" in f.read_text()] in ([], ["design"])
