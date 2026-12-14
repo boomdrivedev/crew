@@ -8,7 +8,7 @@
 ## 2. crew record refuses a Boom repository
 
 - [x] 2.1 `record_read` refuses a kit whose main declares it keeps its decisions in Boom, naming Boom, `boom propose` and `crew claims`, before it lists `docs/adr/` (design Decision 9; Task notes 2.1); passes `devenv shell -- moon run tests:test-files -- tests/py/test_boom_repositories.py -k record`.
-- [ ] 2.2 `crew record <kit> 12 --proposed` and `--accepted` for a declared kit are refused and record no entry and raise or close no card (Task notes 2.2); verify `tests/run t-cards` ends with "0 failed".
+- [x] 2.2 `crew record <kit> 12 --proposed` and `--accepted` for a declared kit are refused and record no entry and raise or close no card (Task notes 2.2); verify `tests/run t-cards` ends with "0 failed".
 - [ ] 2.3 The usage header, README and the crew skill say that `crew record` refuses a kit that keeps its decisions in Boom (`docs.2`; Task notes 2.3); verify `tests/run t-docs` ends with "0 failed".
 
 ## 3. A unit queued in a Boom repository rests on an accepted claim

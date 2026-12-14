@@ -307,6 +307,27 @@ eq "$(jq -r .idempotencyKey <<<"$posted")" "record/switchboard-kit/0034@wldn"
   fail "the summary does not open saying the older copy was lost: $posted"
 ok "crew record --proposed, run where its record's card is held on a host this one's sign-in can't reach, posts it saying the older copy was lost"
 
+# main-level "crew record refuses a repository that keeps its decisions in Boom": switchboard-kit's main declares that
+# it keeps its decisions in Boom, so crew record refuses each status of a record of it in the same words, recording no
+# entry and raising or closing no card; the declaration leaves its main again for the rest of the journey.
+# record_and_card_acts: how many of the box's run-record entries are a record's status or a card's act
+record_and_card_acts() {
+  as $box python3 -c 'import glob, os, sys; sys.path.insert(0, sys.argv[1]); import record
+print(sum(e["Act"].startswith(("record.", "card.")) for f in sorted(glob.glob(os.path.expanduser("~/.local/state/crew/wldn/runs/*/*.rec")))
+          for e in record.parse(open(f).read())))' "$CREW/plugin/lib"
+}
+mkdir -p "$k/.config"; printf 'repository = "switchboard-kit"\n' > "$k/.config/boom.toml"
+git -C "$k" add .config/boom.toml; git -C "$k" commit -qm "chore: keep its decisions in boom"; push "$k"
+acts=$(record_and_card_acts)
+: > "$CREW_TEST_LOG"
+boom_said="switchboard-kit keeps its decisions in Boom, as its main's .config/boom.toml declares (repository switchboard-kit): propose the decision to Boom with boom propose, and put its batch on the claims card with crew claims; crew records no decision record of switchboard-kit."
+expect_fail "$boom_said" design switchboard-kit 12 --proposed
+expect_fail "$boom_said" design switchboard-kit 12 --accepted
+eq "$(py_calls)" ""
+eq "$(record_and_card_acts)" "$acts"
+git -C "$k" rm -q .config/boom.toml; git -C "$k" commit -qm "chore: keep its records again"; push "$k"
+ok "crew record of a kit whose main declares it keeps its decisions in Boom is refused for each status, naming Boom, boom propose and crew claims, with no entry recorded and no card raised or closed"
+
 # The act's change of crew's own card (record 0031 §3): b1's landing card raised again after the user declined it is a
 # new card under the key's revision, changed in place while it waits, and once the user answers it and its head moves
 # since, acked with the change note and followed by its new version saying the head moved since the approval, which
