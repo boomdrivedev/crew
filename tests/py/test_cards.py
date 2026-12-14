@@ -2910,3 +2910,62 @@ def test_a_row_whose_land_on_proof_was_stopped_says_so_and_that_a_send_lands_it(
     assert built.stopped_said({"stopped": ("abc1234" + "0" * 33, words)}) == (
         f"Its last landing at abc1234 was stopped, nothing of the bolt's: {words}. Your send of it is spent: ticked again, it lands "
         "on this send.")
+
+
+def waiting_batch(claim, shape, repositories, command=True, refused=None):
+    """One batch of boom accept --waiting --json's boom-waiting/1 answer, in the shape boom gave on deneb on 2026-12-14."""
+    name, version = claim.split("@")
+    return {"shape": shape, "claim": name, "version": version, "kind": "decision", "title": f"The {name}.",
+            "counts": "1 new version", "proposer": {"agent": {"provenance": "x"}}, "repositories": list(repositories),
+            "refused": refused, "versions": [], "accepted": [], "closed": [], "notes": [],
+            "command": f"boom accept {claim}" if command else None}
+
+
+class TestClaimsCard:
+    """cards.claims_card, Decision 5 of crews-design-role-keeps-each-decision-in-boom (rail-cards "The claims card gives
+    each batch's accept command grouped by subject", "The claims card asks nothing and accepts nothing"): one fyi notice
+    keyed claims/waiting, each batch's command or Boom's refusal grouped by subject, only the person's key accepting."""
+    RULING = waiting_batch("a-hold-is-read-once@0123456789ab", "ruling", ["sluice"])
+    NARRATIVE = waiting_batch("flume-runs-places@abcdef012345", "narrative", ["flume"])
+    REFUSED = waiting_batch("weir-checks-and-publishes-each-schema-set@eb083fbcb6bb", "revision", [], command=False,
+                            refused="weir-checks-and-publishes-each-schema-set@eb083fbcb6bb is superseded")
+
+    def card(self, *groups, follows=None):
+        return built.claims_card(dict(groups=list(groups), at="2026-12-14T10:00:00Z", follows=follows))
+
+    def test_claims_card_is_one_notice_keyed_claims_waiting_that_asks_nothing(self):
+        b = self.card((("sluice",), [self.RULING]), follows="req_c0")
+        c = b["card"]
+        assert b["key"] == "claims/waiting"
+        assert (c["kind"], c["intent"], c["urgency"], c["follows"], c["blocking"]) == ("fyi", "tell", "whenever", "req_c0", False)
+        assert not any(k in c for k in ("options", "approve", "questions", "highStakes", "recommendedIds"))
+
+    def test_claims_card_counts_its_batches_and_subjects_and_says_only_the_key_accepts(self):
+        c = self.card((("sluice",), [self.RULING, self.RULING]), (("flume",), [self.NARRATIVE]))["card"]
+        assert c["title"] == "3 batches wait on you in Boom, on 2 subjects"
+        assert c["summary"] == (
+            "3 batches of proposals wait on your accept in Boom. Your key signs each accept, run in a terminal on a machine "
+            "that holds it: each batch's command is below, and boom page shows each batch to read. By subject: 2 on "
+            "sluice; 1 on flume.")
+        assert c["context"]["background"] == (
+            "An answer on this card accepts nothing in Boom: it tells you what waits there, and only your key accepts. "
+            "crew read Boom at 2026-12-14T10:00:00Z; boom accept --waiting lists what waits now.")
+        one = self.card((("sluice",), [self.RULING]))["card"]
+        assert one["title"] == "1 batch waits on you in Boom, on 1 subject"
+
+    def test_claims_card_gives_each_batch_s_command_grouped_by_subject(self):
+        c = self.card((("sluice",), [self.RULING]), (("flume", "sluice"), [self.NARRATIVE]))["card"]
+        assert [(x["kind"], x["lang"], x["title"], x["ref"]) for x in c["artifacts"]] == [
+            ("code", "text", "Waiting on you in Boom", "boom-waiting.txt")]
+        assert c["artifacts"][0]["lines"] == [
+            "sluice:", "ruling: The a-hold-is-read-once.", "   1 new version",
+            "   boom accept a-hold-is-read-once@0123456789ab",
+            "flume and sluice:", "narrative: The flume-runs-places.", "   1 new version",
+            "   boom accept flume-runs-places@abcdef012345"]
+
+    def test_claims_card_gives_a_refused_batch_boom_s_words_and_no_command(self):
+        lines = self.card(((), [self.REFUSED]))["card"]["artifacts"][0]["lines"]
+        assert lines[0] == "the whole system:"
+        assert lines[-4:] == ["   1 new version", "   Boom refuses it:", "   weir-checks-and-publishes-each-",
+                              "   schema-set@eb083fbcb6bb is superseded"]
+        assert not any("boom accept" in l for l in lines)

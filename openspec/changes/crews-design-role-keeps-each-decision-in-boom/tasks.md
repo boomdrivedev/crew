@@ -20,7 +20,7 @@
 ## 4. The claims card
 
 - [x] 4.1 `claims_grouped` groups Boom's waiting batches by the repositories they bind in Boom's order, a batch naming none under the whole system, and refuses a format other than `boom-waiting/1` (design Decision 7; Task notes 4.1); passes `devenv shell -- moon run tests:test-files -- tests/py/test_boom_repositories.py -k grouped`.
-- [ ] 4.2 `cards.claims_card` builds one `fyi` notice keyed `claims/waiting` that gives each batch's command or Boom's refusal, grouped, and says that only the person's key accepts and that `boom page` shows each batch (design Decision 5; Task notes 4.2); passes `devenv shell -- moon run tests:test-files -- tests/py/test_cards.py -k claims_card`.
+- [x] 4.2 `cards.claims_card` builds one `fyi` notice keyed `claims/waiting` that gives each batch's command or Boom's refusal, grouped, and says that only the person's key accepts and that `boom page` shows each batch (design Decision 5; Task notes 4.2); passes `devenv shell -- moon run tests:test-files -- tests/py/test_cards.py -k claims_card`.
 - [ ] 4.3 `crew claims` reads `boom accept --waiting --json` under the drive's `BOOM_DRIVE` on the drive's machine and posts, changes in place or closes the design agent's one claims card (design Decisions 5 and 6; Task notes 4.3); verify `tests/run t-cards` ends with "0 failed".
 - [ ] 4.4 The usage header, README and the crew skill give `crew claims [--label L]` (`docs.2`; Task notes 4.4); verify `tests/run t-docs` ends with "0 failed".
 

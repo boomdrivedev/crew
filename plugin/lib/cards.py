@@ -1317,6 +1317,67 @@ def landings_notice(f):
     return out
 
 
+def subject_said(subject):
+    """A subject of Boom's waiting batches as the claims card names it: the repositories a batch binds, or the whole
+    system where it binds none (Decision 7 of crews-design-role-keeps-each-decision-in-boom)."""
+    return joined(list(subject)) if subject else "the whole system"
+
+
+def batches_said(n):
+    return f"{n} batch" if n == 1 else f"{n} batches"
+
+
+def claims_card(f):
+    """The design agent's one card of what waits on the user in Boom (rail-cards "crew claims puts Boom's waiting
+    batches on the design agent's one card", "The claims card asks nothing and accepts nothing"; Decision 5), keyed
+    claims/waiting: a one-tap notice, kind fyi, intent tell, urgency whenever, as a kit's landings notice is. Its title
+    counts the batches and their subjects; its summary says that the user's key signs each accept in a terminal and that
+    boom page shows each batch, and counts each subject; its details that an answer here accepts nothing, and when crew
+    read Boom; and its one text list, boom-waiting.txt, gives each subject headed by its repositories, each batch under
+    it as its shape, title and counts, then its accept command as Boom gave it, or Boom's words where Boom refuses it,
+    crew building none (Boom's 982ccd0a94c5, outcome 6). f: groups, as plan.claims_grouped gives them, at, when crew
+    read Boom, and follows."""
+    groups = list(f["groups"])
+    n = sum(len(bs) for _, bs in groups)
+    title = (
+        f"{batches_said(n)} {'waits' if n == 1 else 'wait'} on you in Boom, on "
+        f"{plural(len(groups), 'subject')}"
+    )
+    said = (
+        f"{batches_said(n)} of proposals {'waits' if n == 1 else 'wait'} on your accept in Boom. Your key signs each "
+        "accept, run in a terminal on a machine that holds it: each batch's command is below, and boom page shows each "
+        "batch to read. By subject: "
+        + "; ".join(f"{len(bs)} on {subject_said(s)}" for s, bs in groups)
+        + "."
+    )
+    background = (
+        "An answer on this card accepts nothing in Boom: it tells you what waits there, and only your key accepts. "
+        f"crew read Boom at {f['at']}; boom accept --waiting lists what waits now."
+    )
+    lines = []
+    for subject, bs in groups:
+        lines += lines_of([f"{subject_said(subject)}:"])
+        for b in bs:
+            counts = b["counts"] if isinstance(b["counts"], str) else json.dumps(b["counts"])
+            lines += lines_of([(f"{b['shape']}: {by_words(b['title'], DETAIL)}", counts)])
+            # A command is given whole on its line, never wrapped, so it is copied into a terminal as Boom gave it.
+            then = [b["command"]] if b.get("command") else wrap(f"Boom refuses it: {b['refused']}", LINE - 3)
+            lines += ["   " + x for x in then]
+    shown = [dict(text_list("Waiting on you in Boom", "boom-waiting.txt", []), lines=lines)]
+    return built(
+        "claims/waiting",
+        title,
+        said,
+        background,
+        (),
+        shown,
+        f.get("follows"),
+        urgency="whenever",
+        kind="fyi",
+        intent="tell",
+    )
+
+
 def landings_boxed(rows):
     """The bolts of a kit's landings card that have a box, in the card's order (rail-cards "A landings card holds five
     boxes and the rest of its rows wait on its face"): rows, the card's rows in order, each with bolt, left and taking.
