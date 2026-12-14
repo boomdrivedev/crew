@@ -1,0 +1,227 @@
+{
+ "status": {
+  "places": [
+   {
+    "place": "/flume/places/change--sluice-keeps-a-branchs-records-and-signs-of-life-in-its-store-alone",
+    "repository": "/repository",
+    "kind": "change",
+    "name": "sluice-keeps-a-branchs-records-and-signs-of-life-in-its-store-alone",
+    "branch": "change/sluice-keeps-a-branchs-records-and-signs-of-life-in-its-store-alone",
+    "base": "bolt/sluice-keeps-a-branchs-records-in-its-store",
+    "lands": true,
+    "phase": "live",
+    "current": "main.propose#1/1",
+    "agent": null,
+    "head": "273b3b981d2ba39be22fedbb7ab19f1e7eeb675f",
+    "delivered": true,
+    "tasks": [
+     {
+      "text": "1.1 `schema/v6/` holds each file of sluice's version 6 as th",
+      "ticked": false,
+      "group": 0
+     },
+     {
+      "text": "2.1 `crates/sluice-store/src/tables.rs` adds `record_branche",
+      "ticked": false,
+      "group": 1
+     },
+     {
+      "text": "2.2 `tables::schema_of_version_5` gives the store as version",
+      "ticked": false,
+      "group": 1
+     },
+     {
+      "text": "2.3 `Stores::commit_ordered(drive, events, wait)` commits an",
+      "ticked": false,
+      "group": 1
+     },
+     {
+      "text": "3.1 `crates/sluice/src/profiles/store_records.rs` implements",
+      "ticked": false,
+      "group": 2
+     },
+     {
+      "text": "3.2 `allocate_id` takes the repository's next number by a wr",
+      "ticked": false,
+      "group": 2
+     },
+     {
+      "text": "3.3 One list in `store_records.rs` names the host's own fiel",
+      "ticked": false,
+      "group": 2
+     },
+     {
+      "text": "3.4 A test writes each kind of document and log line that `l",
+      "ticked": false,
+      "group": 2
+     },
+     {
+      "text": "3.5 The profile keeps its own state in a `local files` under",
+      "ticked": false,
+      "group": 2
+     },
+     {
+      "text": "3.6 A write whose event is larger than one sync message is r",
+      "ticked": false,
+      "group": 2
+     },
+     {
+      "text": "4.1 In `crates/sluice-core/src/home.rs`, `named` takes the s",
+      "ticked": false,
+      "group": 3
+     },
+     {
+      "text": "4.2 `crates/sluice/src/profiles/records.rs` routes a branch ",
+      "ticked": false,
+      "group": 3
+     },
+     {
+      "text": "4.3 `Records` takes sluice host's `Stores` at its opening, a",
+      "ticked": false,
+      "group": 3
+     },
+     {
+      "text": "4.4 `Recorded` commits a store home's version 1 events to ea",
+      "ticked": false,
+      "group": 3
+     },
+     {
+      "text": "4.5 A store home keeps each rule of a shared branch: unsigne",
+      "ticked": false,
+      "group": 3
+     },
+     {
+      "text": "5.1 A submission, an amendment, a withdrawal and a number ta",
+      "ticked": false,
+      "group": 4
+     },
+     {
+      "text": "5.2 A round's write that waits past one call's limit fails, ",
+      "ticked": false,
+      "group": 4
+     },
+     {
+      "text": "6.1 `RemoteRefs` no longer implements `State`. It keeps the ",
+      "ticked": false,
+      "group": 5
+     },
+     {
+      "text": "6.2 The ask's refspecs in `crates/sluice/src/profiles/pushed",
+      "ticked": false,
+      "group": 5
+     },
+     {
+      "text": "6.3 Each test in `crates/sluice/src/profiles/records.rs` tha",
+      "ticked": false,
+      "group": 5
+     },
+     {
+      "text": "7.1 `site/src/content/docs/reference/state.md` says where a ",
+      "ticked": false,
+      "group": 6
+     },
+     {
+      "text": "8.1 The change's delta specs pass the repository's check of ",
+      "ticked": false,
+      "group": 7
+     }
+    ],
+    "stages": [
+     {
+      "name": "main.propose#1/1",
+      "state": "delivered",
+      "starts": 1,
+      "end": {
+       "head": "273b3b981d2ba39be22fedbb7ab19f1e7eeb675f",
+       "report": null,
+       "words": null,
+       "needs": null,
+       "last_words": null,
+       "commits": [],
+       "screen": null,
+       "made": []
+      },
+      "refused_part": null,
+      "refused_setting": null,
+      "conversation": false
+     },
+     {
+      "name": "main.apply#1/1",
+      "state": "on_hold",
+      "starts": 0,
+      "end": null,
+      "refused_part": null,
+      "refused_setting": null,
+      "conversation": false
+     }
+    ],
+    "submission": {
+     "read": "none",
+     "submits": 0,
+     "send_backs": 0,
+     "verdict": null,
+     "waiting": null,
+     "held": false
+    },
+    "waiting_on": {
+     "act": "retry",
+     "stage": "main.apply#1/1",
+     "why": "on_hold",
+     "since": 1797100335,
+     "words": ""
+    },
+    "holds": [
+     {
+      "on": "stage",
+      "stage": "main.apply",
+      "words": "",
+      "since": 1797099322,
+      "by": "boomdrive/planner"
+     }
+    ],
+    "stalled": false,
+    "stream": {
+     "name": "boomdrive",
+     "from": "host-repository"
+    },
+    "statechart": {
+     "regions": [
+      {
+       "region": "main",
+       "state": "apply",
+       "since": 1797100235,
+       "final": false
+      },
+      {
+       "region": "main.apply.run",
+       "state": "working",
+       "since": 1797100235,
+       "final": false
+      }
+     ],
+     "over": false,
+     "stages": [
+      {
+       "stage": "main.apply",
+       "entry": 1,
+       "join": "all",
+       "send_backs": 0,
+       "sessions": [
+        "main.apply#1/1"
+       ]
+      },
+      {
+       "stage": "main.propose",
+       "entry": 1,
+       "join": "all",
+       "send_backs": 0,
+       "sessions": [
+        "main.propose#1/1"
+       ]
+      }
+     ]
+    }
+   }
+  ]
+ }
+}
