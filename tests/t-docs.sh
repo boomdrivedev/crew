@@ -54,6 +54,9 @@ ok "the usage gives crew ops offer's notes and steps and crew ops settle, and no
 has "$usage" "declares it keeps its decisions in Boom, recording nothing"
 ok "the usage says crew record refuses a kit that keeps its decisions in Boom, recording nothing"
 
+has "$usage" "names an accepted"; has "$usage" "claim as <name>@<version> and no decision record of the kit"
+ok "the usage says a unit added directly in a kit that keeps its decisions in Boom names an accepted claim and no record of it"
+
 has "$usage" "pushes nothing and levels no host"; has "$usage" "origin/main"; lacks "$usage" "behind GitHub's"
 ok "the usage says a landing pushes nothing and levels no host, and a bolt is cut from origin/main"
 

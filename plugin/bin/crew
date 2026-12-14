@@ -170,7 +170,11 @@
 #                                      change/<unit> or chore/<chore>, stands where a launch of it would be made is
 #                                      refused naming the branch and the ways on, a fresh name or the branch removed by
 #                                      the planner or the user, and a drop of launched work says the name stays taken
-#                                      while Flume keeps its branch
+#                                      while Flume keeps its branch. A unit added directly in a kit whose main's
+#                                      .config/boom.toml declares it keeps its decisions in Boom names an accepted
+#                                      claim as <name>@<version> and no decision record of the kit, each version asked
+#                                      of boom show in its checkout, and is refused before any write otherwise; a chore
+#                                      and a proposal's Do ask Boom nothing
 #   crew kit   rename <old> <new> [--label L]
 #                                      a repository renamed in crew's records once its work is finished, after its
 #                                      removal from the runner, Flume and sluice and its rename on its forge, before it

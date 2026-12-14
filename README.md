@@ -122,6 +122,8 @@ Who writes the plan directly, when the command runs as an agent crew started (`C
 | `<label>-ops` | `bolt land` | refused, naming the planner |
 | any other agent | nothing | refused, naming the planner |
 
+A unit added directly, `crew unit add`, by the design agent or the user, in a kit whose main declares in `.config/boom.toml` that it keeps its decisions in Boom names the accepted claim it comes from as `<name>@<version>` in a `--source`, and no decision record of that kit: crew asks `boom show <name>@<version> --json` of each version in the kit's checkout on the drive's main-level host and refuses the unit before any write, naming each version Boom does not hold accepted, or Boom's words, or the record it names. A chore asks Boom nothing, and a proposal's units are checked by the proposal's own check.
+
 `crew bolt start` is the user's alone outside a proposal, which the planner proposes and the user approves; any agent running it is refused, naming the planner and the user. A proposal waits on the user alone.
 
 The three commands that write a runner's requests rather than the plan, the user's at a shell, are refused from any agent but these: `crew answer`, the planner's, the design agent's and main-level ops's; `crew fix` on a started bolt, the planner's and main-level ops's; and `crew main fix`, main-level ops's. A request's `By` names who ran it.
