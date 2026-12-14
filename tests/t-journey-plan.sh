@@ -224,6 +224,35 @@ has "$out" "proposal $(last) is open"
 CREW_AGENT= crew plan drop "$(last)" "the claim's work waits" >/dev/null
 ok "a proposal whose new unit names a Boom claim at a version Boom holds proposed, or can't answer for, is refused in its words, and is written once Boom holds it accepted"
 
+# main-level "A unit queued in a Boom repository rests on a claim Boom holds accepted": switchboard-kit's main declares
+# that it keeps its decisions in Boom, so the design agent's direct crew unit add there asks the stand-in boom each claim
+# it names, refused before any write with no claim and with a version Boom holds proposed, and queued with one Boom holds
+# accepted; a chore asks Boom nothing. The declaration leaves main again for the rest of the journey.
+mkdir -p "$wk/.config"; printf 'repository = "switchboard-kit"\n' > "$wk/.config/boom.toml"
+commit_all "$wk" "chore: keep its decisions in boom"; git -C "$wk" push -q origin HEAD:main; git -C "$k" fetch -q origin
+echo proposed > "$T/boom-status"; : > "$T/boom-asked"
+before=$(tip)
+CREW_AGENT=wldn-design expect_fail "crew refuses the unit: switchboard-kit keeps its decisions in Boom, as its main's .config/boom.toml declares (repository switchboard-kit), so a unit of switchboard-kit names the accepted claim it comes from as <name>@<version>" \
+  crew unit add boom-held "A unit of a Boom kit." --repo switchboard-kit --source "the person's words of 2026-12-14"
+has "$out" "its sources name no claim at a version"
+eq "$(cat "$T/boom-asked")" ""
+CREW_AGENT=wldn-design expect_fail "  $claim: Boom holds it proposed" \
+  crew unit add boom-held "A unit of a Boom kit." --repo switchboard-kit --source "$claim"
+eq "$(cat "$T/boom-asked")" "$k show $claim --json"
+eq "$(tip)" "$before"
+echo accepted > "$T/boom-status"
+CREW_AGENT=wldn-design expect_ok crew unit add boom-held "A unit of a Boom kit." --repo switchboard-kit --source "$claim"
+eq "$(plan -t Unit -e "Unit = 'boom-held'" -P Source)" "$claim"
+: > "$T/boom-asked"
+CREW_AGENT=wldn-design expect_ok crew chore add boom-chore "A chore of a Boom kit." --repo switchboard-kit
+eq "$(plan -t Unit -e "Unit = 'boom-chore'" -P Kind)" "chore"
+eq "$(cat "$T/boom-asked")" ""
+CREW_AGENT= crew unit drop boom-held "the Boom kit's work waits" >/dev/null
+CREW_AGENT= crew chore drop boom-chore "the Boom kit's work waits" >/dev/null
+git -C "$wk" rm -q .config/boom.toml; git -C "$wk" commit -qm "chore: keep its records again"; git -C "$wk" push -q origin HEAD:main
+git -C "$k" fetch -q origin
+ok "a direct crew unit add in a kit whose main declares it keeps its decisions in Boom asks Boom each claim it names and is refused before any write with none or one not accepted, and is queued with one accepted, while a chore asks Boom nothing"
+
 # The user leaves a new unit out, approving directly and through the card's answers.
 crew plan propose "$(proposal 'Case: Two units replace one.' 'Do: unit drop a-drop "Replaced."' \
   'Do: unit add b-keep "Kept." --bolt clears' 'Do: unit add c-clear "Cleared." --bolt clears' 'Do: unit order c-clear --first')" >/dev/null

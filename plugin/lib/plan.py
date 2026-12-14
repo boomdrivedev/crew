@@ -7768,6 +7768,11 @@ class Direct(Reads):
         """The drive's kits (drive_kits) as its branch holds them now."""
         return kits_read(self.fleet, label)
 
+    def queued(self, label, kit, sources):
+        """Why a unit run directly in a kit is refused by where its work comes from, before any write (queued_claims,
+        Decision 10 of crews-design-role-keeps-each-decision-in-boom), or None."""
+        return queued_claims(self.fleet, label, kit, sources)
+
 
 class Proposed(Reads):
     """What a command inside a proposal sees: the proposal's drive and number, in the plan as the commands before
@@ -7789,6 +7794,11 @@ class Proposed(Reads):
         """The drive's kits (drive_kits) in the plan as the commands before this one leave it, with the landings
         its branch holds at the write's tip."""
         return kits_at(self.w.repo, self.w.tip, self.w.plan)
+
+    def queued(self, label, kit, sources):
+        """Nothing: a unit inside a proposal is judged by the proposal's own check of its claims (plan-proposals), and
+        its approval asks Boom nothing again (Decision 10)."""
+        return None
 
 
 class Drawn(Proposed):
@@ -8186,6 +8196,8 @@ def op_unit_add(ctx, a):
     if a.signal:
         a.signal = signal_id(ctx.fleet, label, a.signal, ctx.w)  # a short id is routed, and sourced, by its full one
         sources.insert(0, f"signals/{a.signal}")
+    why = ctx.queued(label, kit, sources) if k == "unit" else None  # a Boom kit's rests on a claim (Decision 10)
+    not why or fail(why)
 
     def change(w):
         had = w.plan.item(a.unit)
@@ -9840,6 +9852,21 @@ def queued_claims_refusal(kit_, declared, sources, held):
         f"decision record of {k}."
     )
     return "\n".join([head, *lines]) if lines else None
+
+
+def queued_claims(fleet, label, kit_, sources):
+    """queued_claims_refusal's words for a unit queued directly in a kit, or None (Decision 10): the kit's declaration
+    read fresh on its main now (kit_declared), and, where it names a repository, Boom asked once of each claim at a
+    version the sources name, through its CLI in the kit's checkout on the drive's main-level host (BOOM_SHOW), read by
+    boom_held, as a proposal's claims are (proposal_claims). A kit that keeps its records asks Boom nothing."""
+    declared = kit_declared(fleet, label, kit_, fresh=True)
+    t = main_kit(fleet, label, kit_)
+    held = {}
+    if "name" in declared:
+        for c in dict.fromkeys(c for s in sources for c in claim_refs(s)):
+            r = crew.on_machine(fleet, t["machine"], ["bash", "-c", BOOM_SHOW, "crew", t["kit"]["main"], c])
+            held[c] = boom_held(r.returncode, r.stdout or "", r.stderr or "")
+    return queued_claims_refusal(t["kit"], declared, sources, held)
 
 
 def plan_propose(fleet, a):
