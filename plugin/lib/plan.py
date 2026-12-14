@@ -135,7 +135,7 @@ signal's id takes its full id, <capture>/<NN>-<slug>, or its short one, <capture
 A command that names no drive reads them all, or the agent's own (CREW_LABEL); --label names one.
 """
 
-import argparse, bisect, contextlib, datetime, fcntl, io, json, os, pathlib, re, shlex, subprocess, sys, threading, time
+import argparse, bisect, contextlib, datetime, fcntl, io, json, os, pathlib, re, shlex, subprocess, sys, threading, time, tomllib
 
 # getpass, hashlib, shutil, tempfile and urllib.parse are imported where they are used: every crew command starts this
 # module afresh, and those five (OpenSSL, the compression modules) were a third of its start.
@@ -9697,6 +9697,41 @@ def proposal_claims(fleet, label, scratch, argvs):
             r = crew.on_machine(fleet, host, ["bash", "-c", BOOM_SHOW, "crew", checkout, claim])
             held[(host, checkout, claim)] = boom_held(r.returncode, r.stdout or "", r.stderr or "")
     return items, held
+
+
+# ------------------------------------------------------------------- a repository that keeps its decisions in Boom
+
+# The file whose presence on a repository's main says it keeps its decisions in Boom (main-level "A repository keeps
+# its decisions in Boom once its main declares it"; Boom's 98af05d5c0c8, outcome 1, and 239403a580cc, decision 5).
+BOOM_TOML = ".config/boom.toml"
+
+
+def boom_declared(text):
+    """What a repository's .config/boom.toml says, from its text, None where its main holds no such file (Decisions 1
+    and 3 of crews-design-role-keeps-each-decision-in-boom, code.7): {"name"}, the repository as Boom names it, the one
+    key `repository` holding a name crew takes (code.4); {} for no file, the repository keeping its records in
+    docs/adr/; or {"why"} where the file can't be read as that, which each decision reading it refuses (read.1), never
+    reading it as either."""
+    if text is None:
+        return {}
+    try:
+        held = tomllib.loads(text)
+    except tomllib.TOMLDecodeError as e:
+        return {"why": f"it is not TOML: {e}"}
+    if "repository" not in held:
+        return {"why": "it holds no key repository, which names the repository as Boom does"}
+    others = sorted(k for k in held if k != "repository")
+    if others:
+        return {"why": "it holds " + ", ".join(others) + " beside repository, its one key"}
+    name = held["repository"]
+    if not isinstance(name, str) or not crew.NAME.match(name):
+        return {"why": f"its repository, {name!r}, is not a name: lowercase letters, digits and dashes (code.4)"}
+    return {"name": name}
+
+
+def boom_declared_said(kit_, why):
+    """Why crew can't read whether a kit keeps its decisions in Boom: its declaration on main and why (read.1)."""
+    return f"crew can't read {BOOM_TOML} on {kit_}'s main: {why}"
 
 
 def plan_propose(fleet, a):
