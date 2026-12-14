@@ -5,17 +5,6 @@ Every merge into a bolt and every landing on main is a submission sluice tests o
 
 ## Requirements
 
-### Requirement: crew's own policy gates every branch on its static checks alone
-crew's `.config/sluice.toml` SHALL require `#check-static` alone of every branch it names, for the projects a submission affects, run open on the host, and SHALL accept no replayed task, so no test runs in any gate. It SHALL name one signer, `sessions`, by deneb's key, and every branch it names SHALL trust that signer alone, so its gates count the runs deneb signs and main's pull requests are taken in. The live test SHALL be no task.
-
-#### Scenario: crew's policy
-- **WHEN** crew's `.config/sluice.toml` is read
-- **THEN** `[branches."bolt/*"]`, `[branches.main]` and `[branches."teamless/deneb"]` each require `#check-static` and nothing else, its executor is `open`, `[signers.sessions]` names deneb's key, and every branch it names trusts `sessions` alone
-
-#### Scenario: The static checks are the flake's format, lint and typecheck
-- **WHEN** moon lists every project's tasks in crew's checkout
-- **THEN** the tasks tagged `check-static` are `nix:format`, `nix:lint` and `nix:typecheck`, and no other task, no test among them
-
 ### Requirement: A bolt's verification is its work's landing, or sluice's passed landing, at its head
 A bolt's verification SHALL be green when its head, read where the bolt lives, is the commit at which one of its units, chores or fixes reads merged or landed as the runner reports it, or else a landing sluice made on the bolt beyond main whose one `Sluice-Result` reads passed, whoever submitted it; unknown with no head, or with that commit's trailers unread; else none. Its words SHALL name the head and the work or sluice's landing. crew SHALL run no sluice command for it.
 
@@ -89,3 +78,14 @@ A bolt's landing on main SHALL be the runner's submission of the bolt's base pla
 #### Scenario: crew submits nothing for a landing
 - **WHEN** a bolt runs on the stubs from its start to its close, its land posted on the user's send and its base place reported landed by the runner
 - **THEN** the stubs' log holds no `sluice`, `wt` or `gh` call, and no scratch kit's `HEAD`, index or refs moved but its remotes'
+
+### Requirement: crew's own policy gates every branch on the flake's and the plugin's static checks alone
+crew's `.config/sluice.toml` SHALL require `#check-static` alone of every branch it names, for the projects a submission affects, run open on the host, and SHALL accept no replayed task, so no test runs in any gate. It SHALL name one signer, `sessions`, by deneb's key, and every branch it names SHALL trust that signer alone, so its gates count the runs deneb signs and main's pull requests are taken in. The live test SHALL be no task.
+
+#### Scenario: crew's policy
+- **WHEN** crew's `.config/sluice.toml` is read
+- **THEN** `[branches."bolt/*"]`, `[branches.main]` and `[branches."teamless/deneb"]` each require `#check-static` and nothing else, its executor is `open`, `[signers.sessions]` names deneb's key, and every branch it names trusts `sessions` alone
+
+#### Scenario: The static checks are the flake's and the plugin's format, lint and typecheck
+- **WHEN** moon lists every project's tasks in crew's checkout
+- **THEN** the tasks tagged `check-static` are `nix:format`, `nix:lint`, `nix:typecheck`, `plugin:format`, `plugin:lint` and `plugin:typecheck`, and no other task, no test among them
