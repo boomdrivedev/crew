@@ -14,6 +14,7 @@ restart at the end of its turn"): one message shown to the person, the hook's sy
 session's id, which gives the model nothing; the session's mark under crew.OFFERS keeps a later turn, while the install
 has not moved, to file reads alone. A session loaded from a checkout is offered nothing. The hook never fails a turn and
 says nothing to the agent."""
+
 import json
 import os
 import pathlib
@@ -30,6 +31,7 @@ def offer(sid):
         return
     sys.path.insert(0, str(LIB))
     import crew
+
     loaded = crew.crew_read()
     if loaded["from"] != "release":
         return
@@ -58,7 +60,11 @@ def main():
     if not isinstance(sid, str) or not re.fullmatch(r"[A-Za-z0-9-]+", sid) or hook.get("agent_id"):
         return
     record = pathlib.Path.home() / ".local/state/crew/sessions" / sid
-    name = dict(l.split("=", 1) for l in record.read_text().splitlines() if "=" in l).get("CREW_AGENT") if record.is_file() else None
+    name = (
+        dict(l.split("=", 1) for l in record.read_text().splitlines() if "=" in l).get("CREW_AGENT")
+        if record.is_file()
+        else None
+    )
     if not name:
         offer(sid)
         return
@@ -66,12 +72,14 @@ def main():
         return
     sys.path.insert(0, str(LIB))
     import crew
+
     fleet = crew.load()
     if crew.held() or crew.standing_role(fleet, name) is None:
         return
     due, _, started = crew.due_of(fleet, name)
     if due and started and started["session"] == sid:  # an older session of the agent's is not the one that runs
         import hold
+
         hold.hand(name)
 
 

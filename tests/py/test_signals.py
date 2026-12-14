@@ -53,6 +53,14 @@ class TestCaptureNamed:
         got = plan.capture_named(None, None, None, "Templates should be checked for public buckets", NOW, None, "chuck", "mac-studio", "chuck@mac-studio")
         assert got == (f"operator/chuck@mac-studio/{h}", f"2026-10-12-chuck-mac-studio-{h[:8]}", "2026-10-12", "user", "14:30:05Z", "ask")
 
+    def test_a_captures_name_writes_the_user_and_host_lowercase_with_dashes(self):
+        """A user or host with capitals, dots or spaces is a capture's name in lowercase with each other run a dash,
+        as plan.dashed has it, never as given."""
+        h = plan.sha16("Templates should be checked for public buckets")
+        got = plan.capture_named(None, None, None, "Templates should be checked for public buckets", NOW, None,
+                                 "Chuck S", "Mac-Studio.local", "chuck@mac-studio")
+        assert got[1] == f"2026-10-12-chuck-s-mac-studio-local-{h[:8]}"
+
 
 class TestNumber:
     HAVE = "---\ncapture: x\nkey: session/s-1/u-1\n---\n"

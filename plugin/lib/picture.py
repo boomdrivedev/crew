@@ -10,6 +10,7 @@ amend, new, moved, out, split or None, "intent": what it builds, "old": the inte
 dropped unit's reason or where a unit moved out goes, "struck": whether its name is struck, "outline": "dashed",
 "solid" or None, "colour": the tag's and the outline's colour}. Nothing is read or written: the bytes are returned.
 The wrapping the picture and the card's text share is here too."""
+
 import struct
 import zlib
 
@@ -18,8 +19,17 @@ import font
 DENSITY = 2  # pixels a point: every size is drawn twice over, the user's "2x issue" (record 0031 §5)
 WIDTH = 780  # points: the PNG is WIDTH * DENSITY pixels wide
 MARGIN = 28
-PALETTE = {"background": "#102b2f", "row": "#163a3e", "rule": "#2b4a4d", "text": "#ede7da", "muted": "#a3b4ae",
-           "amended": "#c9a227", "moved": "#c9a227", "new": "#8fb9ae", "dropped": "#e07b4f"}
+PALETTE = {
+    "background": "#102b2f",
+    "row": "#163a3e",
+    "rule": "#2b4a4d",
+    "text": "#ede7da",
+    "muted": "#a3b4ae",
+    "amended": "#c9a227",
+    "moved": "#c9a227",
+    "new": "#8fb9ae",
+    "dropped": "#e07b4f",
+}
 SMALL, LARGE = 2, 3  # the font drawn at two times (12x26 a character), and a heading at three
 PAD, NUMBER, TAG = 12, 48, 72  # a row's padding, its number's column and its tag's
 INTENT = 52  # characters of an intent a line, at most two lines
@@ -27,12 +37,12 @@ INTENT = 52  # characters of an intent a line, at most two lines
 
 def rgb(colour):
     h = (PALETTE[colour] if colour in PALETTE else colour).lstrip("#")
-    return bytes(int(h[i:i + 2], 16) for i in (0, 2, 4))
+    return bytes(int(h[i : i + 2], 16) for i in (0, 2, 4))
 
 
 def cut(text, width):
     """text in at most width characters, ending with … when it was cut."""
-    return text if len(text) <= width else text[:max(width - 1, 0)].rstrip() + "…"
+    return text if len(text) <= width else text[: max(width - 1, 0)].rstrip() + "…"
 
 
 def wrap(text, width, lines=None):
@@ -57,7 +67,7 @@ def wrap(text, width, lines=None):
         out.append(cur)
     if lines is not None and len(out) > lines:
         out, last = out[:lines], out[lines - 1]
-        out[-1] = (last if len(last) < width else last[:width - 1].rstrip()) + "…"
+        out[-1] = (last if len(last) < width else last[: width - 1].rstrip()) + "…"
     return out or [""]
 
 
@@ -98,7 +108,7 @@ class Canvas:
         c = rgb(colour) * (x1 - x0)
         for row in range(y0, y1):
             o = (row * self.w + x0) * 3
-            self.px[o:o + len(c)] = c
+            self.px[o : o + len(c)] = c
 
     def outline(self, x, y, w, h, colour, dashed=False, t=2, dash=(14, 8)):
         """A box's edge t pixels thick, solid or in dashes dash[1] long every dash[0] pixels."""
@@ -124,7 +134,7 @@ class Canvas:
     def text(self, x, y, s, colour, scale=SMALL, bold=False, heavy=1):
         """Draw s from x, y at scale, pixels a font dot; bold drawn again heavy pixels to the right. Returns its width
         in pixels."""
-        for dx in (range(heavy + 1) if bold else (0,)):
+        for dx in range(heavy + 1) if bold else (0,):
             for i, ch in enumerate(s):
                 gx = x + dx + i * font.WIDTH * scale
                 for r, bits in enumerate(font.glyph(ch)):
@@ -134,12 +144,17 @@ class Canvas:
         return len(s) * font.WIDTH * scale
 
     def png(self):
-        raw = b"".join(b"\x00" + bytes(self.px[y * self.w * 3:(y + 1) * self.w * 3]) for y in range(self.h))
+        raw = b"".join(b"\x00" + bytes(self.px[y * self.w * 3 : (y + 1) * self.w * 3]) for y in range(self.h))
 
         def chunk(kind, data):
             return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xFFFFFFFF)
-        return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", self.w, self.h, 8, 2, 0, 0, 0))
-                + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b""))
+
+        return (
+            b"\x89PNG\r\n\x1a\n"
+            + chunk(b"IHDR", struct.pack(">IIBBBBB", self.w, self.h, 8, 2, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(raw, 9))
+            + chunk(b"IEND", b"")
+        )
 
 
 def char(scale):
@@ -194,10 +209,10 @@ def layout(sections):
                 body.append(("text", x1, ty, old, "amended", SMALL, False))
                 body.append(("hline", x1, ty + ch // 2, len(old) * cw, "amended", 2 * d))
                 ty += line
-            for part in (wrap(r["intent"], INTENT, 2) if r.get("intent") else []):
+            for part in wrap(r["intent"], INTENT, 2) if r.get("intent") else []:
                 body.append(("text", x1, ty, part, "text" if r.get("old") else "muted", SMALL, False))
                 ty += line
-            for part in (wrap(r["under"], INTENT, 2) if r.get("under") else []):
+            for part in wrap(r["under"], INTENT, 2) if r.get("under") else []:
                 body.append(("text", x1, ty, part, r.get("colour") or "dropped", SMALL, False))
                 ty += line
             h = ty - top + pad - 4 * d
@@ -207,7 +222,17 @@ def layout(sections):
             ops.append(("text", left + pad, top + pad, str(r.get("n") or ""), "muted", SMALL, False))
             if r.get("tag"):
                 tag_s = r["tag"]
-                ops.append(("text", left + inner - pad - len(tag_s) * cw, top + pad, tag_s, r.get("colour") or "muted", SMALL, True))
+                ops.append(
+                    (
+                        "text",
+                        left + inner - pad - len(tag_s) * cw,
+                        top + pad,
+                        tag_s,
+                        r.get("colour") or "muted",
+                        SMALL,
+                        True,
+                    )
+                )
             ops += body
             y = top + h + 10 * d
     return ops, y + (MARGIN - 10) * d
