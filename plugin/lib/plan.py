@@ -3356,12 +3356,18 @@ def answer_place(w, named, words):
     its stage read from the runner's records as the write reads them, appended to requests.rec with the words, the
     write's subject and objects set. Returns what it asked, {n, work, host, place, what}: the request's number, the work
     as requests name it, the host whose runner took it and retries it, its place, and the stage, or the submission,
-    run again."""
+    run again. A bolt's base place is refused first while a review batch holding a change of its units waits on the
+    user's answer, naming each and how the user answers it (batch_retry_refusal; the fix
+    a-bolt-waiting-on-a-batch-holds-its-submission), whatever its stage, since its submission lands the bolt."""
     requests = requests_of(w).recs("Request")
     launch, why = runner.named_launch(requests, named)
     not why or fail(why)
     work = launch.get("Work")
     CONTEXT["work"] = work
+    if work.startswith("bolt/"):  # a bolt's submission waits on each batch of its work the user has not answered (briefs.12)
+        units = [u.name() for u in w.plan.units_of(work.split("/", 1)[1])]
+        why = batch_retry_refusal(work, batches_waiting(w.entries(), units), w.label)
+        not why or fail(why)
     s = runner.piece_stage(requests, w.runners(), launch)
     n = runner.number(launch.get("Request"))
     reading = runner.taken(w.runners(), n)[0]
@@ -11160,6 +11166,36 @@ def awaiting_answer(entries, crossed=None):
                 if u in latest and latest[u][0] == sha:
                     held.setdefault(u, []).append((n, key in closed))
     return {u: max(n for n, _ in ns) for u, ns in held.items() if not any(answered for _, answered in ns)}
+
+
+def batches_waiting(entries, units):
+    """The review batches that hold a change of one of units and wait on the user's answer (briefs.12; the fix
+    a-bolt-waiting-on-a-batch-holds-its-submission), from the run record's entries, oldest first, as their numbers in
+    order: a batch counts where a card of it holding one of units is neither closed, answered or crew's own close of it
+    (batch_closed), nor waits on nothing (batch_settled), so it is still a row on the rail. A decision of facts alone
+    (code.7)."""
+    names, closed, settled = set(units), batch_closed(entries), batch_settled(entries)
+    return sorted({n for n, parts in batch_parts(entries) for key, part in parts
+                   if key not in closed and key not in settled and any(u in names for u, *_ in part)})
+
+
+def batch_retry_refusal(work, batches, label):
+    """Why crew answer retries no submission of a bolt's base place (the fix
+    a-bolt-waiting-on-a-batch-holds-its-submission; briefs.12), or None: work, the work named as requests name it;
+    batches, the review batches of its units' changes that wait on the user's answer (batches_waiting); label, the
+    drive's. Names each batch, that the bolt lands only once the user has answered it, and how they answer it: on its
+    card, or in their own words in the planner's or the operator's pane, which that agent records with crew card
+    answer. A decision of facts alone (code.7)."""
+    if not work.startswith("bolt/") or not batches:
+        return None
+    ns, one = [str(n) for n in batches], len(batches) == 1
+    keys = joined([f"batch/{n}" for n in ns])
+    return (f"{work}'s submission is retried by no answer while review {'batch' if one else 'batches'} {joined(ns)} "
+            f"{'waits' if one else 'wait'} on the user's answer: the bolt lands only once each change of it has been in a batch "
+            f"the user has answered, and crew lifts its hold of the bolt's place then. The user answers "
+            + (f"it on its card, {keys}" if one else f"each on its card, {keys}")
+            + ", or in their own words in the planner's or the operator's pane, which that agent records with "
+            f"crew card answer batch/{ns[0] if one else '<n>'} --excerpt \"<their words>\" --label {label}")
 
 
 def due_changes(plan, entries, crossed=None):

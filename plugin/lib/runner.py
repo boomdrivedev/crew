@@ -1710,7 +1710,10 @@ def hold_due(launch, words, requests, reads, now):
     where it waits on nothing of the user's and the hold standing on the place's waiting move has the words of the
     newest hold crew posted of the launch, not itself an end; else None: for no launch, one no runner crew read has
     taken or one crew can't tell (read.1), while a hold of it has no answer from the runner that took it, so a runner
-    that does not carry holds is asked once, while a land of it is asked or submitted, the move made, and while Flume's
+    that does not carry holds is asked once, while a land of it is asked or submitted, the move made, a land the merge
+    queue refused or that was stopped holding nothing back, since the place then waits on its caller again, as a bolt
+    whose change waits on a batch after its landing was refused at an earlier head does
+    (a-bolt-waiting-on-a-batch-holds-its-submission), and while Flume's
     status of the place, as the runner carried it, gives no move it waits on its caller for, since Flume refuses a hold
     of a place that waits on none."""
     if launch is None:
@@ -1721,7 +1724,9 @@ def hold_due(launch, words, requests, reads, now):
     holds = hold_requests(requests, launch)
     if any(number(h.get("Request")) not in reading["answers"] for h in holds):
         return None
-    if landing_outcome(launch, lands_of(requests, launch), reads)["outcome"] not in ("none", "stopped"):
+    # a land asked or submitted is the move made; one the merge queue refused, or that was stopped, is spent, the place
+    # waiting on its caller again (a-bolt-waiting-on-a-batch-holds-its-submission)
+    if landing_outcome(launch, lands_of(requests, launch), reads)["outcome"] not in ("none", "stopped", "refused"):
         return None
     f = base_facts(launch, reads)
     if f is None or not f["waiting"]:
