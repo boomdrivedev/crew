@@ -1,0 +1,254 @@
+{
+ "status": {
+  "places": [
+   {
+    "place": "/flume/places/change--sluice-takes-each-landing-into-each-following-branch",
+    "repository": "/repository",
+    "kind": "change",
+    "name": "sluice-takes-each-landing-into-each-following-branch",
+    "branch": "change/sluice-takes-each-landing-into-each-following-branch",
+    "base": "bolt/sluice-takes-each-landing-into-following-branches",
+    "lands": true,
+    "phase": "live",
+    "current": "main.apply#1/1",
+    "agent": {
+     "identity": "flume:2db1db6f889b:change--sluice-takes-each-landing-into-each-following-branch:main.apply#1/1:1",
+     "stage": "main.apply#1/1",
+     "state": "working",
+     "started": "yes",
+     "asking": "no"
+    },
+    "head": "00c1ce6069dfd0754ff4969800ad54a34a068b0b",
+    "delivered": false,
+    "tasks": [
+     {
+      "text": "1.1 A branch's records name the branch it was made from: the",
+      "ticked": true,
+      "group": 0
+     },
+     {
+      "text": "1.2 A branch's table reads `follow_base`: `RulesForm` in `cr",
+      "ticked": true,
+      "group": 0
+     },
+     {
+      "text": "1.3 A `follow_base` that is not a boolean is refused: add `a",
+      "ticked": true,
+      "group": 0
+     },
+     {
+      "text": "1.4 A status gives the base a branch follows: `Sluice::follo",
+      "ticked": true,
+      "group": 0
+     },
+     {
+      "text": "1.5 Document following in the site: in `site/src/content/doc",
+      "ticked": true,
+      "group": 0
+     },
+     {
+      "text": "1.6 Name `follow_base` among the rules per branch in `plugin",
+      "ticked": true,
+      "group": 0
+     },
+     {
+      "text": "2.1 The branches that follow a base are listed: a module `cr",
+      "ticked": true,
+      "group": 1
+     },
+     {
+      "text": "2.2 A take is written as a submission by name of the base: `",
+      "ticked": true,
+      "group": 1
+     },
+     {
+      "text": "2.3 A new take replaces the waiting one: `write_take` withdr",
+      "ticked": true,
+      "group": 1
+     },
+     {
+      "text": "2.4 A landing owes its takes and writes them: the base's rec",
+      "ticked": true,
+      "group": 1
+     },
+     {
+      "text": "2.5 A round of the base writes what is still owed before it ",
+      "ticked": true,
+      "group": 1
+     },
+     {
+      "text": "2.6 No take is made into a branch its base holds. Add `no_ta",
+      "ticked": true,
+      "group": 1
+     },
+     {
+      "text": "2.7 Every existing test of sluice-core that makes a branch w",
+      "ticked": true,
+      "group": 1
+     },
+     {
+      "text": "2.8 Document the take in the site: in `site/src/content/docs",
+      "ticked": true,
+      "group": 1
+     },
+     {
+      "text": "3.1 A round forms a take with no ask: `Sluice::is_take(branc",
+      "ticked": true,
+      "group": 2
+     },
+     {
+      "text": "3.2 A take lands with one push and no ask: in `perform_landi",
+      "ticked": true,
+      "group": 2
+     },
+     {
+      "text": "3.3 A take whose lease is refused asks once: in `perform_lan",
+      "ticked": true,
+      "group": 2
+     },
+     {
+      "text": "3.4 One take under test, one waiting: when it chooses the ch",
+      "ticked": true,
+      "group": 2
+     },
+     {
+      "text": "3.5 A take waits while its branch is submitted to its base, ",
+      "ticked": true,
+      "group": 2
+     },
+     {
+      "text": "3.6 A take is formed once its branch's submission to the bas",
+      "ticked": true,
+      "group": 2
+     },
+     {
+      "text": "3.7 A take is judged by its own branch's gate: add `a_take_i",
+      "ticked": true,
+      "group": 2
+     },
+     {
+      "text": "3.8 A take's runs wait for room at the host's bound: add `a_",
+      "ticked": true,
+      "group": 2
+     },
+     {
+      "text": "3.9 A take that conflicts is its branch's own work: add `a_t",
+      "ticked": false,
+      "group": 2
+     },
+     {
+      "text": "3.10 Document in `site/src/content/docs/reference/commands.m",
+      "ticked": false,
+      "group": 2
+     },
+     {
+      "text": "4.1 Add `a_landing_with_takes_on_asks_only_for_itself` to `s",
+      "ticked": false,
+      "group": 3
+     },
+     {
+      "text": "4.2 Name `a_landing_with_takes_on_asks_only_for_itself` and ",
+      "ticked": false,
+      "group": 3
+     },
+     {
+      "text": "4.3 The host's count under load holds a following branch: `u",
+      "ticked": false,
+      "group": 3
+     },
+     {
+      "text": "4.4 Say in `cli:count`'s comment in `crates/sluice/moon.yml`",
+      "ticked": false,
+      "group": 3
+     },
+     {
+      "text": "5.1 Propose to Boom, with the `boom:proposing-claims` skill ",
+      "ticked": false,
+      "group": 4
+     }
+    ],
+    "stages": [
+     {
+      "name": "main.propose#1/1",
+      "state": "delivered",
+      "starts": 2,
+      "end": {
+       "head": "7cc4dc8895f249a7d11c964c5842979232d1777a",
+       "report": null,
+       "words": null,
+       "needs": null,
+       "last_words": null,
+       "commits": [],
+       "screen": null,
+       "made": []
+      },
+      "refused_part": null,
+      "refused_setting": null,
+      "conversation": false
+     },
+     {
+      "name": "main.apply#1/1",
+      "state": "begun",
+      "starts": 1,
+      "end": null,
+      "refused_part": null,
+      "refused_setting": null,
+      "conversation": false
+     }
+    ],
+    "submission": {
+     "read": "none",
+     "submits": 0,
+     "send_backs": 0,
+     "verdict": null,
+     "waiting": null,
+     "held": false
+    },
+    "waiting_on": null,
+    "holds": [],
+    "stalled": false,
+    "stream": {
+     "name": "boomdrive",
+     "from": "host-repository"
+    },
+    "statechart": {
+     "regions": [
+      {
+       "region": "main",
+       "state": "apply",
+       "since": 1797258269,
+       "final": false
+      },
+      {
+       "region": "main.apply.run",
+       "state": "working",
+       "since": 1797258269,
+       "final": false
+      }
+     ],
+     "over": false,
+     "stages": [
+      {
+       "stage": "main.apply",
+       "entry": 1,
+       "join": "all",
+       "send_backs": 0,
+       "sessions": [
+        "main.apply#1/1"
+       ]
+      },
+      {
+       "stage": "main.propose",
+       "entry": 1,
+       "join": "all",
+       "send_backs": 0,
+       "sessions": [
+        "main.propose#1/1"
+       ]
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

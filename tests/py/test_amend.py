@@ -1,15 +1,15 @@
 """A unit amended in flight (plan.6, roles.1): crew unit amend on a plan in memory with the unit's stage given, who
-may write it (plan.may_write), an amendment reaching a started bolt's place as a retry of its construct, and
-plan.in_step for a plan whose descriptors predate the mark. An amendment through a proposal is the proposals journey's
-(t-journey-plan)."""
+may write it (plan.may_write), an amendment reaching a started bolt's place as a retry of the place's own stage
+(runner.retried_stage; an-amendment-retries-the-places-own-stage), and plan.in_step for a plan whose descriptors
+predate the mark. An amendment through a proposal is the proposals journey's (t-journey-plan)."""
 import json
-import pathlib
 
 import pytest
 
-from facts import FLEET, FactsWrite, apply, flume_plan, known, madswan_fleet, plan_text
+from facts import FLEET, FactsWrite, apply, flume_fixture, flume_plan, known, madswan_fleet, plan_text
 
 import plan
+import runner
 
 KIT, TE = "switchboard-kit", "tenant-environments"
 
@@ -69,21 +69,21 @@ def test_a_plan_from_before_the_mark_is_brought_in_step_once():
 
 class TestCrossed:
     """An approved amendment of a unit of a bolt given through Flume reaches its place as the approval's own act
-    (Decision 7 of teams-cross-to-flume-as-their-bolts-land): a retry of its construct with the amendment's words once
-    its place is launched, else a drop of its launch and a launch anew carrying the amendment; no mark, no conductor."""
+    (Decision 7 of teams-cross-to-flume-as-their-bolts-land): a retry of the place's own stage with the amendment's
+    words once its place is launched, else a drop of its launch and a launch anew carrying the amendment; no mark, no
+    conductor."""
     FLEET = madswan_fleet()
-    FLUME = pathlib.Path(__file__).parent / "flume-0.3.6"
 
     @pytest.fixture(autouse=True)
     def writer(self, monkeypatch):
         monkeypatch.setenv("CREW_AGENT", "chuck@mac-studio")
 
     def reading(self, outcome=None, fixture=None, why=None):
-        """deneb's runner as crew read it: request 1, a's launch, answered as given, its place's status a flume 0.3.6
-        fixture."""
+        """deneb's runner as crew read it: request 1, a's launch, answered as given, its place's status a Flume status
+        fixture (flume_fixture: flume 0.3.6's by name, another version's named with its folder)."""
         if why:
             return {"deneb": {"host": "deneb", "branch": "madswan/runner/deneb", "tip": "a" * 40, "why": why}}
-        status = json.loads((self.FLUME / f"{fixture}.json").read_text()) if fixture else None
+        status = json.loads(flume_fixture(fixture).read_text()) if fixture else None
         where = status["status"]["places"][0]["place"].split("@")[0] if status else "/crew/places/change--a"
         answers = {1: plan.Rec("Answer", [("Request", "1"), ("Outcome", outcome), ("Place", where), ("At", "2026-10-31T12:01:00Z")])} if outcome else {}
         places = {1: {"place": where, "at": "2026-10-31T12:02:00Z", "status": status, "why": None}} if status else {}
@@ -102,14 +102,42 @@ class TestCrossed:
         rs = plan.Plan(w.files["requests.rec"]).recs("Request")[2:]
         return w, [{f: v for f, v in r.fields if f not in ("Date", "By")} for r in rs]
 
-    def test_a_unit_in_code_is_a_retry_of_its_construct_with_the_amendments_words(self):
-        """The user approves an amendment of a, whose place on crw-4's runner is in code: bolt-plan "A unit's intent is
-        amended through crew", scenario A unit in code, the unit marked amended."""
+    def test_a_unit_in_code_is_a_retry_of_code_with_the_amendments_words(self):
+        """The user approves an amendment of a, whose place on deneb's runner, a change of construct, code and verify, is
+        in code: bolt-plan "A unit's intent is amended through crew", scenario A unit in code, the unit marked amended;
+        bolt-teams, An amendment of a unit in code: a retry of code, the stage the place runs."""
         w, new = self.amend(self.reading("launched", "code"))
-        assert new == [{"Request": "3", "Act": "retry", "Work": "unit/a", "Of": "1", "Stage": "construct",
+        assert new == [{"Request": "3", "Act": "retry", "Work": "unit/a", "Of": "1", "Stage": "code",
                         "Words": "Build a another way. Sources: README.md. This unit's intent was amended by the user; revise the "
                                  "existing change to it."}]
         assert (w.plan.unit("a").get("Intent"), w.plan.unit("a").get("Amended")) == ("Build a another way.", "intent")
+
+    @pytest.mark.parametrize("fixture, stage", [
+        ("flume-0.52.0/apply", "main.apply#1/1"), ("flume-0.52.0/verify", "main.verify#1/1"),
+        ("flume-0.52.0/apply-on-hold", "main.propose#1/1")])
+    def test_a_unit_of_a_change_of_propose_apply_and_verify_retries_its_places_own_stage(self, fixture, stage):
+        """The regression, vpp's requests 43 and 44 of 2026-12-14 (signal 2026-12-14-vpp-ops-0ecad714/01): a unit whose
+        place, a change of Flume 0.52.0's propose, apply and verify, runs apply or verify, or runs none with apply on
+        hold, is retried at that stage or at propose, its kind's first, by the name Flume's status gives it, never
+        construct, which that kind lacks and Flume refuses (bolt-teams, An amendment of a unit of a change kind)."""
+        w, new = self.amend(self.reading("launched", fixture))
+        assert [(r["Act"], r["Of"], r.get("Stage")) for r in new] == [("retry", "1", stage)]
+        assert w.plan.unit("a").get("Amended") == "intent"
+
+    @pytest.mark.parametrize("fixture", ["construct", "on-hold", "stopped-short", "submitted", "queued", "stalled"])
+    def test_a_unit_of_a_kind_whose_first_stage_is_construct_runs_construct_again_where_none_other_runs(self, fixture):
+        """bolt-teams, A place that runs no stage: a change of construct, code and verify at construct, delivered to an
+        on-hold code, stopped short in code, every stage delivered, waiting for room or its agent lost, is retried at
+        construct, the stage it runs or its kind's first."""
+        _, new = self.amend(self.reading("launched", fixture))
+        assert [(r["Act"], r.get("Stage")) for r in new] == [("retry", "construct")]
+
+    def test_a_place_whose_status_is_not_yet_carried_names_no_stage(self):
+        """bolt-teams, No status yet: launched, with no status of its place carried, the retry names no stage, so Flume
+        starts the place's current stage, or its first where none is current."""
+        _, new = self.amend(self.reading("launched"))
+        assert [(r["Act"], r["Of"], r.get("Stage"), r.get("Submission")) for r in new] == [("retry", "1", None, None)]
+        assert runner.amendment_retry(plan.Rec("Request", list(new[0].items())))
 
     def test_by_proposal_the_words_carry_the_planners_case(self):
         proposals = plan.PROPOSALS + "\nProposal: 4\nState: open\nDo: unit amend a \"Build a another way.\"\nCase: The rail reads it.\n"
@@ -139,3 +167,40 @@ class TestCrossed:
     def test_a_place_that_has_merged_is_not_amended(self):
         with pytest.raises(plan.Refusal, match=r"^unit/a's place .* has merged into its bolt, so it is not amended"):
             self.amend(self.reading("launched", "landed"))
+
+
+class TestRetriedStage:
+    """runner.retried_stage: the stage an amendment's retry names, from the runner's record of the place, by the name
+    Flume's status gives it (Decision 1 of an-amendment-retries-the-places-own-stage)."""
+
+    def place(self, fixture=None, status=None, why=None):
+        if why:
+            return {"place": "/crew/places/change--a", "at": "2026-10-31T12:02:00Z", "status": None, "why": why}
+        status = status or json.loads(flume_fixture(fixture).read_text())
+        return {"place": status["status"]["places"][0]["place"], "at": "2026-10-31T12:02:00Z", "status": status, "why": None}
+
+    @pytest.mark.parametrize("fixture, stage", [
+        ("code", "code"), ("sent-back", "code"), ("construct", "construct"), ("on-hold", "construct"),
+        ("submitted", "construct"), ("held", "code"),
+        ("flume-0.52.0/apply", "main.apply#1/1"), ("flume-0.52.0/verify", "main.verify#1/1"),
+        ("flume-0.52.0/apply-on-hold", "main.propose#1/1")])
+    def test_the_stage_running_or_the_kinds_first(self, fixture, stage):
+        """Each fixture's own: the current stage while it runs; else the first the status lists, a fix's one code
+        among them."""
+        assert runner.retried_stage(self.place(fixture)) == stage
+
+    def test_a_running_stage_that_is_not_the_current_is_the_one_named(self):
+        status = json.loads(flume_fixture("flume-0.52.0/apply").read_text())
+        status["status"]["places"][0]["current"] = "main.propose#1/1"
+        assert runner.retried_stage(self.place(status=status)) == "main.apply#1/1"
+
+    def test_what_crew_cant_read_names_no_stage(self):
+        """No carry, an unread one, a status of no such place, no list of stages, an empty one or an entry naming no
+        stage: no name of crew's own, so Flume starts its current stage (read.1, read.2)."""
+        assert runner.retried_stage(None) is None
+        assert runner.retried_stage(self.place(why="places.rec's status of the place of request 1 is no JSON")) is None
+        assert runner.retried_stage(dict(self.place("code"), place="/crew/places/change--b")) is None
+        for stages in (None, [], [{"state": "begun"}, {"name": "code", "state": "begun"}]):
+            status = json.loads(flume_fixture("code").read_text())
+            status["status"]["places"][0]["stages"] = stages
+            assert runner.retried_stage(self.place(status=status)) is None

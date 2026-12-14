@@ -1,0 +1,181 @@
+{
+ "status": {
+  "places": [
+   {
+    "place": "/flume/places/change--timbers-sign-in-shows-timbers-name",
+    "repository": "/repository",
+    "kind": "change",
+    "name": "timbers-sign-in-shows-timbers-name",
+    "branch": "change/timbers-sign-in-shows-timbers-name",
+    "base": "bolt/app-timber-dev-shows-timbers-own-console",
+    "lands": true,
+    "phase": "live",
+    "current": "main.verify#1/1",
+    "agent": {
+     "identity": "flume:4ec8d8100660:change--timbers-sign-in-shows-timbers-name:main.verify#1/1:1",
+     "stage": "main.verify#1/1",
+     "state": "working",
+     "started": "yes",
+     "asking": "no"
+    },
+    "head": "0e4dd0bcfc246e5ae34e811e116d291c71a63d47",
+    "delivered": false,
+    "tasks": [
+     {
+      "text": "1.1 The builder reads WorkOS's docs on applications, brandin",
+      "ticked": true,
+      "group": 0
+     },
+     {
+      "text": "2.1 `workers/control-plane/stages.ts` declares `WORKOS_TIMBE",
+      "ticked": true,
+      "group": 1
+     },
+     {
+      "text": "2.2 `workers/control-plane/secretspec.toml`'s production pro",
+      "ticked": true,
+      "group": 1
+     },
+     {
+      "text": "3.1 The seam's fake WorkOS, `test/seam/workos.ts`, holds tim",
+      "ticked": true,
+      "group": 2
+     },
+     {
+      "text": "3.2 `authorizeUrl` and `authenticate` in `src/seam/workos/ap",
+      "ticked": true,
+      "group": 2
+     },
+     {
+      "text": "3.3 The session's refresh in `admit` in `src/seam/workos/mem",
+      "ticked": true,
+      "group": 2
+     },
+     {
+      "text": "3.4 `widgetToken` in `src/seam/workos/api.ts` takes an `Appl",
+      "ticked": true,
+      "group": 2
+     },
+     {
+      "text": "4.1 `RedirectUri` and `CorsOrigin` in `workers/control-plane",
+      "ticked": true,
+      "group": 3
+     },
+     {
+      "text": "4.2 `urls` in `stages.ts` names the application each redirec",
+      "ticked": true,
+      "group": 3
+     }
+    ],
+    "stages": [
+     {
+      "name": "main.propose#1/1",
+      "state": "delivered",
+      "starts": 1,
+      "end": {
+       "head": "d1e8514bd0dbfa15b3a1d6c1ef5040ceae7da3d3",
+       "report": null,
+       "words": null,
+       "needs": null,
+       "last_words": null,
+       "commits": [],
+       "screen": null,
+       "made": []
+      },
+      "refused_part": null,
+      "refused_setting": null,
+      "conversation": false
+     },
+     {
+      "name": "main.apply#1/1",
+      "state": "delivered",
+      "starts": 2,
+      "end": {
+       "head": "8bcbeac91e8d9bfa3afccd4d0b1c27d3f5657d8a",
+       "report": null,
+       "words": null,
+       "needs": null,
+       "last_words": null,
+       "commits": [],
+       "screen": null,
+       "made": []
+      },
+      "refused_part": null,
+      "refused_setting": null,
+      "conversation": false
+     },
+     {
+      "name": "main.verify#1/1",
+      "state": "begun",
+      "starts": 1,
+      "end": null,
+      "refused_part": null,
+      "refused_setting": null,
+      "conversation": false
+     }
+    ],
+    "submission": {
+     "read": "none",
+     "submits": 0,
+     "send_backs": 0,
+     "verdict": null,
+     "waiting": null,
+     "held": false
+    },
+    "waiting_on": null,
+    "holds": [],
+    "stalled": false,
+    "stream": {
+     "name": "boomdrive",
+     "from": "intent"
+    },
+    "statechart": {
+     "regions": [
+      {
+       "region": "main",
+       "state": "verify",
+       "since": 1797260487,
+       "final": false
+      },
+      {
+       "region": "main.verify.run",
+       "state": "working",
+       "since": 1797260487,
+       "final": false
+      }
+     ],
+     "over": false,
+     "stages": [
+      {
+       "stage": "main.apply",
+       "entry": 1,
+       "join": "all",
+       "send_backs": 0,
+       "sessions": [
+        "main.apply#1/1"
+       ]
+      },
+      {
+       "stage": "main.propose",
+       "entry": 1,
+       "join": "all",
+       "send_backs": 0,
+       "sessions": [
+        "main.propose#1/1"
+       ]
+      },
+      {
+       "stage": "main.verify",
+       "entry": 1,
+       "join": "all",
+       "send_backs": 0,
+       "sessions": [
+        "main.verify#1/1"
+       ]
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

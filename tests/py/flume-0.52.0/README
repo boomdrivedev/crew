@@ -1,0 +1,17 @@
+flume 0.52.0's status of a place of its change kind, whose stages are a statechart's sessions, main.propose#1/1,
+main.apply#1/1 and main.verify#1/1, as a host's runner carries it in places.rec and crew reads the stage an amendment's
+retry names from it (runner.retried_stage; Decision 1 of an-amendment-retries-the-places-own-stage;
+tests/py/test_amend.py).
+
+Recorded on mac-studio on 2026-12-14 at 15:17:21Z, `flume status --json`, running flume 0.52.0 for real, each place's
+entry kept alone and trimmed in the same way in every file: only the fields crew reads of a place kept (place,
+repository, kind, name, branch, base, lands, phase, current, agent, head, delivered, tasks, stages, submission,
+waiting_on, holds, stalled, stream, statechart), the place's folder written under /flume/places/ and its repository
+as /repository, the agent cut to its identity, stage, state, started and asking, each task's text cut to its first 60
+characters, each stage's answers left out and its end's words, last words, screen and report set to null, and the words
+of each hold and of what the place waits on emptied. Everything else is as flume printed it.
+
+apply           a change at main.apply#1/1, begun, main.propose#1/1 delivered: the stage it runs
+verify          a change at main.verify#1/1, begun, main.propose#1/1 and main.apply#1/1 delivered
+apply-on-hold   a change whose main.propose#1/1 delivered and whose main.apply#1/1 is on hold, the planner's hold on the
+                stage main.apply, its current main.propose#1/1: it runs no stage

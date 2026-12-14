@@ -89,8 +89,8 @@ write that changes several files is one commit; its run-record entry follows it 
                                              [--unblocks <bolt>]
   crew unit split <unit> "<narrowed intent>" --into <unit> "<intent>" [--into ...]
   crew unit amend <unit> "<new intent>"      a unit's intent replaced; one whose place is launched is marked amended
-                                             and its construct retried with the amendment's words, as the write's own
-                                             request
+                                             and its place's own stage retried with the amendment's words, as the
+                                             write's own request
   crew unit order <unit> --before <unit>|--first|--last
   crew unit after <unit> <unit>...|--none
   crew unit move <unit> <bolt>|queue [--unblocks <bolt>]
@@ -6980,9 +6980,9 @@ def op_unit_split(ctx, a):
 
 def op_unit_amend(ctx, a):
     """A unit's intent replaced. One of a started bolt reaches its place by the write's own requests (amend_place):
-    one whose place is launched has a change written for the old intent, so its construct is run again with the
-    amendment's words and it is marked amended, proposal/<n> inside an approval and intent when the user runs it
-    (bolt-plan "A unit's intent is amended through crew, its construct run again"); one whose launch is held or
+    one whose place is launched has a change written for the old intent, so its place's own stage is run again with
+    the amendment's words and it is marked amended, proposal/<n> inside an approval and intent when the user runs it
+    (bolt-plan "A unit's intent is amended through crew, its place's stage run again"); one whose launch is held or
     unanswered has no place yet, and is launched anew carrying the amendment, unmarked. Merged work is not amended, and
     a chore never is (plan.11)."""
     label, plan = the_work(ctx, a)
@@ -7006,8 +7006,10 @@ def op_unit_amend(ctx, a):
 def amend_place(fleet, w, u, by):
     """An approved amendment of a unit of a bolt given through Flume, reaching its place as the write's own act
     (Decision 7 of teams-cross-to-flume-as-their-bolts-land, runner.amending), u already holding its new intent: once
-    its place is launched, a retry of its construct with the amendment's words, as a construct run again on today's
-    path is prompted (again_words), by the user or by proposal <n> with the planner's case; while its launch is held or
+    its place is launched, a retry of the place's own stage with the amendment's words (again_words), by the user or by
+    proposal <n> with the planner's case: the stage Flume runs, or its kind's first where none runs, by the name the
+    runner's carry of Flume's status gives it, and none where the runner has carried none, so Flume starts its current
+    (runner.retried_stage; Decision 1 of an-amendment-retries-the-places-own-stage); while its launch is held or
     unanswered, that launch dropped and the unit launched anew carrying the amendment (reach_places). Returns which,
     "retry" or "again". Refused when the runner's records can't tell which, or its place has merged."""
     requests, work = requests_of(w).recs("Request"), runner.work_of(u)
@@ -7022,7 +7024,8 @@ def amend_place(fleet, w, u, by):
         return how
     case = next((p.get("Case") for p in Plan(w.text("proposals.rec") or "").recs("Proposal")
                  if by == f"proposal/{p.get('Proposal')}"), None) if by.startswith("proposal/") else None
-    request(w, "retry", work, Of=launch.get("Request"), Stage="construct", Words=runner.brief(u) + again_words(by, case))
+    request(w, "retry", work, Of=launch.get("Request"), Stage=runner.retried_stage(place),
+            Words=runner.brief(u) + again_words(by, case))
     return "retry"
 
 
@@ -8387,8 +8390,8 @@ def amendment(fleet, label, plan, a, alone=False):
 def amendment_lines(plan, a, s):
     """What a proposal's page says of a unit amend: the unit's bolt and team, and, given its stage (s, None when the page
     is drawn alone), its intent as it stands and as proposed and what approval sets in motion: for a unit of a bolt given
-    through Flume, its construct retried with the new intent, or its launch not yet started dropped and launched anew
-    (reach_places), as the approval's own write does."""
+    through Flume, its place's own stage retried with the new intent, or its launch not yet started dropped and launched
+    anew (reach_places), as the approval's own write does."""
     u = plan.unit(a.unit)
     if u is None:
         return [f"**Amend unit `{a.unit}`**, new in this proposal", f"Intent, as proposed:  {a.intent}"]
@@ -8402,8 +8405,9 @@ def amendment_lines(plan, a, s):
     flume = s.get("flume")
     then = ("On approval: its launch, which Flume has not started, is dropped and launched again carrying the new intent."
             if flume and flume.get("stage") in ("launching", "waiting") else
-            "On approval: Flume runs its construct again with the new intent, and the unit goes on from its tasks with no "
-            "approval asked, its revised change due for the next batch." if flume and st != "unknown" else
+            "On approval: Flume runs its place's own stage again with the new intent, the one it runs or, where none "
+            "runs, its kind's first, and the unit goes on from there with no approval asked, its revised change due for "
+            "the next batch." if flume and st != "unknown" else
             "On approval: its intent is replaced; it has no change written yet, so nothing else changes.")
     return [f"**Amend unit `{a.unit}`** in {where}{now}", f"Intent, as it stands: {u.get('Intent')}", f"Intent, as proposed:  {a.intent}", then]
 
@@ -9478,9 +9482,10 @@ def local_entries(label, days=30):
 
 
 def again_words(mark, case=None):
-    """What construct run again on an amended intent adds to its prompt, from the unit's mark: the user's amendment, or
-    an approved proposal's, with the planner's case as the user approved it; nothing for any other mark. Each begins with
-    runner.AMENDED, by which a rail read knows an amendment's retry to ask again (runner.amendment_retries_due)."""
+    """What the place's own stage run again on an amended intent adds to its prompt (amend_place), from the unit's
+    mark: the user's amendment, or an approved proposal's, with the planner's case as the user approved it; nothing for
+    any other mark. Each begins with runner.AMENDED, by which a rail read knows an amendment's retry to ask again
+    (runner.amendment_retries_due)."""
     if mark == "intent":
         return f"{runner.AMENDED}the user; revise the existing change to it."
     if amended(mark):

@@ -72,8 +72,8 @@ For every unit, chore and fix of a bolt marked `Path: flume`, crew SHALL read it
 - **WHEN** deneb's runner branch can't be read
 - **THEN** every piece launched on deneb reads unknown, and `crew bolts` names deneb
 
-### Requirement: A unit's intent is amended through crew, its construct run again
-`crew unit amend <unit> "<new intent>"` SHALL replace the unit's intent. A unit with a place SHALL also be marked amended, its construct run again with the new intent as the bolt's work is started, never handed to a team's host or told to a conductor. The command, direct or by an approval, SHALL answer once its write is made and wait on no agent (`code.9`). A unit merged into its bolt or landed SHALL be refused; run by the planner it SHALL be refused outside a proposal.
+### Requirement: A unit's intent is amended through crew, its place's stage run again
+`crew unit amend <unit> "<new intent>"` SHALL replace the unit's intent. A unit with a place SHALL also be marked amended, its place's own stage run again with the new intent as the bolt's work is started, never handed to a team's host or told to a conductor. The command, direct or by an approval, SHALL answer once its write is made and wait on no agent (`code.9`). A unit merged into its bolt or landed SHALL be refused; run by the planner it SHALL be refused outside a proposal.
 
 #### Scenario: A queued unit
 - **WHEN** an amendment to a queued unit's intent is applied
