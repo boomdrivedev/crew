@@ -99,6 +99,28 @@ class TestHoldDue:
         assert due(requests(land), ran({1: "flume-0.17.0/bolt-submitted"}, done=[2]), words=None) is None
         assert due(requests(land), base("bolt-unsubmitted", refused={2: "a place on bolt/z is live"})) == ("hold", SEND)
 
+    def test_a_land_the_merge_queue_refused_holds_back_no_hold_of_a_bolt_waiting_on_a_batch(self):
+        """bolt-teams, Waiting on a batch after a refused landing (the fix a-bolt-waiting-on-a-batch-holds-its-submission:
+        boomdrive-cloud's each-accounts-ledger-is-one-object, its land on proof 4480 refused in conflict with main at
+        21:14Z on 2026-12-13, its last change then in batch 219, which the user had not answered, and no hold posted, so
+        ops's flume retry of its submission landed it): z's land was answered done and the merge queue refused it in
+        conflict, a fix has landed on z since, and its base place waits on crew for a retry of its submission
+        (tests/py/flume-0.19.0/bolt-fixed-landed.json): the batch's words are due."""
+        land = ("land", dict(Of=1))
+        reads = ran({1: "flume-0.19.0/bolt-fixed-landed"}, done=[2])
+        assert runner.landing_outcome(requests(land)[0], runner.lands_of(requests(land), requests(land)[0]), reads)["outcome"] == "refused"
+        assert due(requests(land), reads, words=BATCH) == ("hold", BATCH)
+
+    def test_the_batchs_answer_after_a_refused_land_ends_crews_hold(self):
+        """bolt-teams, The batch answered after a refused landing: crew's hold under batch 5's words stands on z's base
+        place, and the user's answer leaves z waiting on nothing of theirs, so crew's hold is ended."""
+        rs = requests(("land", dict(Of=1)), hold(BATCH))
+        reads = ran({1: "flume-0.19.0/bolt-fixed-landed"}, done=[2, 3])
+        reads["deneb"]["places"][1]["status"]["status"]["places"][0]["holds"] = [
+            {"on": "waiting", "words": BATCH, "since": SINCE, "bound": runner.HOLD_BOUND, "lapsed": None}]
+        assert due(rs, reads, words=BATCH) is None
+        assert due(rs, reads, words=None) == ("end", runner.HOLD_ENDED)
+
     def test_a_base_place_waiting_on_no_move_is_due_no_hold(self):
         """bolt-teams, A base place that waits on nothing of crew's: Flume refuses a hold of a place that waits on none."""
         assert due(requests(), waiting_on_nothing(base("bolt-unsubmitted"))) is None

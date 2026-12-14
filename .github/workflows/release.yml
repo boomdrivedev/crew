@@ -39,8 +39,11 @@ jobs:
   # the repository's variables TIMBER_DRIVE and TIMBER_REGISTRY (Boom:
   # a-ci-job-reaches-its-drives-timber-store-by-its-forge-identity). The publish names the version, if the landing
   # changed what a host takes of crew, and tags it; `timber follow` then moves each channel that follows each publish
-  # to it. timber is the one crew's flake.lock pins through Boomdrive, with the family's cache as the Boomdrive flake's
-  # nixConfig names it. One run at a time, none cancelled, so each version is derived from the one before it.
+  # to it. Where the publish fails, the step prints the JSON answer timber wrote, its refusal among them, and ends with
+  # timber's own exit code (Boom: absent-refused-and-unreadable-are-three-answers); the follow writes its answer to the
+  # log itself, and its failure ends the step with its exit code. timber is the one crew's flake.lock pins through
+  # Boomdrive, with the family's cache as the Boomdrive flake's nixConfig names it. One run at a time, none cancelled,
+  # so each version is derived from the one before it.
   publish:
     runs-on: ubuntu-latest
     permissions:
@@ -81,7 +84,12 @@ jobs:
           workflow = "github-actions"
           EOF
           timber() { nix run --inputs-from . boomdrive#timber -- "$@"; }
-          timber publish "$GITHUB_SHA" --json > published.json
+          published=0
+          timber publish "$GITHUB_SHA" --json > published.json || published=$?
+          if [ "$published" -ne 0 ]; then
+            cat published.json
+            exit "$published"
+          fi
           version="$(jq -r '[.value.components[]?.value.version // empty] | first // empty' published.json)"
           if [ -z "$version" ]; then
             echo "timber's publish of $GITHUB_SHA named no version of crew"
