@@ -1,6 +1,8 @@
 """A repository that keeps its decisions in Boom (main-level "A repository keeps its decisions in Boom once its main
 declares it"; crews-design-role-keeps-each-decision-in-boom): its main's .config/boom.toml read as the repository's
 name, no file, or why it can't be read (plan.boom_declared)."""
+import pytest
+
 import plan
 
 
@@ -111,3 +113,62 @@ class TestQueued:
     def test_queued_in_a_kit_whose_declaration_cant_be_read_is_refused_naming_why(self):
         assert self.said([self.CLAIM], declared={"why": "it holds no key repository"}) == (
             "crew can't read .config/boom.toml on sluice's main: it holds no key repository, so crew queues nothing in it.")
+
+
+def batch(claim, shape="ruling", repositories=("sluice",), command=True, refused=None, title=None):
+    """One batch of boom accept --waiting --json's boom-waiting/1 answer, as boom gave them on deneb on 2026-12-14."""
+    name, version = claim.split("@")
+    return {"shape": shape, "claim": name, "version": version, "kind": "decision", "title": title or f"The {name}",
+            "counts": {"claims": 1}, "proposer": "boomdrive-design", "repositories": list(repositories),
+            "refused": refused, "versions": [version], "accepted": [], "closed": [], "notes": [],
+            "command": f"boom accept {claim}" if command else None}
+
+
+def waiting(*batches):
+    return {"format": "boom-waiting/1", "batches": list(batches), "command": "boom accept --waiting", "left_out": [],
+            "versions": []}
+
+
+class TestGrouped:
+    """plan.claims_grouped, Decision 7 (rail-cards "The claims card gives each batch's accept command grouped by
+    subject"): by the repositories a batch binds, in Boom's order, a batch naming none under the whole system, a format
+    other than boom-waiting/1 refused."""
+    RULING = batch("a-hold-is-read-once@0123456789ab", "ruling", ["sluice"])
+    NARRATIVE = batch("flume-runs-places@abcdef012345", "narrative", ["flume"])
+    REVISION = batch("a-merge-is-one-commit@fedcba987654", "revision", ["sluice"])
+
+    def test_grouped_two_subjects_interleaved_keep_boom_s_order(self):
+        assert plan.claims_grouped(waiting(self.RULING, self.NARRATIVE, self.REVISION)) == [
+            (("sluice",), [self.RULING, self.REVISION]), (("flume",), [self.NARRATIVE])]
+
+    def test_grouped_a_batch_with_no_repository_is_the_whole_system(self):
+        whole = batch("each-step-is-a-span@111111111111", repositories=())
+        assert plan.claims_grouped(waiting(whole, self.RULING)) == [((), [whole]), (("sluice",), [self.RULING])]
+
+    def test_grouped_a_batch_binding_two_repositories_is_their_subject(self):
+        both = batch("a-bolt-meets-main@222222222222", repositories=("flume", "sluice"))
+        assert plan.claims_grouped(waiting(both, self.RULING)) == [(("flume", "sluice"), [both]), (("sluice",), [self.RULING])]
+
+    def test_grouped_a_refused_batch_keeps_its_words_and_no_command(self):
+        words = ("weir-checks-and-publishes-each-schema-set@eb083fbcb6bb is superseded; its author proposes a new version "
+                 "that names the current one")
+        refused = batch("weir-checks-and-publishes-each-schema-set@eb083fbcb6bb", repositories=["weir"], command=False,
+                        refused=words)
+        assert plan.claims_grouped(waiting(refused)) == [(("weir",), [refused])]
+
+    def test_grouped_nothing_waiting_is_no_group(self):
+        assert plan.claims_grouped(waiting()) == []
+
+    def test_grouped_a_bad_format_is_refused_naming_it(self):
+        with pytest.raises(plan.Refusal) as e:
+            plan.claims_grouped(dict(waiting(self.RULING), format="boom-waiting/2"))
+        assert str(e.value) == "boom accept --waiting answered in boom-waiting/2, where crew reads boom-waiting/1"
+        with pytest.raises(plan.Refusal) as e:
+            plan.claims_grouped({"batches": []})
+        assert str(e.value) == "boom accept --waiting answered in no format, where crew reads boom-waiting/1"
+
+    def test_grouped_a_batch_missing_what_the_card_gives_is_refused_naming_it(self):
+        bare = {k: v for k, v in self.RULING.items() if k not in ("title", "command")}
+        with pytest.raises(plan.Refusal) as e:
+            plan.claims_grouped(waiting(self.NARRATIVE, bare))
+        assert str(e.value) == "boom accept --waiting's batch 2 (a-hold-is-read-once) has no title, command or refused"

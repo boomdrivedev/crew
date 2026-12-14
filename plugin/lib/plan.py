@@ -9869,6 +9869,38 @@ def queued_claims(fleet, label, kit_, sources):
     return queued_claims_refusal(t["kit"], declared, sources, held)
 
 
+# What Boom's `boom accept --waiting --json` answers in, which crew claims reads (Decision 7); any other is refused.
+WAITING = "boom-waiting/1"
+BATCH_FIELDS = ("shape", "claim", "version", "title", "counts", "repositories")
+
+
+def claims_grouped(waiting):
+    """Boom's waiting batches by subject (rail-cards "The claims card gives each batch's accept command grouped by
+    subject", Decision 7): [(subject, [batch, ...])], the subject the tuple of the repositories a batch binds as Boom
+    names them, () the whole system, groups in the order their first batch comes in Boom's list and batches in Boom's
+    order within each. Refused naming what is missing where the answer is not boom-waiting/1, or a batch lacks a field
+    the card gives or both its command and Boom's refusal (read.2)."""
+    isinstance(waiting, dict) or fail(f"boom accept --waiting answered no object crew can read: {str(waiting)[:200]}")
+    got = waiting.get("format")
+    got == WAITING or fail(f"boom accept --waiting answered in {got or 'no format'}, where crew reads {WAITING}")
+    batches = waiting.get("batches")
+    isinstance(batches, list) or fail(f"boom accept --waiting's {WAITING} answer holds no batches list")
+    groups = {}
+    for i, b in enumerate(batches):
+        isinstance(b, dict) or fail(f"boom accept --waiting's batch {i + 1} is no object crew can read")
+        missing = [f for f in BATCH_FIELDS if b.get(f) is None]
+        if b.get("command") is None and b.get("refused") is None:
+            missing.append("command or refused")
+        not missing or fail(
+            f"boom accept --waiting's batch {i + 1} ({b.get('claim') or 'no claim'}) has no {', '.join(missing)}"
+        )
+        isinstance(b["repositories"], list) or fail(
+            f"boom accept --waiting's batch {i + 1} ({b['claim']}) names its repositories as no list"
+        )
+        groups.setdefault(tuple(b["repositories"]), []).append(b)
+    return list(groups.items())
+
+
 def plan_propose(fleet, a):
     """crew plan propose <file> [--replaces <n>]: the planner's proposal, checked against the plan at the tip, written
     open with the next number, waiting on the user alone. Refused, with nothing written,
