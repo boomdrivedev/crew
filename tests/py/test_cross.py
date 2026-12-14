@@ -512,6 +512,57 @@ class TestAnswer:
         with pytest.raises(plan.Refusal, match=r"^can't tell whether unit/a's place waits on an answer: no runner has answered its launch yet$"):
             plan.answer_place(w, "a", "yes")
 
+    def bolt_answered(self, entries):
+        """crw-4's x launched with its unit a and its base place, request 2, whose landing the merge queue refused in
+        conflict and a fix has landed on since, waiting on its caller for a retry of its submission
+        (tests/py/flume-0.19.0/bolt-fixed-landed.json), the run record at the tip holding entries; crew answer bolt/x."""
+        from facts import FactsWrite, ran
+        w = launched("x", work=[unit("a")])
+        have = plan.Plan(w.files["requests.rec"]).recs("Request")
+        act, work, fields = runner.bolt_launch(w.plan, "x", "madswan", runner.priority_of(have, "x"))
+        n = plan.request(w, act, work, **fields)
+        w = FactsWrite(w.plan.text(), files=w.files, runners=ran({n: "flume-0.19.0/bolt-fixed-landed"}), label="madswan",
+                       entries=entries)
+        text = w.files["requests.rec"]
+        try:
+            plan.answer_place(w, "bolt/x", "Submit it again.")
+        except plan.Refusal as e:
+            assert w.files["requests.rec"] == text  # a refusal appends nothing
+            return str(e)
+        return None
+
+    def test_a_bolts_submission_is_refused_while_a_batch_of_its_work_waits_on_the_user(self):
+        """bolt-teams "An answer to a bolt's base place is refused while a batch of its work waits" (the fix
+        a-bolt-waiting-on-a-batch-holds-its-submission): a's change is in batch 219, whose card the user has not
+        answered, and crew answer bolt/x is refused naming the batch and how the user answers it, appending nothing;
+        once the user's answer closed batch/219 the batch refuses nothing, and the answer is read by its place's stage as
+        before."""
+        from facts import card_closed, reviewed
+        batch = reviewed(219, [("a", "x", "abc1234")])
+        said = self.bolt_answered([batch])
+        assert said == ("bolt/x's submission is retried by no answer while review batch 219 waits on the user's answer: the bolt "
+                        "lands only once each change of it has been in a batch the user has answered, and crew lifts its hold of "
+                        "the bolt's place then. The user answers it on its card, batch/219, or in their own words in the "
+                        "planner's or the operator's pane, which that agent records with crew card answer batch/219 --excerpt "
+                        "\"<their words>\" --label madswan")
+        said = self.bolt_answered([batch, card_closed("batch/219", "req_1", minutes=5)])
+        assert said.startswith("bolt/x's place ") and "batch" not in said  # its stage's refusal, as before the batch
+
+    def test_a_batch_of_other_work_or_one_that_waits_on_nothing_refuses_no_bolts_submission(self):
+        """Batch 220 holds only another bolt's unit, and batch 219's a has landed since, so it waits on nothing."""
+        from facts import reviewed
+        landed = {"Act": "bolt.land", "On": ["bolt/x", "unit/a"], "At": "2026-10-12T10:30:00Z"}
+        for entries in ([reviewed(220, [("b", "y", "def5678")])], [reviewed(219, [("a", "x", "abc1234")]), landed]):
+            said = self.bolt_answered(entries)
+            assert said.startswith("bolt/x's place ") and "batch" not in said
+        assert plan.batches_waiting([reviewed(219, [("a", "x", "abc1234")]), reviewed(221, [("a", "x", "0123abc"), ("c", "x", "fff0000")])],
+                                    ["a", "c"]) == [221]
+        assert plan.batch_retry_refusal("unit/a", [219], "madswan") is None
+        assert plan.batch_retry_refusal("bolt/x", [], "madswan") is None
+        assert plan.batch_retry_refusal("bolt/x", [4, 5], "madswan").startswith(
+            "bolt/x's submission is retried by no answer while review batches 4 and 5 wait on the user's answer: ")
+        assert "each on its card, batch/4 and batch/5," in plan.batch_retry_refusal("bolt/x", [4, 5], "madswan")
+
     def test_a_submission_waiting_on_its_caller_is_sent_again_and_one_held_is_the_users_send(self):
         assert runner.answer_retry("fix/x/rail-word", {"stage": "waits", "of": None, "held": False, "place": "/p"}) == ("submission", None)
         assert runner.answer_retry("fix/main/crew/red", {"stage": "waits", "of": None, "held": True, "place": "/crew/places/fix--main--red"}) == (
