@@ -50,11 +50,15 @@ Writing, agreeing, approving and dropping a proposal SHALL each leave a run-reco
 - **THEN** it shows the proposal written, any agreement, the approval, and the unit's add, in order
 
 ### Requirement: An amendment is read as before and after
-For a `unit amend` command, `crew plan proposed <n>` SHALL show the unit's intent as it stands and as it would be, the unit's bolt, team and stage, and what approval sets in motion: for a unit with a worktree, that the approval itself runs construct again on its team's host and the unit goes on from its tasks once that construct has committed, its revised change due for the next batch, with no approval asked.
+For a `unit amend` command, `crew plan proposed <n>` SHALL show the unit's intent as it stands and as it would be, the unit's bolt and stage, and what approval sets in motion: for a unit whose place is launched, that Flume runs the place's own stage again, the one it runs or its kind's first where none runs, and the unit goes on from there with no approval asked, its revised change due for the next batch; for one whose launch Flume has not started, that it is dropped and launched again.
 
 #### Scenario: An amendment to a unit in code
-- **WHEN** proposal N amends the intent of a unit in code in the bolt swb-2 holds
-- **THEN** its page shows both intents, that the unit is in code under swb-2, that swb-2's conductor has or has not agreed, and that on approval construct runs again at once on swb-2's host and the unit then goes on from its tasks, its revised change in the next batch
+- **WHEN** proposal N amends the intent of a unit in code in a started bolt, its place launched
+- **THEN** its page shows both intents, that the unit is in code in the started bolt, and that on approval Flume runs its place's own stage again with the new intent and the unit goes on from there, its revised change in the next batch
+
+#### Scenario: A launch Flume has not started
+- **WHEN** proposal N amends the intent of a unit whose launch the runner holds or has not answered
+- **THEN** its page says that on approval its launch is dropped and launched again carrying the new intent
 
 ### Requirement: The picture shows each bolt once approved
 The picture SHALL show, for each bolt the proposal touches, its units in the order they would hold once approved, numbered; each dropped unit struck where it stood, with its reason; each amended unit's intent as it stands struck above its new intent; each unit new to the bolt marked new; each unit moved out struck with the bolt it goes to; and each reordered unit marked moved. A unit added to or moved to the queue SHALL be shown under its kit's queue.
