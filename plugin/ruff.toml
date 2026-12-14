@@ -1,10 +1,13 @@
 # ruff's format and lint of crew's plugin, the moon project plugin's format and lint tasks (plugin/moon.yml), by the ruff
-# crew's devenv shell carries. The plugin's Python is its modules under lib/ and the four hooks written in Python, which
-# have no .py and are named here so `ruff format plugin` and `ruff check plugin` find them; status.js is crew's mod, no
-# Python. crew runs on Python 3.13 (code.1, .prototools) and is written 120 columns wide.
+# crew's devenv shell carries. crew runs on Python 3.13 (code.1, .prototools) and is written 120 columns wide.
 line-length = 120
 target-version = "py313"
-extend-include = ["hooks/cards", "hooks/questions", "hooks/session-start", "hooks/stop"]
+
+# What ruff reads: the plugin's Python, its modules under lib/ and the four hooks written in Python, which have no .py
+# and are named here so `ruff format plugin` and `ruff check plugin` find them; status.js is crew's mod, no Python. Named
+# whole, in place of ruff's own list, which from 0.16 takes the Python blocks of Markdown files too, the roles' among
+# them, whose words no check reads (blueprints principle 16).
+include = ["*.py", "hooks/cards", "hooks/questions", "hooks/session-start", "hooks/stop"]
 
 # The rules named here alone, ruff's defaults before 0.16, so a newer ruff in the shell adds none to the gate: pyflakes
 # (F) and pycodestyle's errors (E4, E7, E9). Left out, as crew's own way of writing: a single letter for a short-lived
