@@ -9811,6 +9811,37 @@ def record_declared_refusal(kit_, declared):
     return boom_declared_said(kit_, declared["why"]) + ", so crew records nothing." if "why" in declared else None
 
 
+def queued_claims_refusal(kit_, declared, sources, held):
+    """Why a unit queued directly in a kit is refused by where its work comes from (main-level "A unit queued in a Boom
+    repository rests on a claim Boom holds accepted", "A unit of a Boom repository names no decision record of it";
+    Decision 10), or None: where the kit's declaration (declaration_of) names a repository, one line for each source
+    naming a decision record of the kit (record_refs, kit_ the kit's {"name", "repo"}), for its sources naming no claim
+    at a version (claim_refs), and for each version they name whose held status, held mapping each to what Boom holds
+    (boom_held), is not accepted, saying its status or Boom's words, as unproven does; refused naming why where the
+    declaration can't be read (read.1); None where the kit keeps its records in docs/adr/."""
+    k = kit_["name"]
+    if "why" in declared:
+        return boom_declared_said(k, declared["why"]) + ", so crew queues nothing in it."
+    if "name" not in declared:
+        return None
+    records = dict.fromkeys(n for s in sources for repo, n in record_refs(s, kit_["repo"]) if repo == kit_["repo"])
+    lines = [f"  docs/adr/{n:04d} is a decision record of {k}: name the claim in Boom that holds its decision" for n in records]
+    claims = list(dict.fromkeys(c for s in sources for c in claim_refs(s)))
+    if not claims:
+        lines.append("  its sources name no claim at a version")
+    for c in claims:
+        h = held[c]
+        if h.get("status") == "accepted":
+            continue
+        lines.append(f"  {c}: " + (f"Boom could not answer: {h['why']}" if "why" in h else f"Boom holds it {h['status']}"))
+    head = (
+        f"crew refuses the unit: {k} keeps its decisions in Boom, as its main's {BOOM_TOML} declares (repository "
+        f"{declared['name']}), so a unit of {k} names the accepted claim it comes from as <name>@<version> and no "
+        f"decision record of {k}."
+    )
+    return "\n".join([head, *lines]) if lines else None
+
+
 def plan_propose(fleet, a):
     """crew plan propose <file> [--replaces <n>]: the planner's proposal, checked against the plan at the tip, written
     open with the next number, waiting on the user alone. Refused, with nothing written,

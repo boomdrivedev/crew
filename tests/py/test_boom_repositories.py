@@ -59,3 +59,55 @@ class TestRecord:
     def test_record_of_a_kit_whose_declaration_cant_be_read_is_refused_naming_why(self):
         assert plan.record_declared_refusal("sluice", {"why": "it holds no key repository"}) == (
             "crew can't read .config/boom.toml on sluice's main: it holds no key repository, so crew records nothing.")
+
+
+class TestQueued:
+    """plan.queued_claims_refusal, Decision 10 (main-level "A unit queued in a Boom repository rests on a claim Boom
+    holds accepted", "A unit of a Boom repository names no decision record of it"): a unit of a declared kit names at
+    least one claim at a version, each held accepted, and no decision record of the kit."""
+    SLUICE = {"name": "sluice", "repo": "agentplot/sluice"}
+    DECLARED = {"name": "sluice"}
+    CLAIM = "a-hold-is-read-once@0123456789ab"
+    HEAD = ("crew refuses the unit: sluice keeps its decisions in Boom, as its main's .config/boom.toml declares "
+            "(repository sluice), so a unit of sluice names the accepted claim it comes from as <name>@<version> and no "
+            "decision record of sluice.")
+
+    def said(self, sources, held=None, declared=DECLARED):
+        return plan.queued_claims_refusal(self.SLUICE, declared, sources, held or {})
+
+    def test_queued_with_no_claim_is_refused_saying_it_names_the_accepted_claim(self):
+        assert self.said(["the person's words of 2026-12-14"]) == self.HEAD + "\n  its sources name no claim at a version"
+        assert self.said([]) == self.HEAD + "\n  its sources name no claim at a version"
+
+    def test_queued_naming_a_version_boom_holds_proposed_is_refused_naming_it(self):
+        assert self.said([self.CLAIM], {self.CLAIM: {"status": "proposed"}}) == (
+            self.HEAD + f"\n  {self.CLAIM}: Boom holds it proposed")
+
+    def test_queued_naming_a_version_boom_holds_accepted_passes(self):
+        assert self.said([f"Boom's decision `{self.CLAIM}`"], {self.CLAIM: {"status": "accepted"}}) is None
+
+    def test_queued_where_boom_cannot_answer_is_refused_with_its_words(self):
+        words = "boom: refused: the claim a-hold-is-read-once has no version 0123456789ab"
+        assert self.said([self.CLAIM], {self.CLAIM: {"why": words}}) == self.HEAD + f"\n  {self.CLAIM}: Boom could not answer: {words}"
+
+    def test_queued_naming_a_record_of_the_kit_is_refused_naming_it(self):
+        said = self.said(["docs/adr/0071", self.CLAIM], {self.CLAIM: {"status": "accepted"}})
+        assert said == self.HEAD + (
+            "\n  docs/adr/0071 is a decision record of sluice: name the claim in Boom that holds its decision")
+        assert "docs/adr/0071" in self.said(["agentplot/sluice:docs/adr/0071", self.CLAIM], {self.CLAIM: {"status": "accepted"}})
+
+    def test_queued_naming_another_repositorys_record_beside_an_accepted_claim_passes(self):
+        assert self.said(["agentplot/flume:docs/adr/0012", self.CLAIM], {self.CLAIM: {"status": "accepted"}}) is None
+
+    def test_queued_names_each_version_not_accepted_once(self):
+        other = "a-place-holds-one-branch@abcdef012345"
+        said = self.said([f"{self.CLAIM}; {other}", self.CLAIM],
+                         {self.CLAIM: {"status": "superseded"}, other: {"status": "accepted"}})
+        assert said == self.HEAD + f"\n  {self.CLAIM}: Boom holds it superseded"
+
+    def test_queued_in_a_kit_that_keeps_its_records_is_not_refused(self):
+        assert self.said(["docs/adr/0071"], declared={}) is None
+
+    def test_queued_in_a_kit_whose_declaration_cant_be_read_is_refused_naming_why(self):
+        assert self.said([self.CLAIM], declared={"why": "it holds no key repository"}) == (
+            "crew can't read .config/boom.toml on sluice's main: it holds no key repository, so crew queues nothing in it.")

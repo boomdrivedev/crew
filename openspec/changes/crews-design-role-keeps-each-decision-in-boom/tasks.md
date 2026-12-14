@@ -13,7 +13,7 @@
 
 ## 3. A unit queued in a Boom repository rests on an accepted claim
 
-- [ ] 3.1 `queued_claims_refusal` refuses a unit of a declared kit that names no claim at a version, names a record of the kit, or names a version Boom does not hold accepted (design Decision 10; Task notes 3.1); passes `devenv shell -- moon run tests:test-files -- tests/py/test_boom_repositories.py -k queued`.
+- [x] 3.1 `queued_claims_refusal` refuses a unit of a declared kit that names no claim at a version, names a record of the kit, or names a version Boom does not hold accepted (design Decision 10; Task notes 3.1); passes `devenv shell -- moon run tests:test-files -- tests/py/test_boom_repositories.py -k queued`.
 - [ ] 3.2 A direct `crew unit add` in a declared kit asks Boom each claim it names and is refused in 3.1's words before any write, while a chore and a proposal's `Do` ask nothing (design Decision 10; Task notes 3.2); verify `tests/run t-journey-plan` ends with "0 failed".
 - [ ] 3.3 The usage header, README and the crew skill say that a direct `crew unit add` in such a kit names an accepted claim (`docs.2`; Task notes 3.3); verify `tests/run t-docs` ends with "0 failed".
 
