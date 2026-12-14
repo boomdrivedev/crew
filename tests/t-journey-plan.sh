@@ -5,7 +5,7 @@
 # it, each closing the card, a proposal is dropped and replaced, its card withdrawn or changed in place, one resting on
 # a record its kit's main does not hold accepted, or on a Boom claim at a version Boom does not hold accepted, is
 # refused, a unit from a signal is routed, a move of launched work is refused, an amendment of a launched unit,
-# approved or the user's own, retries its place's own stage with its words, two writes racing on one branch, or on two
+# approved or the user's own, is told to its place by a message and drops nothing, two writes racing on one branch, or on two
 # branches of one repository, both land, and a repository whose work is finished
 # is renamed across its records by the user's crew kit rename, the planner's own run refused, or by a proposal the user
 # approves (a-repository-is-renamed-by-one-explicit-command). Whether a proposal holds, whom it waits on, what its page
@@ -305,8 +305,9 @@ eq "$(tip)" "$before"
 lacks "$(calls)" "pendingyou post_request"
 ok "a proposal moving launched work out of its bolt is refused naming the drop and add, and writes nothing"
 
-# The planner proposes amending a unit in code and one in verify, each launched in a place; the approval appends a
-# retry of each one's own stage, the one its place runs, with its amended intent and the planner's case.
+# The planner proposes amending a unit in code and one in verify, each launched in a place; the approval records each
+# amendment with its unit and appends a message of each one's place with its new words and the planner's case, and
+# drops, launches and retries nothing (an-amendment-never-drops-a-live-place).
 crew plan propose "$(proposal 'Case: The deploy should fail on a warning as well.' \
   'Do: unit amend the-deploy-names-its-host-tenant "The deploy writes the host tenant, and fails on a warning."' \
   'Do: unit amend in-verify "in-verify reads its intent from the plan"')" >/dev/null
@@ -314,26 +315,31 @@ n=$(last)
 expect_ok crew plan proposed "$n"
 has "$out" "   Intent, as it stands: The deploy writes the host tenant."
 has "$out" "**Amend unit \`in-verify\`** in bolt \`tenant-environments\` (started), now in verify"
+was=$(plan -t Unit -e "Unit = 'in-verify'" -P Intent)
+asked=$(requests -e "Act = 'drop' || Act = 'launch' || Act = 'retry'" -P Request | grep -c .)
 before=$(tip)
 expect_ok crew plan approve "$n"
 eq "$(acts_since "$before")" "1"
 eq "$(git --git-dir "$ws" diff --name-only "$before" wldn/main | grep -v '^runs/')" $'plan.rec\nproposals.rec\nrequests.rec'
-eq "$(requests -e "Act = 'retry'" -P Work,Of,Stage | row)" "unit/the-deploy-names-its-host-tenant 2 code unit/in-verify 4 verify"
-eq "$(requests -e "Act = 'retry' && Work = 'unit/in-verify'" -P Words)" \
-  "in-verify reads its intent from the plan This unit's intent was amended by proposal $n; revise the existing change to it. The planner's case, as the user approved it: The deploy should fail on a warning as well."
-eq "$(plan -t Unit -e "Unit = 'in-verify'" -P Intent)" "in-verify reads its intent from the plan"
+eq "$(requests -e "Act = 'message'" -P Work,Of | row)" "unit/the-deploy-names-its-host-tenant 2 unit/in-verify 4"
+eq "$(requests -e "Act = 'drop' || Act = 'launch' || Act = 'retry'" -P Request | grep -c .)" "$asked"
+words=$(requests -e "Act = 'message' && Work = 'unit/in-verify'" -P Words)
+has "$words" "[crew] This unit's words were amended by proposal $n. Its words are now: in-verify reads its intent from the plan. They were: $was"
+has "$words" "The planner's case, as the user approved it: The deploy should fail on a warning as well."
+eq "$(plan -t Unit -e "Unit = 'in-verify'" -P Intent,Was,Amended | row)" "in-verify reads its intent from the plan $was proposal/$n"
 eq "$(launches)" ""
-ok "an approved amendment of units launched in places appends, in its commit, a retry of the stage each one's place runs with the amended intent and the planner's case, starting no agent"
+ok "an approved amendment of units launched in places records each with its unit and tells each one's place by a message with its new words and the planner's case, dropping nothing and starting no agent"
 
-# The user amends a launched unit directly: its place's stage is retried with the user's words.
+# The user amends a launched unit directly: its place is told the user's words.
 unset CREW_AGENT
 before=$(tip)
 expect_ok crew unit amend in-verify "in-verify reads its intent from the plan, once."
 eq "$(acts_since "$before")" "1"
 eq "$(plan -t Unit -e "Unit = 'in-verify'" -P Intent)" "in-verify reads its intent from the plan, once."
-eq "$(requests -e "Act = 'retry' && Work = 'unit/in-verify'" -P Of,Stage,Words | tail -3 | row)" \
-  "4 verify in-verify reads its intent from the plan, once. This unit's intent was amended by the user; revise the existing change to it."
-ok "the user's own amendment of a launched unit retries its place's stage with the user's words"
+has "$(requests -e "Act = 'message' && Work = 'unit/in-verify'" -P Words | tail -1)" \
+  "[crew] This unit's words were amended by the user. Its words are now: in-verify reads its intent from the plan, once. They were: in-verify reads its intent from the plan."
+eq "$(requests -e "Act = 'retry' && Work = 'unit/in-verify'" -P Request)" ""
+ok "the user's own amendment of a launched unit tells its place the user's words"
 
 # Two writes race on the branch: the user on mac-studio moves a unit while the user on the box splits another.
 before=$(tip)

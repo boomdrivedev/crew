@@ -720,8 +720,8 @@ class TestText:
 
     def test_with_nothing_waiting_each_group_says_none_in_order(self):
         out = text([])
-        assert [l for l in out.splitlines() if l.isalpha()] == ["proposals", "batches", "land", "operations"]
-        assert out.count("\n  none") == 4 and "card:" not in out and "open cards whose row is gone" not in out and "swept" not in out
+        assert [l for l in out.splitlines() if l.isalpha()] == ["proposals", "cancels", "batches", "land", "operations"]
+        assert out.count("\n  none") == 5 and "card:" not in out and "open cards whose row is gone" not in out and "swept" not in out
 
     def test_each_row_names_its_card_key_and_whether_a_card_is_open_whose_and_its_id(self):
         rs = rows([proposal(1)])
@@ -3021,7 +3021,7 @@ class TestClaimsCard:
         c = card("claims/waiting", "req_c1", "wldn-design")
         j = TestSweepJudged().judged(cards_=[c], labels={"wldn"})
         assert (j["gone"], j["questions"], j["records"], j["held"], j["left_fleet"], j["claims"]) == ([], [], [], [], [], [c])
-        assert plan.cards_owned([("wldn", j)], {}) == {"wldn-design": {"req_c1": True}}  # its answer read in its owner's name
+        assert plan.cards_owned([("wldn", j)], {}) == {"wldn-design": {"req_c1": False}}  # its answer, not yet recorded, read in its owner's name
         assert plan.stray_cards(FLEET, [], survey(), [], [c], {}) == []
 
     def test_claims_card_whose_owner_left_the_fleet_is_withdrawn_saying_how_it_is_raised_again(self):

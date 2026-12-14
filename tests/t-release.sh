@@ -8,9 +8,10 @@
 # its workflow, makes no version, tag or release of its own: its jobs are conventional, which checks the commits each
 # push brings, from github.event.before, and publish, which reads the head's Sluice-Tested trailer and runs timber's
 # publish of the pushed commit and then timber follow, the only job granted an ID token, its runs one at a time with
-# none cancelled, and which, where the publish fails, prints the answer timber wrote and ends with timber's exit code;
-# no line tags, pushes, commits, or runs gh release, set-version.sh or release.sh, and the tree holds no
-# release.sh. What git-cliff renders under cliff.toml is the contract tier's (tests/contract/test_release.py).
+# none cancelled, and which, where the publish fails, prints the answer timber wrote and ends with timber's exit code,
+# and which, the only job granted packages: write, logs in to ghcr.io before the publish with its own GITHUB_TOKEN in a
+# Docker configuration of its own, beside the drive's store it reaches by its forge identity; no line tags, pushes,
+# commits, or runs gh release, set-version.sh or release.sh, and the tree holds no release.sh. What git-cliff renders under cliff.toml is the contract tier's (tests/contract/test_release.py).
 # Reads: plugin/.claude-plugin/plugin.json .github/workflows/release.yml nix/templates/darwin/flake.nix .config/timber.toml
 # Reads: cliff.toml
 . "${TESTS:?run crew tests through tests/run, which puts stub herdr, ssh and claude first}/lib.sh" || exit 2
@@ -96,3 +97,25 @@ eq "$(sed -n "${published}p" <<< "$publish")" '          timber publish "$GITHUB
 eq "$(sed -n "$((published - 1))p" <<< "$publish")" '          published=0'
 eq "$(sed -n "$((published + 1)),$((published + 4))p" <<< "$publish")" "$failed"
 ok "where timber's publish fails, the publish job prints the answer timber wrote, adds nothing, and ends with timber's exit code"
+
+# The publish job reaches the registry by its own GITHUB_TOKEN, granted packages: write, which a step before timber's
+# publish writes for ghcr.io alone into a Docker configuration of the job's own and names in DOCKER_CONFIG, where timber
+# reads it at use; the drive's store stays the variable TIMBER_DRIVE's, reached by the job's forge identity (Boom:
+# timber-keeps-no-credential, a-ci-job-reaches-its-drives-timber-store-by-its-forge-identity).
+has "$publish" "packages: write"
+for j in $(jobs); do
+  [[ $j == publish ]] || lacks "$(job "$j")" "packages"
+done
+lacks "$(sed -n '/^jobs:/q;p' "$workflow")" "packages"
+login='          docker="$RUNNER_TEMP/docker"
+          mkdir -p "$docker"
+          auth="$(printf '"'%s:%s'"' "$GITHUB_ACTOR" "$GITHUB_TOKEN" | base64 | tr -d '"'\n'"')"
+          printf '"'{\"auths\":{\"ghcr.io\":{\"auth\":\"%s\"}}}\n'"' "$auth" > "$docker/config.json"
+          echo "DOCKER_CONFIG=$docker" >> "$GITHUB_ENV"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}'
+logged=$(line 'docker="$RUNNER_TEMP/docker"' "$publish")
+(( logged > 0 && published > logged )) || fail "the publish job writes no login before timber publish"$'\n'"$publish"
+eq "$(sed -n "${logged},$((logged + 6))p" <<< "$publish")" "$login"
+has "$publish" 'TIMBER_DRIVE: ${{ vars.TIMBER_DRIVE }}'
+ok "the publish job, alone granted packages: write, writes its own GITHUB_TOKEN for ghcr.io alone into a Docker configuration that DOCKER_CONFIG names before timber publish, and still takes the drive's store from TIMBER_DRIVE"
