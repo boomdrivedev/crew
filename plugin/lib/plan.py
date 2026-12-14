@@ -135,7 +135,7 @@ signal's id takes its full id, <capture>/<NN>-<slug>, or its short one, <capture
 A command that names no drive reads them all, or the agent's own (CREW_LABEL); --label names one.
 """
 
-import argparse, bisect, contextlib, datetime, fcntl, io, json, os, pathlib, re, shlex, subprocess, sys, threading, time
+import argparse, bisect, contextlib, datetime, fcntl, io, json, os, pathlib, re, shlex, subprocess, sys, threading, time, tomllib
 
 # getpass, hashlib, shutil, tempfile and urllib.parse are imported where they are used: every crew command starts this
 # module afresh, and those five (OpenSSL, the compression modules) were a third of its start.
@@ -7768,6 +7768,11 @@ class Direct(Reads):
         """The drive's kits (drive_kits) as its branch holds them now."""
         return kits_read(self.fleet, label)
 
+    def queued(self, label, kit, sources):
+        """Why a unit run directly in a kit is refused by where its work comes from, before any write (queued_claims,
+        Decision 10 of crews-design-role-keeps-each-decision-in-boom), or None."""
+        return queued_claims(self.fleet, label, kit, sources)
+
 
 class Proposed(Reads):
     """What a command inside a proposal sees: the proposal's drive and number, in the plan as the commands before
@@ -7789,6 +7794,11 @@ class Proposed(Reads):
         """The drive's kits (drive_kits) in the plan as the commands before this one leave it, with the landings
         its branch holds at the write's tip."""
         return kits_at(self.w.repo, self.w.tip, self.w.plan)
+
+    def queued(self, label, kit, sources):
+        """Nothing: a unit inside a proposal is judged by the proposal's own check of its claims (plan-proposals), and
+        its approval asks Boom nothing again (Decision 10)."""
+        return None
 
 
 class Drawn(Proposed):
@@ -8186,6 +8196,8 @@ def op_unit_add(ctx, a):
     if a.signal:
         a.signal = signal_id(ctx.fleet, label, a.signal, ctx.w)  # a short id is routed, and sourced, by its full one
         sources.insert(0, f"signals/{a.signal}")
+    why = ctx.queued(label, kit, sources) if k == "unit" else None  # a Boom kit's rests on a claim (Decision 10)
+    not why or fail(why)
 
     def change(w):
         had = w.plan.item(a.unit)
@@ -9697,6 +9709,223 @@ def proposal_claims(fleet, label, scratch, argvs):
             r = crew.on_machine(fleet, host, ["bash", "-c", BOOM_SHOW, "crew", checkout, claim])
             held[(host, checkout, claim)] = boom_held(r.returncode, r.stdout or "", r.stderr or "")
     return items, held
+
+
+# ------------------------------------------------------------------- a repository that keeps its decisions in Boom
+
+# The file whose presence on a repository's main says it keeps its decisions in Boom (main-level "A repository keeps
+# its decisions in Boom once its main declares it"; Boom's 98af05d5c0c8, outcome 1, and 239403a580cc, decision 5).
+BOOM_TOML = ".config/boom.toml"
+
+
+def boom_declared(text):
+    """What a repository's .config/boom.toml says, from its text, None where its main holds no such file (Decisions 1
+    and 3 of crews-design-role-keeps-each-decision-in-boom, code.7): {"name"}, the repository as Boom names it, the one
+    key `repository` holding a name crew takes (code.4); {} for no file, the repository keeping its records in
+    docs/adr/; or {"why"} where the file can't be read as that, which each decision reading it refuses (read.1), never
+    reading it as either."""
+    if text is None:
+        return {}
+    try:
+        held = tomllib.loads(text)
+    except tomllib.TOMLDecodeError as e:
+        return {"why": f"it is not TOML: {e}"}
+    if "repository" not in held:
+        return {"why": "it holds no key repository, which names the repository as Boom does"}
+    others = sorted(k for k in held if k != "repository")
+    if others:
+        return {"why": "it holds " + ", ".join(others) + " beside repository, its one key"}
+    name = held["repository"]
+    if not isinstance(name, str) or not crew.NAME.match(name):
+        return {"why": f"its repository, {name!r}, is not a name: lowercase letters, digits and dashes (code.4)"}
+    return {"name": name}
+
+
+def boom_declared_said(kit_, why):
+    """Why crew can't read whether a kit keeps its decisions in Boom: its declaration on main and why (read.1)."""
+    return f"crew can't read {BOOM_TOML} on {kit_}'s main: {why}"
+
+
+# A kit's .config/boom.toml read in its checkout ($1) at a revision ($2), or, for `last`, at origin/main as this host
+# last fetched it, fetching nothing, or at its own main where it has no origin remote (Decision 2; plan.12, plan.18):
+# FILE and then the file's text, or NONE where the revision holds no such file; a revision git can't read exits
+# non-zero, naming it.
+BOOM_DECLARATION = (
+    r"""cd "$1" || exit 1
+rev=$2
+if [ "$rev" = last ]; then
+  if git remote get-url origin >/dev/null 2>&1; then rev=refs/remotes/origin/main; else rev=refs/heads/main; fi
+fi
+git rev-parse --verify -q "$rev^{commit}" >/dev/null || { echo "git can't read $rev in $1" >&2; exit 1; }
+listed=$(git ls-tree --name-only "$rev" -- """
+    + BOOM_TOML
+    + r""") || exit 1
+if [ -z "$listed" ]; then echo NONE; exit 0; fi
+echo FILE
+exec git show "$rev:"""
+    + BOOM_TOML
+    + '"\n'
+)
+
+
+def declaration_of(code, out, err, host):
+    """What a kit's declaration says, from BOOM_DECLARATION's exit, output and error on a host: boom_declared's reading
+    of the file's text, or of none, or {"why"} in git's words where the revision or the file could not be read, or the
+    output is not the script's (read.1, read.2)."""
+    if code != 0:
+        return {"why": f"on {host}: " + ((err or out).strip() or f"exit {code}")}
+    head, _, text = out.partition("\n")
+    if head == "NONE":
+        return boom_declared(None)
+    if head == "FILE":
+        return boom_declared(text)
+    return {"why": f"on {host}, crew can't read what was said of it: {out.strip()[:200] or 'nothing'}"}
+
+
+def declaration_at(fleet, host, checkout, rev):
+    """A kit's declaration read in its checkout on a host at a revision, or `last` (BOOM_DECLARATION), as
+    declaration_of gives it."""
+    r = crew.on_machine(fleet, host, ["bash", "-c", BOOM_DECLARATION, "crew", checkout, rev])
+    return declaration_of(r.returncode, r.stdout or "", r.stderr or "", host)
+
+
+def kit_declared(fleet, label, kit_, fresh):
+    """Whether a kit keeps its decisions in Boom, read in the checkout the drive's main-level host keeps of it
+    (main_kit), as declaration_of gives it: with fresh, for a decision of the moment, on its main now, GitHub's after
+    the command's one fetch (kit.main_now, fetch_told, plan.18); else at origin/main as the host last fetched it, for a
+    view (plan.12). Refused where that host keeps no checkout of the kit, or main now can't be read (read.1)."""
+    t = main_kit(fleet, label, kit_) or fail(
+        main_kit_said(fleet, label, kit_, "read whether it keeps its decisions in Boom")
+    )
+    host, checkout, rev = t["machine"], t["kit"]["main"], "last"
+    if fresh:
+        said = host_run(fleet, host, fetch_told(fleet, host, checkout, MAIN), checkout)
+        _, rev, why = kit.main_now(said, t["kit"]["name"], host)
+        not why or fail(why)
+    return declaration_at(fleet, host, checkout, rev)
+
+
+def boom_kits_read(fleet, label, kept):
+    """Each kept kit's declaration for the design agent's brief (Decision 4), read in its checkout on the drive's
+    main-level host at origin/main as that host last fetched it, fetching nothing (declaration_at, Decision 2): [(kit,
+    declaration_of's reading)], in the order kept gives them (crew.kits_kept)."""
+    host = crew.drive_of(fleet, label)["machine"]
+    return [(k["name"], declaration_at(fleet, host, k["main"], "last")) for k in kept]
+
+
+def boom_kits_said(read):
+    """The design agent's brief's {{BOOM_KITS}} (main-level "The design agent's brief names the repositories that keep
+    their decisions in Boom", Decision 4): from boom_kits_read's [(kit, declaration)], each kit that keeps its
+    decisions in Boom with the name Boom knows it by, each whose declaration crew can't read with why, for the agent to
+    read itself (read.1), and that every other keeps its records in docs/adr/; "none yet" where none does and none is
+    unread. A decision of facts alone (code.7)."""
+    held = [f"`{k}` (Boom's repository `{d['name']}`)" for k, d in read if "name" in d]
+    unread = [f"`{k}`, whose `{BOOM_TOML}` crew can't read on its main ({d['why']})" for k, d in read if "why" in d]
+    if not held and not unread:
+        return "none yet: no repository of the drive keeps its decisions in Boom yet, so each keeps its decision records in `docs/adr/`"
+    said = (", ".join(held) if held else "none yet") + "; every other keeps its decision records in `docs/adr/`"
+    return said + ("; read the declaration yourself, crew could not, of " + "; ".join(unread) if unread else "")
+
+
+def record_boom_refusal(kit_, name):
+    """crew record's words for a kit that keeps its decisions in Boom (main-level "crew record refuses a repository that
+    keeps its decisions in Boom", Decision 9): what declares it, and where the decision goes instead."""
+    return (
+        f"{kit_} keeps its decisions in Boom, as its main's {BOOM_TOML} declares (repository {name}): propose the "
+        f"decision to Boom with boom propose, and put its batch on the claims card with crew claims; crew records no "
+        f"decision record of {kit_}."
+    )
+
+
+def record_declared_refusal(kit_, declared):
+    """Why crew record refuses a kit by its declaration (declaration_of), or None where the kit keeps its records in
+    docs/adr/: record_boom_refusal's words where it names a repository, and why where it can't be read (read.1)."""
+    if "name" in declared:
+        return record_boom_refusal(kit_, declared["name"])
+    return boom_declared_said(kit_, declared["why"]) + ", so crew records nothing." if "why" in declared else None
+
+
+def queued_claims_refusal(kit_, declared, sources, held):
+    """Why a unit queued directly in a kit is refused by where its work comes from (main-level "A unit queued in a Boom
+    repository rests on a claim Boom holds accepted", "A unit of a Boom repository names no decision record of it";
+    Decision 10), or None: where the kit's declaration (declaration_of) names a repository, one line for each source
+    naming a decision record of the kit (record_refs, kit_ the kit's {"name", "repo"}), for its sources naming no claim
+    at a version (claim_refs), and for each version they name whose held status, held mapping each to what Boom holds
+    (boom_held), is not accepted, saying its status or Boom's words, as unproven does; refused naming why where the
+    declaration can't be read (read.1); None where the kit keeps its records in docs/adr/."""
+    k = kit_["name"]
+    if "why" in declared:
+        return boom_declared_said(k, declared["why"]) + ", so crew queues nothing in it."
+    if "name" not in declared:
+        return None
+    records = dict.fromkeys(n for s in sources for repo, n in record_refs(s, kit_["repo"]) if repo == kit_["repo"])
+    lines = [
+        f"  docs/adr/{n:04d} is a decision record of {k}: name the claim in Boom that holds its decision"
+        for n in records
+    ]
+    claims = list(dict.fromkeys(c for s in sources for c in claim_refs(s)))
+    if not claims:
+        lines.append("  its sources name no claim at a version")
+    for c in claims:
+        h = held[c]
+        if h.get("status") == "accepted":
+            continue
+        lines.append(
+            f"  {c}: " + (f"Boom could not answer: {h['why']}" if "why" in h else f"Boom holds it {h['status']}")
+        )
+    head = (
+        f"crew refuses the unit: {k} keeps its decisions in Boom, as its main's {BOOM_TOML} declares (repository "
+        f"{declared['name']}), so a unit of {k} names the accepted claim it comes from as <name>@<version> and no "
+        f"decision record of {k}."
+    )
+    return "\n".join([head, *lines]) if lines else None
+
+
+def queued_claims(fleet, label, kit_, sources):
+    """queued_claims_refusal's words for a unit queued directly in a kit, or None (Decision 10): the kit's declaration
+    read fresh on its main now (kit_declared), and, where it names a repository, Boom asked once of each claim at a
+    version the sources name, through its CLI in the kit's checkout on the drive's main-level host (BOOM_SHOW), read by
+    boom_held, as a proposal's claims are (proposal_claims). A kit that keeps its records asks Boom nothing."""
+    declared = kit_declared(fleet, label, kit_, fresh=True)
+    t = main_kit(fleet, label, kit_)
+    held = {}
+    if "name" in declared:
+        for c in dict.fromkeys(c for s in sources for c in claim_refs(s)):
+            r = crew.on_machine(fleet, t["machine"], ["bash", "-c", BOOM_SHOW, "crew", t["kit"]["main"], c])
+            held[c] = boom_held(r.returncode, r.stdout or "", r.stderr or "")
+    return queued_claims_refusal(t["kit"], declared, sources, held)
+
+
+# What Boom's `boom accept --waiting --json` answers in, which crew claims reads (Decision 7); any other is refused.
+WAITING = "boom-waiting/1"
+BATCH_FIELDS = ("shape", "claim", "version", "title", "counts", "repositories")
+
+
+def claims_grouped(waiting):
+    """Boom's waiting batches by subject (rail-cards "The claims card gives each batch's accept command grouped by
+    subject", Decision 7): [(subject, [batch, ...])], the subject the tuple of the repositories a batch binds as Boom
+    names them, () the whole system, groups in the order their first batch comes in Boom's list and batches in Boom's
+    order within each. Refused naming what is missing where the answer is not boom-waiting/1, or a batch lacks a field
+    the card gives or both its command and Boom's refusal (read.2)."""
+    isinstance(waiting, dict) or fail(f"boom accept --waiting answered no object crew can read: {str(waiting)[:200]}")
+    got = waiting.get("format")
+    got == WAITING or fail(f"boom accept --waiting answered in {got or 'no format'}, where crew reads {WAITING}")
+    batches = waiting.get("batches")
+    isinstance(batches, list) or fail(f"boom accept --waiting's {WAITING} answer holds no batches list")
+    groups = {}
+    for i, b in enumerate(batches):
+        isinstance(b, dict) or fail(f"boom accept --waiting's batch {i + 1} is no object crew can read")
+        missing = [f for f in BATCH_FIELDS if b.get(f) is None]
+        if b.get("command") is None and b.get("refused") is None:
+            missing.append("command or refused")
+        not missing or fail(
+            f"boom accept --waiting's batch {i + 1} ({b.get('claim') or 'no claim'}) has no {', '.join(missing)}"
+        )
+        isinstance(b["repositories"], list) or fail(
+            f"boom accept --waiting's batch {i + 1} ({b['claim']}) names its repositories as no list"
+        )
+        groups.setdefault(tuple(b["repositories"]), []).append(b)
+    return list(groups.items())
 
 
 def plan_propose(fleet, a):
@@ -14856,10 +15085,11 @@ def plural_of(n, one, more):
 
 def card_kind(key):
     """What an open card is, from its key: a row's ("row"), under a key crew raises a row's card under, as record
-    0031 keys them or as they were keyed before it (crews_key); a decision record's ("record"), which is no row's; or
-    an agent's question ("question"), under a key of its asker's own or none (briefs.11)."""
+    0031 keys them or as they were keyed before it (crews_key); a decision record's ("record"), or the design agent's
+    card of Boom's waiting batches ("claims", Decision 8 of crews-design-role-keeps-each-decision-in-boom), each no
+    row's; or an agent's question ("question"), under a key of its asker's own or none (briefs.11)."""
     kind = crews_key(key or "")
-    return "record" if kind == "record" else "row" if kind else "question"
+    return kind if kind in ("record", "claims") else "row" if kind else "question"
 
 
 def unjudged(unread, c):
@@ -14875,6 +15105,49 @@ def record_cards(cards, unread):
     drive's record could not be read, as stray_cards leaves one out, since its close may not have been read."""
     return sorted(
         (c for c in cards if card_kind(c["key"]) == "record" and not c.get("answered") and not unjudged(unread, c)),
+        key=lambda c: (c["at"], c["card"]),
+    )
+
+
+def record_boom_close(key, declared):
+    """What becomes of a decision record's open card once its kit's main declares it keeps its decisions in Boom
+    (rail-cards "A record card of a repository that keeps its decisions in Boom is closed", Decision 11): {"outcome"},
+    the words it is closed with, where the kit's declaration (declared, {kit: declaration_of's reading}) names a
+    repository; {"why"}, it kept and why said, where it can't be read (read.1); None where the kit keeps its records,
+    or its declaration was not read. A decision of facts alone (code.7)."""
+    m = re.fullmatch(r"record/([a-z0-9][a-z0-9-]*)/\d{4}(?:/[0-9a-f]{7,40})?", key or "")
+    d = (declared or {}).get(m.group(1)) if m else None
+    if not d:
+        return None
+    if "name" in d:
+        return {"outcome": f"{m.group(1)} keeps its decisions in Boom now: this record's decision is a claim there."}
+    return {"why": boom_declared_said(m.group(1), d["why"]) + ", so its record's card is kept"} if "why" in d else None
+
+
+def record_kits_declared(fleet, cards_, here):
+    """Each kit's declaration that an open decision record's card on this host names, read once for each kit and as
+    last fetched (kit_declared, Decision 2), for the rail's sweep (record_boom_close): {label: {kit: declaration_of's
+    reading}}, a kit crew can't read on its drive's main-level host given as why (read.1)."""
+    out = {}
+    for c in cards_:
+        m = re.fullmatch(r"record/([a-z0-9][a-z0-9-]*)/\d{4}(?:/[0-9a-f]{7,40})?", c.get("key") or "")
+        if not m or c.get("host") != here or m.group(1) in out.get(c["label"], {}):
+            continue
+        try:
+            d = kit_declared(fleet, c["label"], m.group(1), fresh=False)
+        except Refusal as e:
+            d = {"why": str(e)}
+        out.setdefault(c["label"], {})[m.group(1)] = d
+    return out
+
+
+def claims_cards(cards, unread):
+    """The open cards of Boom's waiting batches, claims/waiting, oldest first, answered or not (rail-cards "The rail
+    lists the open claims card apart", Decision 8): no row's, so never among the cards with no row, and closed by crew
+    claims alone, when nothing waits in Boom; one is left out while its drive's record could not be read, as
+    record_cards leaves one out."""
+    return sorted(
+        (c for c in cards if card_kind(c["key"]) == "claims" and not unjudged(unread, c)),
         key=lambda c: (c["at"], c["card"]),
     )
 
@@ -15396,6 +15669,7 @@ def sweep_judged(
     kit_of=None,
     labels=None,
     superseded=(),
+    declared=None,
 ):
     """What the rail's read does with one drive's cards, of those posted on this host (here), the only ones its
     sign-in reaches: each row's card whose row is gone, to close with why (row_gone), but a land card whose row can't
@@ -15441,7 +15715,11 @@ def sweep_judged(
     landings card whose send still waits to land.
     Returns {gone: [(card, outcome, reason)], questions: [card], held: [(card, row)], none: [row], again: [(row, older
     card)], settled: [(key, why)], unread: [(card, row)], left_fleet: [(card, words)], records: [card],
-    waiting_on_owner: [(card, bolts)], moved: [(card, row, note)]}."""
+    waiting_on_owner: [(card, bolts)], moved: [(card, row, note)], claims: [card]}, claims each card of Boom's waiting
+    batches open here (claims/waiting), no row's and never gone, whose answer the sweep reads in its owner's name as a
+    record's (Decision 8 of crews-design-role-keeps-each-decision-in-boom). A decision record's card whose kit's main
+    now declares it keeps its decisions in Boom, declared giving each kit's declaration as last fetched
+    ({kit: declaration_of's reading}), is gone too, closed saying so (record_boom_close, Decision 11)."""
     import ops  # its decision of a deploy's card alone
 
     rowed = {r["key"]: r for r in rows}
@@ -15457,10 +15735,12 @@ def sweep_judged(
         "records": [],
         "waiting_on_owner": [],
         "moved": [],
+        "claims": [],
     }
 
     def left(c):  # a card of crew's own whose owner left the fleet (cards.role_left)
-        return labels is not None and bool(cards.row_object(c["key"] or "")) and cards.role_left(c["by"], labels)
+        mine = bool(cards.row_object(c["key"] or "")) or card_kind(c["key"]) == "claims"
+        return labels is not None and mine and cards.role_left(c["by"], labels)
 
     for c in cards_:
         kind = card_kind(c["key"])
@@ -15471,12 +15751,15 @@ def sweep_judged(
                 out["left_fleet"].append((c, cards.left_said(c["by"], c["key"], ops.word_stands(c["key"], entries))))
         elif kind == "record":
             settled = record_settled(c["key"], entries)
-            if settled and not refused_lately(entries, now, card=c["card"]):
-                out["gone"].append((c, settled, None))
-            elif not settled:
+            moved = (record_boom_close(c["key"], declared) or {}).get("outcome")
+            if (settled or moved) and not refused_lately(entries, now, card=c["card"]):
+                out["gone"].append((c, settled or moved, None))
+            elif not settled and not moved:
                 out["records"].append(c)
         elif kind == "question":
             out["questions"].append(c)
+        elif kind == "claims":  # no row's: crew claims closes it when nothing waits in Boom (Decision 8)
+            out["claims"].append(c)
         elif c["key"] in rowed:
             out["held"].append((c, rowed[c["key"]]))
             note = step_card_moved(c, rowed[c["key"]], entries)
@@ -15777,6 +16060,7 @@ def rail_read(fleet, labels, board=False, sweep=False):
     )
     if sweep:
         read["proposed"] = proposals_held(found)
+        read["declared"] = record_kits_declared(fleet, read["cards"], crew.this_host())
         k = READ.follower
         if (
             k is not None and k.cards is None
@@ -15937,6 +16221,20 @@ def rail_text(fleet, labels, read, now):
         lines += ["", "decision records waiting on you:"]
     for c in records:
         lines.append(when(c) + f"{c['key']} ({c['label']}), asked by {c['by']} on {c['host']}")
+        kept = (record_boom_close(c["key"], (read.get("declared") or {}).get(c["label"])) or {}).get("why")
+        if kept:
+            lines.append(f"    {'left:':<8}{kept}")
+    claims = claims_cards(cards_, read["unread"])
+    if claims:
+        lines += ["", "Boom's batches waiting on you, on the design agent's card:"]
+    for c in claims:
+        a = c.get("answered")
+        lines.append(
+            when(c)
+            + f"{c['key']} ({c['label']}), raised by {c['by']} on {c['host']}"
+            + (f", tapped {a['at'].astimezone():%H:%M}" if a else "")
+            + "; boom accept --waiting lists them, and crew claims reads them again"
+        )
     answered = answered_cards(cards_, read["unread"], rows, logs)
     if answered:
         lines += ["", "answered, waiting on their askers:"]
@@ -16245,6 +16543,7 @@ CREWS = {
     "deploy": "a deploy's card is crew's, raised by crew ops offer and closed at the deploy's end",
     "op": "a step's card is crew's, raised by crew ops step and closed with the step's state",
     "record": "a record's card is crew's, raised by crew record and closed at the record's status",
+    "claims": "the claims card is crew's, raised by crew claims and closed when nothing waits in Boom",
     "verify": "a verify report has no card: its findings are fixed in one round",
 }
 
@@ -19892,6 +20191,9 @@ def record_read(fleet, label, kit_, number, status, alternatives=None):
     )
     _, now, why = kit.main_now(r.stdout, kit_, here)
     not why or fail(why)
+    # A kit whose main declares it keeps its decisions in Boom has no record of crew's to read (Decision 9).
+    why = record_declared_refusal(kit_, declaration_at(fleet, here, checkout, now))
+    not why or fail(why)
     files = [
         f
         for f in git("ls-tree", "--name-only", now, "docs/adr/").splitlines()
@@ -19991,6 +20293,66 @@ def record_status(fleet, a):
         raise_record(
             fleet, label, facts, where, f"Revised at {sha[:7]}: {subject}", dead=record_stranded(fleet, label, key)
         )
+
+
+# ------------------------------------------------------------------------------------------------ crew claims
+
+# The claims card's key and the words of its close when nothing waits (rail-cards "crew claims puts Boom's waiting
+# batches on the design agent's one card").
+CLAIMS_KEY = "claims/waiting"
+NOTHING_WAITS = "Nothing waits on you in Boom"
+
+
+def claims_cmd(fleet, a):
+    """crew claims [--label L]: every batch that waits on the user in Boom on the design agent's one card, claims/waiting
+    (Decisions 5 and 6 of crews-design-role-keeps-each-decision-in-boom): `boom accept --waiting --json` run on this
+    host, the drive's machine, with BOOM_DRIVE the drive its main-level roles start with (start_drive), its batches
+    grouped by subject (claims_grouped) and the card raised in the design agent's name, or the one it holds changed in
+    place (row_card_change), as a record's is (raise_record); with none waiting, the open card closed, saying nothing
+    waits on the user in Boom (row_card_close). Refused away from the drive's machine, and with Boom's words where boom
+    exits non-zero, or in the format it gave where it is not boom-waiting/1 (read.2), nothing posted, changed or
+    closed."""
+    label = default_label(fleet, a) or fail(
+        "crew claims runs as the drive's design agent: run it as the design agent, or add --label"
+    )
+    p, here = crew.drive_of(fleet, label), crew.this_host()
+    p["machine"] == here or fail(f"crew claims runs on {p['machine']}, where {label}'s design agent holds its cards")
+    drive = start_drive(fleet, label)
+    try:
+        r = subprocess.run(
+            ["boom", "accept", "--waiting", "--json"],
+            capture_output=True,
+            text=True,
+            env=dict(os.environ, BOOM_DRIVE=drive),
+        )
+    except OSError as e:
+        fail(f"crew can't run boom on {here}: {e.strerror or e}. Nothing is posted.")
+    r.returncode == 0 or fail(
+        f"boom accept --waiting could not answer under drive {drive}: "
+        + ((r.stderr or r.stdout).strip() or f"exit {r.returncode}")
+        + ". Nothing is posted."
+    )
+    try:
+        waiting = json.loads(r.stdout)
+    except ValueError:
+        fail(
+            f"boom accept --waiting answered no JSON crew can read: {r.stdout.strip()[:200] or 'nothing'}. Nothing is posted."
+        )
+    groups = claims_grouped(waiting)
+    owner, n = f"{label}-design", sum(len(bs) for _, bs in groups)
+    if not groups:
+        closed = row_card_close(fleet, label, owner, CLAIMS_KEY, outcome=NOTHING_WAITS)
+        print(
+            f"nothing waits on the user in Boom under drive {drive}"
+            + ("" if closed else f"; {owner} holds no {CLAIMS_KEY} card open, so none is closed")
+        )
+        return
+    at = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    print(f"{cards.batches_said(n)} {'waits' if n == 1 else 'wait'} on the user in Boom under drive {drive}")
+    where = card_where({"main": p["checkout"], "repo": p["blueprints"][0]})
+    row_card_change(
+        fleet, label, owner, cards.claims_card, {"groups": groups, "at": at}, f"Read again at {at}", where, anew={}
+    )  # a card the user tapped is followed by a new one while batches still wait (cards.revision)
 
 
 def record_stranded(fleet, label, key):
@@ -20197,6 +20559,7 @@ def sweep_judgments(fleet, read, here, now):
             {x["bolt"]: r["key"].split("/", 1)[1] for r in rows if r["group"] == "land" for x in r.get("bolts", [])},
             labels=set(fleet["drives"]),
             superseded=superseded_cards(l, read["logs"].get(l, []), here),
+            declared=(read.get("declared") or {}).get(l),
         )
         judged.append(
             (l, dict(owners, **{r["key"]: design for r, _ in j["again"] if r["group"] == "records"}), planner, j)
@@ -20220,6 +20583,7 @@ def cards_asked(fleet, read, here, now):
             + j["questions"]
             + [c for c, _ in j["left_fleet"]]
             + j["records"]
+            + j.get("claims", [])
         )
     )
 
@@ -20234,7 +20598,13 @@ def cards_owned(judged, logs):
     out = {}
     for l, j in judged:
         es = logs.get(l) or []
-        for c in [c for c, *_ in j["gone"]] + [c for c, _ in j["held"]] + j["questions"] + j.get("records", []):
+        for c in (
+            [c for c, *_ in j["gone"]]
+            + [c for c, _ in j["held"]]
+            + j["questions"]
+            + j.get("records", [])
+            + j.get("claims", [])
+        ):
             out.setdefault(c["by"], {}).setdefault(c["card"], not answer_due(es, c["card"]))
     return out
 
@@ -20405,6 +20775,7 @@ def sweep_cards(fleet, read, acts=None, answers=None, listed=None):
             + j["questions"]
             + [c for c, _ in j["left_fleet"]]
             + j["records"]
+            + j.get("claims", [])
         )
     )
     logs = read.get("logs") or {}
@@ -20445,7 +20816,9 @@ def sweep_cards(fleet, read, acts=None, answers=None, listed=None):
     recorded = {}  # each drive's run record with the answers this sweep recorded
     for l, owners, j in judged:  # the user's answers its owners' reads found, recorded first (Decision 1)
         es = recorded[l] = (logs.get(l) or []) + acts.entries(l)
-        for c in [c for c, *_ in j["gone"]] + [c for c, _ in j["held"]] + j["questions"] + j["records"]:
+        for c in (
+            [c for c, *_ in j["gone"]] + [c for c, _ in j["held"]] + j["questions"] + j["records"] + j.get("claims", [])
+        ):
             got, words = mine.get(c["card"], (None, None))
             if words is not None or not isinstance(got, dict) or got.get("status") != "answered":
                 continue
@@ -20470,7 +20843,9 @@ def sweep_cards(fleet, read, acts=None, answers=None, listed=None):
                 out.setdefault("answered", {})[c["card"]] = dict(at=now, answer=seen["Answer"], heads=seen.get("Heads"))
     ended = set()  # the cards its owners' reads found ended in Pending You, recorded so on this read (Decision 5)
     for l, owners, j in judged:
-        for c in [c for c, *_ in j["gone"]] + [c for c, _ in j["held"]] + j["questions"] + j["records"]:
+        for c in (
+            [c for c, *_ in j["gone"]] + [c for c, _ in j["held"]] + j["questions"] + j["records"] + j.get("claims", [])
+        ):
             got, words = mine.get(c["card"], (None, None))
             state = (
                 ended_close(acts, l, c["by"], c["key"] or "", c["card"], got, recorded[l])
@@ -21559,6 +21934,8 @@ def parser(cls=argparse.ArgumentParser, only=None):
     x.add_argument("--excerpt")
     x.add_argument("--alternatives", metavar="FILE")
     x.add_argument("--label")
+    x = sub.add_parser("claims", prog="crew claims")
+    x.add_argument("--label")
 
     bo = sub.add_parser("bolt").add_subparsers(dest="sub", required=True)
     x = bo.add_parser("new")
@@ -21805,6 +22182,7 @@ COMMANDS = {
     ("card", "read"): card_read,
     ("card", "answer"): batch_answer,
     ("record", None): record_status,
+    ("claims", None): claims_cmd,
     ("answer", None): answer,
     ("fix", None): fix,
     ("main", "fix"): main_fix,

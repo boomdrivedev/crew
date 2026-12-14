@@ -1236,7 +1236,7 @@ class TestSweepJudged:
         there = card("proposal/4", "req_p4", "wldn-planner", host=BOX)
         rec = card("record/atlas-kit/0021", "req_r1", "wldn-design")
         assert self.judged(cards_=[there, rec]) == {"gone": [], "questions": [], "held": [], "none": [], "again": [], "settled": [],
-                                                    "unread": [], "left_fleet": [], "records": [rec], "waiting_on_owner": [], "moved": []}
+                                                    "unread": [], "left_fleet": [], "records": [rec], "waiting_on_owner": [], "moved": [], "claims": []}
         proposed = [did("record.proposed", On=["record/atlas-kit/0021"], Commit=["WilldanGroup/atlas-kit@" + "a" * 40], By="wldn-design")]
         assert self.judged(cards_=[rec], entries=proposed)["gone"] == []
 
@@ -1294,7 +1294,7 @@ class TestSweepJudged:
                   did("card.post", 5, Key="deploy/dev", Refused="Pending You refused post_request: x")]
         assert self.judged(rows=[row("deploy/dev", "operations")], cards_=[p4], entries=recent) == {"gone": [], "questions": [], "held": [], "none": [],
                                                                                                 "again": [], "settled": [], "unread": [], "left_fleet": [],
-                                                                                                "records": [], "waiting_on_owner": [], "moved": []}
+                                                                                                "records": [], "waiting_on_owner": [], "moved": [], "claims": []}
         old = [dict(e, At=iso(plan.CARD_RETRY // 60 + 1)) for e in recent]
         j = self.judged(rows=[row("deploy/dev", "operations")], cards_=[p4], entries=old)
         assert ([c for c, *_ in j["gone"]], j["none"]) == ([p4], [row("deploy/dev", "operations")])
@@ -1353,7 +1353,7 @@ class TestSweepJudged:
         p5 = card("proposal/5", "req_p5", "wldn-planner")
         assert self.judged(cards_=[p5], proposed={1, 2, 3, 4}) == {"gone": [], "questions": [], "held": [], "none": [], "again": [],
                                                                     "settled": [], "unread": [], "left_fleet": [], "records": [],
-                                                                    "waiting_on_owner": [], "moved": []}
+                                                                    "waiting_on_owner": [], "moved": [], "claims": []}
         assert self.judged(cards_=[p5], proposed=None)["gone"] == []
         assert self.judged(cards_=[p5], proposed={4, 5})["gone"] == [(p5, None, "its proposal is closed")]
         assert self.judged(rows=[row("proposal/5")], cards_=[p5], proposed={4, 5})["held"] == [(p5, row("proposal/5"))]
@@ -2992,3 +2992,75 @@ class TestStepCardsFold:
         done = es + [e("ops.step", env="deneb", minutes=9, Head=S1, Key=DISK, State="done", Doer="user")]
         assert plan.sweep_judged("mac-studio", self.rows(done, same), [c7], done + same, owners, set(), set(), NOW)["moved"] == [
             (c7, self.rows(done, same)[0], "deneb's is recorded done")]
+
+
+class TestClaimsCard:
+    """The design agent's card of Boom's waiting batches, claims/waiting (rail-cards "The rail lists the open claims card
+    apart", Decision 8 of crews-design-role-keeps-each-decision-in-boom): a crew key kind of its own, listed apart by
+    crew rail and never closed by its sweep as a card whose row is gone."""
+
+    def test_claims_is_a_crew_key_kind_of_its_own(self):
+        assert (plan.crews_key("claims/waiting"), plan.card_kind("claims/waiting")) == ("claims", "claims")
+        assert plan.card_kind("claims/waiting@wldn") == "claims"
+
+    def test_claims_card_is_listed_under_a_heading_of_its_own_and_not_as_rowless(self):
+        c = card("claims/waiting", "req_c1", "wldn-design")
+        out = text([], cards=[c])
+        heads = [l for l in out.splitlines() if l and not l.startswith(" ")]
+        assert heads[-1] == "Boom's batches waiting on you, on the design agent's card:"
+        assert out.splitlines()[-1].endswith(
+            "claims/waiting (wldn), raised by wldn-design on mac-studio; boom accept --waiting lists them, and crew claims "
+            "reads them again")
+        assert "row is gone" not in out and "decision records" not in out and "questions" not in out
+
+    def test_claims_card_tapped_is_listed_saying_so(self):
+        c = dict(card("claims/waiting", "req_c1", "wldn-design"), answered={"at": NOW, "answer": "seen"})
+        assert f", tapped {NOW.astimezone():%H:%M};" in text([], cards=[c])
+
+    def test_claims_card_is_never_judged_gone_by_the_sweep(self):
+        c = card("claims/waiting", "req_c1", "wldn-design")
+        j = TestSweepJudged().judged(cards_=[c], labels={"wldn"})
+        assert (j["gone"], j["questions"], j["records"], j["held"], j["left_fleet"], j["claims"]) == ([], [], [], [], [], [c])
+        assert plan.cards_owned([("wldn", j)], {}) == {"wldn-design": {"req_c1": True}}  # its answer read in its owner's name
+        assert plan.stray_cards(FLEET, [], survey(), [], [c], {}) == []
+
+    def test_claims_card_whose_owner_left_the_fleet_is_withdrawn_saying_how_it_is_raised_again(self):
+        c = card("claims/waiting", "req_c1", "willdan-design")
+        j = TestSweepJudged().judged(cards_=[c], labels={"wldn"})
+        assert j["left_fleet"] == [(c, cards.left_said("willdan-design", "claims/waiting"))]
+        assert cards.left_said("willdan-design", "claims/waiting") == (
+            "willdan-design left the fleet, so an answer here reaches nobody. Boom's waiting batches are carded again "
+            "with crew claims by the design agent of the drive that holds them now.")
+
+
+class TestRecordOfABoomKit:
+    """plan.record_boom_close and the sweep's judgment of it, Decision 11 of crews-design-role-keeps-each-decision-in-boom
+    (rail-cards "A record card of a repository that keeps its decisions in Boom is closed"): a record card of a kit
+    whose main, as last fetched, now declares it keeps its decisions in Boom is closed saying so; one whose declaration
+    can't be read is kept, why said."""
+    MOVED = "sluice keeps its decisions in Boom now: this record's decision is a claim there."
+
+    @pytest.mark.parametrize("key", ["record/sluice/0071", "record/sluice/0071/abc1234"])
+    def test_a_record_card_of_a_boom_kit_is_closed_saying_its_decision_is_a_claim_there(self, key):
+        assert plan.record_boom_close(key, {"sluice": {"name": "sluice"}}) == {"outcome": self.MOVED}
+        rec = card(key, "req_r71", "wldn-design")
+        j = TestSweepJudged().judged(cards_=[rec], labels={"wldn"})
+        j2 = plan.sweep_judged("mac-studio", [], [rec], [], OWNERS, set(), {4}, NOW, labels={"wldn"},
+                               declared={"sluice": {"name": "sluice"}})
+        assert (j["gone"], j["records"]) == ([], [rec])
+        assert (j2["gone"], j2["records"]) == ([(rec, self.MOVED, None)], [])
+
+    def test_a_record_card_of_a_boom_kit_whose_declaration_cant_be_read_is_kept_saying_why(self):
+        why = plan.record_boom_close("record/sluice/0071", {"sluice": {"why": "it holds no key repository"}})
+        assert why == {"why": "crew can't read .config/boom.toml on sluice's main: it holds no key repository, so its record's card is kept"}
+        rec = card("record/sluice/0071", "req_r71", "wldn-design")
+        j = plan.sweep_judged("mac-studio", [], [rec], [], OWNERS, set(), {4}, NOW, labels={"wldn"},
+                              declared={"sluice": {"why": "it holds no key repository"}})
+        assert (j["gone"], j["records"]) == ([], [rec])
+        out = text([], cards=[rec], declared={"wldn": {"sluice": {"why": "it holds no key repository"}}})
+        assert f"    left:   {why['why']}" in out
+
+    def test_a_record_card_of_a_boom_kit_that_keeps_its_records_or_was_not_read_stays_open(self):
+        assert plan.record_boom_close("record/crew/0071", {"crew": {}}) is None
+        assert plan.record_boom_close("record/crew/0071", {}) is None and plan.record_boom_close("record/crew/0071", None) is None
+        assert plan.record_boom_close("proposal/4", {"sluice": {"name": "sluice"}}) is None

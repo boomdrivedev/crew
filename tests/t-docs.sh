@@ -51,6 +51,16 @@ expect_fail "invalid choice: 'post'" crew card post land/x
 expect_fail "invalid choice: 'card'" crew plan card 1
 ok "the usage gives crew ops offer's notes and steps and crew ops settle, and no ticks for crew ops approve, crew record and crew card read, session, end and preview, crew card wait refused naming the read, crew card read land/<kit> with no card open, each landing as the runner reports it beside the run record, and no crew plan card or crew card post, change or close, which crew no longer has"
 
+has "$usage" "declares it keeps its decisions in Boom, recording nothing"
+ok "the usage says crew record refuses a kit that keeps its decisions in Boom, recording nothing"
+
+has "$usage" "names an accepted"; has "$usage" "claim as <name>@<version> and no decision record of the kit"
+ok "the usage says a unit added directly in a kit that keeps its decisions in Boom names an accepted claim and no record of it"
+
+has "$usage" "crew claims   [--label L]"; has "$usage" "boom accept --waiting --json under the drive's BOOM_DRIVE"
+has "$usage" "one card in the design agent's name, claims/waiting"; has "$usage" "closed when nothing waits"
+ok "the usage gives crew claims, what it reads, its one card and when it closes"
+
 has "$usage" "pushes nothing and levels no host"; has "$usage" "origin/main"; lacks "$usage" "behind GitHub's"
 ok "the usage says a landing pushes nothing and levels no host, and a bolt is cut from origin/main"
 

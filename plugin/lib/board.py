@@ -1369,8 +1369,14 @@ def run_rows(r, now):
 def card_line(c, now):
     """An open card of an agent's own, as its band shows it above its view: its question or the row's card, its key,
     its id, dim, and how long it has been open, or, once the user has answered it, how long ago and that it is the
-    agent's to act on (crew-board "An agent's band says which of its cards the user answered")."""
-    what = {"question": "your question", "record": "your record's card"}.get(c["kind"], "your card")
+    agent's to act on (crew-board "An agent's band says which of its cards the user answered"); the design agent's
+    claims card named as its card of Boom's waiting batches (Decision 8 of
+    crews-design-role-keeps-each-decision-in-boom, code.8)."""
+    what = {
+        "question": "your question",
+        "record": "your record's card",
+        "claims": "your card of Boom's waiting batches",
+    }.get(c["kind"], "your card")
     since = (
         f"answered {plan.age(when(c['answered']), now)} ago, yours to act on"
         if c.get("answered")

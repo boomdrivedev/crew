@@ -664,6 +664,7 @@ class TestRoleSessions:
                  folder="/box/willdan", repos=["WilldanGroup/willdan-blueprints"], accounts=every("ia"))]}
         fleet = loaded(tmp_path, monkeypatch, teams)
         monkeypatch.setattr(plan, "kits_read", lambda fleet, label, fresh=True: ["crew", "agentplot/weir"])
+        monkeypatch.setattr(plan, "boom_kits_read", lambda fleet, label, kept: [(k["name"], {}) for k in kept])  # read no git
         tok = crew.main_tokens(fleet, crew.drive_of(fleet, "swancloud"), "design", "")
         assert (tok["CHECKOUT"], tok["FOLDER"]) == (f"{v}/afterthought/blueprints", f"{r}/afterthought/blueprints")
         assert tok["KIT_CHECKOUTS"] == (f"`{v}/afterthought/crew` (its folder `{r}/afterthought/crew`; the runner's clone, which "
