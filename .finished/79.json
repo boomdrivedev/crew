@@ -1,0 +1,29 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 79,
+  "branch": "bolt/a-drives-decisions-are-kept-in-boom",
+  "head": "9f84967723509230f01f1c003ea889df92e64732",
+  "from": {
+    "agent": "fix/a-drives-decisions-are-kept-in-boom-1",
+    "worktree": "fix/a-drives-decisions-are-kept-in-boom-1",
+    "path": "/Users/chuck/.local/share/flume/places/4cc24a519e73/fix--a-drives-decisions-are-kept-in-boom-1",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-14T23:57:13Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "2d9410f5300883effc886cb8d5f53237ea98d397",
+    "on": "693e451d9a2e704c074dcb6ec5edf234291366a0",
+    "submissions": [
+      79
+    ]
+  },
+  "result": "passed",
+  "landed_as": "3f5e01a195aa04b7994a9b74d2c239784c25036e",
+  "drive": "local",
+  "under_test_ms": 25000,
+  "span": "00-06941489777cf3e056ef9c9572c79784-c963488a0b1ee584-01"
+}

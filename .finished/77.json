@@ -1,0 +1,29 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 77,
+  "branch": "bolt/a-drives-decisions-are-kept-in-boom",
+  "head": "e7dc44940a9bb06c677d2ddae588708596efc638",
+  "from": {
+    "agent": "change/crews-design-role-keeps-each-decision-in-boom",
+    "worktree": "change/crews-design-role-keeps-each-decision-in-boom",
+    "path": "/Users/chuck/.local/share/flume/places/4cc24a519e73/change--crews-design-role-keeps-each-decision-in-boom",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-14T23:17:11Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "15e95c6d43254750fc6722ae1475d2b20ccf1157",
+    "on": "76582f4425d7b2514e9d70103f1d4ae1e8d6aaa2",
+    "submissions": [
+      77
+    ]
+  },
+  "result": "passed",
+  "landed_as": "693e451d9a2e704c074dcb6ec5edf234291366a0",
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1",
+  "under_test_ms": 26000,
+  "span": "00-0aabd070e335b1efa2c823793181dfae-6dd2a1e4c42b0ad8-01"
+}
