@@ -8,7 +8,8 @@
 # its workflow, makes no version, tag or release of its own: its jobs are conventional, which checks the commits each
 # push brings, from github.event.before, and publish, which reads the head's Sluice-Tested trailer and runs timber's
 # publish of the pushed commit and then timber follow, the only job granted an ID token, its runs one at a time with
-# none cancelled; no line tags, pushes, commits, or runs gh release, set-version.sh or release.sh, and the tree holds no
+# none cancelled, and which, where the publish fails, prints the answer timber wrote and ends with timber's exit code;
+# no line tags, pushes, commits, or runs gh release, set-version.sh or release.sh, and the tree holds no
 # release.sh. What git-cliff renders under cliff.toml is the contract tier's (tests/contract/test_release.py).
 # Reads: plugin/.claude-plugin/plugin.json .github/workflows/release.yml nix/templates/darwin/flake.nix .config/timber.toml
 # Reads: cliff.toml
@@ -83,3 +84,15 @@ for j in $(jobs); do
 done
 lacks "$(sed -n '/^jobs:/q;p' "$workflow")" "id-token"
 ok "the publish job reads the head's Sluice-Tested trailer, runs timber publish on the pushed commit and then timber follow, is granted id-token and contents write, and runs one at a time with none cancelled; no other job is granted id-token"
+
+# Where timber's publish fails, the step prints the JSON answer timber wrote, its refusal among them, and nothing of its
+# own, and ends with timber's own exit code, before it reads a version (Boom:
+# absent-refused-and-unreadable-are-three-answers).
+failed='          if [ "$published" -ne 0 ]; then
+            cat published.json
+            exit "$published"
+          fi'
+eq "$(sed -n "${published}p" <<< "$publish")" '          timber publish "$GITHUB_SHA" --json > published.json || published=$?'
+eq "$(sed -n "$((published - 1))p" <<< "$publish")" '          published=0'
+eq "$(sed -n "$((published + 1)),$((published + 4))p" <<< "$publish")" "$failed"
+ok "where timber's publish fails, the publish job prints the answer timber wrote, adds nothing, and ends with timber's exit code"
