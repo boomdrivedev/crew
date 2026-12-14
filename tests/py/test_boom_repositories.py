@@ -36,3 +36,26 @@ class TestDeclared:
     def test_its_why_names_the_file_on_the_kits_main(self):
         assert plan.boom_declared_said("sluice", "it is not TOML: x") == (
             "crew can't read .config/boom.toml on sluice's main: it is not TOML: x")
+
+
+class TestRecord:
+    """crew record refuses a kit whose main declares it keeps its decisions in Boom (plan.record_declared_refusal,
+    plan.record_boom_refusal; main-level "crew record refuses a repository that keeps its decisions in Boom", Decision
+    9): naming Boom, the declaration, boom propose and crew claims; a declaration crew can't read is refused naming why;
+    a kit with none keeps its records."""
+
+    def test_record_words_name_boom_its_declaration_boom_propose_and_crew_claims(self):
+        assert plan.record_boom_refusal("sluice", "sluice") == (
+            "sluice keeps its decisions in Boom, as its main's .config/boom.toml declares (repository sluice): propose the "
+            "decision to Boom with boom propose, and put its batch on the claims card with crew claims; crew records no "
+            "decision record of sluice.")
+
+    def test_record_of_a_declared_kit_is_refused_in_those_words(self):
+        assert plan.record_declared_refusal("sluice", {"name": "sluice"}) == plan.record_boom_refusal("sluice", "sluice")
+
+    def test_record_of_a_kit_with_no_declaration_is_not_refused(self):
+        assert plan.record_declared_refusal("crew", {}) is None
+
+    def test_record_of_a_kit_whose_declaration_cant_be_read_is_refused_naming_why(self):
+        assert plan.record_declared_refusal("sluice", {"why": "it holds no key repository"}) == (
+            "crew can't read .config/boom.toml on sluice's main: it holds no key repository, so crew records nothing.")

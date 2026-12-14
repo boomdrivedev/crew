@@ -9793,6 +9793,24 @@ def kit_declared(fleet, label, kit_, fresh):
     return declaration_at(fleet, host, checkout, rev)
 
 
+def record_boom_refusal(kit_, name):
+    """crew record's words for a kit that keeps its decisions in Boom (main-level "crew record refuses a repository that
+    keeps its decisions in Boom", Decision 9): what declares it, and where the decision goes instead."""
+    return (
+        f"{kit_} keeps its decisions in Boom, as its main's {BOOM_TOML} declares (repository {name}): propose the "
+        f"decision to Boom with boom propose, and put its batch on the claims card with crew claims; crew records no "
+        f"decision record of {kit_}."
+    )
+
+
+def record_declared_refusal(kit_, declared):
+    """Why crew record refuses a kit by its declaration (declaration_of), or None where the kit keeps its records in
+    docs/adr/: record_boom_refusal's words where it names a repository, and why where it can't be read (read.1)."""
+    if "name" in declared:
+        return record_boom_refusal(kit_, declared["name"])
+    return boom_declared_said(kit_, declared["why"]) + ", so crew records nothing." if "why" in declared else None
+
+
 def plan_propose(fleet, a):
     """crew plan propose <file> [--replaces <n>]: the planner's proposal, checked against the plan at the tip, written
     open with the next number, waiting on the user alone. Refused, with nothing written,
@@ -19985,6 +20003,9 @@ def record_read(fleet, label, kit_, number, status, alternatives=None):
         f"{checkout} could not be read: {(r.stderr or r.stdout).strip() or f'exit {r.returncode}'}"
     )
     _, now, why = kit.main_now(r.stdout, kit_, here)
+    not why or fail(why)
+    # A kit whose main declares it keeps its decisions in Boom has no record of crew's to read (Decision 9).
+    why = record_declared_refusal(kit_, declaration_at(fleet, here, checkout, now))
     not why or fail(why)
     files = [
         f
