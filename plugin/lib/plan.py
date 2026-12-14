@@ -14955,11 +14955,6 @@ def batch_answer(fleet, a, acts=None):
 # record of a preview of its own, runs no sluice command for one, and reads no kit's policy for it.
 
 
-def dashed(name):
-    """A card's key or a thing as a file's name: each / written -."""
-    return name.replace("/", "-")
-
-
 # What a card's change note says of a preview, by its word (runner.preview_word; Decision 4 of
 # a-cards-preview-is-asked-of-the-runner): "<thing>: Its preview of <h> " and one of these.
 PREVIEW_NOTES = {"asked": "is asked of the runner on {host}", "held": "waits for room on {host}", "coming": "is coming up",
