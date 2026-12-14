@@ -57,6 +57,10 @@ ok "the usage says crew record refuses a kit that keeps its decisions in Boom, r
 has "$usage" "names an accepted"; has "$usage" "claim as <name>@<version> and no decision record of the kit"
 ok "the usage says a unit added directly in a kit that keeps its decisions in Boom names an accepted claim and no record of it"
 
+has "$usage" "crew claims   [--label L]"; has "$usage" "boom accept --waiting --json under the drive's BOOM_DRIVE"
+has "$usage" "one card in the design agent's name, claims/waiting"; has "$usage" "closed when nothing waits"
+ok "the usage gives crew claims, what it reads, its one card and when it closes"
+
 has "$usage" "pushes nothing and levels no host"; has "$usage" "origin/main"; lacks "$usage" "behind GitHub's"
 ok "the usage says a landing pushes nothing and levels no host, and a bolt is cut from origin/main"
 

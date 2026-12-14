@@ -401,6 +401,14 @@
 #                                      .config/boom.toml declares it keeps its decisions in Boom, recording nothing:
 #                                      its decision is proposed with boom propose, its batch put on the claims card
 #                                      with crew claims
+#   crew claims   [--label L]
+#                                      the design agent's, on the drive's machine: every batch that waits on the user
+#                                      in Boom, read from boom accept --waiting --json under the drive's BOOM_DRIVE, on
+#                                      one card in the design agent's name, claims/waiting, a notice that asks nothing,
+#                                      each batch's accept command as Boom gives it grouped by the repositories it
+#                                      binds; changed in place when run again, and closed when nothing waits. Only the
+#                                      user's key accepts, in a terminal; refused elsewhere, and in Boom's words when
+#                                      boom fails or answers in a format other than boom-waiting/1
 #   crew console  up|down <label> [flow] [rail] [board]
 #                                      the drive's console in this host's operator session <label>, starting no
 #                                      agent: a shell tab with crew on its path, and only the tabs named, a flow tab
