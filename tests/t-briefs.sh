@@ -100,3 +100,25 @@ expect_ok crewpy brief madswan operator; unfilled operator "on a runner host"
 lacks "$out" "afterthought/swancloud"
 teams_json mac-studio > "$tf"
 ok "on a runner host the design agent's brief names the teams file's checkouts with the folders it gives, and the operator's names no fleet's"
+
+# The design agent's brief names the drive's repositories that keep their decisions in Boom (main-level "The design
+# agent's brief names the repositories that keep their decisions in Boom", Decision 4 of
+# crews-design-role-keeps-each-decision-in-boom), read in each kept kit's checkout on the box at origin/main as it last
+# fetched it: none yet while no kit's declares it, and atlas-kit once its origin/main holds .config/boom.toml; and it
+# says how a repository moves into Boom, and to put Boom's waiting batches on the claims card.
+for k in atlas-kit breadboard-kit switchboard-kit; do kit chuck-herdr-alpha willdan $k >/dev/null; done
+expect_ok crewpy brief wldn design; unfilled design
+has "$out" "keep their decisions in Boom, as each one's main declares in its \`.config/boom.toml\`: none yet: no repository of the drive keeps its decisions in Boom yet"
+for want in "boom import adr" "boom import rules" "boom-import-drafts/2" "crew claims" "claims/waiting" \
+  "declares it in \`.config/boom.toml\` with the one line \`repository = \"<name>\"\`" "boom propose" "--amends <the version it amends>" \
+  "--source <name>@<version>"; do
+  has "$out" "$want"
+done
+a=$w/atlas-kit/main
+mkdir -p "$a/.config"; printf 'repository = "atlas-kit"\n' > "$a/.config/boom.toml"
+git -C "$a" add .config/boom.toml; git -C "$a" commit -qm "chore: keep its decisions in boom"; git -C "$a" push -q origin HEAD:main
+expect_ok crewpy brief wldn design; unfilled design
+has "$out" "\`.config/boom.toml\`: \`atlas-kit\` (Boom's repository \`atlas-kit\`); every other keeps its decision records in \`docs/adr/\`"
+expect_ok crewpy brief wldn planner
+lacks "$out" "Boom's repository"
+ok "the design agent's brief names each kept kit whose origin/main declares it keeps its decisions in Boom, or none yet, and says how a repository moves into Boom and that Boom's waiting batches go on the claims card"
