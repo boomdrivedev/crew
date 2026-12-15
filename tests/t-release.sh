@@ -10,7 +10,10 @@
 # publish of the pushed commit and then timber follow, the only job granted an ID token, its runs one at a time with
 # none cancelled, and which, where the publish fails, prints the answer timber wrote and ends with timber's exit code,
 # and which, the only job granted packages: write, logs in to ghcr.io before the publish with its own GITHUB_TOKEN in a
-# Docker configuration of its own, beside the drive's store it reaches by its forge identity; no line tags, pushes,
+# Docker configuration of its own, beside the drive's store it reaches by its forge identity, and which, before the
+# publish, installs proto by moonrepo/setup-toolchain pinned by commit and then the moon .prototools pins by proto
+# install moon, the workflow naming no version of moon of its own, a copy without them, with them after the publish or
+# with a version of moon named failing the case; no line tags, pushes,
 # commits, or runs gh release, set-version.sh or release.sh, and the tree holds no release.sh. What git-cliff renders under cliff.toml is the contract tier's (tests/contract/test_release.py).
 # Reads: plugin/.claude-plugin/plugin.json .github/workflows/release.yml nix/templates/darwin/flake.nix .config/timber.toml
 # Reads: cliff.toml
@@ -119,3 +122,38 @@ logged=$(line 'docker="$RUNNER_TEMP/docker"' "$publish")
 eq "$(sed -n "${logged},$((logged + 6))p" <<< "$publish")" "$login"
 has "$publish" 'TIMBER_DRIVE: ${{ vars.TIMBER_DRIVE }}'
 ok "the publish job, alone granted packages: write, writes its own GITHUB_TOKEN for ghcr.io alone into a Docker configuration that DOCKER_CONFIG names before timber publish, and still takes the drive's store from TIMBER_DRIVE"
+
+# The publish job runs moon at the tree's pin: timber's build seam reads crew's build through moon, its one build
+# profile, running moon in crew's checkout, so before timber's publish the job installs proto, by
+# moonrepo/setup-toolchain pinned by commit, and then the moon that .prototools pins, by proto install moon, and no line
+# of the workflow names a version of moon of its own (Boom: tools-at-their-pinned-versions).
+# moonless <workflow>: a line for each way the workflow's publish job breaks that, none where it holds
+moonless() {
+  local workflow=$1 steps setup install published
+  steps=$(job publish | grep -v '^ *#')
+  setup=$(grep -n -E '^ +(- )?uses: moonrepo/setup-toolchain@[0-9a-f]{40}( |$)' <<< "$steps" | head -1 | cut -d: -f1)
+  setup=${setup:-0}
+  install=$(line 'run: proto install moon' "$steps")
+  published=$(line 'timber publish "$GITHUB_SHA"' "$steps")
+  (( setup > 0 )) || echo "the publish job installs no proto by moonrepo/setup-toolchain pinned by commit"
+  (( install > 0 )) || echo "the publish job runs no proto install moon"
+  (( setup == 0 || install == 0 || install > setup )) || echo "the publish job runs proto install moon before it installs proto"
+  (( setup == 0 || setup < published )) || echo "the publish job installs proto after timber publish"
+  (( install == 0 || install < published )) || echo "the publish job installs moon after timber publish"
+  grep -E 'moon-version|moon(@| *[=:]? *)v?[0-9]+\.[0-9]+' "$workflow" | sed 's/^ */the workflow names a version of moon: /'
+}
+
+grep -q -E '^moon = "[0-9]+\.[0-9]+\.[0-9]+"$' "$CREW/.prototools" || fail ".prototools pins no moon"$'\n'"$(cat "$CREW/.prototools")"
+eq "$(moonless "$workflow")" ""
+ok "before timber publish, the publish job installs proto by moonrepo/setup-toolchain pinned by commit and then the moon .prototools pins by proto install moon, and the workflow names no version of moon"
+
+grep -v -e 'moonrepo/setup-toolchain' -e 'proto install moon' "$workflow" > "$T/moonless.yml"
+has "$(moonless "$T/moonless.yml")" "the publish job installs no proto by moonrepo/setup-toolchain pinned by commit"
+has "$(moonless "$T/moonless.yml")" "the publish job runs no proto install moon"
+{ grep -v 'proto install moon' "$workflow"; echo '      - run: proto install moon'; } > "$T/late.yml"
+has "$(moonless "$T/late.yml")" "the publish job installs moon after timber publish"
+sed 's/run: proto install moon$/run: proto install moon 2.6.1/' "$workflow" > "$T/named.yml"
+has "$(moonless "$T/named.yml")" "the workflow names a version of moon: run: proto install moon 2.6.1"
+sed 's|uses: moonrepo/setup-toolchain@[0-9a-f]*|uses: moonrepo/setup-toolchain@v0|' "$workflow" > "$T/unpinned.yml"
+has "$(moonless "$T/unpinned.yml")" "the publish job installs no proto by moonrepo/setup-toolchain pinned by commit"
+ok "a publish job without moon, with moon after timber publish, naming a version of moon or taking setup-toolchain by tag fails the case"
