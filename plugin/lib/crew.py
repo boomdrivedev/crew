@@ -2759,6 +2759,9 @@ def main_tokens(fleet, p, role, self_name):
             "line, and say it opens from their Mac."
         ),
     }
+    if role == "design":  # the design agent's alone, so no other brief reads git for it (teams.10; Decision 4 of
+        # crews-design-role-keeps-each-decision-in-boom)
+        tok["BOOM_KITS"] = plan.boom_kits_said(plan.boom_kits_read(fleet, label, kept))
     tok["ROSTER"] = (
         f"{label}'s main level runs on {p['machine']}, in the `{label}` workspace of each of its sessions: {places}. "
         f"`{label}-design`, the design agent, keeps the design true on main and curates signals; `{label}-planner` plans the drive's "

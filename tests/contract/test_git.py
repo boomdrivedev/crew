@@ -663,3 +663,38 @@ def test_a_record_removed_and_restored_reads_no_earlier_text_at_its_removal(repo
     revised = repo.commit("docs(adr): 0072 revised", {path: "status: accepted\n"})
     assert plan.record_texts(git, revised, path)[3] == "status: rejected\n"
     assert plan.record_texts(git, first, path) == (first, "docs(adr): 0072 proposed", "status: proposed\n", None)
+
+
+def test_a_kits_boom_declaration_is_read_at_a_revision(repo, tmp_path):
+    """plan.BOOM_DECLARATION, which plan.kit_declared runs in a kit's checkout on its drive's main-level host and crew
+    record runs at main now (Decision 2 of crews-design-role-keeps-each-decision-in-boom): a revision holding
+    .config/boom.toml gives its text, one holding none gives no file, and one git can't read is refused naming it
+    (read.1); `last` reads origin/main as this host last fetched it, fetching nothing, or the kit's own main where it
+    has no origin (plan.12, plan.18)."""
+    import plan
+
+    def at(rev):
+        r = script("BOOM_DECLARATION", str(repo.path), rev)
+        return plan.declaration_of(r.returncode, r.stdout, r.stderr, "h")
+
+    without = repo.commit("chore: start", {"README.md": "r\n", ".config/sluice.toml": "x = 1\n"})
+    assert at(without) == {} and at("last") == {}
+    declared = repo.commit("chore: keep decisions in boom", {".config/boom.toml": 'repository = "k"\n'})
+    assert at(declared) == {"name": "k"} and at(without) == {} and at("last") == {"name": "k"}
+    bad = repo.commit("chore: a bad declaration", {".config/boom.toml": "repository = k\n"})
+    assert at(bad)["why"].startswith("it is not TOML: ")
+    why = at("0" * 40)["why"]
+    assert why.startswith("on h: git can't read " + "0" * 40), why
+    repo.git("rm", "-q", "--", ".config/boom.toml")
+    repo.commit("chore: no declaration")
+    kit_with_github(repo, tmp_path)
+    assert at("last") == {}
+    o = tmp_path / "other"
+    (o / ".config").mkdir(exist_ok=True)
+    (o / ".config" / "boom.toml").write_text('repository = "k"\n')
+    subprocess.run(["git", "-C", str(o), "add", ".config/boom.toml"], check=True)
+    subprocess.run(["git", "-C", str(o), "commit", "-qm", "chore: keep decisions in boom"], check=True)
+    subprocess.run(["git", "-C", str(o), "push", "-q", "origin", "main"], check=True)
+    assert at("last") == {}
+    repo.git("fetch", "-q", "origin")
+    assert at("last") == {"name": "k"} and at("main") == {}
