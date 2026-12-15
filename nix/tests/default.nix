@@ -27,6 +27,7 @@ in
     // import ./companions.nix t
     // import ./portless.nix t
     // import ./inputs.nix t
+    // import ./set-version.nix t
     // import ./runner-file.nix t
     // import ./runner-drives.nix t
     // import ./runner-crew-drives.nix t

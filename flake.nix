@@ -26,7 +26,8 @@
     # child call, names its revision and its build and no version, and
     # builds from source with bindgen's libclang on every system; whose
     # set gives Flume's `[set]` the set's version and each tool's where
-    # `services.boomdrive.version` holds the set's tag; and whose set's
+    # `services.boomdrive.version` holds the set's tag, which the host
+    # module gives from this flake's lock; and whose set's
     # Flume, v0.55.0, runs each attached drive's places in a stream of the
     # drive's own, names the own work that holds an agent and reports it
     # once past its limit, reads the host's copy of each repository in its
@@ -201,6 +202,17 @@
           (import ./nix/modules/runner/${platform}.nix { inherit boomdrive; })
           (import ./nix/modules/companions/${platform}.nix { inherit packages; })
           (import file { inherit crit; })
+          # The set's release tag, which the flake that pins the set fills
+          # (Boomdrive's services.boomdrive.version,
+          # the-set-gives-flume-its-versions-in-host-set): for a host that
+          # takes the set through crew's lock, that flake is this one, so
+          # the tag is read from this flake's own lock, and Flume's `[set]`
+          # names the set's version and each tool's. At mkDefault, so a host
+          # that pins the set itself, by a follows of crew's `boomdrive`
+          # input onto its own, gives its own tag from its own lock. Given
+          # whether services.boomdrive-crew is on or off, since it says
+          # which set's module the system imports.
+          { services.boomdrive.version = lib.mkDefault (boomdrive.lib.pinnedTag ./flake.lock "boomdrive"); }
         ];
       };
     in
