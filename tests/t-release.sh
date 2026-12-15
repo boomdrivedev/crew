@@ -6,9 +6,11 @@
 # its paths what a host takes, keeps crew's bump, which cliff.toml no longer holds, and counts a version only on the
 # provenance main's workflow signs; and cliff.toml names no output, so crew takes no release commit. crew's CI, read from
 # its workflow, makes no version, tag or release of its own: its jobs are conventional, which checks the commits each
-# push brings, from github.event.before, and publish, which reads the head's Sluice-Tested trailer and runs timber's
-# publish of the pushed commit and then timber follow, the only job granted an ID token, its runs one at a time with
-# none cancelled, and which, where the publish fails, prints the answer timber wrote and ends with timber's exit code,
+# push brings, from github.event.before, and publish, which runs timber's publish of the commit each push to main
+# brings and then timber follow, timber judging whether sluice landed it, so no step of the job reads a Sluice-Tested
+# trailer and neither the job nor a step of it holds a condition, a copy that reads the trailer, holds one or runs on
+# only some pushes failing the case, the only job granted an ID token, its runs one at a time with none cancelled, and
+# which, where the publish fails, prints the answer timber wrote and ends with timber's exit code,
 # and which, the only job granted packages: write, logs in to ghcr.io before the publish with its own GITHUB_TOKEN in a
 # Docker configuration of its own, beside the drive's store it reaches by its forge identity, and which, before the
 # publish, installs proto by moonrepo/setup-toolchain pinned by commit and then the moon .prototools pins by proto
@@ -75,10 +77,9 @@ ok "the conventional job checks the commits each push brings, from github.event.
 
 # The publish job's steps, its comments left out.
 publish=$(job publish | grep -v '^ *#')
-trailer=$(line "Sluice-Tested" "$publish")
 published=$(line 'timber publish "$GITHUB_SHA"' "$publish")
 followed=$(line "timber follow" "$publish")
-(( trailer > 0 && published > trailer )) || fail "the publish job does not read Sluice-Tested before timber publish"$'\n'"$publish"
+(( published > 0 )) || fail "the publish job runs no timber publish of the pushed commit"$'\n'"$publish"
 (( followed > published )) || fail "the publish job runs no timber follow after timber publish"$'\n'"$publish"
 has "$publish" "id-token: write"
 has "$publish" "contents: write"
@@ -87,7 +88,38 @@ for j in $(jobs); do
   [[ $j == publish ]] || lacks "$(job "$j")" "id-token"
 done
 lacks "$(sed -n '/^jobs:/q;p' "$workflow")" "id-token"
-ok "the publish job reads the head's Sluice-Tested trailer, runs timber publish on the pushed commit and then timber follow, is granted id-token and contents write, and runs one at a time with none cancelled; no other job is granted id-token"
+ok "the publish job runs timber publish on the pushed commit and then timber follow, is granted id-token and contents write, and runs one at a time with none cancelled; no other job is granted id-token"
+
+# The publish job runs on every push to main and asks timber whether the head landed: timber's landing seam reads
+# sluice's log, a landing beside the queue among its landings, and its publish refuses a head that is no landing (Boom:
+# publish-refuses-a-revision-that-has-not-landed). So the workflow runs on each push to main with no filter, no step of
+# the publish job reads the head's Sluice-Tested trailer, which a landing beside does not carry (Boom:
+# a-landing-beside-names-its-own-verdict-passed-with-nothing-run), and neither the job nor a step of it holds a
+# condition.
+# gated <workflow>: a line for each way the workflow keeps its publish from a push to main, none where it publishes each
+gated() {
+  local workflow=$1 steps
+  steps=$(awk -v key="  publish:" '$0 == key { on = 1; next } on && /^  [^ ]/ { exit } on' "$workflow" | grep -v '^ *#')
+  [[ $(awk '/^on:/ { on = 1; next } on && /^[^ ]/ { exit } on' "$workflow") == $'  push:\n    branches: [main]' ]] ||
+    echo "the workflow runs on something other than each push to main"
+  grep -q 'Sluice-Tested' <<< "$steps" && echo "the publish job reads the head's Sluice-Tested trailer"
+  grep -E '^ +(- )?if:' <<< "$steps" | sed 's/^ *\(- \)\{0,1\}/the publish job holds a condition: /'
+  return 0
+}
+
+eq "$(gated "$workflow")" ""
+ok "the workflow runs on each push to main, no step of the publish job reads the head's Sluice-Tested trailer, and neither the job nor a step of it holds a condition"
+
+read_trailer='      - run: git log -1 --format="%(trailers:key=Sluice-Tested,valueonly)" "$GITHUB_SHA"'
+awk -v step="$read_trailer" '$0 == "      - run: proto install moon" { print step } { print }' "$workflow" > "$T/trailer.yml"
+has "$(gated "$T/trailer.yml")" "the publish job reads the head's Sluice-Tested trailer"
+sed "s/^      - run: proto install moon\$/      - if: steps.landed.outputs.tested != ''\\n        run: proto install moon/" "$workflow" > "$T/step.yml"
+has "$(gated "$T/step.yml")" "the publish job holds a condition: if: steps.landed.outputs.tested != ''"
+awk '{ print } $0 == "  publish:" { print "    if: github.event.head_commit.message != '"''"'" }' "$workflow" > "$T/job.yml"
+has "$(gated "$T/job.yml")" "the publish job holds a condition: if: github.event.head_commit.message != ''"
+sed 's/^    branches: \[main\]$/    branches: [main]\n    paths: [plugin\/**]/' "$workflow" > "$T/paths.yml"
+has "$(gated "$T/paths.yml")" "the workflow runs on something other than each push to main"
+ok "a workflow whose publish job reads the head's Sluice-Tested trailer, holds a condition on a step or on the job, or runs on only some pushes to main fails the case"
 
 # Where timber's publish fails, the step prints the JSON answer timber wrote, its refusal among them, and nothing of its
 # own, and ends with timber's own exit code, before it reads a version (Boom:
@@ -140,7 +172,7 @@ moonless() {
   (( setup == 0 || install == 0 || install > setup )) || echo "the publish job runs proto install moon before it installs proto"
   (( setup == 0 || setup < published )) || echo "the publish job installs proto after timber publish"
   (( install == 0 || install < published )) || echo "the publish job installs moon after timber publish"
-  grep -E 'moon-version|moon(@| *[=:]? *)v?[0-9]+\.[0-9]+' "$workflow" | sed 's/^ */the workflow names a version of moon: /'
+  grep -E 'moon-version|moon(@| *[=:]? *)v?[0-9]+\.[0-9]+' "$workflow" | sed -E 's/^ *(- )?/the workflow names a version of moon: /'
 }
 
 grep -q -E '^moon = "[0-9]+\.[0-9]+\.[0-9]+"$' "$CREW/.prototools" || fail ".prototools pins no moon"$'\n'"$(cat "$CREW/.prototools")"
