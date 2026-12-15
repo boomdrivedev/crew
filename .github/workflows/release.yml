@@ -45,7 +45,9 @@ jobs:
   # into a Docker configuration of the job's own, as `docker login` writes one, and names it in DOCKER_CONFIG, where
   # timber's registry profile reads the host's Docker credential at the moment of use (Boom: timber-keeps-no-credential,
   # the-registry-store-checks-a-tag-before-and-after-its-put). GitHub makes the token for the job and ends it with the
-  # job, so the job holds no host key and no stored token. The publish names the version, if the landing
+  # job, so the job holds no host key and no stored token. timber's build seam reads crew's build through moon, its one
+  # build profile, so before the publish the job installs proto and then the moon that .prototools pins, as Boomdrive's
+  # publish job does (Boom: tools-at-their-pinned-versions). The publish names the version, if the landing
   # changed what a host takes of crew, and tags it; `timber follow` then moves each channel that follows each publish
   # to it. Where the publish fails, the step prints the JSON answer timber wrote, its refusal among them, and ends with
   # timber's own exit code (Boom: absent-refused-and-unreadable-are-three-answers); the follow writes its answer to the
@@ -78,6 +80,15 @@ jobs:
             echo "$GITHUB_SHA has no Sluice-Tested trailer: no landing of sluice's, so nothing is published"
           fi
           echo "tested=$tested" >> "$GITHUB_OUTPUT"
+      # proto, and then the moon that .prototools pins, as crew's shell installs its application tools, so the moon that
+      # timber's build seam runs to read crew's build is the one crew's tree pins (Boom: tools-at-their-pinned-versions).
+      # The action installs no tool of .prototools by itself, so no Python and no uv, which nothing of the publish runs,
+      # crew's component having no outputs; it puts proto's shims first on PATH, so moon runs at the pin. Pinned by
+      # commit, as Boomdrive's publish job pins it, since this job holds the ID token and packages: write.
+      - if: steps.landed.outputs.tested != ''
+        uses: moonrepo/setup-toolchain@966619d7b96f9e64b8b672ae3e1f70dc3aeb6dfc # v0.6.5
+      - if: steps.landed.outputs.tested != ''
+        run: proto install moon
       # The login: the job's GITHUB_TOKEN as its Docker credential for ghcr.io alone, so no other registry that
       # TIMBER_REGISTRY could name is sent it, kept in the runner's temporary folder, which GitHub empties as the job
       # ends.
