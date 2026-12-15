@@ -18,11 +18,22 @@
   inputs = {
     # Boomdrive's set at its release tag, whose module the host module
     # imports, and whose runner, `packages.<system>.boomdrive`, the runner's
-    # module runs: v0.55.12, whose runner takes each drive's cloud drive
+    # module runs: v0.59.2, whose runner takes each drive's cloud drive
     # from the repositories host.toml registers and links none by its name,
     # and passes a crew part that a change of Flume's status wakes once in
-    # each 15 seconds at most; and whose set's Flume, v0.52.0, writes those
-    # repositories into host.toml and is each place's one submitter,
+    # each 15 seconds at most, reading Flume's status once in each pass;
+    # whose runner starts each of its processes through weir-resident's
+    # child call, names its revision and its build and no version, and
+    # builds from source with bindgen's libclang on every system; whose
+    # set gives Flume's `[set]` the set's version and each tool's where
+    # `services.boomdrive.version` holds the set's tag, which the host
+    # module gives from this flake's lock; and whose set's
+    # Flume, v0.55.0, runs each attached drive's places in a stream of the
+    # drive's own, names the own work that holds an agent and reports it
+    # once past its limit, reads the host's copy of each repository in its
+    # own process with no git, takes an account up to 100 where a pool
+    # states no threshold, writes those repositories into host.toml and is
+    # each place's one submitter,
     # claiming its worktree in sluice host; a submit reads its base's
     # records first, so a landed place is never submitted again; its held
     # start on Linux begins, under the PATH a start with no hold has;
@@ -37,7 +48,13 @@
     # variable, `services.flume.settings.agents.drive_variables =
     # [ "BOOM_DRIVE" ]`, so each agent runs boom against its place's drive
     # (flumes-agents-take-booms-drive-variable-where-boom-is-on); a host's
-    # own list, `[ ]` among them, replaces it. Its sluice is v0.126.0, which
+    # own list, `[ ]` among them, replaces it. Its sluice is v0.133.0, which
+    # keeps each worktree's claim in its store of the host, `sluice_host`,
+    # and reads none in `sluice_local`; takes each landing on a base into
+    # each branch it made from that base; runs the early check of each
+    # held worktree where `[conflicts] early_check` is unset; fetches a
+    # run's locked dependencies first where its policy holds it from the
+    # network; gives a manual branch's gate its count of approvals; and
     # takes a claimed worktree's submission only from its claimant, and,
     # until its host answers a change, sends its client a `stderr` line
     # every ten seconds, which Flume's submit passes over, so a slow submit
@@ -60,7 +77,7 @@
     # a pane Flume opens runs Flume's pane shell on Linux as on macOS.
     # Its set holds no crew, so the lock holds one crew, this flake's. Its
     # inputs stay as Boomdrive locks them.
-    boomdrive.url = "github:boomdrivedev/boomdrive/v0.55.12";
+    boomdrive.url = "github:boomdrivedev/boomdrive/v0.59.2";
     # Boomdrive's nixpkgs, so crew's package is built from the same nixpkgs
     # as the set's, whose paths the family's cache holds (Boomdrive core.47).
     nixpkgs.follows = "boomdrive/nixpkgs";
@@ -185,6 +202,17 @@
           (import ./nix/modules/runner/${platform}.nix { inherit boomdrive; })
           (import ./nix/modules/companions/${platform}.nix { inherit packages; })
           (import file { inherit crit; })
+          # The set's release tag, which the flake that pins the set fills
+          # (Boomdrive's services.boomdrive.version,
+          # the-set-gives-flume-its-versions-in-host-set): for a host that
+          # takes the set through crew's lock, that flake is this one, so
+          # the tag is read from this flake's own lock, and Flume's `[set]`
+          # names the set's version and each tool's. At mkDefault, so a host
+          # that pins the set itself, by a follows of crew's `boomdrive`
+          # input onto its own, gives its own tag from its own lock. Given
+          # whether services.boomdrive-crew is on or off, since it says
+          # which set's module the system imports.
+          { services.boomdrive.version = lib.mkDefault (boomdrive.lib.pinnedTag ./flake.lock "boomdrive"); }
         ];
       };
     in

@@ -46,16 +46,16 @@
         "worktrunk": "worktrunk"
       },
       "locked": {
-        "lastModified": 1797084191,
-        "narHash": "sha256-S1dL7YAP/Tq4fvKTZGTB5G1Wl6l/l5+r/biNnTYuVnA=",
+        "lastModified": 1797304789,
+        "narHash": "sha256-4AUx/dxDaTstXcbut0ba4KlYDipVcBdOZ49pOmLkISM=",
         "owner": "boomdrivedev",
         "repo": "boomdrive",
-        "rev": "d37cabbfe91aeb22a7601c1a69976b0ef512adbc",
+        "rev": "801f25b78084654cb78ad661ea5af3a98c07810c",
         "type": "github"
       },
       "original": {
         "owner": "boomdrivedev",
-        "ref": "v0.55.12",
+        "ref": "v0.59.2",
         "repo": "boomdrive",
         "type": "github"
       }
@@ -131,16 +131,16 @@
         ]
       },
       "locked": {
-        "lastModified": 1797052756,
-        "narHash": "sha256-QkGWG4K40terX2Pl7Owwekx7jXOiuyVzK1A21mhgbdg=",
+        "lastModified": 1797196408,
+        "narHash": "sha256-eZuMDvafvNaGfNRbR4koNe2bbILwGyMe+S1oSHGnOFA=",
         "owner": "boomdrivedev",
         "repo": "flume",
-        "rev": "ddd49f472d86998b0ffb3f8c708fc99f8f83a9e3",
+        "rev": "150da3e2b102995fbb44fbe9f09bdc41a5540c31",
         "type": "github"
       },
       "original": {
         "owner": "boomdrivedev",
-        "ref": "v0.52.0",
+        "ref": "v0.55.0",
         "repo": "flume",
         "type": "github"
       }
@@ -379,16 +379,16 @@
         ]
       },
       "locked": {
-        "lastModified": 1797053075,
-        "narHash": "sha256-25E7z48bz+I7MlvGjiwwJYfqNnM0e1/y4fY0AHY6Vi4=",
+        "lastModified": 1797283137,
+        "narHash": "sha256-LWL2ej4OTVVetnq78dZcE6q4i4yndW/fLWPpx2gBduA=",
         "owner": "boomdrivedev",
         "repo": "sluice",
-        "rev": "92f0b748dc952e23c6b8b55696bee124c5231373",
+        "rev": "be84fe883386461f8d5d187d7ecb25dbd8522caa",
         "type": "github"
       },
       "original": {
         "owner": "boomdrivedev",
-        "ref": "v0.126.0",
+        "ref": "v0.133.0",
         "repo": "sluice",
         "type": "github"
       }
