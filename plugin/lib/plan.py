@@ -5047,12 +5047,14 @@ def batch_waits(units, due, unanswered, noted=None):
     held = sorted({unanswered[u] for u in units if u in unanswered and u not in due})
     notes = sorted({noted[u] for u in units if u in noted and u not in due and u not in unanswered})
     said = (
-        [f"{either(late)} {'has' if len(late) == 1 else 'have'} not been in a batch, which is due"] if late else []
-    ) + (
-        [f"the user has not answered batch{'' if len(held) == 1 else 'es'} {joined([str(n) for n in held])}"]
-        if held
-        else []
-    ) + ([notes_said(notes)] if notes else [])
+        ([f"{either(late)} {'has' if len(late) == 1 else 'have'} not been in a batch, which is due"] if late else [])
+        + (
+            [f"the user has not answered batch{'' if len(held) == 1 else 'es'} {joined([str(n) for n in held])}"]
+            if held
+            else []
+        )
+        + ([notes_said(notes)] if notes else [])
+    )
     return "; ".join(said) or None
 
 
@@ -13802,7 +13804,9 @@ def notes_answer_refusal(n, entries, kind):
     if keys and all(k in settled for k in keys):
         return f"{head}: {settled[keys[0]]}"
     of = lambda e: re.fullmatch(rf"batch/{n}(?:-\d+)?", e.get("Key") or "") and not e.get("Refused")
-    noted = any(e.get("Act") in ("card.close", "batch.close") and read_with_notes(e.get("Outcome")) for e in entries if of(e))
+    noted = any(
+        e.get("Act") in ("card.close", "batch.close") and read_with_notes(e.get("Outcome")) for e in entries if of(e)
+    )
     if noted:
         return f"{head}: its notes were answered already"
     answered = pane_answered(entries)
@@ -13834,7 +13838,9 @@ def notes_answer(fleet, a):
     not why or fail(why)
     bolts = next((bs for m, bs in notes_bolts(entries, plan_of(fleet, label)) if m == n), [])
     if not record.emit(label, NOTES_ANSWERED, [f"batch/{n}"], Key=f"batch/{n}", Batch=str(n), Chars=len(a.words)):
-        print(f"batch {n}'s notes: crew could not record your answer, as said above, so its bolts are still held; run it again")
+        print(
+            f"batch {n}'s notes: crew could not record your answer, as said above, so its bolts are still held; run it again"
+        )
         return
     print(
         f"batch {n}'s notes answered: "
@@ -14968,21 +14974,25 @@ def rail_rows(fleet, found, sv, props, times, held=None, runs=None):
                 known = lands[0]
             else:  # in a batch whose card the user has answered (briefs.12)
                 lands = (
-                    [
-                        f"lands once {either(outside)} "
-                        + ("has" if len(outside) == 1 else "have")
-                        + " been in a batch, which is due for them"
-                    ]
-                    if outside
-                    else []
-                ) + (
-                    [
-                        f"lands once you have answered batch{'' if len(unread) == 1 else 'es'} "
-                        f"{joined([str(n) for n in unread])}"
-                    ]
-                    if unread
-                    else []
-                ) + ([notes_said(notes)] if notes else [])
+                    (
+                        [
+                            f"lands once {either(outside)} "
+                            + ("has" if len(outside) == 1 else "have")
+                            + " been in a batch, which is due for them"
+                        ]
+                        if outside
+                        else []
+                    )
+                    + (
+                        [
+                            f"lands once you have answered batch{'' if len(unread) == 1 else 'es'} "
+                            f"{joined([str(n) for n in unread])}"
+                        ]
+                        if unread
+                        else []
+                    )
+                    + ([notes_said(notes)] if notes else [])
+                )
                 batches = list(unread) if not outside else []
             # A started bolt holds its fixes as Flume places, read from the runner's records (Decision 10).
             fixes = (
