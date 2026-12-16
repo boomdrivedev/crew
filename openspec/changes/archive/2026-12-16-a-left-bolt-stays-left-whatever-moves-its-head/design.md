@@ -28,7 +28,11 @@ Rules this design relies on: `state.3` and `roles.2` (a bolt lands on proof or o
 
 `left_now` gives every row the card or the record leaves, at its head now, whatever head the leave was recorded at, and a tick on the answered card lifts no leave. The raise keeps the recorded leave of each bolt of the kit the plan still holds that is no row now, its host unread or its work not proven, so a leave survives a fix that makes the bolt unproven for a while. A bolt that lands leaves the plan and the raise's next set. `left_of`, which the rail, `crew bolts` and `crew _reported` read from the record alone, gives the bolt at its head now, or at the leave's head where its head can't be read.
 
+Both ways the user leaves a bolt are one leave: a stop `crew bolt leave` records in ops's pane, and a row cleared on a send, which the raise records in `landing.left`. `left_now` already read them as one, the rail says "left by you" of both, and a cleared row fell into the same lapse: once its head moved, it landed on proof.
+
 Alternative: keep the leave per head and record it again at each move. Not taken: a move between two reads is a window in which the bolt reads not left, the window the signal fell in.
+
+Alternative: hold only `crew bolt leave`'s stop across head moves, as the brief names it. Not taken: a row the user cleared on a send would still land on proof once a fix moved it. That is the same fault, and the person's word is no different.
 
 ### Decision 2: A left bolt's send stands at the head it named alone
 
