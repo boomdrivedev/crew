@@ -5,7 +5,7 @@ Each check runs as written from the worktree's root. `t-release` is the `tests` 
 ## 1. The publish job is one step of timber's action
 
 - [x] 1.1 `.github/workflows/release.yml` holds one job, `publish`, whose one step is `boomdrivedev/timber-action@v1` with `registry` and `drive` from `TIMBER_REGISTRY` and `TIMBER_DRIVE`, and which keeps its trigger, grants and concurrency group. `tests/t-release.sh` holds that job, its trigger and its registry's inputs, and no longer holds the conventional, login, printed-answer and moon cases (design, Decisions 1 and 2; Task notes 1.1): verify `tests/suite t-release` ends with "0 failed".
-- [ ] 1.2 `tests/t-release.sh`'s `onestep` finds no break in the tree's workflow, and names each break in a copy with a `run:` step added, a second `uses:` step, or the action at `@main` (design, Decisions 1 and 4; Task notes 1.2): verify `tests/suite t-release` ends with "0 failed".
+- [x] 1.2 `tests/t-release.sh`'s `onestep` finds no break in the tree's workflow, and names each break in a copy with a `run:` step added, a second `uses:` step, or the action at `@main` (design, Decisions 1 and 4; Task notes 1.2): verify `tests/suite t-release` ends with "0 failed".
 - [ ] 1.3 `tests/t-release.sh`'s `setups` finds no Nix, cache, devenv, setup action, proto or moon in the tree's workflow, and names each in a copy with `cachix/install-nix-action`, `moonrepo/setup-toolchain` or `proto install moon` added (design, Decisions 3 and 4; Task notes 1.3): verify `tests/suite t-release` ends with "0 failed".
 
 ## 2. The prose follows

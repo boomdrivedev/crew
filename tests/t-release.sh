@@ -6,8 +6,10 @@
 # its paths what a host takes, keeps crew's bump, which cliff.toml no longer holds, and counts a version only on the
 # provenance main's workflow signs; and cliff.toml names no output, so crew takes no release commit. crew's CI, read from
 # its workflow, makes no version, tag or release of its own: its one job is publish, which on each push to main uses
-# boomdrivedev/timber-action@v1, the action publishing the pushed commit and following each version it named, timber
-# judging whether sluice landed it, so no step of the job reads a Sluice-Tested trailer and neither the job nor a step
+# boomdrivedev/timber-action@v1, its one step, the action publishing the pushed commit and following each version it
+# named, so the job holds no other step and no run: and no line runs timber, a copy with a run: step, a second uses:
+# step, the action at @main or a line that runs timber failing the case; timber judges whether sluice landed the
+# pushed commit, so no step of the job reads a Sluice-Tested trailer and neither the job nor a step
 # of it holds a condition, a copy that reads the trailer, holds one or runs on only some pushes failing the case; it is
 # the only job granted an ID token and packages: write, its runs one at a time with none cancelled, and its step gives
 # the action registry from the variable TIMBER_REGISTRY and drive from TIMBER_DRIVE and no other input, the action
@@ -55,6 +57,8 @@ ok "cliff.toml names no output, so crew takes no release commit"
 
 # job <name>: the lines of the workflow's job, from its key to the next job's, or the comment above it
 workflow="$CREW/.github/workflows/release.yml"
+# action: the publish job's one step
+action='      - uses: boomdrivedev/timber-action@v1'
 job() { awk -v key="  $1:" '$0 == key { on = 1; next } on && /^  [^ ]/ { exit } on' "$workflow"; }
 # jobs: the workflow's jobs, by their keys under jobs:
 jobs() { awk '/^jobs:/ { on = 1; next } on && /^[^ #]/ { exit } on && /^  [a-z][a-z0-9_-]*:$/ { sub(/^  /, ""); sub(/:$/, ""); print }' "$workflow"; }
@@ -77,6 +81,37 @@ done
 lacks "$(sed -n '/^jobs:/q;p' "$workflow" | grep -v '^ *#')" "id-token"
 ok "the publish job uses timber's action, is granted id-token and contents write, and runs one at a time with none cancelled; no other job is granted id-token"
 
+# The publish job is one step of timber's own action, which installs timber, writes its settings and runs its publish
+# and each follow, so the job holds no step of its own and no line of the workflow runs timber (Boom:
+# a-tool-runs-in-a-workflow-only-as-one-step-of-its-own-action, mains-ci-job-runs-timber-follow-after-its-publish).
+# onestep <workflow>: a line for each way the publish job breaks that, none where it holds
+onestep() {
+  local workflow=$1 steps count
+  steps=$(awk -v key="  publish:" '$0 == key { on = 1; next } on && /^  [^ ]/ { exit } on' "$workflow" | grep -v '^ *#')
+  count=$(grep -c '^      - ' <<< "$steps")
+  (( count == 1 )) || echo "the publish job holds $count steps"
+  grep '^      - ' <<< "$steps" | grep -v -x -F '      - uses: boomdrivedev/timber-action@v1' |
+    sed "s/^      - /the publish job has a step other than timber's action at v1: /"
+  grep -E '^ +(- )?run:' <<< "$steps" | sed -E 's/^ *(- )?/the publish job runs a command: /'
+  grep -v '^ *#' "$workflow" | grep -E '(^|[^[:alnum:]_/-])timber[[:space:]]+[a-z-]' | sed -E 's/^ *(- )?/the workflow runs timber: /'
+  return 0
+}
+
+eq "$(onestep "$workflow")" ""
+ok "the publish job holds one step, which uses boomdrivedev/timber-action@v1, and no line of the workflow runs timber"
+
+{ cat "$workflow"; echo '      - run: echo published'; } > "$T/run.yml"
+has "$(onestep "$T/run.yml")" "the publish job holds 2 steps"
+has "$(onestep "$T/run.yml")" "the publish job runs a command: run: echo published"
+awk -v action="$action" '$0 == action { print "      - uses: actions/checkout@v5" } { print }' "$workflow" > "$T/checkout.yml"
+has "$(onestep "$T/checkout.yml")" "the publish job holds 2 steps"
+has "$(onestep "$T/checkout.yml")" "the publish job has a step other than timber's action at v1: uses: actions/checkout@v5"
+sed 's|uses: boomdrivedev/timber-action@v1$|uses: boomdrivedev/timber-action@main|' "$workflow" > "$T/main.yml"
+eq "$(onestep "$T/main.yml")" "the publish job has a step other than timber's action at v1: uses: boomdrivedev/timber-action@main"
+{ cat "$workflow"; echo '      - run: timber follow "$version"'; } > "$T/follow.yml"
+has "$(onestep "$T/follow.yml")" 'the workflow runs timber: run: timber follow "$version"'
+ok "a publish job with a run: step added, a second uses: step, the action at @main or a line that runs timber fails the case"
+
 # The publish job runs on every push to main and asks timber whether the head landed: timber's landing seam reads
 # sluice's log, a landing beside the queue among its landings, and its publish refuses a head that is no landing (Boom:
 # publish-refuses-a-revision-that-has-not-landed). So the workflow runs on each push to main with no filter, no step of
@@ -97,7 +132,6 @@ gated() {
 eq "$(gated "$workflow")" ""
 ok "the workflow runs on each push to main, no step of the publish job reads the head's Sluice-Tested trailer, and neither the job nor a step of it holds a condition"
 
-action='      - uses: boomdrivedev/timber-action@v1'
 read_trailer='      - run: git log -1 --format="%(trailers:key=Sluice-Tested,valueonly)" "$GITHUB_SHA"'
 awk -v step="$read_trailer" -v action="$action" '$0 == action { print step } { print }' "$workflow" > "$T/trailer.yml"
 has "$(gated "$T/trailer.yml")" "the publish job reads the head's Sluice-Tested trailer"
