@@ -1615,7 +1615,7 @@ class TestMore:
         p = d["drives"][0]
         assert sorted(d) == ["drives", "from", "read_at", "unread"]
         assert sorted(p) == ["asking", "attention", "bolt_plan", "cards", "construction", "environments", "fixing", "holds", "hosts", "inception",
-                             "kits", "label", "operation", "plan", "records", "runs"]
+                             "kits", "label", "notes", "operation", "plan", "records", "runs"]
         assert p["kits"] == ["breadboard-kit", "switchboard-kit"]
         te = next(b for b in p["construction"] if b["bolt"] == "tenant-environments")
         assert sorted(te) == ["bolt", "fixes", "goal", "head", "host", "landing", "markers", "record", "repo", "state", "stays", "stream",
@@ -1799,6 +1799,18 @@ class TestViews:
         assert mine[0] == "wldn plan  2 in flight  1 planned  1 queued  1 proposal open"
         assert mine[6:] == ["✓ proposal 2 by wldn-planner  Tenants get d.  no card open", "  switchboard-kit  next  apex-zones",
                             "  queued  1 in switchboard-kit", "! bolt board-done: every unit has landed on main, and the bolt is still in the plan"]
+
+    def test_the_planner_reads_each_batch_whose_notes_wait_on_its_answer(self):
+        """A batch the user sent back with notes holds its bolts' landing until the planner answers them (the fix
+        a-sent-back-batch-holds-its-bolts): its band names the batch, the bolts it holds and the command that records its
+        answer, and the line goes once the answer is recorded."""
+        noted = [dict(Act="review.batch", Batch="257", Units="a:tenant-environments@aaa1 b:tenant-environments@bbb1", At=ago(30), On=[]),
+                 dict(Act="card.close", Key="batch/257", Card="req_b", State="closed", Outcome="Read; 1 note for its unit", At=ago(20),
+                      On=["batch/257"])]
+        line = "  batch 257  its notes wait on your answer, holding tenant-environments  crew answer batch/257 once you have acted on them"
+        assert line in view("wldn-planner", logs=noted)
+        answer = dict(Act="stage.answer", Key="batch/257", Batch="257", On=["batch/257"], At=ago(10))
+        assert not any("batch 257" in l for l in view("wldn-planner", logs=noted + [answer]))
 
     def test_each_bolt_in_flight_or_planned_is_led_by_its_product_and_names_no_team(self):
         lines = board.agent_views(data())["views"]["wldn-planner"]

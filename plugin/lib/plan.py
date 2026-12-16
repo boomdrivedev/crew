@@ -3741,7 +3741,10 @@ def answer(fleet, a):
     what crew could not read when it can't tell, as while the runner holds the launch or has carried no status of the
     place (read.1); and when no launch of the work stands, naming each drive whose requests crew could not read
     (runner.unfound_launch). A stop-short whose agent Flume keeps open is answered as any
-    other, the retry naming its stage reaching that session (flume 49)."""
+    other, the retry naming its stage reaching that session (flume 49). Naming a batch, batch/<n>, it is the planner's
+    answer to that batch's notes (notes_answer)."""
+    if re.fullmatch(r"batch/\d+", a.work or ""):
+        return notes_answer(fleet, a)
     label = launch_label(fleet, a.work, default_label(fleet, a))
     CONTEXT["label"], seen = label, {}
 
@@ -3763,7 +3766,8 @@ def answer_place(w, named, words):
     as requests name it, the host whose runner took it and retries it, its place, and the stage, or the submission,
     run again. A bolt's base place is refused first while a review batch holding a change of its units waits on the
     user's answer, naming each and how the user answers it (batch_retry_refusal; the fix
-    a-bolt-waiting-on-a-batch-holds-its-submission), whatever its stage, since its submission lands the bolt."""
+    a-bolt-waiting-on-a-batch-holds-its-submission), or on the planner's answer to its notes (notes_retry_refusal; the
+    fix a-sent-back-batch-holds-its-bolts), whatever its stage, since its submission lands the bolt."""
     requests = requests_of(w).recs("Request")
     launch, why = runner.named_launch(requests, named)
     not why or fail(why)
@@ -3772,7 +3776,9 @@ def answer_place(w, named, words):
     # a bolt's submission waits on each batch of its work the user has not answered (briefs.12)
     if work.startswith("bolt/"):
         units = [u.name() for u in w.plan.units_of(work.split("/", 1)[1])]
-        why = batch_retry_refusal(work, batches_waiting(w.entries(), units), w.label)
+        why = batch_retry_refusal(work, batches_waiting(w.entries(), units), w.label) or notes_retry_refusal(
+            work, notes_holding(w.entries(), units), w.label
+        )
         not why or fail(why)
     s = runner.piece_stage(requests, w.runners(), launch)
     n = runner.number(launch.get("Request"))
@@ -3984,15 +3990,17 @@ def landing_unready(work, verified, fixes):
     return f"{either(sorted(fixes))} is in flight on it" if fixes else None
 
 
-def landing_facts(bolt, kit_name, work, head, at, due, unanswered, read_in, moved, pr):
+def landing_facts(bolt, kit_name, work, head, at, due, unanswered, read_in, moved, pr, noted=None):
     """The landing card's facts as cards.landing_card takes them, once the bolt reads proven by its kit (landing_unready):
     the bolt, its kit, its units and chores, the batch each unit was last read in (read_in), its head and when sluice
     landed it there (at), how many landings main has had since the bolt last met it (moved), and sluice's pull request
     at the head (pr) or None. None while a unit's latest change waits for a batch (due), or has been in one whose
     card the user has not answered (unanswered, awaiting_answer), since a bolt lands only once each has been in a batch
-    the user has answered (briefs.12); a chore is in no batch."""
+    the user has answered (briefs.12), or in one the user sent back with notes that wait on the planner's answer
+    (noted, awaiting_notes; the fix a-sent-back-batch-holds-its-bolts), so no land of it is posted, on proof or on a
+    send, before its notes are acted on; a chore is in no batch."""
     units = [n for n, kind, _ in work if kind == "unit"]
-    if any(u in due or u in unanswered for u in units):
+    if any(u in due or u in unanswered or u in (noted or {}) for u in units):
         return None
     return dict(
         bolt=bolt,
@@ -5029,19 +5037,22 @@ def bolt_work(fleet, label, kit, moves):
     return out
 
 
-def batch_waits(units, due, unanswered):
+def batch_waits(units, due, unanswered, noted=None):
     """Why a bolt that otherwise reads proven has no landing card yet (briefs.12), as landing_facts holds it: the units
     whose latest change no batch has held (due), then the batches holding a unit's latest change whose card the user
-    has not answered (unanswered, {unit: batch}); None when neither holds it."""
+    has not answered (unanswered, {unit: batch}), then those whose notes wait on the planner's answer (noted, {unit:
+    batch}, notes_said); None when none holds it."""
+    noted = noted or {}
     late = [u for u in units if u in due]
     held = sorted({unanswered[u] for u in units if u in unanswered and u not in due})
+    notes = sorted({noted[u] for u in units if u in noted and u not in due and u not in unanswered})
     said = (
         [f"{either(late)} {'has' if len(late) == 1 else 'have'} not been in a batch, which is due"] if late else []
     ) + (
         [f"the user has not answered batch{'' if len(held) == 1 else 'es'} {joined([str(n) for n in held])}"]
         if held
         else []
-    )
+    ) + ([notes_said(notes)] if notes else [])
     return "; ".join(said) or None
 
 
@@ -5110,6 +5121,7 @@ def land_facts(fleet, label, plan, b, t, fixes_hold=True):
     _, came = kit_git(fleet, t, main, "log", "-1", "--format=%(trailers:key=Sluice-From,valueonly)", head)
     crossed = crossed_changes(plan, st)  # a crossed unit's change, once landed on its bolt (Decision 13)
     due, unanswered = {u for u, *_ in due_changes(plan, entries, crossed)}, awaiting_answer(entries, crossed)
+    noted = awaiting_notes(entries, crossed)  # a batch sent back with notes holds its bolts for the planner's answer
     came = came.strip()
     card = landing_facts(
         bolt,
@@ -5122,9 +5134,10 @@ def land_facts(fleet, label, plan, b, t, fixes_hold=True):
         read_in,
         int(moved),
         pull_of(came, forge(fleet, t)) if pull_of(came, "") else None,
+        noted,
     )
     if not card:
-        return None, batch_waits([n for n, kind, _ in work if kind == "unit"], due, unanswered)
+        return None, batch_waits([n for n, kind, _ in work if kind == "unit"], due, unanswered, noted)
     held = (
         {}
         if fixes_hold
@@ -12829,7 +12842,8 @@ def bolts_data(fleet, labels, found, sv, errors, bolt=None, runs=None, logs=None
     of teams-cross-to-flume-as-their-bolts-land), read once for the command (runs, as Stages takes them, read when
     first needed where not given). Each started bolt carries its head and its landing as its drive's run record
     holds it (logs, {label: entries, or why they can't be read}; landing_phase), queued, again or rejected, each its
-    own state (landing_record), and a drive whose record can't be read says why (record_error). With bolt, that
+    own state (landing_record), and the batches the user sent back with notes that hold it until the planner answers
+    them (notes, awaiting_notes), and a drive whose record can't be read says why (record_error). With bolt, that
     bolt alone."""
     data = {
         "drives": [],
@@ -12847,6 +12861,13 @@ def bolts_data(fleet, labels, found, sv, errors, bolt=None, runs=None, logs=None
                 part["plans"].append({"repo": repo, "plan": None, "bolts": [], "queue": []})
                 continue
             st = Stages(fleet, plan, sv, runs, pl)
+            # the batches sent back with notes that hold a unit's latest change until the planner answers them
+            # (awaiting_notes; the fix a-sent-back-batch-holds-its-bolts)
+            noted = (
+                awaiting_notes(log, crossed_changes(plan, st))
+                if isinstance(log, list) and any(started(b) for b in plan.bolts())
+                else {}
+            )
             bolts = []
             for b in plan.bolts():
                 if bolt not in (None, b.name()):
@@ -12901,6 +12922,7 @@ def bolts_data(fleet, labels, found, sv, errors, bolt=None, runs=None, logs=None
                         landing_record=landing_phase(log, b.name()) if crossed and isinstance(log, list) else None,
                         carries=bk.get("carries") or {},
                         carries_error=bk.get("carries_error"),
+                        notes=sorted({noted[u["unit"]] for u in units if u["unit"] in noted}),
                     )
                 )
             queue = (
@@ -12922,7 +12944,8 @@ def bolts_text(data):
     stage, each fix with its stage, the
     queue by repo with each unit's and chore's sources, and each host that did not answer. A started bolt's host and
     stream are on its head line (runner.stream_said), with its landing as the run record holds it, queued, again or
-    rejected, each in words of its own (phase_said), and a crossed piece's line says its stage as the runner's records give it, its
+    rejected, each in words of its own (phase_said), and the batches whose notes hold its landing until the planner
+    answers them (notes_said), and a crossed piece's line says its stage as the runner's records give it, its
     Flume place in its place's stead and what goes with its stage after (runner.piece_said); each runner that could not
     be read is named, the stages of the work it runs unknown (Decision 14 of teams-cross-to-flume-as-their-bolts-land)."""
     lines = []
@@ -12950,6 +12973,8 @@ def bolts_text(data):
                 carry = carries_said(b.get("carries"), b.get("carries_error"))
                 if carry:
                     lines.append(f"  landing: held: {carry}")
+                if b.get("notes"):  # a batch sent back with notes holds it until the planner answers them
+                    lines.append(f"  landing: held: {notes_said(b['notes'])}")
                 if b.get("verification"):
                     lines.append(f"  verification: {b['verification']['state']}, {b['verification']['said']}")
                 for u in b["units"]:
@@ -13637,6 +13662,188 @@ def batch_retry_refusal(work, batches, label):
         + (f"it on its card, {keys}" if one else f"each on its card, {keys}")
         + ", or in their own words in the planner's or the operator's pane, which that agent records with "
         f'crew card answer batch/{ns[0] if one else "<n>"} --excerpt "<their words>" --label {label}'
+    )
+
+
+# The planner's answer to a batch's notes, crew answer batch/<n>, is the act crew answer already records, stage.answer,
+# on batch/<n> with the batch's number as Batch (Decision 2 of a-sent-back-batch-holds-its-bolts).
+NOTES_ANSWERED = "stage.answer"
+
+
+def read_with_notes(outcome):
+    """Whether a batch's close, its card's or crew's own, recorded a read that gave notes, as read_outcome words it,
+    the notes counted or not: any read but "Read; no notes" (review-batches). A decision of facts alone (code.7)."""
+    return isinstance(outcome, str) and outcome.startswith("Read; ") and outcome != read_outcome(0)
+
+
+@once_over
+def notes_waiting(entries):
+    """The batches whose notes wait on the planner's answer (boomdrive-design's ruling of 2026-12-16; the fix
+    a-sent-back-batch-holds-its-bolts), from the run record's entries, oldest first, as {n: when its notes were read}:
+    a card of batch n closed, or crew's own close of it recorded, with a read that gave notes (read_with_notes), not
+    refused and not lost, and no answer of the planner's to its notes after it, crew answer batch/<n> (NOTES_ANSWERED
+    on batch/<n> naming it as Batch), not refused. A batch that waits on nothing (batch_settled) waits on no answer
+    either. A read with no notes, a card closed outside crew and a batch answered in a pane wait on none. A decision of
+    facts alone (code.7)."""
+    waiting = {}
+    for e in entries:
+        if e.get("Refused"):
+            continue
+        m = re.fullmatch(r"batch/(\d+)(?:-\d+)?", e.get("Key") or "")
+        if (
+            m
+            and e.get("Act") in ("card.close", "batch.close")
+            and e.get("State") != "lost"
+            and read_with_notes(e.get("Outcome"))
+        ):
+            waiting[int(m.group(1))] = e.get("At")
+        elif (
+            e.get("Act") == NOTES_ANSWERED
+            and (e.get("Batch") or "").isdigit()
+            and f"batch/{e['Batch']}" in (e.get("On") or [])
+        ):
+            waiting.pop(int(e["Batch"]), None)
+    settled = batch_settled(entries)
+    keys = {n: [k for k, _ in parts] for n, parts in batch_parts(entries)}
+    return {n: at for n, at in waiting.items() if not (keys.get(n) and all(k in settled for k in keys[n]))}
+
+
+def awaiting_notes(entries, crossed=None):
+    """Each unit whose latest change is in a batch whose notes wait on the planner's answer (notes_waiting), as {unit:
+    the batch}, the newest where two hold it: its bolt lands neither on proof nor on a send until the planner has
+    answered them (landing_facts), whatever unit of the batch the notes speak of. crossed, as due_changes takes it. A
+    decision of facts alone (code.7)."""
+    latest, waiting, held = latest_changes(entries, crossed), notes_waiting(entries), {}
+    for n, _, units in batches(entries):
+        if n not in waiting:
+            continue
+        for u, _, sha in units:
+            if u in latest and latest[u][0] == sha:
+                held[u] = max(held.get(u, n), n)
+    return held
+
+
+def notes_holding(entries, units):
+    """The batches whose notes wait on the planner's answer (notes_waiting) that hold a change of one of units, oldest
+    first, read from the batches as made, as batches_waiting reads those that wait on the user, for crew answer of a
+    bolt's base place. A decision of facts alone (code.7)."""
+    names, waiting = set(units), notes_waiting(entries)
+    return sorted({n for n, _, us in batches(entries) if n in waiting and any(u in names for u, *_ in us)})
+
+
+def notes_bolts(entries, plan):
+    """Each batch whose notes wait on the planner's answer (notes_waiting), oldest first, with the bolts of the plan its
+    units are in, [(n, [bolt])], for the planner's band and crew answer's words. A decision of facts alone (code.7)."""
+    waiting, out = notes_waiting(entries), []
+    of = {u.name(): u.get("Bolt") for u in (plan.work() if plan is not None else [])}
+    for n, _, units in batches(entries):
+        if n in waiting:
+            out.append((n, sorted({of[u] for u, *_ in units if of.get(u)})))
+    return out
+
+
+def notes_said(ns):
+    """crew's words for the batches whose notes hold a bolt (notes_waiting): each batch's number, and that its notes
+    wait on the planner's answer."""
+    ns = [str(n) for n in ns]
+    return (
+        f"batch {ns[0]}'s notes wait" if len(ns) == 1 else f"the notes of batches {joined(ns)} wait"
+    ) + " on the planner's answer"
+
+
+def notes_held_said(key, outcome, label):
+    """What crew card read batch/<n> adds once it recorded the batch read with notes (read_with_notes; the fix
+    a-sent-back-batch-holds-its-bolts): that the notes hold the landing of every bolt the batch's changes are in, on
+    proof or on a send, until the planner has acted on them and answers them, and the command that records its answer;
+    None for any other outcome."""
+    if not read_with_notes(outcome):
+        return None
+    n = key.split("/", 1)[1]
+    return (
+        f"{key}: its notes hold the landing of every bolt its changes are in, on proof or on a send, until you answer "
+        f"them: act on them, then run {notes_answer_how(n, label)}"
+    )
+
+
+def notes_answer_how(n, label):
+    """The command by which the planner records its answer to batch n's notes, once it has acted on them."""
+    return f'crew answer batch/{n} "<what you did with them>" --label {label}'
+
+
+def notes_retry_refusal(work, batches, label):
+    """Why crew answer retries no submission of a bolt's base place while batches holding its work wait on the
+    planner's answer to their notes (notes_holding), or None: the bolt lands only once the planner has acted on them and
+    recorded its answer. A decision of facts alone (code.7)."""
+    if not work.startswith("bolt/") or not batches:
+        return None
+    return (
+        f"{work}'s submission is retried by no answer while {notes_said(batches)}: the bolt lands only once the "
+        f"planner has acted on the user's notes and recorded its answer, "
+        + notes_answer_how(batches[0] if len(batches) == 1 else "<n>", label)
+    )
+
+
+def notes_answer_refusal(n, entries, kind):
+    """Why crew answer batch/<n> records no answer of the planner's to batch n's notes (the fix
+    a-sent-back-batch-holds-its-bolts), or None: the caller is neither the drive's planner nor the user (kind, role's);
+    the run record's entries, oldest first, hold no batch n; or its notes wait on no answer (notes_waiting): it waits
+    on nothing (batch_settled), its notes were answered already, it was answered in a pane, whose words hold no bolt,
+    it waits on the user's answer, or it was read with no notes. A decision of facts alone (code.7)."""
+    head = f"crew records no answer to batch {n}'s notes"
+    if kind not in ("planner", "user"):
+        return f"{head}: a batch's notes are the planner's to act on and answer; tell the planner"
+    made = [units for m, _, units in batches(entries) if m == n]
+    if not made:
+        return f"{head}: the run record holds no batch {n}"
+    if n in notes_waiting(entries):
+        return None
+    keys = [k for k, _ in batch_cards(n, made[-1], batch_posts(entries))]
+    settled = batch_settled(entries)
+    if keys and all(k in settled for k in keys):
+        return f"{head}: {settled[keys[0]]}"
+    of = lambda e: re.fullmatch(rf"batch/{n}(?:-\d+)?", e.get("Key") or "") and not e.get("Refused")
+    noted = any(e.get("Act") in ("card.close", "batch.close") and read_with_notes(e.get("Outcome")) for e in entries if of(e))
+    if noted:
+        return f"{head}: its notes were answered already"
+    answered = pane_answered(entries)
+    pane = next((k for k in keys if k in answered), None)
+    if pane:
+        return f"{head}: batch {n} was {pane_said(*answered[pane])}, which holds no bolt"
+    if any(k not in batch_closed(entries) for k in keys):
+        return f"{head}: batch {n} waits on the user's answer, on its card or its reading, which gives its notes"
+    return f"{head}: batch {n} was read with no notes, so no bolt waits on an answer of yours"
+
+
+def notes_answer(fleet, a):
+    """crew answer batch/<n> "<words>" [--label L]: the planner's answer to the notes the user gave batch n, once it
+    has acted on them, starting a fix, proposing what changes or finding nothing to change (the fix
+    a-sent-back-batch-holds-its-bolts; planner.md, Batches): one NOTES_ANSWERED entry on batch/<n>, naming the batch
+    as Batch and the words' length, never the words (record.3), so the bolts its notes held land again on proof or on a
+    send, as nothing else holds them. Refused, recording the refusal, as notes_answer_refusal says, and for a caller
+    outside the drive the planner's label names."""
+    n = int(re.fullmatch(r"batch/(\d+)", a.work).group(1))
+    who = crew.caller(fleet)
+    kind, of = role(fleet, who)
+    label = of if kind == "planner" else default_label(fleet, a)
+    a.label in (None, label) or fail(f"{who} answers {label}'s batches, not {a.label}'s")
+    label or fail(f"crew answer batch/{n} needs the drive: --label <label>")
+    CONTEXT["label"], CONTEXT["work"] = label, f"batch/{n}"
+    a.words.strip() or fail(f'crew answer batch/{n} needs your answer: "<what you did with its notes>"')
+    entries = drive_entries(fleet, label)
+    why = notes_answer_refusal(n, entries, kind)
+    not why or fail(why)
+    bolts = next((bs for m, bs in notes_bolts(entries, plan_of(fleet, label)) if m == n), [])
+    if not record.emit(label, NOTES_ANSWERED, [f"batch/{n}"], Key=f"batch/{n}", Batch=str(n), Chars=len(a.words)):
+        print(f"batch {n}'s notes: crew could not record your answer, as said above, so its bolts are still held; run it again")
+        return
+    print(
+        f"batch {n}'s notes answered: "
+        + (
+            f"{joined(bolts)} {'lands' if len(bolts) == 1 else 'land'} once nothing else holds "
+            + ("it" if len(bolts) == 1 else "them")
+            if bolts
+            else "no bolt of the plan holds its changes"
+        )
     )
 
 
@@ -14398,8 +14605,9 @@ def rail_record(fleet, found, props, crossed=None):
     bolt.land entry not refused, oldest first; the team each bolt was given to, {(label, bolt): team}, from the newest
     bolt.give entry naming it that was not refused; what the batches hold, {label: {"batches": [(n, at, units)],
     "closed": card keys closed, "posts": batch card keys posted, "due": units whose latest change no batch has held,
-    "unanswered": {unit: the batch} whose card the user has not answered that holds its latest change}}, the last two
-    None for a drive whose branch could not be read, since then they can't be told; the rail's rows for the
+    "unanswered": {unit: the batch} whose card the user has not answered that holds its latest change, "noted": {unit:
+    the batch} whose notes wait on the planner's answer that holds its latest change}}, the last three None for a drive
+    whose branch could not be read, since then they can't be told; the rail's rows for the
     operations; the entries the operations are read from, {label: entries}, the ops entries of the main level's host
     and the landings, oldest first, which the board's Operation lane reads (ops.environments); and
     every entry read,
@@ -14467,6 +14675,7 @@ def record_reading(l, entries, plan, fresh, missing=None, crossed=None):
             r["held"],
             due=None if missing else {u for u, *_ in due_changes(plan, entries, crossed)},
             unanswered=None if missing else awaiting_answer(entries, crossed),
+            noted=None if missing else awaiting_notes(entries, crossed),
         ),
     )
 
@@ -14742,6 +14951,8 @@ def rail_rows(fleet, found, sv, props, times, held=None, runs=None):
             due, waits = held.get(l, {}).get("due"), held.get(l, {}).get("unanswered") or {}
             outside = [u.name() for u in units if due is not None and u.name() in due]
             unread = sorted({waits[u.name()] for u in units if u.name() in waits})
+            noted = held.get(l, {}).get("noted") or {}  # batches sent back with notes, waiting on the planner's answer
+            notes = sorted({noted[u.name()] for u in units if u.name() in noted and u.name() not in waits})
             bk = k["bolts"].get(b.name(), {})
             state, verdict = st.verification(b, head, bk.get("head_landing"))
             # what the bolt waits on the user for, read from these same facts (user_wait; Decision 2 of
@@ -14771,7 +14982,7 @@ def rail_rows(fleet, found, sv, props, times, held=None, runs=None):
                     ]
                     if unread
                     else []
-                )
+                ) + ([notes_said(notes)] if notes else [])
                 batches = list(unread) if not outside else []
             # A started bolt holds its fixes as Flume places, read from the runner's records (Decision 10).
             fixes = (
@@ -18586,6 +18797,9 @@ def batch_card_read(fleet, label, key, who, as_json=False, acts=None):
                     Outcome=r["close"],
                 )
                 print(f"{key}: recorded read, {r['close']}")
+            held = notes_held_said(key, r["close"] if r["record"] else None, label)
+            if held:
+                print(held)
         elif r["closed"]:
             acts.emit(
                 label,

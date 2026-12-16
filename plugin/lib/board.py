@@ -496,6 +496,7 @@ def board_data(fleet, labels, read, now):
                 "fixing": fixing,
                 "runs": kinds,
                 "holds": plan.holds_of(pl),
+                "notes": [{"batch": n, "bolts": bs} for n, bs in plan.notes_bolts(logs, pl)] if pl else [],
             }
         )
     return {"read_at": iso(now), "from": here, "drives": parts, "unread": read["errors"]}
@@ -1029,6 +1030,21 @@ def proposal_row(d):
     return row(fields(f"proposal {d['proposal']} by {d['by']}", d["case"] or ""), gutter(d["markers"]), 0, d["markers"])
 
 
+def notes_row(d):
+    """A batch the user sent back with notes, which wait on the planner's answer (plan.notes_waiting; the fix
+    a-sent-back-batch-holds-its-bolts): the batch, the bolts whose landing its notes hold, and the command that records
+    the planner's answer once it has acted on them."""
+    held = f", holding {plan.joined(d['bolts'])}" if d["bolts"] else ""
+    return row(
+        fields(
+            f"batch {d['batch']}",
+            f"its notes wait on your answer{held}",
+            (f"crew answer batch/{d['batch']} once you have acted on them", "dim"),
+        ),
+        " ",
+    )
+
+
 def cancel_row(d):
     """Work a proposal dropped while its place stood (an-amendment-never-drops-a-live-place, Decision 3): its kind and
     name, its bolt, dim, and the proposal, that it waits on the user's word to cancel its place or keep it; its card's
@@ -1099,9 +1115,10 @@ def planner_view(p):
     """The planner's: the plan in brief, counting the places that wait on an answer (asking); each bolt in flight as a
     ledger (ledger_rows), since ordering within a bolt, batches and amendments are the planner's (Decision 6 of
     the-team-machinery-leaves), a place that waits on an answer drawn on its line with its question or Flume's words
-    (crew-board "A question in the planner's band"); the open proposals, the work a proposal dropped while its place
-    stood, waiting on the user's word on its cancel card (cancel_row), what is planned next and queued, and what needs
-    attention. Each hold standing opens it, below its head line (hold_rows)."""
+    (crew-board "A question in the planner's band"); each batch the user sent back with notes that wait on its answer
+    (notes_row); the open proposals, the work a proposal dropped while its place stood, waiting on the user's word on
+    its cancel card (cancel_row), what is planned next and queued, and what needs attention. Each hold standing opens
+    it, below its head line (hold_rows)."""
     bp, asking = p["bolt_plan"], p.get("asking", [])
     head = row(
         fields(
@@ -1117,6 +1134,7 @@ def planner_view(p):
         [head]
         + hold_rows(p)
         + [r for b in in_flight(p) for r in ledger_rows(b)]
+        + [notes_row(d) for d in p.get("notes", [])]
         + [proposal_row(d) for d in bp["proposals"]]
         + [cancel_row(d) for d in bp.get("cancels", [])]
         + next_rows(p)

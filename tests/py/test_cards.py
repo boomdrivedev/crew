@@ -874,7 +874,9 @@ class TestBatchRead:
         assert acts.ended == [("wldn", "batch/3")]
         assert capsys.readouterr().out.splitlines() == [
             "batch/3: sent back on its card, with a note:", "x1: name the host.", "card batch/3: req_b3 closed",
-            "ended batch/3's reading, crit pid 42 on port 19432"]
+            "ended batch/3's reading, crit pid 42 on port 19432",
+            "batch/3: its notes hold the landing of every bolt its changes are in, on proof or on a send, until you answer them: "
+            'act on them, then run crew answer batch/3 "<what you did with them>" --label wldn']
 
     def test_annotations_sent_print_word_for_word_and_close_the_card(self, monkeypatch, tmp_path, capsys):
         """card-sessions "Annotated in a batch's session"."""
