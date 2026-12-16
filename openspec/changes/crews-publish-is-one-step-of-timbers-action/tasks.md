@@ -10,4 +10,4 @@ Each check runs as written from the worktree's root. `t-release` is the `tests` 
 
 ## 2. The prose follows
 
-- [ ] 2.1 README's paragraph on how timber versions crew says that the workflow's one job is the action's one step and that the commit-msg hook holds commits to Conventional Commits, and `devenv.nix`'s comment on the hook's script names git-cliff alone (design, Decision 5; Task notes 2.1): verify `devenv shell -- release-preview` exits 0.
+- [x] 2.1 README's paragraph on how timber versions crew says that the workflow's one job is the action's one step and that the commit-msg hook holds commits to Conventional Commits, and `devenv.nix`'s comment on the hook's script names git-cliff alone (design, Decision 5; Task notes 2.1): verify `devenv shell -- release-preview` exits 0.
