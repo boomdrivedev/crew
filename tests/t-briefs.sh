@@ -76,6 +76,9 @@ expect_ok crewpy brief wldn planner
 has "$out" "Approval replaces the intent and reaches the unit's work, and never drops its place"
 has "$out" "crew raises its card, \`cancel/<name>\`, in your name, asking the user to cancel its place or keep it"
 ok "the planner's brief says an amendment never drops a live place and a drop of one waits on the user's cancel card"
+has "$out" "A batch read with notes holds every bolt its changes are in from landing, on proof or on a send"
+has "$out" "answer batch/<n> \"<what you did with them>\" --label wldn"
+ok "the planner's brief says a batch read with notes holds its bolts until the planner answers its notes"
 
 expect_ok crewpy brief wldn main-ops
 has "$out" "run the row's \`done\` or \`decline\` command, \`crew ops settle\`"

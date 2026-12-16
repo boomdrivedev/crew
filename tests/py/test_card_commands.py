@@ -1417,7 +1417,9 @@ class TestSessionEnd:
         assert [e["Act"] for e in acts.emitted] == ["card.close"]
         assert capsys.readouterr().out.splitlines() == [
             "batch/3: sent back on its card, with a note:", "Read.", "card batch/3: req_b3 closed",
-            "no process crew recorded for batch/3's reading still runs (crit pid 42): crew ended nothing, and batch/3 is forgotten"]
+            "no process crew recorded for batch/3's reading still runs (crit pid 42): crew ended nothing, and batch/3 is forgotten",
+            "batch/3: its notes hold the landing of every bolt its changes are in, on proof or on a send, until you answer them: "
+            'act on them, then run crew answer batch/3 "<what you did with them>" --label wldn']
         assert not d.parent.exists()
 
 
