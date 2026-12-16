@@ -4,15 +4,17 @@
 # runs. A file that is not there is named on no # Reads: line, so its absence is read under the tree's root. timber's
 # policy, .config/timber.toml, read as TOML, declares crew as its one component, with no outputs, the prefix v and as
 # its paths what a host takes, keeps crew's bump, which cliff.toml no longer holds, and counts a version only on the
-# provenance main's workflow signs; and cliff.toml names no output, so crew takes no release commit. crew's CI, read from
-# its workflow, makes no version, tag or release of its own: its one job is publish, which on each push to main uses
-# boomdrivedev/timber-action@v1, its one step, the action publishing the pushed commit and following each version it
-# named, so the job holds no other step and no run: and no line runs timber, a copy with a run: step, a second uses:
-# step, the action at @main or a line that runs timber failing the case; timber judges whether sluice landed the
-# pushed commit, so no step of the job reads a Sluice-Tested trailer and neither the job nor a step
-# of it holds a condition, a copy that reads the trailer, holds one or runs on only some pushes failing the case; it is
-# the only job granted an ID token and packages: write, its runs one at a time with none cancelled, and its step gives
-# the action registry from the variable TIMBER_REGISTRY and drive from TIMBER_DRIVE and no other input, the action
+# provenance main's workflow signs; and cliff.toml names no output, so crew takes no release commit. crew's CI, read
+# from its workflow, makes no version, tag or release of its own: its one job is publish, which on each push to main
+# uses boomdrivedev/timber-action@v1, its one step, the action publishing the pushed commit and following each version
+# it named, so the job holds no other step and no run: and no line runs timber, a copy with a run: step, a second uses:
+# step, the action at @main or a line that runs timber failing the case; no line installs Nix or a setup, naming
+# install-nix-action, cachix, nix, devenv, setup-toolchain, proto or moon, a copy with a step that uses
+# cachix/install-nix-action or moonrepo/setup-toolchain or runs proto install moon failing the case; timber judges
+# whether sluice landed the pushed commit, so no step of the job reads a Sluice-Tested trailer and neither the job nor a
+# step of it holds a condition, a copy that reads the trailer, holds one or runs on only some pushes failing the case;
+# it is the only job granted an ID token and packages: write, its runs one at a time with none cancelled, and its step
+# gives the action registry from the variable TIMBER_REGISTRY and drive from TIMBER_DRIVE and no other input, the action
 # logging in with the job's own token, so no line writes a Docker configuration, a copy with another input, without
 # drive or naming DOCKER_CONFIG failing the case; no line tags, pushes, commits, or runs gh release, set-version.sh or
 # release.sh, and the tree holds no release.sh. What git-cliff renders under cliff.toml is the contract tier's
@@ -111,6 +113,28 @@ eq "$(onestep "$T/main.yml")" "the publish job has a step other than timber's ac
 { cat "$workflow"; echo '      - run: timber follow "$version"'; } > "$T/follow.yml"
 has "$(onestep "$T/follow.yml")" 'the workflow runs timber: run: timber follow "$version"'
 ok "a publish job with a run: step added, a second uses: step, the action at @main or a line that runs timber fails the case"
+
+# No job installs Nix or enters a shell Nix builds, since none builds a Nix package (Boom:
+# nix-is-installed-on-a-github-hosted-runner-only-to-build-nix-packages), and none installs proto, moon or another tool
+# by a setup step of its own (Boom: a-tool-runs-in-a-workflow-only-as-one-step-of-its-own-action): crew's component
+# declares no outputs, so its publish runs no build tool (Boom: a-publish-runs-no-build-tool). nix, proto and moon are
+# matched as whole words, so timber-action and TIMBER_ match none.
+# setups <workflow>: a line for each line of the workflow, its comments left out, that names Nix or a setup
+setups() {
+  grep -v '^ *#' "$1" |
+    grep -i -E 'install-nix-action|cachix|devenv|setup-toolchain|(^|[^[:alnum:]_])(nix|proto|moon)([^[:alnum:]_]|$)' |
+    sed -E 's/^ *(- )?/the workflow installs Nix or a setup: /'
+  return 0
+}
+
+eq "$(setups "$workflow")" ""
+ok "no line of the workflow names install-nix-action, cachix, nix, devenv, setup-toolchain, proto or moon"
+
+for step in 'uses: cachix/install-nix-action@v31' 'uses: moonrepo/setup-toolchain@966619d7b96f9e64b8b672ae3e1f70dc3aeb6dfc' 'run: proto install moon'; do
+  { cat "$workflow"; echo "      - $step"; } > "$T/setup.yml"
+  eq "$(setups "$T/setup.yml")" "the workflow installs Nix or a setup: $step"
+done
+ok "a workflow with a step that uses cachix/install-nix-action, uses moonrepo/setup-toolchain or runs proto install moon fails the case"
 
 # The publish job runs on every push to main and asks timber whether the head landed: timber's landing seam reads
 # sluice's log, a landing beside the queue among its landings, and its publish refuses a head that is no landing (Boom:
