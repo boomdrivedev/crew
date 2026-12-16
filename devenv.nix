@@ -33,7 +33,7 @@ let
       '';
     };
   # The commit-msg hook's check: convco's (code.6, .versionrc), but not a merge's, whose message is git's own, as a
-  # coder's `git merge unit/<other>` makes it; CI's check and git-cliff leave merges out too (code.10).
+  # coder's `git merge unit/<other>` makes it; git-cliff leaves merges out too (code.10).
   conventional = pkgs.writeShellScript "conventional" ''
     git rev-parse -q --verify MERGE_HEAD >/dev/null && exit 0
     exec ${pkgs.convco}/bin/convco check --from-stdin --strip --config .versionrc < "$1"
