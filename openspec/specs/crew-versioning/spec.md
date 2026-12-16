@@ -17,14 +17,7 @@ crew's tree SHALL hold no release file, `plugin/release.json`, and no script tha
 
 #### Scenario: The workflow as it lands
 - **WHEN** `tests/t-release.sh` reads `.github/workflows/release.yml`
-- **THEN** it holds the jobs `conventional` and `publish` and no other, and no line runs `git tag`, `git push`, `git commit`, `gh release`, `set-version.sh` or `release.sh`
-
-### Requirement: The conventional check covers the commits each push brings
-CI's `conventional` job SHALL check with convco, under `.versionrc`, the commits each push to `main` brings, from the commit `main` stood at before the push to the pushed commit, merge commits passed over, so that git-cliff in timber's publish reads Conventional Commits alone. It SHALL read no tag.
-
-#### Scenario: The conventional job
-- **WHEN** `tests/t-release.sh` reads the `conventional` job
-- **THEN** it runs `convco check -c .versionrc "$BEFORE..HEAD"`, with `BEFORE` the push's `github.event.before`, and names no tag and no `release.sh`
+- **THEN** it holds the job `publish` and no other, and no line runs `git tag`, `git push`, `git commit`, `gh release`, `set-version.sh` or `release.sh`
 
 ### Requirement: crew is one component of timber's policy
 `.config/timber.toml` SHALL declare one component, `crew`, with no outputs, the tag prefix `v`, and as its paths what a host takes of crew's tree: `plugin/**`, `flake.nix`, `flake.lock` and `nix/**`. So a landing that changes none of them makes no version of crew (`a-version-is-timbers-name-for-a-landing-and-beta-and-stable-share-it`).
@@ -48,11 +41,11 @@ CI's `conventional` job SHALL check with convco, under `.versionrc`, the commits
 - **THEN** `[signers.main]` names the workflow `https://github.com/boomdrivedev/crew/.github/workflows/release.yml@refs/heads/main` with the kinds `provenance` and `promotion`, and `[acceptance]` requires the kind `provenance` signed by `main` alone
 
 ### Requirement: Main's publish job publishes and follows each landing
-On each push to `main`, `release.yml`'s job `publish` SHALL run `timber publish` on the pushed commit, timber judging whether sluice landed it (`publish-refuses-a-revision-that-has-not-landed`), and then `timber follow` with the version it named. No step SHALL read a `Sluice-Tested` trailer, and neither the job nor a step SHALL hold a condition. It SHALL be the only job granted `id-token: write`, build and test nothing of crew's, and run one at a time, none cancelled.
+On each push to `main`, `release.yml`'s job `publish` SHALL publish the pushed commit and then follow each version that the publish named, by timber's action, timber judging whether sluice landed it (`publish-refuses-a-revision-that-has-not-landed`). No step SHALL read a `Sluice-Tested` trailer, and neither the job nor a step SHALL hold a condition. It SHALL be the only job granted `id-token: write`, build and test nothing of crew's, and run one at a time, none cancelled.
 
 #### Scenario: The publish job
 - **WHEN** `tests/t-release.sh` reads the `publish` job
-- **THEN** it runs `timber publish "$GITHUB_SHA"` and after it `timber follow`, is granted `id-token: write` and `contents: write`, and belongs to a concurrency group with `cancel-in-progress: false`
+- **THEN** its step uses `boomdrivedev/timber-action@v1`, it is granted `id-token: write` and `contents: write`, and it belongs to a concurrency group with `cancel-in-progress: false`
 - **AND** no other job of the workflow is granted `id-token: write`
 
 #### Scenario: Each push to main is published
@@ -89,29 +82,34 @@ After git-cliff's groups, the notes SHALL hold `### Moving a host`: one line for
 - **WHEN** `v0.77.2` is followed by `chore(nix): a chore` with the footer `Host-move: Switch the host again.` and by `fix: a fix`
 - **THEN** `### Moving a host` holds `Switch the host again.`, and no group of the notes names the chore
 
-### Requirement: Main's publish job prints timber's answer when its publish fails
-Where `timber publish` exits non-zero, `release.yml`'s job `publish` SHALL print `published.json`, the JSON answer timber wrote, its refusal among them, as timber wrote it and with nothing of its own, and SHALL end its step with timber's exit code before it reads a version (`absent-refused-and-unreadable-are-three-answers`).
-
-#### Scenario: A publish that fails
-- **WHEN** `tests/t-release.sh` reads the `publish` job
-- **THEN** the line before `timber publish` sets `published=0`, the publish line keeps timber's exit code in `published`, and the four lines after it print `published.json` and exit with that code where it is not 0, and do nothing else
-
 ### Requirement: Main's publish job reaches the registry by its own token
-`release.yml`'s job `publish` SHALL be the only job granted `packages: write`. Before `timber publish` it SHALL write the job's `GITHUB_TOKEN`, as `docker login` writes a credential, for `ghcr.io` alone, into a Docker configuration of the job's own that `DOCKER_CONFIG` names, where timber reads it at use (`timber-keeps-no-credential`). The drive's store SHALL stay reached by the job's forge identity (`a-ci-job-reaches-its-drives-timber-store-by-its-forge-identity`).
+`release.yml`'s job `publish` SHALL be the only job granted `packages: write`. Its step SHALL give timber's action `registry` from the variable `TIMBER_REGISTRY` and `drive` from `TIMBER_DRIVE`, and no other input, so the action logs in to the registry with the job's own `github.token` (`timber-keeps-no-credential`). The drive's store SHALL stay reached by the job's forge identity (`a-ci-job-reaches-its-drives-timber-store-by-its-forge-identity`).
 
 #### Scenario: The registry's login
 - **WHEN** `tests/t-release.sh` reads the workflow and its `publish` job
 - **THEN** the job is granted `packages: write`, and no other job and not the workflow itself is
-- **AND** a step before `timber publish` writes `$GITHUB_ACTOR:$GITHUB_TOKEN`, the token `github.token`, base64-encoded as the `auths` entry of `ghcr.io` in `$RUNNER_TEMP/docker/config.json`, and sets `DOCKER_CONFIG` to that folder
-- **AND** the job still takes `TIMBER_DRIVE` from the repository's variable
+- **AND** the job's step gives the action `registry: ${{ vars.TIMBER_REGISTRY }}` and `drive: ${{ vars.TIMBER_DRIVE }}` and no other input
+- **AND** no line of the workflow writes a Docker configuration or names `DOCKER_CONFIG`
 
-### Requirement: Main's publish job runs moon at the tree's pin
-`release.yml`'s job `publish` SHALL install proto, by `moonrepo/setup-toolchain` pinned by commit, and then moon at the version `.prototools` pins, by `proto install moon`, before the step that runs `timber publish`, since timber's build seam reads crew's build through moon (`tools-at-their-pinned-versions`). No line of the workflow SHALL name a version of moon.
+### Requirement: Main's publish job is one step of timber's action
+`release.yml`'s job `publish` SHALL hold one step, `uses: boomdrivedev/timber-action@v1`, which installs timber, writes timber's settings and runs timber's publish and follows. The job SHALL hold no `run:` step and no other step, and no line of the workflow SHALL run a `timber` command (`a-tool-runs-in-a-workflow-only-as-one-step-of-its-own-action`, `mains-ci-job-runs-timber-follow-after-its-publish`).
 
-#### Scenario: The publish job's moon
-- **WHEN** `tests/t-release.sh` reads `.prototools` and the workflow's `publish` job
-- **THEN** `.prototools` pins moon, the job runs `moonrepo/setup-toolchain` at a 40-digit commit and after it `proto install moon`, both before `timber publish`, and no line of the workflow names a version of moon
+#### Scenario: The job's one step
+- **WHEN** `tests/t-release.sh` reads the `publish` job, its comments left out
+- **THEN** it holds one step, and that step uses `boomdrivedev/timber-action@v1`
+- **AND** no line of the workflow runs `timber`
 
-#### Scenario: A publish job without moon
-- **WHEN** `tests/t-release.sh` reads a copy of the workflow without the two steps, with `proto install moon` after `timber publish`, with a version of moon named, or with the action taken by tag
+#### Scenario: A job with a step of its own
+- **WHEN** `tests/t-release.sh` reads a copy of the workflow with a `run:` step added to the `publish` job, with a second `uses:` step, or with the action at a ref other than `v1`
+- **THEN** the case names each break
+
+### Requirement: crew's workflow installs no Nix and no setup
+No job of `release.yml` SHALL install Nix or enter a shell that Nix builds, since none builds a Nix package (`nix-is-installed-on-a-github-hosted-runner-only-to-build-nix-packages`). No job SHALL install proto, moon or another tool by a setup step of its own (`a-tool-runs-in-a-workflow-only-as-one-step-of-its-own-action`). crew's component declares no outputs, so its publish runs no build tool (`a-publish-runs-no-build-tool`).
+
+#### Scenario: The workflow as it lands
+- **WHEN** `tests/t-release.sh` reads `release.yml`, its comments left out
+- **THEN** no line names `install-nix-action`, `cachix`, `nix`, `devenv`, `setup-toolchain`, `proto` or `moon`
+
+#### Scenario: A workflow with Nix or a setup
+- **WHEN** `tests/t-release.sh` reads a copy of the workflow with a step that uses `cachix/install-nix-action`, a step that uses `moonrepo/setup-toolchain`, or a step that runs `proto install moon`
 - **THEN** the case names each break
