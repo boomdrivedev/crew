@@ -1001,7 +1001,8 @@ def landing_card(f):
     and before the pull request, as many as the card's artifacts leave room for (record 0031 §3).
     As the one row of its kit's landings card (landings_card), f also holds key, land/<kit>; forecast and
     forecast_why, as forecast_said takes them; held, [{bolt, why}], the bolts held on the card with no box; left,
-    whether the user cleared this bolt on their last send; and stopped, its last landing at its head stopped by the
+    whether the user left this bolt, cleared on a send or stopped in ops's pane, which lands only on their send at the
+    head it shows; and stopped, its last landing at its head stopped by the
     runner or Flume, nothing of the bolt's, which its summary says with the send it spent (stopped_said)."""
     if f.get("fix"):
         return fix_card(f)
@@ -1065,8 +1066,8 @@ def landing_card(f):
     held = list(f.get("held") or [])
     if held:
         said.append(f"Held, with no box: {joined([h['bolt'] for h in held])}.")
-    if f.get("left"):
-        said.insert(0, "Left on your last send.")
+    if f.get("left"):  # a bolt the user left lands only on their send at the head it has then (plan.left_work)
+        said.insert(0, "Left by you: only your send lands it.")
     if f.get("told"):  # bolts of its kit landed on proof, told first on its face and in its opening (Decision 4)
         said.insert(0, told_opening(f["told"]))
     if "key" in f and f.get("unread") and not f.get("link"):
@@ -1212,7 +1213,7 @@ def forecast_said(forecast, why=None, would=None):
     if would:
         said = [
             f"It would take main first if you tick it: forecast to conflict with main on {joined(list(would[1]))} at "
-            f"{would[0][:7]}. Ticked, it waits for a fix taking main in, your send standing through it."
+            f"{would[0][:7]}. Ticked, it takes main in first, then is asked again."
         ] + ([] if said == ["No conflict is forecast."] else said)
     return " ".join(said)
 
@@ -1440,8 +1441,8 @@ WAITS = " · *waits for a box*"  # the mark of a landings row with no box on its
 
 
 def row_paragraph(n, r, boxed=True):
-    """A landings row on the card's face, as Markdown: its place and bolt, marked when it takes main first, was left
-    on the user's last send, or has no box on the card (boxed False, landings_boxed), its units and chores one a line,
+    """A landings row on the card's face, as Markdown: its place and bolt, marked when it takes main first, or was left
+    by the user, landing only on their send at the head it shows, or has no box on the card (boxed False, landings_boxed), its units and chores one a line,
     its batches, sluice's verdict and when, how far main moved, its forecast, what stopped its last landing at its
     head (stopped_said), and its reading, preview and pull request as links."""
     waits = "" if boxed else WAITS
@@ -1451,7 +1452,13 @@ def row_paragraph(n, r, boxed=True):
     moved = r.get("moved") or 0
     lines = [
         f"**{n}. {r['bolt']}**"
-        + (" · *takes main first*" if r.get("taking") else " · *left on your last send*" if r.get("left") else "")
+        + (
+            " · *takes main first*"
+            if r.get("taking")
+            else f" · *left by you: lands only on your send, at {r['head'][:7]}*"
+            if r.get("left")
+            else ""
+        )
         + waits,
         "",
     ]
@@ -1551,8 +1558,9 @@ def landings_card(f):
         )
         + " A note can move one in the order, or name a defect in one, which goes to main-level ops."
         + (
-            f" {joined(left_said)} {'was' if len(left_said) == 1 else 'were'} left on your last send, and "
-            f"{'is' if len(left_said) == 1 else 'are'} unticked."
+            f" {joined(left_said)} {'was' if len(left_said) == 1 else 'were'} left by you, and "
+            f"{'is' if len(left_said) == 1 else 'are'} unticked: {'it lands' if len(left_said) == 1 else 'they land'} "
+            "only on your send, at the head shown."
             if left_said
             else ""
         )
@@ -1573,7 +1581,7 @@ def landings_card(f):
                 (
                     f"{r['taking'][0].upper()}{r['taking'][1:].rstrip('.')}. "
                     if r.get("taking")
-                    else "Left on your last send. "
+                    else f"Left by you: it lands only on your send, at {r['head'][:7]}. "
                     if r["left"]
                     else ""
                 )

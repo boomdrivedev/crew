@@ -1362,9 +1362,9 @@ NOW = {"y": H1, "z": H1}
 
 
 class TestWhichBoltsAreLeft:
-    """rail-cards "A bolt the user left stays left until they tick it" and "A bolt stopped in ops's pane is shown as
-    left": plan.left_now at a raise, from the card held, the ticks, the heads and the run record; plan.left_of from the
-    run record alone, as a conductor's wait and the rail read it."""
+    """rail-cards "A bolt the user left stays left whatever moves its head" and "A bolt stopped in ops's pane is shown
+    as left": plan.left_now at a raise, from the card held, the ticks, the heads and the run record; plan.left_of from
+    the run record alone, as the rail, crew bolts and crew _reported read it."""
 
     def test_a_bolt_marked_left_on_a_waiting_card_is_left_at_its_head(self):
         assert plan.left_now(waiting("y@abc1234", "z@abc1234:left"), None, NOW, {}, []) == {"z": "abc1234"}
@@ -1381,13 +1381,19 @@ class TestWhichBoltsAreLeft:
         assert plan.left_now(waiting("y@abc1234", "z@abc1234"), None, NOW, {}, [("z", H1)]) == {"z": "abc1234"}
         assert plan.left_now(None, None, NOW, {}, [("z", H1)]) == {"z": "abc1234"}
 
-    def test_a_tick_on_the_card_held_ends_it(self):
-        assert plan.left_now(answered("y@abc1234", "z@abc1234"), ["y", "z"], NOW, {"z": "abc1234"}, [("y", H1)]) == {}
+    def test_a_tick_on_the_card_held_ends_no_leave(self):
+        """The tick is the user's send at the head it named, which lands the bolt there alone (left_work)."""
+        assert plan.left_now(answered("y@abc1234", "z@abc1234"), ["y", "z"], NOW, {"z": "abc1234"}, [("y", H1)]) == {
+            "y": "abc1234", "z": "abc1234"}
 
-    def test_a_moved_head_ends_it(self):
+    def test_a_moved_head_ends_no_leave(self):
+        """The signal's case: a landing fix took main into a left bolt and moved its head."""
         moved = {"y": H1, "z": H2}
-        assert plan.left_now(waiting("y@abc1234", "z@abc1234:left"), None, moved, {"z": "abc1234"}, [("z", H1)]) == {}
-        assert plan.left_now(answered("y@abc1234", "z@abc1234"), ["y"], moved, {}, []) == {}
+        assert plan.left_now(waiting("y@abc1234", "z@abc1234:left"), None, moved, {"z": "abc1234"}, [("z", H1)]) == {"z": "def5678"}
+        assert plan.left_now(answered("y@abc1234", "z@abc1234"), ["y"], moved, {}, []) == {"z": "def5678"}
+        assert plan.left_now(None, None, moved, {}, [("z", H1)]) == {"z": "def5678"}
+        assert plan.left_of([stop("z")], "land/crew", moved) == {"z": "def5678"}
+        assert plan.left_of([stop("z")], "land/crew", {"z": None}) == {"z": "abc1234"}  # a head unread: the leave's
 
     def test_a_bolt_that_is_no_row_now_is_not_left(self):
         assert plan.left_now(waiting("z@abc1234:left"), None, {"y": H1}, {"z": "abc1234"}, [("z", H1)]) == {}
@@ -1395,7 +1401,8 @@ class TestWhichBoltsAreLeft:
     def test_the_record_gives_the_last_set_and_each_stop_since_at_the_bolts_head_now(self):
         entries = [left_set("y@abc1234"), stop("w"), left_set("z@abc1234"), stop("y"), stop("v", H2)]
         assert plan.left_marks(entries, "land/crew") == ({"z": "abc1234"}, [("y", H1), ("v", H2)])
-        assert plan.left_of(entries, "land/crew", {"y": H1, "z": H1, "v": H1, "w": H1}) == {"z": "abc1234", "y": "abc1234"}
+        assert plan.left_of(entries, "land/crew", {"y": H1, "z": H1, "v": H1, "w": H1}) == {
+            "z": "abc1234", "y": "abc1234", "v": "abc1234"}
         assert plan.left_of(entries, "land/swancloud", {"y": H1, "z": H1}) == {"y": "abc1234"}
 
     def test_a_set_with_none_left_ends_every_one_before_it_and_a_refused_one_ends_none(self):
@@ -1918,7 +1925,7 @@ def test_one_left_out_closes_the_card_and_a_new_one_follows_it_with_that_bolt_un
     assert (close["Outcome"], close["Rows"]) == (f"Landed on GitHub's main: y at 1111111;{TIMER} Left: z.", "1")
     post = next(a for t, a in acts.calls if t == "post_request")
     opening, said = post["summary"].split("\n\n")[:2]
-    assert post["follows"] == "req_k1" and said.startswith("Left on your last send.")
+    assert post["follows"] == "req_k1" and said.startswith("Left by you: only your send lands it.")
     assert opening.startswith("You answered the card before this one") and opening.endswith(
         f": ticked y, left z. Since then: landed on GitHub's main: y at 1111111;{TIMER} Left: z. z, which you left, waits on this card.")
     assert acts.emitted[-1]["Heads"] == "z@abc1234:left"
@@ -2176,13 +2183,23 @@ def test_a_left_bolt_whose_host_did_not_answer_stays_left_as_recorded(monkeypatc
     assert not [e for e in acts.emitted if e["Act"] == "landing.left"]
 
 
-def test_a_bolt_left_whose_head_moved_is_left_no_more_and_recorded_so(monkeypatch):
-    """rail-cards "Its head moves": the card asks for it as a row at its new head."""
+def test_a_bolt_left_whose_head_moved_stays_left_at_its_new_head_and_recorded_so(monkeypatch):
+    """rail-cards "Its head moves": the card asks for it unticked, as left, at its new head."""
     acts = LandActs({"y": row("y"), "z": row("z", H2)}, [LEFT], answers=POSTED)
     raised(monkeypatch, acts)
-    assert [e for e in acts.emitted if e["Act"] == "landing.left"] == [dict(LEFT, Heads="")]  # none left: the run record writes no Heads
+    assert [e for e in acts.emitted if e["Act"] == "landing.left"] == [dict(LEFT, Heads="z@def5678")]
     post = next(a for t, a in acts.calls if t == "post_request")
-    assert post["recommendedIds"] == ["land:y", "land:z"]
+    assert post["recommendedIds"] == ["land:y"]
+    assert acts.emitted[-1]["Heads"] == "y@abc1234 z@def5678:left"
+
+
+def test_a_left_bolt_that_is_no_row_now_keeps_its_leave(monkeypatch):
+    """rail-cards "A bolt the user left stays left whatever moves its head": z, whose fix makes it no row while it
+    builds, keeps its leave as recorded, and is left again once it reads proven at its new head."""
+    acts = LandActs({"y": row("y")}, [LEFT], answers=POSTED)
+    acts.land_row = lambda label, bolt, host: (row(bolt), None) if bolt == "y" else ({"facts": {}}, None)
+    raised(monkeypatch, acts)
+    assert not [e for e in acts.emitted if e["Act"] == "landing.left"]
 
 
 def test_a_stop_in_ops_pane_shows_the_bolt_unticked_on_the_waiting_card_and_is_recorded(monkeypatch):
@@ -2196,13 +2213,100 @@ def test_a_stop_in_ops_pane_shows_the_bolt_unticked_on_the_waiting_card_and_is_r
     assert acts.emitted[0] == LEFT and acts.emitted[-1]["Heads"] == "y@abc1234 z@abc1234:left"
 
 
-def test_a_tick_on_a_send_ends_what_the_user_left_and_is_recorded(monkeypatch):
-    """rail-cards "Ticked after a stop": the answered card ticks z, and the raise records none left."""
+def test_a_tick_on_a_send_ends_no_leave(monkeypatch):
+    """rail-cards "Ticked after a stop": the answered card ticks z, which lands on that send at the head it named, and
+    the raise records z still left, the leave changing nothing to record."""
     held = [dict(Act="card.post", Key="land/crew", By="swancloud-ops", Card="req_k1", Heads="y@abc1234 z@abc1234:left"), LEFT]
     answer = {"status": "answered", "turn": "agent", "version": 3, "answer": {"choiceIds": ["land:y", "land:z"]}}
     acts = LandActs({"y": row("y"), "z": row("z")}, held, answers={"get_request": (answer, None)})
     raised(monkeypatch, acts)
-    assert [e for e in acts.emitted if e["Act"] == "landing.left"] == [dict(LEFT, Heads="")]  # none left: the run record writes no Heads
+    assert not [e for e in acts.emitted if e["Act"] == "landing.left"]
+
+
+class TestALeftBoltLandsOnlyAtTheHeadASendNamed:
+    """rail-cards "A bolt the user left stays left whatever moves its head" and "A send lands a bolt the user left only
+    at the head it named" (a-bolts-landing-policy-is-auto-or-manual-and-its-approval-is-signed,
+    an-approval-lets-through-only-the-artifact-it-names): the signal's case, a bolt left by crew bolt leave at
+    abc1234 that a landing fix moved to def5678 before crew's sweep posted its land on proof. y is not marked to stay,
+    z is (PROVEN)."""
+
+    ANSWER = {"status": "answered", "turn": "agent", "version": 3, "answer": {"approved": True}}
+
+    @pytest.fixture(autouse=True)
+    def here(self, monkeypatch):
+        monkeypatch.setattr(crew, "this_host", lambda: "mac-studio")
+        monkeypatch.setenv("CREW_AGENT", "swancloud-ops")
+        self.mp = monkeypatch
+
+    def card(self, heads):
+        return dict(Act="card.post", Key="land/crew", By="swancloud-ops", Card="req_k1", Heads=heads)
+
+    def test_a_left_bolt_whose_head_a_fix_moved_is_posted_no_land_on_proof(self):
+        acts = proof_acts(self.mp, {"y": row("y", H2)}, [stop("y")], drive=[stop("y")])
+        plan.raise_landings(FLEET, "swancloud", "crew", acts)
+        assert getattr(acts, "posts", []) == []
+        assert posted_heads(acts) == [[("y", "def5678", True)]]  # asked on the card, unticked, as left
+        assert [e["Heads"] for e in acts.emitted if e["Act"] == "landing.left"] == ["y@def5678"]
+        # the next raise, the leave now recorded at the new head: still no land on proof
+        plan.raise_landings(FLEET, "swancloud", "crew", acts)
+        assert getattr(acts, "posts", []) == []
+        # the rail's, crew bolts' and crew _reported's read of the record alone
+        assert plan.left_of([stop("y")], "land/crew", {"y": H2}) == {"y": "def5678"}
+        assert not plan.proof_due({"bolt": "y", "can": True, "head": H2}, False, True, [], None)
+
+    def test_the_write_at_the_tip_posts_no_land_on_proof_of_a_left_bolt(self):
+        """plan.1: a leave recorded between the raise's read and its write holds the land on proof too."""
+        from facts import FactsWrite
+        requests = TestTheRaisePostsTheLands().write(TestLandsDue().requests()[:3]).files["requests.rec"]
+        sent, reads = {"bolt/y": (None, H2)}, TestLandsDue().reads()
+        w = FactsWrite(PROVEN, files={"requests.rec": requests}, entries=[stop("y")])
+        with pytest.raises(plan.Unposted):
+            plan.lands_change(w, "crew", [row("y", H2)], sent, reads, None, proof=True)
+        w = FactsWrite(PROVEN, files={"requests.rec": requests})
+        assert plan.lands_change(w, "crew", [row("y", H2)], sent, reads, None, proof=True) == [("bolt/y", 4, H2)]
+
+    def test_a_send_naming_its_head_now_lands_it(self, capsys):
+        held = [stop("y"), self.card("y@def5678:left")]
+        acts = proof_acts(self.mp, {"y": row("y", H2)}, held, drive=[stop("y")], answers=dict(POSTED, get_request=(self.ANSWER, None)))
+        plan.raise_landings(FLEET, "swancloud", "crew", acts)
+        assert [(s, on, f.get("Card"), f.get("Form"), f["Head"]) for s, _, on, f, _ in acts.posts] == [
+            ("plan(crew): land y on the user's send", ["bolt/y"], "req_k1", None, H2)]
+        assert "y is asked of the runner to land at def5678 (request 4), on the user's send" in capsys.readouterr().out
+
+    def test_a_send_naming_an_earlier_head_does_not_land_it_and_the_card_asks_again(self):
+        """The user ticked y at abc1234; a landing fix took main in, y's own work unchanged, and y reads proven at
+        def5678. No land is posted, and the card that follows asks for y at def5678, unticked, saying what changed."""
+        held = [stop("y"), self.card("y@abc1234:left")]
+        acts = proof_acts(self.mp, {"y": row("y", H2)}, held, drive=[stop("y")], works={"y": work()},
+                          answers=dict(ANEW, get_request=(self.ANSWER, None)))
+        plan.raise_landings(FLEET, "swancloud", "crew", acts)
+        assert getattr(acts, "posts", []) == []
+        close = next(e for e in acts.emitted if e["Act"] == "card.close")
+        assert close["Outcome"] == ("Since your send, y's head is now def5678, its own work unchanged since your send at abc1234, "
+                                    "but you left it, so a send lands it only at the head it names, and the card that follows "
+                                    "asks for it.")
+        assert posted_heads(acts)[-1] == [("y", "def5678", True)]
+        assert plan.work_said("y", "abc1234", H2, plan.left_work({"y": work()}, {"y": "def5678"})["y"]) == (
+            "y's head is now def5678, its own work unchanged since your send at abc1234, but you left it, so a send lands "
+            "it only at the head it names")
+
+    def test_a_send_for_a_bolt_not_left_stands_for_its_work_as_before(self):
+        """Nothing else of the landing changes: z, marked to stay and not left, ticked at abc1234 and moved only by taking
+        main in, lands on that send at def5678."""
+        held = [self.card("z@abc1234")]
+        acts = proof_acts(self.mp, {"z": row("z", H2)}, held, works={"z": work()}, answers=dict(POSTED, get_request=(self.ANSWER, None)))
+        plan.raise_landings(FLEET, "swancloud", "crew", acts)
+        assert [(on, f.get("Card"), f["Head"]) for _, _, on, f, _ in acts.posts] == [(["bolt/z"], "req_k1", H2)]
+
+    def test_a_card_reads_a_send_for_an_earlier_head_of_a_left_bolt_as_holding_it_no_more(self):
+        """crew-rail "Each bolt's land line says whether its card carries, holds or follows it": a send holds a left
+        bolt only at the head it named."""
+        answered_card = {"card": "req_k1", "heads": [("y", "abc1234", True)], "answered": {"heads": "y@abc1234:left"}}
+        assert plan.card_stand("y", H1, True, answered_card, {}, left=True) == ("holds",)
+        assert plan.card_stand("y", H2, True, answered_card, {}, left=True) == ("follows", True)
+        assert plan.card_stand("y", H2, True, answered_card, {}) == ("holds",)
+        assert plan.card_stand("y", H2, True, None, {"y": "abc1234"}, left=True) == ("follows", False)
+        assert plan.card_stand("y", H1, True, None, {"y": "abc1234"}, left=True) == ("holds",)
 
 
 WAITING = {"get_request": ({"status": "pending", "turn": "you", "version": 2}, None)}

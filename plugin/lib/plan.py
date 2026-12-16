@@ -4217,8 +4217,9 @@ def send_stands(sent, head, work):
     (rail-cards "A ticked bolt's approval stands while its own work is unchanged", record 0031 as amended 2026-10-24):
     the heads one by prefix, or the bolt's own work, its non-merge commits main lacks, read between them (work,
     bolt_work's {head, gained, lost, why}) with nothing gained and nothing lost. Work not read, or read with why, holds
-    no send at another head (read.1). A decision of facts alone (code.7), runner.send_stood's, by which the lands a send
-    makes due are judged too (runner.lands_due)."""
+    no send at another head (read.1), nor does the work of a bolt the user left (left_work), whose send stands at the
+    head it named alone (rail-cards "A send lands a bolt the user left only at the head it named"). A decision of facts
+    alone (code.7), runner.send_stood's, by which the lands a send makes due are judged too (runner.lands_due)."""
     return runner.send_stood(sent, head, work)
 
 
@@ -4229,7 +4230,9 @@ def work_said(bolt, sent, head, work):
     """The words for a bolt the user ticked at sent and asked for again at head, whose send does not stand
     (send_stands, rail-cards "A ticked bolt whose own work changed is asked again, saying what changed"): its head now,
     then the subjects of its own commits it gained since the send and those it no longer holds, SAID_COMMITS of each
-    at most and how many more; or why crew could not tell, in git's words (read.1)."""
+    at most and how many more; or why crew could not tell, in git's words (read.1); and for a bolt the user left (work
+    marked left, left_work) that a send lands it only at the head it names, its own work unchanged or not (rail-cards
+    "A send lands a bolt the user left only at the head it named")."""
     work, now = work or {"why": "crew read none of its work"}, f"{bolt}'s head is now {head[:7]}" if head else None
 
     def listed(commits):
@@ -4251,6 +4254,10 @@ def work_said(bolt, sent, head, work):
             if gained
             else f"no longer holding work of its own your send at {sent[:7]} held: {listed(lost)}"
         )
+    if work.get("left"):  # left_work: a bolt the user left lands only at the head their send named
+        if not gained and not lost:
+            said.append(f"its own work unchanged since your send at {sent[:7]}")
+        said.append("but you left it, so a send lands it only at the head it names")
     return ", ".join(said)
 
 
@@ -4461,11 +4468,11 @@ def at_head(head, now):
 
 def left_marks(entries, key):
     """What the run record holds of the bolts the user left on a kit's landings card (rail-cards "A bolt the user left
-    stays left until they tick it"), from the entries, oldest first: the last set a raise of the card under key recorded
-    (a landing.left not refused with that Key, its Heads <bolt>@<head7> each), {bolt: head7}, and each stop main-level
-    ops recorded after it on the user's words in its pane (bolt.leave, its Head), [(bolt, head)]. No word in a pane
-    lands a bolt (record 0056 point 5), so only the user's tick lifts a stop (left_now). The bolts of every kit are
-    among the stops, which the kit's heads sort out (left_now, left_of)."""
+    stays left whatever moves its head"), from the entries, oldest first: the last set a raise of the card under key
+    recorded (a landing.left not refused with that Key, its Heads <bolt>@<head7> each), {bolt: head7}, and each stop
+    main-level ops recorded after it on the user's words in its pane (bolt.leave, its Head), [(bolt, head)]. No word in
+    a pane lands a bolt (record 0056 point 5), and nothing but the bolt's landing ends a leave (left_now). The bolts of
+    every kit are among the stops, which the kit's rows sort out (left_now, left_of)."""
     recorded, stops = {}, []
     for e in entries:
         act = e.get("Act")
@@ -4481,39 +4488,49 @@ def left_marks(entries, key):
 
 def left_now(card, ticked, heads, recorded, stops):
     """The bolts of a kit's landings card the user left, at a raise of it (rail-cards "A bolt the user left stays left
-    until they tick it", "A bolt stopped in ops's pane is shown as left"), from facts alone (code.7): card, the card ops
-    holds as kit_card_state reads it, {status, heads}, or None; ticked, the bolts the user ticked on it once answered;
-    heads, {bolt: its head now} of each row of the kit read now; recorded and stops, as left_marks gives them. A bolt at
-    its head now is left when it is marked left on the card held while it waits, the card held is answered and the user
-    did not tick its row, or the record names it left or stopped and the card held has not ticked it; one the user
-    ticked, one at another head, one that is no row and one the card showed taking main first, unticked by crew's own
-    hand (card's taking), are not, nor one the card showed with no box (card's next) unless it was marked left there
-    too, the user having left it on an earlier send, so a left row keeps its leave while it waits for a box.
-    {bolt: head7}."""
+    whatever moves its head", "A bolt stopped in ops's pane is shown as left"), from facts alone (code.7): card, the
+    card ops holds as kit_card_state reads it, {status, heads}, or None; ticked, the bolts the user ticked on it once
+    answered; heads, {bolt: its head now} of each row of the kit read now; recorded and stops, as left_marks gives them.
+    A row is left when it is marked left on the card held while it waits, the card held is answered and the user did
+    not tick its row, or the record names it left or stopped, at whatever head it had then: a fix, a take of main or a
+    landing fix moving its head ends no leave, and nor does the user's tick, which lands it only at the head ticked
+    (send_stands, left_work; a-bolts-landing-policy-is-auto-or-manual-and-its-approval-is-signed). One the card showed
+    taking main first, unticked by crew's own hand (card's taking), is not left by the card, nor one the card showed
+    with no box (card's next) unless it was marked left there too, the user having left it on an earlier send, so a
+    left row keeps its leave while it waits for a box. A bolt that is no row now is none of them: the raise keeps its
+    recorded leave (landings_raised). {bolt: its head now, short}."""
     status = (card or {}).get("status")
     ticks = set(ticked or []) if status == "answered" else set()
     taking, waited = set((card or {}).get("taking") or ()), set((card or {}).get("next") or ())
     out = {}
-    for b, h, marked in (card or {}).get("heads") or []:
-        if b in taking:
+    for b, _, marked in (card or {}).get("heads") or []:
+        if b in taking or not heads.get(b):
             continue
-        if at_head(h, heads.get(b)) and (
-            marked if status == "waiting" else status == "answered" and b not in ticks and (marked or b not in waited)
-        ):
+        if marked if status == "waiting" else status == "answered" and b not in ticks and (marked or b not in waited):
             out[b] = heads[b][:7]
-    for b, h in list(recorded.items()) + list(stops):
-        if b not in ticks and at_head(h, heads.get(b)):
+    for b, _ in list(recorded.items()) + list(stops):
+        if heads.get(b):
             out.setdefault(b, heads[b][:7])
     return out
 
 
 def left_of(entries, key, heads):
     """The bolts of a kit's landings card the user left, as the run record holds them (left_marks): the last set its
-    raise recorded and each stop recorded since, kept only at the bolt's head now (heads, {bolt: head}); a tick on a
-    send, read by the raise that recorded the set, a moved head or a landing on the user's words ending one. Which the
-    rail reads, not seeing the card. {bolt: head7}."""
+    raise recorded and each stop recorded since, among the bolts asked of (heads, {bolt: its head now, or None where
+    it can't be read}), each at its head now, else at the head its leave was recorded at. A moved head ends none; only
+    the bolt's landing, which takes it off the plan and out of the raise's next set, does. Which the rail, crew bolts
+    and crew _reported read, not seeing the card. {bolt: head7}."""
     recorded, stops = left_marks(entries, key)
-    return {b: heads[b][:7] for b, h in list(recorded.items()) + stops if at_head(h, heads.get(b))}
+    return {b: (heads[b] or h)[:7] for b, h in list(recorded.items()) + stops if b in heads}
+
+
+def left_work(work, left):
+    """Each bolt's own work since a send (bolt_work's {head, gained, lost, why}), with each bolt the user left marked
+    left, by which no send stands for it at any head but the one it named (send_stands; rail-cards "A send lands a
+    bolt the user left only at the head it named"; an-approval-lets-through-only-the-artifact-it-names): a send for an
+    earlier head approves no later one, whatever moved it, and the card asks for it again, saying what changed
+    (work_said). A decision of facts alone (code.7)."""
+    return {b: dict(w or {}, left=True) if b in left else w for b, w in (work or {}).items()}
 
 
 @once_over
@@ -5365,16 +5382,22 @@ def lands_change(w, kit, rows, sent, reads, work=None, proof=False, on_main=()):
     marked to stay lands on proof"), sent keyed by no card ({work: (None, head)}), each entry marked Form: proof with no
     Card, the write's subject saying they land on proof. on_main, the bolts of the rows crew read landed on their kit's
     main before the write (landed_on_main), are posted no land on a send or on proof (runner.lands_due;
-    a-bolt-keeps-its-priority-until-it-is-moved, Decision 7)."""
+    a-bolt-keeps-its-priority-until-it-is-moved, Decision 7). A bolt the user left, as the run record at the tip holds
+    it (left_marks), is posted no land on proof at any head."""
     # re-checked at the tip it is applied to (plan.1): a hold put meanwhile posts nothing, and a land on proof is posted
-    # only for a bolt the plan still holds and does not mark to stay
+    # only for a bolt the plan still holds, does not mark to stay and the user did not leave, at whatever head its leave
+    # was recorded (left_marks; rail-cards "A bolt the user left stays left whatever moves its head")
     if hold_on(w.plan, kit):
         raise Unposted()
     if proof:
+        recorded, stops = left_marks(w.entries(), f"land/{kit}")
+        left = set(recorded) | {b for b, _ in stops}
         rows = [
             r
             for r in rows
-            if (w.plan.bolt(r["bolt"]) or Rec("Bolt", [])).get("Stays") != "yes" and w.plan.bolt(r["bolt"])
+            if (w.plan.bolt(r["bolt"]) or Rec("Bolt", [])).get("Stays") != "yes"
+            and w.plan.bolt(r["bolt"])
+            and r["bolt"] not in left
         ]
     due = (
         runner.lands_due(rows, sent, requests_of(w).recs("Request"), reads, lands_posted(w.entries()), work, on_main)
@@ -5995,10 +6018,19 @@ def landings_raised(fleet, label, kit, acts, note, dead):
     }
     ticked_at = {b: h for b, h, _ in shown if b in (ticked or [])}
     at = {r["bolt"]: r["facts"]["head"] for r in rows}
-    # The bolts the user left (left_now), recorded when they change: a row whose host did not answer is left as recorded
-    # (read.1). This host's entries the branch does not hold yet come after the branch's.
+    # The bolts the user left (left_now), recorded when they change: a bolt of the kit's that is no row now, its host
+    # unread (read.1) or its work not proven, keeps its leave as recorded, since only its landing ends one. This host's
+    # entries the branch does not hold yet come after the branch's.
     was, stops = left_marks(with_host(whole, entries), key)
-    left = dict(left_now(state, ticked, at, was, stops), **{b: h for b, h in was.items() if b in unread})
+    ours = {b.name() for b in plan.bolts() if b.get("Repo") == kit}
+    left = dict(
+        left_now(state, ticked, at, was, stops),
+        **{b: h[:7] for b, h in list(was.items()) + stops if b in ours and b not in at},
+    )
+    # those no send stands for at their head now: the rest are a send's to land, and take main first as any ticked
+    # bolt, a send standing for a bolt the user left at the head it named alone (left_work)
+    named = dict(sent, **ticked_at)
+    unsent = {b: h for b, h in left.items() if not (b in named and at_head(named[b], at.get(b)))}
     if left != was:
         acts.emit(
             label,
@@ -6013,7 +6045,7 @@ def landings_raised(fleet, label, kit, acts, note, dead):
         for b, h in list(sent.items()) + list(ticked_at.items())
         if b in at and not b.startswith("main--") and not (at[b].startswith(h) or h.startswith(at[b]))
     }
-    work = acts.work(label, kit, moves) if moves else {}
+    work = left_work(acts.work(label, kit, moves), left) if moves else {}
     rows, landing, asked = rows_unsent(rows, sent, work)
     for b in landing:
         print(f"card {key}: {b} lands on the user's send of an earlier card, so it is no row of this one")
@@ -6035,14 +6067,14 @@ def landings_raised(fleet, label, kit, acts, note, dead):
     found = {b: p for b, fs in forecast.items() for w, p in fs if w == "main" and p}
     takes = dict(recorded, **{b: (onto["main"][:7], p) for b, p in found.items()})
     rows = [
-        landing_rows([r["bolt"]], {r["bolt"]: r["facts"]}, {}, takes_main=takes, left=left)[0]
+        landing_rows([r["bolt"]], {r["bolt"]: r["facts"]}, {}, takes_main=takes, left=unsent)[0]
         if r["box"] and not r.get("work")
         else r
         for r in rows
     ]
     # each conflict found is recorded once, telling no one, and a bolt the user left is said in the card's change note
     lefts = main_told(
-        acts, label, {r["bolt"]: r["facts"] for r in rows if r["bolt"] in found}, found, onto, whole + entries, left
+        acts, label, {r["bolt"]: r["facts"] for r in rows if r["bolt"] in found}, found, onto, whole + entries, unsent
     )
     note = "; ".join(([note] if note else []) + lefts) or None
     boxed = [r["bolt"] for r in rows if r["box"]]
@@ -6178,7 +6210,7 @@ def landings_raised(fleet, label, kit, acts, note, dead):
     ]
 
     def unticked(cleared):  # the rows a card shows unticked: those the step names cleared, and every bolt the user left
-        return [r["bolt"] for r in rows if r["box"] and (r["bolt"] in cleared or r["bolt"] in left)]
+        return [r["bolt"] for r in rows if r["box"] and (r["bolt"] in cleared or r["bolt"] in unsent)]
 
     said = [w for _, w in asked]  # what changed of each bolt an earlier send ticked that is a row again, said first
     if step[0] == "none":
@@ -7570,7 +7602,8 @@ def bolt_leave(fleet, a):
     have no landing to stop. Each bolt's stop recorded as a bolt.leave naming its head as its row reads it, the
     transcript record the words were read from and their length, none of the words (record.3); then each kit's landings
     card raised on the drive's main machine (land_hand), saying the bolts were stopped on the user's words, which
-    shows them unticked as left until the user ticks them on a send or their head moves (left_now)."""
+    shows them unticked as left, whatever moves their heads, until a send of theirs lands each at the head it names
+    (left_now, left_work)."""
     bolts = list(a.bolt)
     label, _, _, plan = locate(fleet, "Bolt", bolts[0], default_label(fleet, a))
     CONTEXT["label"] = label
@@ -7600,8 +7633,9 @@ def bolt_leave(fleet, a):
         )
         kits.setdefault(held[b].get("Repo") or teams[b]["kit"]["name"], []).append(b)
         print(
-            f"bolt {b} is left at {heads[b][:7]} on the user's words in {record.who()}'s pane: no take-main fix starts for it "
-            "until they tick it on its kit's landings card or you land it on their words"
+            f"bolt {b} is left at {heads[b][:7]} on the user's words in {record.who()}'s pane: it stays left whatever moves "
+            "its head, no land of it is posted on proof, and it lands only on their send of its row on its kit's landings "
+            "card at the head it has then"
         )
     for kit_name, stopped in kits.items():
         land_hand(
@@ -12845,8 +12879,8 @@ def bolts_data(fleet, labels, found, sv, errors, bolt=None, runs=None, logs=None
     first needed where not given). Each started bolt carries its head and its landing as its drive's run record
     holds it (logs, {label: entries, or why they can't be read}; landing_phase), queued, again or rejected, each its
     own state (landing_record), and the batches the user sent back with notes that hold it until the planner answers
-    them (notes, awaiting_notes), and a drive whose record can't be read says why (record_error). With bolt, that
-    bolt alone."""
+    them (notes, awaiting_notes), and whether the user left it, read from the record (left, left_of), whatever has
+    moved its head; a drive whose record can't be read says why (record_error). With bolt, that bolt alone."""
     data = {
         "drives": [],
         "unreachable": {h: v["error"] for h, v in sv.items() if not v["ok"]},
@@ -12925,6 +12959,11 @@ def bolts_data(fleet, labels, found, sv, errors, bolt=None, runs=None, logs=None
                         carries=bk.get("carries") or {},
                         carries_error=bk.get("carries_error"),
                         notes=sorted({noted[u["unit"]] for u in units if u["unit"] in noted}),
+                        left=bool(
+                            crossed
+                            and isinstance(log, list)
+                            and left_of(log, f"land/{b.get('Repo')}", {b.name(): bk.get("head")})
+                        ),
                     )
                 )
             queue = (
@@ -12947,7 +12986,8 @@ def bolts_text(data):
     queue by repo with each unit's and chore's sources, and each host that did not answer. A started bolt's host and
     stream are on its head line (runner.stream_said), with its landing as the run record holds it, queued, again or
     rejected, each in words of its own (phase_said), and the batches whose notes hold its landing until the planner
-    answers them (notes_said), and a crossed piece's line says its stage as the runner's records give it, its
+    answers them (notes_said), and for one the user left that it lands only on their send at its head now
+    (left_line), and a crossed piece's line says its stage as the runner's records give it, its
     Flume place in its place's stead and what goes with its stage after (runner.piece_said); each runner that could not
     be read is named, the stages of the work it runs unknown (Decision 14 of teams-cross-to-flume-as-their-bolts-land)."""
     lines = []
@@ -12977,6 +13017,8 @@ def bolts_text(data):
                     lines.append(f"  landing: held: {carry}")
                 if b.get("notes"):  # a batch sent back with notes holds it until the planner answers them
                     lines.append(f"  landing: held: {notes_said(b['notes'])}")
+                if b.get("left"):  # the user left it: it lands on their send at its head now alone (left_line)
+                    lines.append(f"  landing: {left_line(b['repo'], b.get('head'))}")
                 if b.get("verification"):
                     lines.append(f"  verification: {b['verification']['state']}, {b['verification']['said']}")
                 for u in b["units"]:
@@ -15014,6 +15056,22 @@ def rail_rows(fleet, found, sv, props, times, held=None, runs=None):
             ):  # as the runner reports it or as its kit's main holds it: its close is crew's next read (Decision 6)
                 continue
             here = not (phase or {}).get("head") or at_head(phase["head"], head)  # the head its last land was posted at
+            # whether the user left it, whatever moved its head, and whether a send of theirs names its head now
+            # (card_stand's holds), which lands it there as any ticked bolt
+            left = bool(left_of(held.get(l, {}).get("left") or [], f"land/{kit_name}", {b.name(): head}))
+            named = (
+                left
+                and l in held
+                and card_stand(
+                    b.name(),
+                    head,
+                    True,
+                    (held[l].get("land_cards") or {}).get(f"land/{kit_name}"),
+                    (held[l].get("sends") or {}).get(f"land/{kit_name}") or {},
+                    True,
+                )
+                == ("holds",)
+            )
             waiting = None  # what its land waits on: the places Flume names on its branch (a-land-waits-while-a-place-on-its-bolts-branch-is-live, Decision 5)
             if o == "stopped" and here and not stop:  # the runner's or Flume's stop, before a read records it
                 stop = (
@@ -15070,11 +15128,7 @@ def rail_rows(fleet, found, sv, props, times, held=None, runs=None):
                 lands = [
                     f"landing rejected at {head[:7]}, open for work: it lands again once a fix moves its head: {refused}"
                 ]
-            elif (
-                not lands
-                and conflict
-                and left_of(held.get(l, {}).get("left") or [], f"land/{kit_name}", {b.name(): head})
-            ):
+            elif not lands and conflict and left and not named:
                 lands = [
                     f"left by the user: takes main first once ticked, forecast to conflict with main on {joined(conflict[1])}"
                 ]
@@ -15083,17 +15137,16 @@ def rail_rows(fleet, found, sv, props, times, held=None, runs=None):
                     f"takes main first: forecast to conflict with main on {joined(conflict[1])}, until a fix "
                     "taking main in moves its head"
                 ]
-            elif (
+            if (
                 not lands and o == "none" and landing.get("places")
-            ):  # no land of it is asked while Flume names a place there
+            ):  # no land of it is asked while Flume names a place there; one the user left waits on their send alone
                 places = landing["places"]
                 waiting = (
-                    f"no land of it is asked while {runner.places_said(places)} {'is' if len(places) == 1 else 'are'} live "
-                    f"on bolt/{b.name()}: crew asks the runner once none is"
+                    f"no land of it is asked while {runner.places_said(places)} {'is' if len(places) == 1 else 'are'} live on bolt/{b.name()}"
+                    + ("" if left else ": crew asks the runner once none is")
                 )
             # how the bolt lands once it can (lands_by): on proof, on the user's send, or once a hold is lifted (Decision 7)
             stays = b.get("Stays") == "yes"
-            left = bool(left_of(held.get(l, {}).get("left") or [], f"land/{kit_name}", {b.name(): head}))
             hold = hold_on(plan, kit_name)
             how = lands_by({"bolt": b.name()}, stays, left, stop, hold)
             if how == "proof":
@@ -15107,8 +15160,9 @@ def rail_rows(fleet, found, sv, props, times, held=None, runs=None):
                 ]
             else:
                 can = [
-                    ("stays: can" if stays else "left by you: can" if left else "can")
-                    + f" land on your send of land/{kit_name}"
+                    left_line(kit_name, head)
+                    if left
+                    else ("stays: can" if stays else "can") + f" land on your send of land/{kit_name}"
                 ] + (
                     [
                         f"its last landing at {head[:7]} was stopped, nothing of the bolt's: {stop.rstrip('.')}; it lands on your next send"
@@ -15126,6 +15180,7 @@ def rail_rows(fleet, found, sv, props, times, held=None, runs=None):
                     not lands,
                     (held[l].get("land_cards") or {}).get(f"land/{kit_name}"),
                     (held[l].get("sends") or {}).get(f"land/{kit_name}") or {},
+                    left,
                 )
                 if l in held and how == "send"
                 else None
@@ -15214,10 +15269,11 @@ def rail_rows(fleet, found, sv, props, times, held=None, runs=None):
 def lands_by(row, stays, left, stopped, hold):
     """How a row of a kit's landings lands once it can (Decision 1 of a-proven-bolt-lands-on-proof; plan.16, briefs.11
     and state.3 as record 0067 amends them), from facts alone (code.7): row, a row as landing_rows or fix_row gives it;
-    stays, whether its bolt is marked Stays: yes; left, whether the user left it (left_now, left_of); stopped, what
-    stopped its last land at its head now (stopped_at), or None; hold, the hold standing on its kit or its drive
-    (hold_on), or None. "send" for a fix of main, always (state.3), and for a bolt marked to stay, one the user left
-    and one whose land at its head now was stopped, which only a send lands, a stop holding the bolt at a head no fix
+    stays, whether its bolt is marked Stays: yes; left, whether the user left it (left_now, left_of), at whatever head;
+    stopped, what stopped its last land at its head now (stopped_at), or None; hold, the hold standing on its kit or its
+    drive (hold_on), or None. "send" for a fix of main, always (state.3), and for a bolt marked to stay, one the user
+    left, whatever has moved its head since (rail-cards "A bolt the user left stays left whatever moves its head"), and
+    one whose land at its head now was stopped, which only a send lands, a stop holding the bolt at a head no fix
     moves; "hold" for any other bolt while a hold stands, which lands on proof once it is lifted; else "proof". The
     raise and the rail's line both read it, so they agree. A stop of any land at the head now reads "send", a send's
     as well as a land on proof's: a bolt not marked to stay whose send's land was stopped there, from a card open when
@@ -15283,7 +15339,14 @@ def wait_words(label, kit, wait, head):
     return words + (f"; then by {lift}" if lift else "")
 
 
-def card_stand(bolt, head, can, card, sends):
+def left_line(kit, head):
+    """What a bolt the user left lands on, which its land line and crew bolts say (crew-rail "A left bolt's land line
+    says it waits for the user's send at its head now"): the user's send of its row on its kit's landings card, at the
+    head it has now, since a send for an earlier head lands it at no later one (left_work)."""
+    return f"left by you: lands only on your send of land/{kit}" + (f" at {head[:7]}, its head now" if head else "")
+
+
+def card_stand(bolt, head, can, card, sends, left=False):
     """How a kit's landings card stands for one bolt of its land row (crew-rail "Each bolt's land line says whether its
     card carries, holds or follows it", design Decision 8), from facts alone (code.7): the bolt, its head now and
     whether it can land; card, the open card under land/<kit> in main-level ops's name as record_reading keeps it, None
@@ -15296,18 +15359,21 @@ def card_stand(bolt, head, can, card, sends):
     exactly the bolts whose send stands (rows_unsent), so no git read is needed to agree with it; ("follows", whether
     the card that carries it follows an answered one) when the bolt can land and neither holds, a bolt whose send a stop
     spent among them, which the card that follows the answered one asks for again; None for a bolt that can't land and
-    is no row of the card."""
+    is no row of the card. A bolt the user left (left) is held by a send only at the head that send named, since its
+    send stands there alone (left_work), and follows at any other."""
     shown = {b: h for b, h, _ in (card or {}).get("heads") or []}
     answered = (card or {}).get("answered")
     if card and not answered and bolt in shown:
         return ("carries", None if at_head(shown[bolt], head) else shown[bolt])
+    ticked = {b: h for b, h, _ in card_heads((answered or {}).get("heads"))}
     if (
         answered
-        and bolt in {b for b, _, _ in card_heads(answered.get("heads"))}
+        and bolt in ticked
         and bolt not in ((card or {}).get("spent") or ())
+        and (not left or at_head(ticked[bolt], head))
     ):
         return ("holds",)
-    if bolt in sends and bolt not in shown:
+    if bolt in sends and bolt not in shown and (not left or at_head(sends[bolt], head)):
         return ("holds",)
     return ("follows", bool(answered)) if can else None
 
@@ -18535,8 +18601,8 @@ def landings_earlier(fleet, label, kit, key, who, entries, heads, acts=None):
     (heads its rows, [] for none), from this host's run record (entries), where ops's closes and submissions are
     (landings_sent, refusals), the drive's plan, read only when such a send stands, and each sent bolt's head now
     and its own work since the send, read by one acts.work where the kit's forecasts are made (bolt_work): (bolts,
-    [(bolt, why)]) as sent_left gives them, a bolt on a row of the card read now being that card's to ask for. A fix of
-    main the send ticked stands unless fixes_now reads it landed or dropped, its head now the one Flume's status names
+    [(bolt, why)]) as sent_left gives them, a bolt on a row of the card read now being that card's to ask for, and a
+    bolt the user left (left_of) only at the head the send named (left_work). A fix of main the send ticked stands unless fixes_now reads it landed or dropped, its head now the one Flume's status names
     its place at, compared by prefix as the raise compares it (fixes_read). Refused naming the plan when it can't be
     read, since what the send still lands can't be told without it (read.1)."""
     on = {b for b, _, _ in heads}
@@ -18550,6 +18616,7 @@ def landings_earlier(fleet, label, kit, key, who, entries, heads, acts=None):
     in_plan = {b.name() for b in plan.bolts() if b.get("Repo") == kit} | set(fixes)
     moves = {b: (h, None) for b, h in sent.items() if b in in_plan and b not in fixes}
     work = dict((acts or CardActs(fleet)).work(label, kit, moves) if moves else {})
+    work = left_work(work, left_of(entries, key, {b: (work.get(b) or {}).get("head") for b in moves}))
     work.update(
         {
             b: {"why": f"crew can't tell {b}'s head: Flume's status of its place, as the runner carried it, names none"}
