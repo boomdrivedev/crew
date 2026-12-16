@@ -1,0 +1,29 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 84,
+  "branch": "bolt/crew-publishes-in-one-step-of-timbers-action",
+  "head": "1b2182be2c08c54f572bcc246b01aba171e8e437",
+  "from": {
+    "agent": "change/crews-publish-is-one-step-of-timbers-action",
+    "worktree": "change/crews-publish-is-one-step-of-timbers-action",
+    "path": "/Users/chuck/.local/share/flume/places/4cc24a519e73/change--crews-publish-is-one-step-of-timbers-action",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-16T09:34:54Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "ef73f5a6c892ba3a4782683cd54bed490f4e8186",
+    "on": "58a821381eab0154cdd30c55b80d5542892e6f86",
+    "submissions": [
+      84
+    ]
+  },
+  "result": "passed",
+  "landed_as": "fb811a5586a194d15a0cda52eeec1771162473fc",
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1",
+  "under_test_ms": 24000,
+  "span": "00-6b51a04a5667d85ab7d647a62620b8b6-6a25c2aaa2e14456-01"
+}

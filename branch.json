@@ -1,0 +1,24 @@
+{
+  "schema": "sluice/branch@1",
+  "branch": "bolt/crew-publishes-in-one-step-of-timbers-action",
+  "log": "sluice/log@1",
+  "base": "fb811a5586a194d15a0cda52eeec1771162473fc",
+  "verified": true,
+  "covered_by": {
+    "at": "fb811a5586a194d15a0cda52eeec1771162473fc",
+    "result": "passed",
+    "ran": 0,
+    "replayed": 6
+  },
+  "window": 4,
+  "next_place": 2,
+  "next_candidate": 2,
+  "candidates": [],
+  "landing": null,
+  "release": [],
+  "outbox": [],
+  "lead": "deneb",
+  "landed": "fb811a5586a194d15a0cda52eeec1771162473fc",
+  "made_from": "main",
+  "kept": "2026-12-16T09:35:36Z"
+}
