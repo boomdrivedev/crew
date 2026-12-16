@@ -48,7 +48,10 @@
 #                                      runner's host and when, so answer again once crew bolts shows it waiting; or
 #                                      what crew could not read when it can't tell, as while the runner holds the
 #                                      launch or has carried no status of the place. <work> is the unit's or chore's
-#                                      name, or the fix's place (<bolt>--<name>)
+#                                      name, or the fix's place (<bolt>--<name>). Naming a batch, batch/<n>, the
+#                                      planner's answer to the notes the user gave it, once acted on: the bolts its
+#                                      notes held land again; the planner's or the user's, refused for a batch whose
+#                                      notes wait on no answer
 #
 # The plan, the moves and the signals crew records, on the drive's branch <label>/main of its state
 # repository, with requests.rec, crew's requests of the drive's runners for a started bolt's work, appended in the
