@@ -161,9 +161,12 @@
 #                                      landing, read in ops's own transcript as the user's, refused when crew cannot
 #                                      read them so, no words in the run record; the kit's landings card raised,
 #                                      showing each unticked as left. A bolt the user left, so or by clearing it on
-#                                      their send, is forecast against main as any, its row keeping its box and saying
-#                                      whether it would take main first, and no take-main fix is started for it until
-#                                      they tick it or its head moves; a land crew posted is not withdrawn
+#                                      their send, stays left whatever moves its head, until it lands: no land of it
+#                                      is posted on proof, and it lands only on their send at the head it has when
+#                                      crew carries the land, a send for an earlier head asked again. It is forecast
+#                                      against main as any, its row keeping its box and saying whether it would take
+#                                      main first, and no take-main fix is started for it until they tick it; a land
+#                                      crew posted is not withdrawn
 #   crew unit  add|split|amend|order|after|move|drop ...
 #   crew chore add|order|after|move|drop ...
 #                                      planned maintenance that changes nothing a spec says, written as a unit is, by the

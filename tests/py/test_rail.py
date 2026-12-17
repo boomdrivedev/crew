@@ -224,7 +224,8 @@ class TestRows:
         reads = ran(launched, host=BOX, label="wldn", repository="/kit/main", unplaced=unplaced, keeps=(f"WilldanGroup/{KIT}",),
                     refused={m: refused} if refused else None)
         held = {"wldn": {"batches": [], "closed": set(), "posts": set(), "due": set(), "unanswered": {}, "refused": plan.refusals(entries),
-                         "stopped": plan.stops(entries), "phases": plan.landing_phases(entries), "forms": forms or {}}}
+                         "stopped": plan.stops(entries), "phases": plan.landing_phases(entries), "forms": forms or {},
+                         "left": [e for e in entries if e.get("Act") in ("landing.left", "bolt.leave")]}}
         land, = [r for r in plan.rail_rows(FLEET, [("wldn", "WilldanGroup/crew-state", "tip", p)], survey(), [], {}, held,
                                            {"wldn": (requests, reads)}) if r["group"] == "land"]
         return land["what"][1].split(": ", 1)[1], land["bolts"][0]["can"], m
@@ -280,6 +281,19 @@ class TestRows:
                           f"bolt/apex-zones: crew asks the runner once none is; follows: the next card under land/{KIT} carries it")
         clear, _, _ = self.runner_rows("flume-0.19.0/bolt-forecast-fixed", p=unmarked(), land=False)
         assert clear == self.PROOF
+
+    def test_a_left_bolt_says_it_waits_for_the_users_send_at_its_head_now_whatever_moved_it(self):
+        """crew-rail "A left bolt's land line says it waits for the user's send at its head now": apex-zones, not marked
+        to stay, was left at an older head by crew bolt leave; Flume names fix--y-notes on its branch. Its line says it
+        is left and lands only on the user's send at d185a87, and no land of it is asked while the fix is live, with no
+        word of crew asking the runner once none is."""
+        stop = dict(Act="bolt.leave", On=["bolt/apex-zones"], Head="0" * 40)
+        line, can, _ = self.runner_rows("flume-0.19.0/bolt-place-on-branch", p=unmarked(), land=False, entries=[stop])
+        assert line == (f"left by you: lands only on your send of land/{KIT} at d185a87, its head now; no land of it is asked "
+                        f"while fix--y-notes is live on bolt/apex-zones; follows: the next card under land/{KIT} carries it")
+        assert "crew asks the runner" not in line
+        clear, _, _ = self.runner_rows("flume-0.19.0/bolt-forecast-fixed", p=unmarked(), land=False, entries=[stop])
+        assert clear.startswith(f"left by you: lands only on your send of land/{KIT} at d185a87, its head now")
 
     def test_a_bolt_marked_to_stay_says_it_waits_for_the_send(self):
         """crew-rail "Marked to stay": its line says it stays and lands on the user's send of land/<kit>, its card's
@@ -428,15 +442,22 @@ class TestRows:
         assert land["what"][1] == (f"apex-zones, on {BOX}, in Flume stream wldn: left by the user: takes main first once ticked, forecast to "
                                    "conflict with main on README.md")
         assert land["cmds"] == [] and land["bolts"][0]["can"] is False
-        # ticked: the raise records none left, and the line takes main first until the fix moves its head
-        held["wldn"]["left"] = [left, dict(left, Heads="")]
+        # ticked at its head now: still left, and the line takes main first until the fix moves its head
+        held["wldn"]["land_cards"] = {f"land/{KIT}": {"card": "req_k1", "heads": [("apex-zones", "d185a87", True)],
+                                                      "answered": {"heads": "apex-zones@d185a87:left"}}}
         land, = [r for r in rows(held=held) if r["group"] == "land"]
-        assert land["what"][1].endswith(": takes main first: forecast to conflict with main on README.md, until a fix "
-                                        "taking main in moves its head")
-        # left and clean: as today
+        assert land["what"][1].split("; follows")[0].split(": ", 1)[1].startswith(
+            "takes main first: forecast to conflict with main on README.md, until a fix taking main in moves its head")
+        # ticked at an earlier head: the send names it no more, so it is left by the user as before
+        held["wldn"]["land_cards"][f"land/{KIT}"]["answered"] = {"heads": "apex-zones@abc1234:left"}
+        land, = [r for r in rows(held=held) if r["group"] == "land"]
+        assert ": left by the user: takes main first once ticked" in land["what"][1]
+        del held["wldn"]["land_cards"]
+        # left and clean: it lands only on the user's send, at its head now
         held["wldn"].update(forecasts=[], left=[left])
         land, = [r for r in rows(held=held) if r["group"] == "land"]
-        assert land["what"][1] == f"apex-zones, on {BOX}, in Flume stream wldn: stays: can land on your send of land/{KIT}; follows: the next card under land/{KIT} carries it"
+        assert land["what"][1] == (f"apex-zones, on {BOX}, in Flume stream wldn: left by you: lands only on your send of land/{KIT} at "
+                                   f"d185a87, its head now; follows: the next card under land/{KIT} carries it")
 
     # How the kit's card stands for each bolt of its land row (crew-rail "Each bolt's land line says whether its card
     # carries, holds or follows it", design Decision 8).

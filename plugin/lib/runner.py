@@ -2585,10 +2585,14 @@ def lands_due(rows, sent, requests, reads, posted=(), work=None, on_main=()):
 
 def send_stood(sent, head, work):
     """plan.send_stands, which this module may not import: whether a send at sent still stands at head, the heads one
-    by prefix, or the bolt's own work between them unchanged (work, bolt_work's), read with no why (read.1)."""
+    by prefix, or the bolt's own work between them unchanged (work, bolt_work's), read with no why (read.1), for a
+    bolt the user did not leave: one they left (work marked left, plan.left_work) is sent only at the head the send
+    named (an-approval-lets-through-only-the-artifact-it-names)."""
     if sent and head and (head.startswith(sent) or sent.startswith(head)):
         return True
-    return bool(work) and not work.get("why") and not work.get("gained") and not work.get("lost")
+    return (
+        bool(work) and not work.get("why") and not work.get("left") and not work.get("gained") and not work.get("lost")
+    )
 
 
 # ------------------------------------------------------------------------------------------------ a fix of main

@@ -93,3 +93,15 @@ def test_sluices_record_cant_be_read_and_nothing_is_said_of_it():
     out = plan.bolts_text(bolts(at="submitted")).splitlines()
     assert out[1] == f"y  switchboard-kit  @ {BOX}, in Flume stream wldn  active"
     assert A_LINE in out and not any("can't be read" in line for line in out)
+
+
+def test_crew_bolts_says_a_left_bolt_lands_only_on_the_users_send_at_its_head_now():
+    """bolt-teams "crew bolts says a bolt the user left waits for their send at its head now" (rail-cards "A bolt the
+    user left stays left whatever moves its head"): y, left by crew bolt leave at an older head, shows it under its head
+    line, at its head now, and carries left in its JSON; a bolt the user did not leave shows no such line."""
+    stop = dict(Act="bolt.leave", On=["bolt/y"], Head="c" * 40)
+    d = bolts(logs=[stop])
+    assert held(d)["left"] is True
+    assert "  landing: left by you: lands only on your send of land/switchboard-kit at ddddddd, its head now" in (
+        plan.bolts_text(d).splitlines())
+    assert held(bolts(logs=[]))["left"] is False and "left by you" not in plan.bolts_text(bolts(logs=[]))

@@ -322,7 +322,7 @@ When the user's own words in main-level ops's pane stop a bolt's landing, ops SH
 - **THEN** crew refuses, saying which, and records no stop
 
 ### Requirement: A stop is recorded holding none of the user's words
-A stop SHALL be recorded on each bolt as a `bolt.leave` entry naming its head, the caller, its session, the transcript record the words were read from and the words' length, and holding none of the words (`record.3`), and crew SHALL raise the bolt's kit's landings card. A stop SHALL end when the user ticks the bolt on a send of that card, or when its head moves.
+A stop SHALL be recorded on each bolt as a `bolt.leave` entry naming its head, the caller, its session, the transcript record the words were read from and the words' length, and holding none of the words (`record.3`), and crew SHALL raise the bolt's kit's landings card. A stop SHALL end only when the bolt lands, on the user's send of its row at the head that send named; no move of its head ends it.
 
 #### Scenario: Stopped in the pane
 - **WHEN** ops runs `crew bolt leave builds-reach-the-phone --excerpt "Hold the phone bolt, don't land it yet"` on the user's words typed in its pane
@@ -330,11 +330,15 @@ A stop SHALL be recorded on each bolt as a `bolt.leave` entry naming its head, t
 
 #### Scenario: Asked in the pane after a stop
 - **WHEN** the user later tells ops in its pane to land `builds-reach-the-phone`
-- **THEN** nothing lands on those words, and the bolt stays left until the user ticks it on a send of `land/swancloud`
+- **THEN** nothing lands on those words, and the bolt stays left until the user's send of `land/swancloud` lands it
 
 #### Scenario: Ticked on a later send
-- **WHEN** the user later sends `land/swancloud` with `builds-reach-the-phone` ticked
-- **THEN** the stop ends, and the bolt is no longer left
+- **WHEN** the user later sends `land/swancloud` with `builds-reach-the-phone` ticked at its head now
+- **THEN** crew posts its land on that send at that head, and the bolt is left until it lands
+
+#### Scenario: A landing fix moves its head
+- **WHEN** Flume's landing fix takes main into `builds-reach-the-phone` after the stop, moving its head
+- **THEN** the stop stands, and no land of it is posted on proof
 
 ### Requirement: The teams file is the one file crew reads of a host's drives and hosts
 `teams.json` SHALL list each drive with a main level, under `drives`, and SHALL give every fact crew reads of a host's drives and of the hosts that serve them. crew SHALL read no other file for them, swancloud's `~/.config/swancloud/herdr-hosts.json` among them, and SHALL start with no such file present.

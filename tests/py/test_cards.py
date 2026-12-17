@@ -1673,7 +1673,7 @@ class TestLandings:
     def test_a_left_row_that_would_take_main_first_says_so_first_on_its_consequence_and_paragraph(self):
         """rail-cards "Left, and main conflicts with it": the row keeps its box and says it would take main first."""
         would = ("It would take main first if you tick it: forecast to conflict with main on README.md at e4f5a6b. Ticked, "
-                 "it waits for a fix taking main in, your send standing through it.")
+                 "it takes main in first, then is asked again.")
         rows = [landings_row("y"), landings_row("z", forecast=[("main", ["README.md"])], would_main=("e4f5a6b", ["README.md"]))]
         b = built.landings_card(dict(kit="crew", rows=rows, left=["z"]))
         c = b["card"]
@@ -1685,7 +1685,7 @@ class TestLandings:
     def test_a_left_rows_forecast_against_main_not_made_is_not_said_beside_the_conflict_the_record_holds(self):
         assert built.forecast_said([("main", None)], "git could not tell", ("2222222", ["a.md", "b.md"])) == (
             "It would take main first if you tick it: forecast to conflict with main on a.md and b.md at 2222222. Ticked, "
-            "it waits for a fix taking main in, your send standing through it.")
+            "it takes main in first, then is asked again.")
 
     def test_a_forecast_not_made_is_said_with_why(self):
         assert built.forecast_said([("main", None)], "bolt/y is on no branch crew can read") == (
@@ -1724,7 +1724,7 @@ class TestLandings:
                               + ["b7@abc1234:next", "b8@abc1234:next"])
         assert "3 more wait below" in b["card"]["summary"]
         face = "\n".join(b["card"]["artifacts"][0]["lines"])
-        assert "**1. b1** · *left on your last send* · *waits for a box*" in face
+        assert "**1. b1** · *left by you: lands only on your send, at abc1234* · *waits for a box*" in face
         taking = built.landings_card(dict(kit="crew", rows=[landings_row("b1", taking=self.TAKING)]
                                           + [landings_row(f"b{i}") for i in range(2, 8)]))
         assert taking["heads"][0] == "b1@abc1234:main:next"
@@ -1763,9 +1763,12 @@ class TestLandings:
         assert f"2. b2: {self.STOPPED} 2 units and 1 chore" in c["context"]["background"]
 
     def test_a_bolt_cleared_on_the_last_send_is_unticked_and_said_so(self):
+        """rail-cards "A bolt the user left stays left whatever moves its head": its row says it lands only on the
+        user's send, at the head the card shows."""
         c = landings(3, left=["b2"])["card"]
         assert c["recommendedIds"] == ["land:b1", "land:b3"]
-        assert c["options"][1]["detail"].startswith("Left on your last send. ")
+        assert c["options"][1]["detail"].startswith("Left by you: it lands only on your send, at abc1234. ")
+        assert "b2 was left by you, and is unticked: it lands only on your send, at the head shown." in c["summary"]
         assert landings(3, left=["b2"])["heads"] == ["b1@abc1234", "b2@abc1234:left", "b3@abc1234"]
 
     TAKING = "takes main first: forecast to conflict with main on README.md at e4f5a6b, until a fix taking main in moves its head"
