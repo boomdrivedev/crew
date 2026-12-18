@@ -786,6 +786,107 @@ def newest_taker(reads, launches, what):
     ) if unread else None
 
 
+# ------------------------------------------------------------------------------------------- crew's carry
+
+# The phases after which a place's status no longer changes but by Flume's tidy, so a carry reads it no more.
+CARRY_OVER = ("over", "gone", "tidied")
+
+
+def plans(work, units, bolts):
+    """Whether the work a request serves is still in crew's plan (Boomdrive's read.rs `plans` at v0.64.1): unit/<u> and
+    chore/<c> while the plan holds the Unit, bolt/<b> and fix/<b>/<name> while it holds the Bolt; a fix of main, a
+    role's work and any other the plan never holds always are. units and bolts, the plan's names of each."""
+    parts = (work or "").split("/")
+    if len(parts) == 2 and parts[0] in ("unit", "chore"):
+        return parts[1] in units
+    if len(parts) == 2 and parts[0] == "bolt":
+        return parts[1] in bolts
+    if len(parts) == 3 and parts[0] == "fix" and parts[1] != "main":
+        return parts[1] in bolts
+    return True
+
+
+def carry_pending(requests, outcomes, previewed, units, bolts, host=None):
+    """The requests a carry pass carries, in the order of their numbers (request-carry "Each request is answered once,
+    in order"; Boomdrive's lib.rs `current` at v0.64.1), from facts alone: requests, requests.rec's records; outcomes,
+    {request's number: its answer's Outcome} as the host's branch holds them; previewed, the numbers its previews.rec
+    answers; units and bolts, the plan's names. A request is carried while the branch answers it nothing, a launch
+    answered held again; and only while it is current: its work is in the plan, or the branch answers it, or it is a
+    drop of a launch the branch answers; a priority only while it is its launch's newest or answered; a launch a drop
+    names only where it was launched; a preview while it is the newest of its Host, Repo and Revision, a bring-up while
+    its work is in the plan and a done while the branch answers a bring-up of the same three. A request naming another
+    Host than host is that host's, and not carried here."""
+    numbered = sorted((n, r) for r in requests for n in [number(r.get("Request"))] if n is not None)
+    held = set(outcomes) | set(previewed)
+    dropped = {number(r.get("Of")) for _, r in numbered if r.get("Act") == "drop"}
+    key = lambda r: (r.get("Host"), r.get("Repo"), r.get("Revision"))  # noqa: E731
+    out = []
+    for n, r in numbered:
+        act, work = r.get("Act"), r.get("Work")
+        if host is not None and r.get("Host") not in (None, host):
+            continue
+        if act == "preview":
+            if n in held:
+                continue
+            if any(m > n and q.get("Act") == "preview" and key(q) == key(r) for m, q in numbered):
+                continue
+            if r.get("Done") in ("yes", "true", "1"):
+                earlier = [m for m, q in numbered if m < n and q.get("Act") == "preview" and key(q) == key(r)]
+                if not any(m in held for m in earlier):
+                    continue
+            elif not plans(work, units, bolts):
+                continue
+            out.append(r)
+            continue
+        if n in outcomes and not (act == "launch" and outcomes[n] == "held"):
+            continue
+        if act == "priority" and n not in held:
+            if any(m > n and q.get("Act") == "priority" and q.get("Of") == r.get("Of") for m, q in numbered):
+                continue
+        if not (plans(work, units, bolts) or n in held or (act == "drop" and number(r.get("Of")) in held)):
+            continue
+        if act == "launch" and n in dropped and outcomes.get(n) != "launched":
+            continue
+        out.append(r)
+    return out
+
+
+def carry_due(requests, reading, plan, owed, wanted=False, host=None):
+    """Whether a drive holds work for a carry pass (request-carry "The follower starts a pass while the drive holds work
+    to carry"; design Decision 2), from facts alone (code.7): requests, requests.rec's records as the follower read
+    them; reading, the host's branch as host_read reads it, its tip None where it has none; plan, the drive's plan
+    (its Unit and Bolt records); owed, whether a raise of an earlier pass is owed (the drive's .owed file); wanted,
+    whether a role the drive runs on demand is wanted. Due while a request is pending (carry_pending), a launch held
+    among them; while a place's last status is not over; while a preview the host answered stands, brought up or held,
+    still listed and crew's newest ask of it; while a role's run stands; or while a raise is owed or a role is wanted.
+    A branch crew can't read is due, so the pass says why."""
+    if owed or wanted:
+        return True
+    if reading.get("why") and reading.get("tip") is not None:
+        return True
+    answers, places = reading.get("answers") or {}, reading.get("places") or {}
+    previews, runs = reading.get("previews") or {}, reading.get("runs") or {}
+    units = {u.get("Unit") for u in plan.recs("Unit")} if plan is not None else set()
+    bolts = {b.get("Bolt") for b in plan.recs("Bolt")} if plan is not None else set()
+    outcomes = {n: a.get("Outcome") for n, a in answers.items()}
+    if carry_pending(requests, outcomes, previews, units, bolts, host):
+        return True
+    for p in places.values():
+        f = flume_facts(p.get("status"), p.get("place")) if p.get("status") is not None else None
+        if f is None or f["phase"] not in CARRY_OVER:
+            return True
+    asked = previews_asked(requests)
+    standing_asks = {number(r.get("Request")) for r in asked.values()}
+    for n, p in previews.items():
+        if n in standing_asks and p.get("outcome") in ("done", "held") and p.get("listed") is not False:
+            return True
+    for r in runs.values():
+        f = flume_facts(r.get("status"), r.get("place")) if r.get("status") is not None else None
+        if r.get("place") and (r.get("status") is None or (f and f["phase"] in ("live", "making"))):
+            return True
+    return False
+
+
 # ------------------------------------------------------------------------------------------- a name's branch
 
 
