@@ -20,7 +20,7 @@
 ## 3. The follower and the landings
 
 - [x] 3.1 The host's follower starts `crew _carry <label>` for each drive of its host that holds work to carry, after the drive's branch moves and at each tick, never two of one drive and never waiting for it (design Decision 2; Task notes 3.1); passes `devenv shell -- moon run tests:test-files -- tests/py/test_board.py -k carry`.
-- [ ] 3.2 A pass whose push changed a place raises the landings due by `crew _reported`'s steps, and a refused raise stays owed until a later pass raises it (design Decision 8; Task notes 3.2); passes `devenv shell -- moon run tests:test-files -- tests/py/test_reported.py`.
+- [x] 3.2 A pass whose push changed a place raises the landings due by `crew _reported`'s steps, and a refused raise stays owed until a later pass raises it (design Decision 8; Task notes 3.2); passes `devenv shell -- moon run tests:test-files -- tests/py/test_reported.py`.
 
 ## 4. crew's flake runs no runner
 
