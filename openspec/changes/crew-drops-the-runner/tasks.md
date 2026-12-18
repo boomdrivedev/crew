@@ -10,6 +10,7 @@
 - [x] 1.6 `runner.carry_due` says whether a drive holds work to carry: an unanswered request, a launch answered `held`, a place not over, a standing preview, a role run wanted or standing, or an owed raise (design Decision 2; Task notes 1.6); passes `devenv shell -- moon run tests:test-files -- tests/py/test_carry.py -k due`.
 - [x] 1.7 `carry.confirms` gives each end owed to `crew` or `boomdrive` in every status the host's branch holds, less those a pass confirmed, `carry.still_confirmed` and `carry.confirmed_of` keep and read back what was confirmed, and `runner.carry_due` counts an end not confirmed (design Decisions 2 and 6; Task notes 1.7); passes `devenv shell -- moon run tests:test-files -- tests/py/test_carry.py -k "confirm or due"`.
 - [x] 1.8 `carry.report` writes `drive.rec` at every write of the host's branch, `local` where the drive has no cloud drive (design Decision 5; Task notes 1.8); passes `devenv shell -- moon run tests:test-files -- tests/py/test_carry.py -k report`.
+- [x] 1.9 `carry.owing` gives the places whose recorded ends are neither confirmed nor settled, and `carry.settle` gives, from Flume's statuses read again, the ends to confirm in the fresh feed's order and those settled because Flume holds their place no more or owes them no more (design Decision 6; Task notes 1.7); passes `devenv shell -- moon run tests:test-files -- tests/py/test_carry.py -k "confirm or settle or owing"`.
 
 ## 2. The pass and its command
 
@@ -20,6 +21,7 @@
 - [x] 2.5 README, `plugin/skills/crew/SKILL.md`, `plugin/skills/setting-up-crew/SKILL.md`, the usage header of `plugin/bin/crew` and the briefs say crew carries its requests itself and list `crew _carry` (design Decision 1; Task notes 2.5); Verify `tests/suite t-docs t-help` ends with "0 failed".
 - [x] 2.6 The pass confirms after its write, pushed or not, each end `carry.confirms` gives, says a confirm refused or unrun and leaves its keys for a later pass, confirms nothing while a place's status could not be read, and keeps what it confirmed in `carry-<label>.confirmed`, which the follower's `carry_key` reads (design Decision 6; Task notes 2.6); passes `devenv shell -- moon run tests:test-files -- tests/py/test_carry.py -k pass`.
 - [x] 2.7 `runner.py`'s docstring and `REQUESTS` comment and `plan.beside`'s docstring say crew's carry writes the host's branch (Task notes 2.7); passes `devenv shell -- moon run plugin:format plugin:lint plugin:typecheck`.
+- [x] 2.8 The pass reads again each place owing an end, settles each end whose place Flume holds no more or that Flume owes no more with no confirm, keeps it with the confirmed, and confirms the rest (design Decision 6; Task notes 2.6); passes `devenv shell -- moon run tests:test-files -- tests/py/test_carry.py -k pass` and `devenv shell -- moon run plugin:format plugin:lint plugin:typecheck`.
 
 ## 3. The follower and the landings
 

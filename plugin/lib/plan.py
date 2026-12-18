@@ -6645,7 +6645,7 @@ def carry_pass(facts, tools, now=None):
     previews = carry.keyed(old.get("previews.rec"), "Preview", "Request")
     statuses = {n: carry.loads(carry.field(p, "Status")) for n, p in places.items()}
     new = {"answers": {}, "places": {}, "runs": {}, "previews": {}}
-    force, unread = set(facts["force"]), []
+    force, unread, fresh, gone = set(facts["force"]), [], {}, set()
     by = {runner.number(r.get("Request")): r for r in requests}
 
     def view(n):
@@ -6782,12 +6782,15 @@ def carry_pass(facts, tools, now=None):
         look = {"argv": ["flume", "--json", "status", place], "cwd": None, "brief": None}
         exit, out, err = ran(look)
         if exit != 0:
-            if exit != 1:
+            if exit == 1:
+                gone.add(n)
+            else:
                 unread.append(place)
             say(
                 f"{label}/{n}: {place} keeps its last status: {carry.refusal(out) or carry.unanswered_said(look['argv'], exit, err)}"
             )
             continue
+        fresh[n] = carry.loads(out)
         was = carry.field(places[n], "Status") if n in places else None
         if was is not None and carry.same_places(out, was):
             continue
@@ -6906,15 +6909,36 @@ def carry_pass(facts, tools, now=None):
     if pushed and wrote:
         say(f"{runner.runner_branch(label, host)}: {carry.what(wrote['old'], wrote['new'])}")
 
-    # Each end the branch's statuses owe that no pass has confirmed (Decision 6): the branch as this pass's commit left
-    # it, else as it was read.
+    # Each end the branch's statuses owe that no pass has confirmed or settled (Decision 6): the branch as this pass's
+    # commit left it, else as it was read. Each place owing one is read again, unless this pass read it already: an end
+    # whose place Flume holds no more (exit 1, "no place … stands on this host"), or whose status owes it no more, is
+    # settled with no confirm, since Flume refuses a confirm of a key it no longer holds; the rest are confirmed.
     if pushed and wrote:
         held_text = wrote["new"].get("places.rec", wrote["old"].get("places.rec"))
     else:
         held_text = old.get("places.rec")
-    held = {n: carry.loads(carry.field(p, "Status")) for n, p in carry.keyed(held_text, "Place", "Request").items()}
+    held_places = carry.keyed(held_text, "Place", "Request")
+    held = {n: carry.loads(carry.field(p, "Status")) for n, p in held_places.items()}
     confirmed = {name: set(keys) for name, keys in (facts.get("confirmed") or {}).items()}
-    due = carry.confirms(held, confirmed)
+    for n in carry.owing(held, confirmed):
+        place = carry.field(held_places[n], "Place")
+        if n in fresh or n in gone or not place:
+            continue
+        look = {"argv": ["flume", "--json", "status", place], "cwd": None, "brief": None}
+        exit, out, err = ran(look)
+        if exit == 0:
+            fresh[n] = carry.loads(out)
+        elif exit == 1:
+            gone.add(n)
+        else:
+            unread.append(place)
+            say(f"{label}/{n}: the ends of {place} wait: {carry.unanswered_said(look['argv'], exit, err)}")
+    due, settled = carry.settle(held, confirmed, fresh, gone)
+    for name, keys in sorted(settled.items()):
+        confirmed.setdefault(name, set()).update(keys)
+        say(
+            f"{label}: {len(keys)} end{'s' if len(keys) != 1 else ''} owed to {name} settled with no confirm: Flume holds its place or owes it no more"
+        )
     if due and unread:
         say(
             f"{label}: no end is confirmed this pass, since the status of {', '.join(unread)} could not be read; the next pass confirms them"

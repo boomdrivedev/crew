@@ -641,10 +641,11 @@ def owed_ends(statuses):
 def confirms(statuses, confirmed=None):
     """The ends a pass confirms after its write (Decision 6; request-carry "A pass confirms each end it has recorded"):
     [(recipient, [delivery key])], crew's then Boomdrive's runner's, each end owed to that name of every place whose
-    status the host's branch holds (owed_ends), less each a pass has confirmed (confirmed, {recipient: keys}), in the
-    order of the host's feed; a name owed none left out. So an end a pass could not confirm, Flume refusing it or not
-    running, is given again at the next, an over place's among them, and an end Boomdrive's runner recorded and never
-    confirmed is given at crew's first pass on the host."""
+    status the host's branch holds (owed_ends), less each a pass has confirmed or settled (confirmed, {recipient:
+    keys}), in the order of the host's feed; a name owed none left out. So an end a pass could not confirm, Flume
+    refusing it or not running, is given again at the next, an over place's among them, and an end Boomdrive's runner
+    recorded is given at crew's first pass on the host, which reads its place again and settles it where Flume owes it
+    no more (settle)."""
     confirmed = confirmed or {}
     out = []
     for name, keys in owed_ends(statuses).items():
@@ -654,10 +655,55 @@ def confirms(statuses, confirmed=None):
     return out
 
 
+def owing(held, confirmed=None):
+    """The places whose ends a pass has still to confirm or settle (confirms): {request number: {recipient: [key]}},
+    each end a status the host's branch holds (held, {number: status parsed}) owes crew or Boomdrive's runner that no
+    pass has confirmed or settled (confirmed). The pass reads each such place's status again before it confirms."""
+    out = {}
+    for n in sorted(held):
+        for name, keys in confirms({n: held[n]}, confirmed):
+            out.setdefault(n, {})[name] = keys
+    return out
+
+
+def settle(held, confirmed, fresh, gone):
+    """What a pass does with each end owing gives, by Flume's status of its place read again (Decision 6): held, the
+    statuses the host's branch holds; fresh, {number: status parsed} as Flume gave each this pass; gone, the numbers
+    whose place Flume answered it holds no more. Returns (confirm, settled): confirm, [(recipient, [key])], each end
+    the branch records and Flume's fresh status still owes, in the fresh feed's order; settled, {recipient: set of
+    keys}, each end whose place Flume holds no more, or whose fresh status owes it no more, counted as confirmed with
+    no confirm, since Flume refuses a confirm of a key it no longer holds. An end of a place in neither, or whose fresh
+    status crew can't read or gives no `ends`, is neither, and a later pass reads it again."""
+    owe = owing(held, confirmed)
+    settled = {}
+    want = {name: set() for name in OWNERS}
+    readable = {}
+    for n, by in owe.items():
+        if n in gone:
+            for name, keys in by.items():
+                settled.setdefault(name, set()).update(keys)
+            continue
+        place = asks.status_of(fresh.get(n)) if n in fresh else None
+        if place is None or not isinstance(place.get("ends"), list):
+            continue
+        readable[n] = fresh[n]
+        for name, keys in by.items():
+            now = {d for _, d, _ in asks.owed_to(place, name)}
+            for k in keys:
+                if k in now:
+                    want[name].add(k)
+                else:
+                    settled.setdefault(name, set()).add(k)
+    order = owed_ends(readable)
+    confirm = [(name, [k for k in order[name] if k in want[name]]) for name in OWNERS]
+    return [(name, keys) for name, keys in confirm if keys], settled
+
+
 def still_confirmed(statuses, confirmed):
-    """What a pass keeps of the ends confirmed (confirmed, {recipient: keys}) for the next: each key still owed to its
-    recipient in a status the host's branch holds (owed_ends), {recipient: [key]} in the feed's order, a name of none
-    left out; so the keys of a place whose status moved on, or that the branch let go, are kept no longer."""
+    """What a pass keeps of the ends confirmed or settled (confirmed, {recipient: keys}) for the next: each key still
+    owed to its recipient in a status the host's branch holds (owed_ends), {recipient: [key]} in the feed's order, a
+    name of none left out; so the keys of a place whose status moved on, or that the branch let go, are kept no
+    longer."""
     out = {}
     for name, keys in owed_ends(statuses).items():
         kept = [k for k in keys if k in (confirmed.get(name) or ())]

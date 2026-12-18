@@ -40,8 +40,6 @@ import json
 import os
 import re
 
-import asks
-
 
 def runnerless(label, tips):
     """Why a start is refused for want of a runner (Decision 5), or None: tips, the hosts whose runner branch the
@@ -793,39 +791,6 @@ def newest_taker(reads, launches, what):
 
 # The phases after which a place's status no longer changes but by Flume's tidy, so a carry reads it no more.
 CARRY_OVER = ("over", "gone", "tidied")
-# The names a carry pass confirms ends as (request-carry "A pass confirms each end it has recorded"): crew's own, which
-# each place crew launches names among its recipients, then Boomdrive's runner's, which each place it launched named.
-CARRY_NAMES = ("crew", "boomdrive")
-
-
-def ends_owed(status, confirmed=None, names=CARRY_NAMES):
-    """Each end of a place that Flume owes one of names and that no pass has confirmed, read from the place's status
-    as asks.owed_to reads it: [(name, drive, number, key)], name by name, each in the status's order, key its
-    delivery's key, drive the store that holds it and number its place in that store's feed, each None where Flume gives
-    none (flume 0.55.0 `EndStatus`, which gives both with every delivery); confirmed, {name: the keys a pass confirmed,
-    or found Flume owes no more}. Nothing for a status crew can't read."""
-    place = asks.status_of(status)
-    if place is None:
-        return []
-    of = {
-        e["delivery"]: e for e in place.get("ends") or [] if isinstance(e, dict) and isinstance(e.get("delivery"), str)
-    }
-    out = []
-    for name in names:
-        done = (confirmed or {}).get(name) or ()
-        for _, key, _ in asks.owed_to(place, name):
-            if key in done:
-                continue
-            d, n = of.get(key, {}).get("drive"), of.get(key, {}).get("number")
-            out.append(
-                (
-                    name,
-                    d if isinstance(d, str) else None,
-                    n if isinstance(n, int) and not isinstance(n, bool) else None,
-                    key,
-                )
-            )
-    return out
 
 
 def plans(work, units, bolts):
@@ -893,7 +858,7 @@ def carry_due(requests, reading, plan, owed, wanted=False, host=None, unconfirme
     them; reading, the host's branch as host_read reads it, its tip None where it has none; plan, the drive's plan
     (its Unit and Bolt records); owed, whether a raise of an earlier pass is owed (the drive's .owed file); wanted,
     whether a role the drive runs on demand is wanted; unconfirmed, whether an end the branch's statuses owe crew or
-    Boomdrive's runner is not confirmed yet (carry.confirms). Due while a request is pending (carry_pending), a launch
+    Boomdrive's runner is not confirmed or settled yet (carry.confirms). Due while a request is pending (carry_pending), a launch
     held among them; while a place's last status is not over; while a preview the host answered stands, brought up or
     held, still listed and crew's newest ask of it; while a role's run stands; or while a raise is owed, a role is wanted
     or an end is not confirmed.
