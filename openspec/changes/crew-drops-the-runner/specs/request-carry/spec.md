@@ -93,7 +93,7 @@ A pass SHALL answer a request by Flume's or sluice's exit: 0 `launched` with the
 - **THEN** request 8 is answered `refused` with the words `no stream madswan`
 
 ### Requirement: A launch goes to the drive's cloud drive where the host knows it
-A launch SHALL name `--drive` with the drive's cloud drive: its teams file's `cloud_id` where a `host.toml` of the host names it, else the drive those files name that registers the most of the drive's repositories. Where two tie or none registers one, it SHALL name none. `drive.rec` SHALL give that drive, else `local`.
+A launch SHALL name `--drive` with the drive's cloud drive: its teams file's `cloud_id` where a `host.toml` of the host names it, else the drive those files name that registers the most of the drive's repositories. Where two tie or none registers one, it SHALL name none. Every write of the host's branch SHALL hold `drive.rec` giving that drive, else `local`.
 
 #### Scenario: The drive that registers the most
 - **WHEN** the drive `boomdrive` names no `cloud_id`, and the host's `host.toml` files register three of its repositories to `drv-a` and one to `drv-b`
@@ -115,11 +115,23 @@ A pass SHALL read each place whose last recorded status is not over by `flume --
 - **THEN** the pass runs `flume --json status` of that place alone, and records its status as Flume gave it where it changed
 
 ### Requirement: A pass confirms each end it has recorded
-After a pass pushes a place's status, it SHALL confirm each end of that place owed to `crew`, and each one owed to `boomdrive`, by `flume --json confirm` as that recipient, in Flume's order, so Flume keeps no record for either name forever.
+After its write, a pass SHALL confirm each end owed to `crew` or to `boomdrive` in a status the host's branch holds that no pass has confirmed, by `flume --json confirm` as that recipient, in Flume's order, so Flume keeps no record for either name forever. A confirm Flume refuses, or that cannot run, SHALL be made again by a later pass. Where a place's status could not be read, the pass SHALL confirm nothing.
 
 #### Scenario: An end owed to the runner
 - **WHEN** a place Boomdrive's runner launched owes `boomdrive` the end `k1`, and the pass has pushed the status that holds it
 - **THEN** Flume is run with `confirm --recipient=boomdrive -- k1`
+
+#### Scenario: A confirm refused
+- **WHEN** Flume refuses a pass's confirm of `k1` as `crew`, and the next pass reads no new status
+- **THEN** the next pass runs `confirm --recipient=crew -- k1` again, and the drive holds work to carry until it is confirmed
+
+#### Scenario: An end on a place that is over
+- **WHEN** the branch holds a place Boomdrive's runner recorded landed, owing `boomdrive` the end `k2` that no pass has confirmed
+- **THEN** the pass confirms `k2` as `boomdrive`, and does not read the place's status
+
+#### Scenario: A status that could not be read
+- **WHEN** Flume cannot run for the status of a live place, and another place owes `crew` an end no pass has confirmed
+- **THEN** the pass confirms no end, and a later pass confirms it
 
 ### Requirement: A role that runs as its kind is launched while it is wanted
 For each role a drive runs `on-demand`, a pass SHALL launch the role's run, of the role's kind in the drive's own stream, while crew's rules read the role wanted and no run of it stands. It SHALL record the run by the role's address, and run `flume --json done` on it once its turn has delivered.
@@ -140,7 +152,7 @@ A pass SHALL write every file of `<label>/runner/<host>` it changed in one commi
 
 #### Scenario: A first pass
 - **WHEN** a pass runs on deneb for a drive whose state repository holds no `madswan/runner/deneb`, and nothing is due
-- **THEN** it pushes `madswan/runner/deneb` with `runner.rec` naming deneb and crew's version
+- **THEN** it pushes `madswan/runner/deneb` with `runner.rec` naming deneb and crew's version, and `drive.rec` giving `madswan` the target `local`
 
 #### Scenario: A refused push
 - **WHEN** another write moves `madswan/runner/deneb` between the pass's fetch and its push
@@ -165,14 +177,14 @@ A pass SHALL hold crew's lock of the drive and, where the runner's data folder e
 - **THEN** it carries nothing, writes nothing, and says that a runner holds the lock and carries the drive's requests
 
 ### Requirement: The follower starts a pass while the drive holds work to carry
-For each drive whose machine is its host, the host's follower SHALL start `crew _carry <label>` after the drive's branch moves and at each tick, while the drive holds an unanswered request, a launch answered `held`, a place not over, a preview that stands, a role run wanted or standing, or a raise owed. It SHALL never run two passes of one drive.
+For each drive whose machine is its host, the host's follower SHALL start `crew _carry <label>` after the drive's branch moves and at each tick, while the drive holds an unanswered request, a launch answered `held`, a place not over, a preview that stands, a role run wanted or standing, a raise owed, or an end not confirmed. It SHALL never run two passes of one drive.
 
 #### Scenario: A new request
 - **WHEN** a write on deneb appends request 8 to `madswan`'s `requests.rec`
 - **THEN** the follower's next refresh starts `crew _carry madswan` and does not wait for it
 
 #### Scenario: An idle drive
-- **WHEN** every request of `madswan` is answered, no place is live, and no preview or role run stands
+- **WHEN** every request of `madswan` is answered, no place is live, no preview or role run stands, and every end owed is confirmed
 - **THEN** the follower's tick starts no pass
 
 #### Scenario: A pass still running

@@ -8,9 +8,10 @@ or act where a kit's work runs, it reads what the runner reported for the work i
 crew asks the runners for work by requests on the drive's branch, requests.rec (REQUESTS), each appended in the
 commit of the plan write that occasions it and checked by crew's own rules (request_refusal, append_refusal) as well as
 recfix; each runner answers on a branch of its own, <label>/runner/<host>, which crew fetches with <label>/main and
-reads (host_read) and never writes (state.5). A started piece's stage is read from its launch, the answer of the
-runner that took it and Flume's status of its place as that runner carried it (stage_of, flume_facts), and shown with
-its stream on every view (stream_said, piece_said).
+reads (host_read). The runner is crew's own carry on the drive's machine (carry.py, plan.carry_pass), which alone
+writes that branch; no plan write does (request-carry). A started piece's stage is read from its launch, the answer of
+the runner that took it and Flume's status of its place as that runner carried it (stage_of, flume_facts), and shown
+with its stream on every view (stream_said, piece_said).
 
 A start launches its bolt whole, refused only where no runner answers for the drive (runnerless), and every plan
 write reaches the places a started bolt launched as its own act: added work launched, dropped work dropped, a dependent
@@ -39,6 +40,8 @@ import json
 import os
 import re
 
+import asks
+
 
 def runnerless(label, tips):
     """Why a start is refused for want of a runner (Decision 5), or None: tips, the hosts whose runner branch the
@@ -63,8 +66,8 @@ REQUESTS = """\
 # Written only by crew, each in the commit of the plan write that occasions it;
 # numbered once, and never changed or removed. The runner whose configuration
 # names a launch's Repo takes it, or for a role's the runner on its Host, and
-# answers on <label>/runner/<host> of this repository, which crew reads and
-# never writes.
+# answers on <label>/runner/<host> of this repository, which crew's carry on
+# that host alone writes.
 
 %rec: Request
 %doc: A request for Work: a launch of a Flume place of Kind named Name, cut from Base of Repo, taken by a runner whose configuration names Repo, in the stream its host maps it to, or by Host's runner in Stream for a role's work, a bolt's own launch its base place of crew's kind crew/bolt; or a retry, drop, priority, land or message of the place the launch Of names launched, a land the user's send of a bolt or a fix of main, a message its Words handed to the place's agent once the place is launched and its agent waits, or a confirm, as the role whose address is Recipient, of each Delivery, the key of an end of that place, or a hold of a bolt's base place, the move it waits on held under Words for Bound seconds, taken by the runner that took it.
@@ -790,6 +793,39 @@ def newest_taker(reads, launches, what):
 
 # The phases after which a place's status no longer changes but by Flume's tidy, so a carry reads it no more.
 CARRY_OVER = ("over", "gone", "tidied")
+# The names a carry pass confirms ends as (request-carry "A pass confirms each end it has recorded"): crew's own, which
+# each place crew launches names among its recipients, then Boomdrive's runner's, which each place it launched named.
+CARRY_NAMES = ("crew", "boomdrive")
+
+
+def ends_owed(status, confirmed=None, names=CARRY_NAMES):
+    """Each end of a place that Flume owes one of names and that no pass has confirmed, read from the place's status
+    as asks.owed_to reads it: [(name, drive, number, key)], name by name, each in the status's order, key its
+    delivery's key, drive the store that holds it and number its place in that store's feed, each None where Flume gives
+    none (flume 0.55.0 `EndStatus`, which gives both with every delivery); confirmed, {name: the keys a pass confirmed,
+    or found Flume owes no more}. Nothing for a status crew can't read."""
+    place = asks.status_of(status)
+    if place is None:
+        return []
+    of = {
+        e["delivery"]: e for e in place.get("ends") or [] if isinstance(e, dict) and isinstance(e.get("delivery"), str)
+    }
+    out = []
+    for name in names:
+        done = (confirmed or {}).get(name) or ()
+        for _, key, _ in asks.owed_to(place, name):
+            if key in done:
+                continue
+            d, n = of.get(key, {}).get("drive"), of.get(key, {}).get("number")
+            out.append(
+                (
+                    name,
+                    d if isinstance(d, str) else None,
+                    n if isinstance(n, int) and not isinstance(n, bool) else None,
+                    key,
+                )
+            )
+    return out
 
 
 def plans(work, units, bolts):
@@ -851,18 +887,20 @@ def carry_pending(requests, outcomes, previewed, units, bolts, host=None):
     return out
 
 
-def carry_due(requests, reading, plan, owed, wanted=False, host=None):
+def carry_due(requests, reading, plan, owed, wanted=False, host=None, unconfirmed=False):
     """Whether a drive holds work for a carry pass (request-carry "The follower starts a pass while the drive holds work
     to carry"; design Decision 2), from facts alone (code.7): requests, requests.rec's records as the follower read
     them; reading, the host's branch as host_read reads it, its tip None where it has none; plan, the drive's plan
     (its Unit and Bolt records); owed, whether a raise of an earlier pass is owed (the drive's .owed file); wanted,
-    whether a role the drive runs on demand is wanted. Due while a request is pending (carry_pending), a launch held
-    among them; while a place's last status is not over; while a preview the host answered stands, brought up or held,
-    still listed and crew's newest ask of it; while a role's run stands; or while a raise is owed or a role is wanted.
+    whether a role the drive runs on demand is wanted; unconfirmed, whether an end the branch's statuses owe crew or
+    Boomdrive's runner is not confirmed yet (carry.confirms). Due while a request is pending (carry_pending), a launch
+    held among them; while a place's last status is not over; while a preview the host answered stands, brought up or
+    held, still listed and crew's newest ask of it; while a role's run stands; or while a raise is owed, a role is wanted
+    or an end is not confirmed.
     A branch crew can't read is due, so the pass says why; and so is a drive whose host holds no branch yet, so the
     host's first pass makes it, as a runner wrote its branch when it began to serve the drive, and a start, which is
     refused while no runner answers for the drive (runnerless), can be made."""
-    if owed or wanted:
+    if owed or wanted or unconfirmed:
         return True
     if reading.get("tip") is None or reading.get("why"):
         return True

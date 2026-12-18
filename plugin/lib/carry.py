@@ -529,9 +529,10 @@ def report(old, carried, label, host, version, now, repositories, target, reques
     names the host and crew's version, its Since kept from a runner.rec crew wrote (its Version crew's) and else now;
     answers.rec and places.rec, each place by request then each role's run, with what the report lets go (let_go) left
     out, a place no read this pass reached keeping its last status; repositories.rec, each repository of the drive the
-    host keeps, (address, folder), in order; drive.rec, the drive and its target, written where the tip holds one or
-    the target is a cloud drive's; previews.rec where it holds a preview or the tip holds the file. A file of no
-    record is not written where the tip lacks it, so a first pass with nothing to carry writes runner.rec alone."""
+    host keeps, (address, folder), in order; drive.rec, the drive and its target, `local` where it is none, at every
+    write, as Boomdrive's runner wrote it; previews.rec where it holds a preview or the tip holds the file. Any other
+    file of no record is not written where the tip lacks it, so a first pass with nothing to carry writes runner.rec
+    and drive.rec alone."""
     answers = {**keyed(old.get("answers.rec"), "Answer", "Request"), **carried.get("answers", {})}
     places = {**keyed(old.get("places.rec"), "Place", "Request"), **carried.get("places", {})}
     runs = {**keyed(old.get("places.rec"), "Run", "Address", whole=False), **carried.get("runs", {})}
@@ -558,8 +559,7 @@ def report(old, carried, label, host, version, now, repositories, target, reques
         texts["repositories.rec"] = under(
             runner.REPOSITORIES, [[("Repository", a), ("Folder", f)] for a, f in repositories]
         )
-    if old.get("drive.rec") is not None or (target and target != "local"):
-        texts["drive.rec"] = under(runner.DRIVE, [[("Drive", label), ("Target", target or "local")]])
+    texts["drive.rec"] = under(runner.DRIVE, [[("Drive", label), ("Target", target or "local")]])
     kept_previews = [previews[n] for n in sorted(previews) if n not in gone_previews]
     if kept_previews or old.get("previews.rec") is not None:
         texts["previews.rec"] = under(runner.PREVIEWS, kept_previews)
@@ -610,15 +610,14 @@ def raise_due(changed, owed):
 # -------------------------------------------------------------------------------------------- confirms
 
 
-def confirms(statuses, pushed):
-    """The ends a pass confirms after its push (Decision 6; request-carry "A pass confirms each end it has recorded"):
-    [(recipient, [delivery key])], crew's then Boomdrive's runner's, for each place whose status the pushed commit holds
-    (pushed, request numbers; statuses, {number: status parsed}), each end owed to that name as asks.owed_to reads it,
-    in the order of the host's feed, by each end's `number` where Flume gives every one, else in the order the statuses
-    give them; a name owed none left out."""
+def owed_ends(statuses):
+    """Each end owed to crew and to Boomdrive's runner of the places whose status the host's branch holds (statuses,
+    {request number: status parsed}), as asks.owed_to reads it: {recipient: [delivery key]}, each key once, in the
+    order of the host's feed, by each end's `number` where Flume gives every one, else by request and in the order each
+    status gives them."""
     out = {name: [] for name in OWNERS}
     feed = {name: [] for name in OWNERS}
-    for n in sorted(pushed):
+    for n in sorted(statuses):
         place = asks.status_of(statuses.get(n))
         if place is None:
             continue
@@ -632,15 +631,53 @@ def confirms(statuses, pushed):
                 if delivery not in out[name]:
                     out[name].append(delivery)
                     feed[name].append(numbers.get(delivery))
-    result = []
     for name in OWNERS:
-        keys, nums = out[name], feed[name]
-        if not keys:
-            continue
-        if all(isinstance(x, int) and not isinstance(x, bool) for x in nums):
-            keys = [k for _, k in sorted(zip(nums, keys))]
-        result.append((name, keys))
-    return result
+        nums = feed[name]
+        if out[name] and all(isinstance(x, int) and not isinstance(x, bool) for x in nums):
+            out[name] = [k for _, k in sorted(zip(nums, out[name]))]
+    return out
+
+
+def confirms(statuses, confirmed=None):
+    """The ends a pass confirms after its write (Decision 6; request-carry "A pass confirms each end it has recorded"):
+    [(recipient, [delivery key])], crew's then Boomdrive's runner's, each end owed to that name of every place whose
+    status the host's branch holds (owed_ends), less each a pass has confirmed (confirmed, {recipient: keys}), in the
+    order of the host's feed; a name owed none left out. So an end a pass could not confirm, Flume refusing it or not
+    running, is given again at the next, an over place's among them, and an end Boomdrive's runner recorded and never
+    confirmed is given at crew's first pass on the host."""
+    confirmed = confirmed or {}
+    out = []
+    for name, keys in owed_ends(statuses).items():
+        keys = [k for k in keys if k not in (confirmed.get(name) or ())]
+        if keys:
+            out.append((name, keys))
+    return out
+
+
+def still_confirmed(statuses, confirmed):
+    """What a pass keeps of the ends confirmed (confirmed, {recipient: keys}) for the next: each key still owed to its
+    recipient in a status the host's branch holds (owed_ends), {recipient: [key]} in the feed's order, a name of none
+    left out; so the keys of a place whose status moved on, or that the branch let go, are kept no longer."""
+    out = {}
+    for name, keys in owed_ends(statuses).items():
+        kept = [k for k in keys if k in (confirmed.get(name) or ())]
+        if kept:
+            out[name] = kept
+    return out
+
+
+def confirmed_of(text):
+    """The ends a pass kept as confirmed, from the text of the drive's carry file (still_confirmed's, as JSON):
+    {recipient: set of keys}; nothing where the file is absent or can't be read, so every end owed is confirmed again,
+    which Flume takes as confirmed already."""
+    doc = loads(text) if text else None
+    if not isinstance(doc, dict):
+        return {}
+    return {
+        name: {k for k in keys if isinstance(k, str)}
+        for name, keys in doc.items()
+        if name in OWNERS and isinstance(keys, list)
+    }
 
 
 # -------------------------------------------------------------------------------------------- role runs

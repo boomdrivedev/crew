@@ -69,7 +69,8 @@ The drive holds work to carry when its records hold one of these:
 - a place whose last status is not over;
 - a preview that stands;
 - a role run that is wanted or stands;
-- a raise of a landings card that a pass owes (Decision 8).
+- a raise of a landings card that a pass owes (Decision 8);
+- an end a status on the host's branch owes `crew` or `boomdrive` that no pass has confirmed (Decision 6).
 
 `runner.py` decides this from the branch and the requests the follower has read (`carry_due`, a function of facts, `code.7`). So an idle drive starts no process (crew-board, "With nothing moved, the follower starts nothing").
 
@@ -116,7 +117,7 @@ Each call runs with `FLUME_RECIPIENT` unset. A brief goes in a temporary file, r
 
 ### Decision 5: The drive a launch goes to
 
-A launch names `--drive` only where its drive's cloud drive is known, and `drive.rec`'s `Target` is that drive, else `local`. This is Boom `a-launch-goes-to-the-cloud-drive-its-repositorys-drive-names@0d79d007b3e0`:
+A launch names `--drive` only where its drive's cloud drive is known, and `drive.rec`'s `Target` is that drive, else `local`, written at every write of the host's branch as Boomdrive's runner wrote it (`write.rs` `Texts`). This is Boom `a-launch-goes-to-the-cloud-drive-its-repositorys-drive-names@0d79d007b3e0`:
 
 - the drive's `cloud_id` in crew's teams file, where an attachment of the host, a `host.toml`, names it;
 - else the drive among those the host's attachments name that registers the most of the drive's repositories (`crew.registered`);
@@ -130,7 +131,11 @@ The runner's own account's `cloud_id` of a listed drive is not read: no host set
 
 A pass reads each place whose last status is not over by `flume --json status <place>`, one place at a time. The pass records the place's status as Flume gave it, where it changed. A place Flume no longer lists keeps the last status recorded, until its work leaves the plan, as the runner kept it. A place whose status Flume refuses keeps its last status, and the pass says why.
 
-Each launch names `crew` as a recipient, so Flume keeps each place's record past its tidy until crew confirms its ends. Once a pass has pushed the status that holds an end, it confirms each end owed to `crew`, and each end of a place the branch holds that is owed to `boomdrive`, by `flume --json confirm --recipient=<name> -- <key>…`, in the order Flume gives them (`asks.owed_to`). The runner's ends are confirmed by the same pass, so no record the runner left is kept forever.
+Each launch names `crew` as a recipient, so Flume keeps each place's record past its tidy until crew confirms its ends. After its write, a pass confirms each end owed to `crew` or to `boomdrive` in a status the host's branch holds, over or not, that no pass has confirmed, by `flume --json confirm --recipient=<name> -- <key>…`, one call for each name, in the order of the host's feed (`asks.owed_to`, each end's `number`). The branch holds only statuses a pass pushed, so every end it confirms is one crew has recorded. The runner's ends are confirmed by the same pass, its leftovers on places already over at crew's first pass on the host, so no record the runner left is kept forever.
+
+What a pass confirmed is kept on the host, `~/.local/state/crew/carry-<label>.confirmed`, each key while the branch's statuses still owe it. An end not confirmed is given again at every pass: a confirm Flume refuses, or that could not run, is said and made again by a later pass, and the drive holds work to carry while one is owed (Decision 2). Flume takes a confirm of a key at or before the recipient's position as confirmed already and writes nothing (`deliveries.rs` `confirm`), so a key sent twice, a lost file or the runner's own confirms cost nothing.
+
+Flume takes a confirm as delivering every earlier end owed to that recipient in its store. Boomdrive's runner read Flume's whole listing before it confirmed, and confirmed nothing where it could not read it. A pass reads one place at a time, so where it could not read a place's status, Flume not running or not answering, it confirms nothing that pass: a later key would deliver an end of that place crew has not recorded. A place whose status Flume refuses holds no end crew could lose, and stops no confirm.
 
 ### Decision 7: A role that runs as its kind
 
@@ -231,13 +236,17 @@ Cases in `tests/py/test_carry.py`, one for each act and each outcome. Port the c
 
 **1.2** `carry.py` `drive_of(teams_drive, files)`: Decision 5. `files` is what `crew.host_tomls` answers. The result is the cloud drive's id or `None`, and `drive.rec`'s `Target` is that id or `local`. Cases in `tests/py/test_carry.py`: `cloud_id` named by an attachment; `cloud_id` named by none; the most registered; a tie; none registering one.
 
-**1.3** `carry.py` `report(reading, answered, statuses, now, host, version, kept, previews, runs)`: the six files' new texts, each with `runner.py`'s descriptor byte for byte. It answers only the files that changed, and `None` where none did. `runner.rec`'s `Since` is kept from the reading. A place Flume no longer lists keeps its status. A place whose work has left the plan is left out, as the runner left it out (`write.rs` at v0.64.1). Cases: a first pass on a host with no branch writes `runner.rec` alone; an answer is added and nothing else changes; a status changes; a tidied place keeps its last status.
+**1.3** `carry.py` `report(reading, answered, statuses, now, host, version, kept, previews, runs)`: the six files' new texts, each with `runner.py`'s descriptor byte for byte. It answers only the files that changed, and `None` where none did. `runner.rec`'s `Since` is kept from the reading. A place Flume no longer lists keeps its status. A place whose work has left the plan is left out, as the runner left it out (`write.rs` at v0.64.1). `drive.rec` is written at every write (Decision 5). Cases: a first pass on a host with no branch writes `runner.rec` and `drive.rec` alone; an answer is added and nothing else changes; a status changes; a tidied place keeps its last status.
 
-**1.4** `carry.py` `confirms(statuses, pushed)`: the keys owed to `crew` and to `boomdrive` for each place whose status the pushed commit holds, in Flume's order, by `asks.owed_to`. Cases: an end owed to each name; nothing owed.
+**1.4** `carry.py` `confirms(statuses, confirmed)`: the keys owed to `crew` and to `boomdrive` in every status the host's branch holds (`statuses`), less those a pass has confirmed (`confirmed`, by name), in Flume's order, by `asks.owed_to`. Cases: an end owed to each name; nothing owed.
 
 **1.5** `carry.py` `role_runs(…)`: Decision 7, from `asks.wanted` and `runner.role_run`. The answers are a launch of the role's kind in the drive's stream, with its mark; `done` once its turn delivered; or nothing. Port `roles.rs`'s cases at v0.64.1.
 
-**1.6** `runner.py` `carry_due(requests, reading, plan, owed)`: Decision 2's five conditions, `owed` whether the drive's `.owed` file stands. Cases in `tests/py/test_carry.py`: each condition alone, and an idle drive.
+**1.6** `runner.py` `carry_due(requests, reading, plan, owed, wanted, host, unconfirmed)`: Decision 2's conditions, `owed` whether the drive's `.owed` file stands, and `unconfirmed` whether an end is not confirmed (Task notes 1.7). Cases in `tests/py/test_carry.py`: each condition alone, and an idle drive.
+
+**1.7** `carry.py`, Decision 6: `owed_ends(statuses)`, each recipient's keys in feed order; `confirms(statuses, confirmed)` over it; `still_confirmed(statuses, confirmed)`, what a pass keeps, each key the statuses still owe; `confirmed_of(text)`, the kept file read back, nothing where it is absent or does not read. `runner.carry_due` takes `unconfirmed`, which `plan.carry_due_here` reads from the host's branch and the file. Cases in `tests/py/test_carry.py`: an end confirmed is given no more; an over place's end is given; what a pass keeps; the file read back and a bad one; an end not confirmed is due.
+
+**1.8** `carry.report` writes `drive.rec` at every write (Decision 5). Cases: a first pass writes `runner.rec` and `drive.rec`; a branch with no `drive.rec` takes one at its next write.
 
 **2.1** `plan.py` `carry(fleet, label)`, the pass, and `crew _carry <label>`:
 
@@ -247,7 +256,7 @@ Cases in `tests/py/test_carry.py`, one for each act and each outcome. Port the c
 - the reads: the plan, `requests.rec`, the branch (`runners`), the teams file, `host_tomls`;
 - for each unanswered launch, `flume --json status <kind>--<name> --repository <folder>` first (Decision 4);
 - each unanswered request in order, then each `held` launch; each place not over by `flume --json status <place>`; each standing preview's listing; the role runs;
-- one `land(repo, f"{label}/runner/{host}", None, make)`; then the confirms; then, where a place changed, `reported`'s steps.
+- one `land(repo, f"{label}/runner/{host}", None, make)`; then the confirms (Task notes 2.6); then, where a place changed, `reported`'s steps.
 
 Each process goes through crew's one way of running a tool, with the family's limits. The pass takes its tool calls and its branch write as arguments, so `tests/py/test_carry.py`'s `pass` cases run it in-process with fakes that record each call and answer as scripted: a launch, a refusal, an unrun Flume, a held launch carried once its `After` lands, and an act on a launch with no place. Wire `_carry` in `plugin/bin/crew` beside `_reported`, and parse it in `plan.py`'s parser.
 
@@ -269,6 +278,10 @@ Each process goes through crew's one way of running a tool, with the family's li
 Its `# Reads:` line names `plugin/lib/carry.py`. Run `tests/moon-tasks` and commit `tests/moon.yml`.
 
 **2.5** README, `plugin/skills/crew/SKILL.md` and the usage header of `plugin/bin/crew` (`docs.2`) say that crew carries a drive's requests into Flume on the drive's machine, by the host's follower or `crew _carry`, and answers on `<label>/runner/<host>`. They also say that a pass carries nothing while Boomdrive's runner holds its lock. The usage lists `crew _carry`. `plugin/skills/setting-up-crew/SKILL.md`'s last line says the drives' code is in the repository root and drops "kept current by the runner" (host-setup). The briefs in `plugin/roles/` that say the runner takes or launches work say crew's carry does. No check reads Markdown (the family's principle 16), so the usage's `_carry` line is what `tests/t-docs.sh` and `tests/t-help.sh` read.
+
+**2.6** `plan.carry_pass` confirms after its write, pushed or not, what `carry.confirms` gives over the places the branch holds after it, one `flume --json confirm` for each name; a name whose confirm exits other than 0 is said and its keys stay unconfirmed; where a status read of a place not over exited other than 0 or 1, it confirms nothing and says which place. It hands `carry.still_confirmed` to `tools.keep`, which writes `carry-<label>.confirmed` as JSON, or removes it where nothing is kept; `carry_facts` reads it back by `carry.confirmed_of`; `carry_key` holds its text, so the follower reads whether the drive is due again once a pass confirmed. Cases in `tests/py/test_carry.py`'s `pass`: the ends confirmed are kept and not sent again; a refused confirm is sent again at the next pass; an end the runner left on a place over is confirmed with no read; nothing is confirmed while a status could not be read, and a status Flume refuses stops nothing.
+
+**2.7** The words that said crew never writes the host's branch say crew's carry writes it: `runner.py`'s module docstring and the comment of `REQUESTS`, which opens new `requests.rec` files alone (`in_step` keeps a branch's own comment), and `plan.beside`'s docstring.
 
 **3.1** `board.py` `Follower`: at each refresh after a drive's `<label>/main` moved, and at each tick, for each drive whose machine is `crew.this_host()` and where `runner.carry_due` holds, start `crew _carry <label>` with no wait. Use `Popen`, output to the follower's log, one at a time for each drive, and never two. Cases in `tests/py/test_board.py`, with the start stubbed: a due drive is started once; a drive whose pass still runs is not started again; an idle drive starts nothing; a drive of another machine starts nothing.
 

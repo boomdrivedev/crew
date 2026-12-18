@@ -1,7 +1,7 @@
 # crew carries a drive's requests into Flume itself (request-carry; Decisions 2, 3 and 8 of crew-drops-the-runner),
 # through the crew command on the stubs (tests.11, tests.12): crew _carry wldn, run on mac-studio, runs its pass on the
 # box, the drive's machine, over ssh, and its first pass there, with nothing to carry, makes wldn/runner/<box> naming
-# the box and crew; once a start appends a bolt's launches, a pass carries each by stub flume in order, each looked for
+# the box, crew and the drive's target; once a start appends a bolt's launches, a pass carries each by stub flume in order, each looked for
 # by its mark and launched in the kit's kept folder naming crew among its recipients and its mark, the dependent unit
 # held, and pushes answers.rec and places.rec on the box's branch; a second pass carries nothing and pushes nothing;
 # with Boomdrive's runner's lock held a pass carries nothing and says so; and a plan write that appends a request
@@ -24,7 +24,7 @@ has "$out" "wldn/runner/$box: runner"
 git --git-dir "$ws" show "wldn/runner/$box:runner.rec" | grep -q "^Host: $box$" || fail "runner.rec names no $box"
 git --git-dir "$ws" show "wldn/runner/$box:runner.rec" | grep -q "^Version: crew " || fail "runner.rec names no crew"
 grep -q "^mac-studio flume" "$T/flume.log" && fail "the pass ran on mac-studio"
-eq "$(git --git-dir "$ws" log -1 --format=%s "wldn/runner/$box")" "runner, repositories WilldanGroup/atlas-kit WilldanGroup/breadboard-kit WilldanGroup/switchboard-kit WilldanGroup/willdan-blueprints agentplot/crew (crew)"
+eq "$(git --git-dir "$ws" log -1 --format=%s "wldn/runner/$box")" "runner, repositories WilldanGroup/atlas-kit WilldanGroup/breadboard-kit WilldanGroup/switchboard-kit WilldanGroup/willdan-blueprints agentplot/crew, drive wldn (crew)"
 ok "crew _carry runs its pass on the drive's machine, and the first makes the host's branch naming it and crew"
 
 crew bolt new next "What comes next." --repo switchboard-kit >/dev/null

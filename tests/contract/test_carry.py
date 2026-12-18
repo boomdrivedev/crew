@@ -71,7 +71,8 @@ class TestTheWrite:
         assert plan.carry_pass(facts(state), Fake(state.fleet, {"repo": state.REPO, "label": state.LABEL, "host": HOST}),
                                now=AT)
         assert show(state, "runner.rec") == (runner.RUNNER + "\nHost: deneb\nVersion: crew 0.80.0\nSince: " + AT).strip()
-        assert state.git("log", "-1", "--format=%s", f"refs/heads/{BRANCH}") == "runner (crew)"
+        assert show(state, "drive.rec") == (runner.DRIVE + "\nDrive: madswan\nTarget: local").strip()
+        assert state.git("log", "-1", "--format=%s", f"refs/heads/{BRANCH}") == "runner, drive madswan (crew)"
 
     def test_a_refused_push_is_made_again_on_the_new_tip(self, state):
         other = runner.ANSWERS + "\nRequest: 3\nOutcome: done\nAt: 2026-12-18T09:00:00Z\n"
