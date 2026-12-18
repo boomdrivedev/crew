@@ -151,6 +151,7 @@ if __name__ == "__main__":
 LIB = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(LIB))
 import asks  # noqa: E402
+import carry  # noqa: E402
 import crew  # noqa: E402
 import gather  # noqa: E402
 import kit  # noqa: E402
@@ -6395,17 +6396,25 @@ def land_card_cmd(fleet, a):
 
 
 def reported(fleet, a):
-    """crew _reported <label>, run by the runner's crew control plane after it commits a report whose places changed
-    (Boom decision the-crew-control-plane-runs-crews-command-after-a-report; a-proven-bolt-asks-to-land-at-once): the
+    """crew _reported <label>: the steps crew's carry pass runs after each push of its report that changed a place
+    (reported_steps; Decision 8 of crew-drops-the-runner), kept as a command for a person to run by hand. Refused,
+    naming each, when a raise fails or a started bolt's stage can't be read."""
+    failed = reported_steps(fleet, a.label)
+    if failed:
+        fail("crew _reported did not finish: " + "; ".join(failed))
+
+
+def reported_steps(fleet, label):
+    """What crew's carry runs after each push of its report whose places changed (Decision 8 of crew-drops-the-runner;
+    Boom decision the-crew-control-plane-runs-crews-command-after-a-report; a-proven-bolt-asks-to-land-at-once): the
     land of each proven bolt not held, asked once for each bolt, with no rail read and no clock. It reads the drive's
     plan, requests.rec, its runners' branches and its run record, and decides from them alone which kits hold a bolt due
     a land on proof (reported_due). It raises each such kit's landings card, the one act that posts a land on proof
     after forecasting the bolt against main (Decision 1 of a-proven-bolt-lands-on-proof): in this process on the
     drive's main machine, else through crew _land-card there (code.3). It does nothing else: no sweep, no batch, no
-    hold. A second run after the land is posted finds nothing due and raises nothing. Refused, so the runner says it and
-    runs it again after its next report, when a raise fails or a started bolt's stage can't be read, naming each; every
-    other kit is still raised (read.1, read.3)."""
-    label = a.label
+    hold. A second run after the land is posted finds nothing due and raises nothing. Returns why it did not finish,
+    each raise that failed and each started bolt whose stage can't be read, so the carry keeps the raise owed and the
+    next pass runs it again; every other kit is still raised (read.1, read.3)."""
     machine = crew.drive_of(fleet, label)["machine"]
     plan = plan_of(fleet, label) or fail(f"{label}/main could not be read, so no land on proof is asked")
     requests, reads = runner_facts(fleet, label)
@@ -6429,8 +6438,495 @@ def reported(fleet, a):
             failed.append(f"{kit}'s landings card is not raised on {machine}: {said}")
     if not due and not failed:
         print(f"no bolt of {label} is due a land on proof, as the runner reports them")
-    if failed:
-        fail("crew _reported did not finish: " + "; ".join(failed))
+    return failed
+
+
+# ---------------------------------------------------------------------------------------------------- the carry
+
+# Where a drive's carry keeps what one pass leaves the next (Decisions 2, 4 and 8 of crew-drops-the-runner): its lock,
+# the drops Flume refused as their agent not quiet, asked again forced, and a raise of the landings that is owed.
+CARRY_STATE = pathlib.Path.home() / ".local/state/crew"
+# How long a pass awaits one Flume command, and sluice's ask of a preview, in seconds: one that does not answer by then
+# is no answer, and the next pass asks again (Decision 4; Boomdrive's sluice.rs PREVIEW_PATIENCE).
+CARRY_FOR, PREVIEW_PATIENCE = 300, 20
+
+
+def carry_state(label, what):
+    """A drive's carry's file of what: lock, force or owed."""
+    return CARRY_STATE / f"carry-{label}.{what}"
+
+
+def runner_data():
+    """Boomdrive's runner's data folder, where it holds its lock (run.rs `lock` at v0.64.1): $XDG_DATA_HOME/boomdrive where
+    that variable names an absolute folder, else ~/.local/share/boomdrive."""
+    data = os.environ.get("XDG_DATA_HOME") or ""
+    return (pathlib.Path(data) if data.startswith("/") else pathlib.Path.home() / ".local/share") / "boomdrive"
+
+
+@contextlib.contextmanager
+def carry_locks(label):
+    """A pass's locks (Decision 3 of crew-drops-the-runner): crew's own of the drive, then, where its data folder
+    exists, Boomdrive's runner's, each taken with no wait. Gives None while both are held, else why the pass carries
+    nothing: which lock another holds."""
+    held = []
+    try:
+        mine = carry_state(label, "lock")
+        mine.parent.mkdir(parents=True, exist_ok=True)
+        for path, why in (
+            (mine, f"another carry pass of {label} holds {mine}, so this one carries nothing"),
+            (
+                runner_data() / "lock",
+                f"a runner holds {runner_data() / 'lock'} and still carries {label}'s requests, so crew carries nothing",
+            ),
+        ):
+            if path != mine and not path.parent.is_dir():
+                continue
+            f = open(path, "a")
+            held.append(f)
+            try:
+                fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                yield why
+                return
+        yield None
+    finally:
+        for f in held:
+            f.close()
+
+
+def carry_version():
+    """crew's version as runner.rec names it: `crew <version>`, with its commit where it reads one."""
+    commit, version = crew.crew_version()
+    return f"crew {version or '(version unread)'}" + (f" ({commit[:12]})" if commit else "")
+
+
+def carry_facts(fleet, label):
+    """What one pass of a drive's carry reads (Task notes 2.1 of crew-drops-the-runner), one fetch of <label>/main
+    bringing <label>/runner/<host> beside it (tip_of, plan.12): the plan's unit and bolt names, requests.rec,
+    roles.rec and asks.rec at the drive's tip, the host's branch's files at its tip, the repositories the teams file
+    keeps on the host, the drive's cloud drive from the host's host.toml files (carry.drive_of), the roles the drive
+    runs on demand, and what an earlier pass left, the drops to force and whether a raise is owed."""
+    host, drive = crew.this_host(), crew.drive_of(fleet, label)
+    repo, ref = state_of(fleet, label)
+    tip = tip_of(repo, ref)
+    p = read(repo, ref, tip) if tip else None
+    kept = {k["repo"]: k["dir"] for k in crew.kept(fleet, host)}
+    try:
+        force = {int(n) for n in json.loads(carry_state(label, "force").read_text())}
+    except (OSError, ValueError, TypeError):
+        force = set()
+    return {
+        "label": label,
+        "host": host,
+        "repo": repo,
+        "units": {u.get("Unit") for u in p.recs("Unit")} if p else set(),
+        "bolts": {b.get("Bolt") for b in p.recs("Bolt")} if p else set(),
+        "requests": requests_at(repo, tip) if tip else [],
+        "roles": asks.parse_roles(show(repo, tip, "roles.rec") or "") if tip else [],
+        "asks": (show(repo, tip, "asks.rec") or "") if tip else "",
+        "on_demand": {r for r in crew.KIND_ROLES if crew.on_demand(drive, r)},
+        "old": carry_files(repo, runner_tips(repo, label, fetch=False).get(host)),
+        "kept": kept,
+        "repositories": [(r, kept[r]) for r in drive.get("repos") or [] if r in kept],
+        "drive": carry.drive_of(drive, crew.host_tomls()),
+        "version": carry_version(),
+        "force": force,
+        "owed": carry_state(label, "owed").exists(),
+    }
+
+
+def carry_files(repo, tip):
+    """The host's branch's files at a tip, {file: text, None for one it lacks}; every one None with no tip."""
+    return {f: (show(repo, tip, f) if tip else None) for f in runner.FILES}
+
+
+def carry_run(cmd, limit=CARRY_FOR):
+    """One command of a pass (carry.argv), as (exit, stdout, stderr), exit None where it could not run or did not answer
+    within limit seconds: run in its folder with FLUME_RECIPIENT unset, its brief written to a file of its own named in
+    place of carry.BRIEF and removed once the command answers (Decision 4)."""
+    import tempfile
+
+    env = {k: v for k, v in os.environ.items() if k != "FLUME_RECIPIENT"}
+    argv, brief = list(cmd["argv"]), None
+    try:
+        if cmd.get("brief") is not None:
+            fd, brief = tempfile.mkstemp(prefix="crew-brief-", suffix=".md")
+            with os.fdopen(fd, "w") as f:
+                f.write(cmd["brief"])
+            argv = [brief if a == carry.BRIEF else a for a in argv]
+        r = subprocess.run(argv, cwd=cmd.get("cwd"), env=env, capture_output=True, text=True, timeout=limit)
+        return r.returncode, r.stdout, r.stderr
+    except subprocess.TimeoutExpired:
+        return None, "", f"it did not answer within {limit} s"
+    except OSError as e:
+        return None, "", e.strerror or str(e)
+    finally:
+        if brief:
+            with contextlib.suppress(OSError):
+                os.unlink(brief)
+
+
+class CarryTools:
+    """What a pass acts through on a host (carry_pass): Flume's and sluice's commands, the branch's write by land()
+    (state.1), the landings' raise (reported_steps), and the drive's carry files; a test hands in fakes."""
+
+    def __init__(self, fleet, facts):
+        self.fleet, self.facts = fleet, facts
+
+    def run(self, cmd, limit=CARRY_FOR):
+        return carry_run(cmd, limit)
+
+    def files(self, tip):
+        return carry_files(self.facts["repo"], tip)
+
+    def write(self, make):
+        label, host = self.facts["label"], self.facts["host"]
+        return land(self.facts["repo"], runner.runner_branch(label, host), None, make)
+
+    def raise_(self):
+        try:
+            failed = reported_steps(self.fleet, self.facts["label"])
+        except Refusal as e:
+            failed = [str(e)]
+        return "; ".join(failed) or None
+
+    def keep(self, force, owed):
+        label = self.facts["label"]
+        f, o = carry_state(label, "force"), carry_state(label, "owed")
+        f.parent.mkdir(parents=True, exist_ok=True)
+        if force:
+            f.write_text(json.dumps(sorted(force)) + "\n")
+        else:
+            f.unlink(missing_ok=True)
+        if owed:
+            o.write_text(owed + "\n")
+        else:
+            o.unlink(missing_ok=True)
+
+    def say(self, line):
+        print(line, flush=True)
+
+
+def carry_pass(facts, tools, now=None):
+    """One pass of a drive's carry on its machine (request-carry; Decisions 2, 4, 6, 7 and 8 of crew-drops-the-runner),
+    from what carry_facts read, acting through tools (CarryTools, or a test's fakes): each request carry_pending gives,
+    in the order of their numbers, a launch held while an After launch has not landed, found by its mark before it is
+    launched, an act run on its launch's place once every earlier act on that launch is answered, a preview brought up
+    or put away; then Flume's status of each place whose last status is not over, one at a time; sluice's listing of
+    each standing preview, once a folder; each role run on demand; then one commit on <label>/runner/<host> of every
+    file that changed (carry.report), applied again to a new tip; then the ends of each place it pushed confirmed; then,
+    after a push that changed a place or while one is owed, the landings raised. Each act is said in one line. Returns
+    what it pushed, or None."""
+    now = now or datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    label, host, kept, requests = facts["label"], facts["host"], facts["kept"], facts["requests"]
+    old, say = facts["old"], tools.say
+    answers = carry.keyed(old.get("answers.rec"), "Answer", "Request")
+    places = carry.keyed(old.get("places.rec"), "Place", "Request")
+    runs = carry.keyed(old.get("places.rec"), "Run", "Address", whole=False)
+    previews = carry.keyed(old.get("previews.rec"), "Preview", "Request")
+    statuses = {n: carry.loads(carry.field(p, "Status")) for n, p in places.items()}
+    new = {"answers": {}, "places": {}, "runs": {}, "previews": {}}
+    force, read_now = set(facts["force"]), set()
+    by = {runner.number(r.get("Request")): r for r in requests}
+
+    def view(n):
+        a = new["answers"].get(n) or answers.get(n)
+        return dict(a) if a is not None else None
+
+    def answer(n, outcome, place=None, words=None):
+        was = view(n)
+        if was and (was.get("Outcome"), was.get("Place"), was.get("Words")) == (outcome, place, words):
+            return
+        new["answers"][n] = carry.answer_record(n, outcome, now, place, words)
+        say(f"{label}/{n}: {outcome}" + (f" at {place}" if place else "") + (f": {words}" if words else ""))
+
+    def ran(cmd, limit=CARRY_FOR):
+        exit, out, err = tools.run(cmd, limit)
+        return exit, out, err
+
+    pending = runner.carry_pending(
+        requests,
+        {n: carry.field(a, "Outcome") for n, a in answers.items()},
+        previews,
+        facts["units"],
+        facts["bolts"],
+        host,
+    )
+    waiting = {runner.number(r.get("Request")) for r in pending if r.get("Act") == "launch"}
+    blocked = set()
+    for r in pending:
+        n, act = runner.number(r.get("Request")), r.get("Act")
+        if act == "launch":
+            words = carry.held(r, {m: view(m) for m in by if view(m)}, statuses, label)
+            if words:
+                answer(n, "held", words=words)
+                continue
+            at, why = carry.folder(r.get("Repo"), kept)
+            if why:
+                answer(n, "refused", words=why)
+                continue
+            look = {
+                "argv": ["flume", "--json", "status", carry.place_name(r), "--repository", at],
+                "cwd": None,
+                "brief": None,
+            }
+            exit, out, err = ran(look)
+            if exit == 0:
+                place, why = carry.marked(carry.loads(out), label, n)
+                if why or place:
+                    answer(n, "refused", words=why) if why else answer(n, "launched", place)
+                    continue
+            elif exit != 1:
+                say(
+                    f"{label}/{n}: not launched: Flume's place of it can't be read: {carry.unanswered_said(look['argv'], exit, err)}"
+                )
+                continue
+            cmd, why = carry.argv(
+                r, label, kept=kept, drive=facts["drive"], priority=carry.newest_priority(r, requests)
+            )
+            if why:
+                answer(n, "refused", words=why)
+                continue
+            exit, out, err = ran(cmd)
+            got = carry.answer("launch", exit, out, err)
+            if got is None:
+                say(f"{label}/{n}: not launched: {carry.unanswered_said(cmd['argv'], exit, err)}")
+                continue
+            answer(n, got[0], got[1], got[2])
+            continue
+        if act == "preview":
+            done = carry.yes(r.get("Done"))
+            name = None
+            if done:
+                key = (r.get("Host"), r.get("Repo"), r.get("Revision"))
+                for m in sorted(previews, reverse=True):
+                    q = by.get(m)
+                    if m < n and q is not None and (q.get("Host"), q.get("Repo"), q.get("Revision")) == key:
+                        name = name or carry.preview_name(previews[m])
+            cmd, why = carry.argv(r, label, kept=kept, name=name)
+            if why:
+                new["previews"][n] = carry.preview_record(n, "done" if done else "refused", now, words=why)
+                say(f"{label}/{n}: preview {'done' if done else 'refused'}: {why}")
+                continue
+            exit, out, err = ran(cmd, CARRY_FOR if done else PREVIEW_PATIENCE)
+            got = carry.answer("preview", exit, out, err)
+            if got is None:
+                say(f"{label}/{n}: preview not carried out: {carry.unanswered_said(cmd['argv'], exit, err)}")
+                continue
+            if got[0] == "refused":
+                new["previews"][n] = carry.preview_record(n, "refused", now, words=got[2])
+            else:
+                fields = carry.RELEASE_FIELDS if done else carry.PREVIEW_FIELDS
+                new["previews"][n] = carry.preview_record(
+                    n, "done", now, text=carry.carried_json(carry.loads(out), fields)
+                )
+            say(f"{label}/{n}: preview {got[0]}" + (f": {got[2]}" if got[2] else ""))
+            continue
+        of = runner.number(r.get("Of"))
+        if of in blocked:
+            continue
+        launch = view(of)
+        if launch is None and of in waiting:  # its launch waits on this pass's next one: so does the act
+            blocked.add(of)
+            continue
+        place = launch.get("Place") if launch and launch.get("Outcome") == "launched" else None
+        cmd, why = carry.argv(r, label, launch=launch, place=place, force=n in force)
+        if why:
+            answer(n, "refused", words=why)
+            continue
+        exit, out, err = ran(cmd)
+        got = carry.answer(act, exit, out, err)
+        if got is None:
+            blocked.add(of)
+            if act == "drop" and exit == 1:
+                force.add(n)
+                say(
+                    f"{label}/{n}: drop of {place}: Flume refused it as its agent not quiet; the next pass asks again forced"
+                )
+            else:
+                say(
+                    f"{label}/{n}: {act} of {place or of} not carried out: {carry.unanswered_said(cmd['argv'], exit, err)}"
+                )
+            continue
+        force.discard(n)
+        answer(n, got[0], words=got[2])
+
+    # Flume's status of each place not over, one at a time (Decision 6).
+    for n in sorted(set(answers) | set(new["answers"])):
+        a = view(n)
+        req = by.get(n)
+        if req is None or req.get("Act") != "launch" or a.get("Outcome") != "launched" or not a.get("Place"):
+            continue
+        place = a["Place"]
+        if n in statuses and carry.is_over(statuses[n], place):
+            continue
+        look = {"argv": ["flume", "--json", "status", place], "cwd": None, "brief": None}
+        exit, out, err = ran(look)
+        if exit != 0:
+            say(
+                f"{label}/{n}: {place} keeps its last status: {carry.refusal(out) or carry.unanswered_said(look['argv'], exit, err)}"
+            )
+            continue
+        was = carry.field(places[n], "Status") if n in places else None
+        if was is not None and carry.same_places(out, was):
+            continue
+        new["places"][n] = carry.place_record(n, place, now, out)
+        statuses[n] = carry.loads(out)
+        read_now.add(n)
+
+    # sluice's listing of each preview that stands, once a folder (Decision 4).
+    standing = {runner.number(q.get("Request")) for q in runner.previews_asked(requests).values()}
+    listings = {}
+    for n, p in sorted(previews.items()):
+        q = by.get(n)
+        if (
+            n not in standing
+            or q is None
+            or carry.field(p, "Outcome") not in ("done", "held")
+            or carry.field(p, "Listed") == "no"
+        ):
+            continue
+        at, why = carry.folder(q.get("Repo"), kept)
+        name = carry.preview_name(p)
+        if why or not name:
+            continue
+        if at not in listings:
+            exit, out, err = ran({"argv": ["sluice", "previews", "--json"], "cwd": at, "brief": None})
+            listings[at] = carry.loads(out) if exit == 0 else None
+        listed = listings[at]
+        if not isinstance(listed, list):
+            continue
+        row = next((x for x in listed if isinstance(x, dict) and x.get("name") == name), None)
+        status = carry.carried_json(row, carry.PREVIEW_FIELDS) if row else carry.field(p, "Status")
+        fields = carry.preview_record(
+            n, carry.field(p, "Outcome"), now, carry.field(p, "Text"), status, row is not None, carry.field(p, "Words")
+        )
+        if (carry.field(fields, "Status"), carry.field(fields, "Listed")) != (
+            carry.field(p, "Status"),
+            carry.field(p, "Listed"),
+        ):
+            new["previews"][n] = fields
+
+    # Each role the drive runs on demand (Decision 7).
+    for step in carry.role_runs(
+        facts["roles"],
+        facts["asks"],
+        requests,
+        {**places, **new["places"]},
+        runs,
+        label,
+        host,
+        facts["on_demand"],
+        kept,
+        facts["drive"],
+    ):
+        address = step["address"]
+        if step["act"] == "refused":
+            if carry.field(runs.get(address) or [], "Words") != step["why"]:
+                new["runs"][address] = carry.run_record(address, None, now, words=step["why"])
+                say(f"{address}: no run launched: {step['why']}")
+            continue
+        if step["act"] == "done":
+            cmd = {"argv": ["flume", "--json", "done", step["place"]], "cwd": None, "brief": None}
+            exit, out, err = ran(cmd)
+            if exit == 0:
+                say(f"{address}: its run at {step['place']} done")
+            else:
+                say(
+                    f"{address}: its run at {step['place']} not declared done: {carry.refusal(out) or carry.unanswered_said(cmd['argv'], exit, err)}"
+                )
+            continue
+        exit, out, err = ran(step["command"])
+        got = carry.answer("launch", exit, out, err)
+        if got is None:
+            say(f"{address}: no run launched: {carry.unanswered_said(step['command']['argv'], exit, err)}")
+            continue
+        new["runs"][address] = carry.run_record(address, got[1], now, words=got[2])
+        say(
+            f"{address}: run {step['k']} " + (f"launched at {got[1]}" if got[0] == "launched" else f"refused: {got[2]}")
+        )
+    for address, run in sorted(runs.items()):
+        place = carry.field(run, "Place")
+        if address in new["runs"] or not place or not carry.run_stands(run):
+            continue
+        exit, out, err = ran({"argv": ["flume", "--json", "status", place], "cwd": None, "brief": None})
+        if exit == 0 and not (carry.field(run, "Status") and carry.same_places(out, carry.field(run, "Status"))):
+            new["runs"][address] = carry.run_record(address, place, now, carry.status_line(out))
+
+    # One commit of every file that changed (Decision 8; state.1).
+    wrote = {}
+
+    def make(tip):
+        was = tools.files(tip)
+        texts = carry.report(
+            was,
+            new,
+            label,
+            host,
+            facts["version"],
+            now,
+            facts["repositories"],
+            facts["drive"] or "local",
+            requests,
+            facts["units"],
+            facts["bolts"],
+        )
+        wrote.clear()
+        if texts is None:
+            return []
+        wrote.update(old=was, new=texts)
+        return texts, f"{carry.what(was, texts)} (crew)"
+
+    pushed = None
+    try:
+        pushed = tools.write(make)
+    except Refusal as e:
+        say(f"{runner.runner_branch(label, host)} could not be written: {e}")
+    changed = bool(pushed) and bool(wrote) and carry.places_changed(wrote["old"], wrote["new"])
+    if pushed and wrote:
+        say(f"{runner.runner_branch(label, host)}: {carry.what(wrote['old'], wrote['new'])}")
+
+    # The ends of each place it pushed (Decision 6).
+    if pushed and wrote:
+        held = carry.keyed(wrote["new"].get("places.rec"), "Place", "Request") if "places.rec" in wrote["new"] else {}
+        for name, keys in carry.confirms(statuses, {n for n in read_now if n in held}):
+            cmd = {
+                "argv": ["flume", "--json", "confirm", f"--recipient={name}", "--", *keys],
+                "cwd": None,
+                "brief": None,
+            }
+            exit, out, err = ran(cmd)
+            if exit != 0:
+                say(
+                    f"{label}: the ends owed to {name} not confirmed: {carry.refusal(out) or carry.unanswered_said(cmd['argv'], exit, err)}"
+                )
+                break
+
+    # The landings due (Decision 8).
+    owed = facts["owed"]
+    if carry.raise_due(changed, owed):
+        why = tools.raise_()
+        if why:
+            say(f"{label}: the landings due are not raised yet, the next pass raises them again: {why}")
+        owed = why
+    else:
+        owed = None
+    tools.keep(force, owed)
+    return pushed
+
+
+def carry_cmd(fleet, a):
+    """crew _carry <label>: one pass of the drive's carry (carry_pass) on the drive's machine, forwarded there from
+    another host (code.3), under crew's lock of the drive and Boomdrive's runner's (carry_locks); a lock another holds
+    is said, and nothing is carried."""
+    label = a.label
+    forwarded(fleet, crew.drive_of(fleet, label)["machine"])
+    with carry_locks(label) as why:
+        if why:
+            print(why)
+            return
+        facts = carry_facts(fleet, label)
+        carry_pass(facts, CarryTools(fleet, facts))
 
 
 def land_end(fleet, label, bolt):
@@ -22590,6 +23086,8 @@ def parser(cls=argparse.ArgumentParser, only=None):
     )  # an older crew's landing on the user's words in ops's pane, read as nothing (land_card_cmd)
     x = sub.add_parser("_reported")
     x.add_argument("label")
+    x = sub.add_parser("_carry")
+    x.add_argument("label")
     x = sub.add_parser("_made")
     x.add_argument("label")
     x.add_argument("unit", nargs="+")
@@ -22672,6 +23170,7 @@ COMMANDS = {
     ("_land-row", None): land_row_cmd,
     ("_land-card", None): land_card_cmd,
     ("_reported", None): reported,
+    ("_carry", None): carry_cmd,
     ("_made", None): made_cmd,
     ("_batch-card", None): batch_card_cmd,
     ("_sweep", None): kit_sweep,

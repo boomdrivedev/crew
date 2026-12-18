@@ -608,7 +608,7 @@ for a in ${args[@]+"${args[@]:1}"}; do
   case $cmd in
     bolts | bolt | unit | chore | kit | fix | signal | state | drive | plan | rail | card | record | claims | answer | role | events | trace | \
       page | sites | ops | board | _views | _board | _rail | _follow | _hold | _go | _update | _renew | \
-      _answered | _made | _batch-card | _land-row | _land-card | _reported | \
+      _answered | _made | _batch-card | _land-row | _land-card | _reported | _carry | \
       _release) break ;;  # their own arms below
     _sweep) exec python3 "$here/../lib/plan.py" "${args[@]}" ;;  # plan.py's of that name, before its label is asked for
     main) [[ ${2:-} == fix ]] && break ;;
@@ -703,6 +703,9 @@ case $cmd in
     # each kit holding a bolt the report reads due a land on proof has its landings card raised on the drive's main
     # machine, which posts the land; nothing else (a-proven-bolt-asks-to-land-at-once)
     need_label "${2:-}"; exec python3 "$here/../lib/plan.py" "${args[@]}" ;;
+  _carry)  # crew _carry <label>: one pass of the drive's carry of its requests into Flume, on the drive's machine,
+    # forwarded there from another host (code.3); the host's follower starts it while the drive holds work to carry
+    need_label "${2:-}"; one _carry "${args[@]:1}" ;;
   main)
     [[ ${2:-} == fix ]] && exec python3 "$here/../lib/plan.py" "${args[@]}"  # a plan write, on the asking host
     need_label "${3:-}"

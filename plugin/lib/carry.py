@@ -186,7 +186,17 @@ def argv(request, label, kept=None, launch=None, place=None, drive=None, priorit
         at, why = folder(get(request, "Repo"), kept or {})
         if why:
             return None, why
-        out = ["flume", "--json", "launch", "--repository", at, "--kind", get(request, "Kind"), "--name", get(request, "Name")]
+        out = [
+            "flume",
+            "--json",
+            "launch",
+            "--repository",
+            at,
+            "--kind",
+            get(request, "Kind"),
+            "--name",
+            get(request, "Name"),
+        ]
         if drive:
             out += ["--drive", drive]
         for flag, f in (("--base", "Base"), ("--stream", "Stream")):
@@ -221,7 +231,14 @@ def argv(request, label, kept=None, launch=None, place=None, drive=None, priorit
         }, None
     if act == "confirm":
         return {
-            "argv": ["flume", "--json", "confirm", f"--recipient={get(request, 'Recipient')}", "--", *every(request, "Delivery")],
+            "argv": [
+                "flume",
+                "--json",
+                "confirm",
+                f"--recipient={get(request, 'Recipient')}",
+                "--",
+                *every(request, "Delivery"),
+            ],
             "cwd": None,
             "brief": None,
         }, None
@@ -568,7 +585,9 @@ def what(old, new):
         if path not in new:
             continue
         before, after = keyed(old.get(path), kind, key, whole), keyed(new[path], kind, key, whole)
-        moved = sorted((k for k in set(before) | set(after) if before.get(k) != after.get(k)), key=lambda k: (str(type(k)), k))
+        moved = sorted(
+            (k for k in set(before) | set(after) if before.get(k) != after.get(k)), key=lambda k: (str(type(k)), k)
+        )
         if moved:
             parts.append(f"{name} {' '.join(str(k) for k in moved)}")
     return ", ".join(parts) or "files"
@@ -667,8 +686,14 @@ def role_runs(roles, asks_text, requests, places, runs, label, host, on_demand, 
     address, why}. A role neither wanted nor delivered is left."""
     out = []
     the_asks, turns = asks.parse(asks_text or "")
-    reqs = [{f: (every(r, f) if f == "After" else get(r, f)) for f in ("Request", "Act", "Recipient", "Work")} for r in requests]
-    rows = [{"Request": field(p, "Request"), "Place": field(p, "Place"), "Status": field(p, "Status")} for p in places.values()]
+    reqs = [
+        {f: (every(r, f) if f == "After" else get(r, f)) for f in ("Request", "Act", "Recipient", "Work")}
+        for r in requests
+    ]
+    rows = [
+        {"Request": field(p, "Request"), "Place": field(p, "Place"), "Status": field(p, "Status")}
+        for p in places.values()
+    ]
     for role in roles:
         name = role.get("Role")
         if role.get("Host") != host or name not in on_demand:
@@ -686,13 +711,25 @@ def role_runs(roles, asks_text, requests, places, runs, label, host, on_demand, 
         k = (last or 0) + 1
         missing = [f for f in ("Repository", "Kinds", "Kind", "Name") if not role.get(f)]
         if missing:
-            out.append({"act": "refused", "address": address, "why": f"its role record names no {' and no '.join(missing)}"})
+            out.append(
+                {"act": "refused", "address": address, "why": f"its role record names no {' and no '.join(missing)}"}
+            )
             continue
         at, why = folder(role["Repository"], kept)
         if why:
             out.append({"act": "refused", "address": address, "why": why})
             continue
-        cmd = ["flume", "--json", "launch", "--repository", at, "--kind", f"{role['Kinds']}/{role['Kind']}", "--name", role["Name"]]
+        cmd = [
+            "flume",
+            "--json",
+            "launch",
+            "--repository",
+            at,
+            "--kind",
+            f"{role['Kinds']}/{role['Kind']}",
+            "--name",
+            role["Name"],
+        ]
         if drive:
             cmd += ["--drive", drive]
         for flag, f in (("--stream", "Stream"), ("--priority", "Priority"), ("--intent", "Intent")):

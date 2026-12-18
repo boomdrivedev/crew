@@ -557,3 +557,188 @@ class TestCarryDue:
     def test_a_request_of_another_host_is_not_this_hosts(self):
         p = req(4, "preview", "bolt/x", Host="mac-studio", Repo="afterthought/crew", Branch="bolt/x", Revision="abc1234")
         assert not runner.carry_due([launch(3), p], reading(IDLE), plan_of(), False, host="deneb")
+
+
+class Tools:
+    """A pass's tools as fakes (plan.carry_pass): each command answered as scripted, by the first words of its argv
+    after `flume --json` or `sluice`, {words: (exit, stdout, stderr)}, a command not scripted exiting 0 with `{}`; the
+    branch's write made on the files given, landing its make's files; each raise answered as scripted; each call kept."""
+
+    def __init__(self, files, script=None, raised=None):
+        self.files_, self.script, self.raised = dict(files), dict(script or {}), raised
+        self.calls, self.said, self.wrote, self.raises, self.kept = [], [], [], 0, None
+
+    def run(self, cmd, limit=None):
+        a = cmd["argv"]
+        self.calls.append(a)
+        words = a[2:] if a[:2] == ["flume", "--json"] else a[1:]
+        for n in range(len(words), 0, -1):
+            if tuple(words[:n]) in self.script:
+                got = self.script[tuple(words[:n])]
+                return got(a) if callable(got) else got
+        return 0, "{}", ""
+
+    def files(self, tip):
+        return dict(self.files_)
+
+    def write(self, make):
+        made = make(None)
+        if not made:
+            return None
+        texts, message = made
+        self.wrote.append(message)
+        self.files_.update(texts)
+        return "c" * 40
+
+    def raise_(self):
+        self.raises += 1
+        return self.raised
+
+    def keep(self, force, owed):
+        self.kept = (set(force), owed)
+
+    def say(self, line):
+        self.said.append(line)
+
+    def flume(self, *words):
+        """Every Flume command run whose words after `flume --json` begin with words."""
+        return [a for a in self.calls if a[:2] == ["flume", "--json"] and tuple(a[2 : 2 + len(words)]) == words]
+
+
+def facts(requests, old=None, units=("a", "b"), force=(), owed=False, roles=(), asks_text="", on_demand=()):
+    """What carry_facts reads, for madswan on deneb: its plan's units on bolt x, requests.rec, the branch's files."""
+    return {"label": LABEL, "host": "deneb", "repo": "afterthought/crew-state", "units": set(units), "bolts": {"x"},
+            "requests": list(requests), "roles": list(roles), "asks": asks_text, "on_demand": set(on_demand),
+            "old": old if old is not None else dict.fromkeys(runner.FILES), "kept": KEPT,
+            "repositories": [("afterthought/crew", "/r/afterthought/crew")], "drive": None, "version": "crew 0.80.0",
+            "force": set(force), "owed": owed}
+
+
+def launched_at(place):
+    return 0, json.dumps({"launched": {"place": {"place": place, "phase": "making"}}}), ""
+
+
+def refused(reason):
+    return 1, json.dumps({"refused": {"refusal": {"reason": reason}}}), ""
+
+
+def read_back(tools):
+    return reading({f: tools.files_.get(f) for f in runner.FILES})
+
+
+class TestThePass:
+    """plan.carry_pass: one pass of a drive's carry, its tools faked (Decisions 2, 4, 6 and 8; Task notes 2.1)."""
+
+    def test_a_launch_is_looked_for_by_its_mark_launched_answered_and_its_place_read(self):
+        t = Tools(dict.fromkeys(runner.FILES), {
+            ("status", "change--a"): (1, json.dumps({"refused": {"refusal": {"reason": "no place change--a"}}}), ""),
+            ("launch",): launched_at("/p/change--a"),
+            ("status", "/p/change--a"): (0, json.dumps(status("/p/change--a")), ""),
+        })
+        assert plan.carry_pass(facts([launch(8)]), t, now=AT)
+        assert [a[2:4] for a in t.calls] == [["status", "change--a"], ["launch", "--repository"], ["status", "/p/change--a"]]
+        assert t.calls[0][-2:] == ["--repository", "/r/afterthought/crew"]
+        assert t.calls[1][-2:] == ["--mark", "crew:madswan/8"] and "crew" in t.calls[1]
+        r = read_back(t)
+        assert r["answers"][8].get("Outcome") == "launched" and r["answers"][8].get("Place") == "/p/change--a"
+        assert r["places"][8]["status"] == status("/p/change--a")
+        assert r["repositories"] == {"afterthought/crew": "/r/afterthought/crew"}
+        assert t.wrote == ["runner, answers 8, places 8, repositories afterthought/crew (crew)"]
+        assert t.raises == 1 and t.kept == (set(), None)
+
+    def test_a_launch_flume_already_holds_under_its_mark_is_not_launched_again(self):
+        t = Tools(dict.fromkeys(runner.FILES), {
+            ("status", "change--a"): (0, json.dumps(status("/p/change--a", mark="crew:madswan/8")), ""),
+        })
+        plan.carry_pass(facts([launch(8)]), t, now=AT)
+        assert not t.flume("launch")
+        assert read_back(t)["answers"][8].get("Place") == "/p/change--a"
+
+    def test_a_refusal_is_answered_in_flumes_words(self):
+        t = Tools(dict.fromkeys(runner.FILES), {("status", "change--a"): refused("no place"),
+                                                ("launch",): refused("no stream madswan")})
+        plan.carry_pass(facts([launch(8)]), t, now=AT)
+        a = read_back(t)["answers"][8]
+        assert (a.get("Outcome"), a.get("Words")) == ("refused", "no stream madswan")
+        assert t.raises == 0
+
+    def test_a_flume_that_could_not_run_answers_nothing_and_is_asked_again(self):
+        t = Tools(dict.fromkeys(runner.FILES), {("status", "change--a"): refused("no place"),
+                                                ("launch",): (2, "", "flume host answers on no socket")})
+        plan.carry_pass(facts([launch(8)]), t, now=AT)
+        assert 8 not in read_back(t)["answers"]
+        assert any("flume exited 2: flume host answers on no socket" in s for s in t.said)
+        assert runner.carry_due([launch(8)], read_back(t), plan_of(), False)
+
+    def test_a_held_launch_is_carried_once_its_after_lands(self):
+        old = branch(version="crew 0.80.0")
+        rs = [launch(3), launch(8, Name="b", After="3")]
+        t = Tools(old, {("status", "/p/change--a"): (0, json.dumps(status("/p/change--a")), "")})
+        plan.carry_pass(facts(rs, old), t, now=AT)
+        a = read_back(t)["answers"][8]
+        assert (a.get("Outcome"), a.get("Words")) == ("held", "waits on madswan/3 (launched at /p/change--a, not landed)")
+        assert not t.flume("launch")
+        t2 = Tools(t.files_, {("status", "/p/change--a"): (0, DONE, ""), ("status", "change--b"): refused("none"),
+                              ("launch",): launched_at("/p/change--b"),
+                              ("status", "/p/change--b"): (0, json.dumps(status("/p/change--b")), "")})
+        plan.carry_pass(facts(rs, t.files_), t2, now=AT)
+        assert not t2.flume("launch") and read_back(t2)["answers"][8].get("Outcome") == "held"
+        t3 = Tools(t2.files_, {("status", "change--b"): refused("none"), ("launch",): launched_at("/p/change--b"),
+                               ("status", "/p/change--b"): (0, json.dumps(status("/p/change--b")), "")})
+        plan.carry_pass(facts(rs, t2.files_), t3, now=AT)
+        assert len(t3.flume("launch")) == 1 and read_back(t3)["answers"][8].get("Place") == "/p/change--b"
+        assert not t3.flume("status", "/p/change--a"), "a place over is read no more"
+
+    def test_an_act_on_a_launch_with_no_place_is_refused_naming_it(self):
+        old = branch(version="crew 0.80.0", answers={3: ("launched", "/p/change--a", LIVE),
+                                                     9: ("held", None, None)})
+        rs = [launch(3), launch(9, Name="b", After="3"), req(14, "drop", Of="9")]
+        t = Tools(old, {("status", "/p/change--a"): (0, LIVE, "")})
+        plan.carry_pass(facts(rs, old), t, now=AT)
+        a = read_back(t)["answers"][14]
+        assert (a.get("Outcome"), a.get("Words")) == ("refused", "launch 9 has no place: it is held")
+        assert not t.flume("drop") and not t.flume("launch")
+
+    def test_an_act_runs_on_its_launchs_place_and_is_done(self):
+        old = branch(version="crew 0.80.0")
+        t = Tools(old, {("status", "/p/change--a"): (0, LIVE, "")})
+        plan.carry_pass(facts([launch(3), req(12, "retry", Of="3", Stage="apply")], old), t, now=AT)
+        assert t.flume("retry") == [["flume", "--json", "retry", "/p/change--a", "--stage", "apply"]]
+        assert read_back(t)["answers"][12].get("Outcome") == "done"
+
+    def test_a_drop_refused_as_not_quiet_is_asked_again_forced_at_the_next_pass(self):
+        old = branch(version="crew 0.80.0")
+        rs = [launch(3), req(14, "drop", Of="3")]
+        t = Tools(old, {("status", "/p/change--a"): (0, LIVE, ""),
+                        ("drop",): refused("the agent flume:1:change--a:apply:1 is not quiet; ask again forced to end it")})
+        plan.carry_pass(facts(rs, old), t, now=AT)
+        assert 14 not in read_back(t)["answers"] and t.kept == ({14}, None)
+        t2 = Tools(t.files_, {("status", "/p/change--a"): (0, LIVE, "")})
+        plan.carry_pass(facts(rs, t.files_, force=t.kept[0]), t2, now=AT)
+        assert t2.flume("drop") == [["flume", "--json", "drop", "/p/change--a", "--force"]]
+        assert read_back(t2)["answers"][14].get("Outcome") == "done" and t2.kept == (set(), None)
+
+    def test_a_pass_that_changed_nothing_writes_nothing_and_raises_nothing(self):
+        old = dict(branch(version="crew 0.80.0"),
+                   **{"repositories.rec": runner.REPOSITORIES + "\nRepository: afterthought/crew\nFolder: /r/afterthought/crew\n"})
+        t = Tools(old, {("status", "/p/change--a"): (0, LIVE, "")})
+        assert plan.carry_pass(facts([launch(3)], old), t, now=AT) is None
+        assert t.wrote == [] and t.raises == 0
+
+    def test_a_raise_refused_is_owed_and_raised_again(self):
+        old = branch(version="crew 0.80.0")
+        t = Tools(old, {("status", "/p/change--a"): (0, DONE, "")}, raised="land/crew is not raised: no session")
+        plan.carry_pass(facts([launch(3)], old), t, now=AT)
+        assert t.raises == 1 and t.kept[1] == "land/crew is not raised: no session"
+        t2 = Tools(t.files_, {})
+        plan.carry_pass(facts([launch(3)], t.files_, owed=True), t2, now=AT)
+        assert t2.raises == 1 and t2.kept == (set(), None)
+
+    def test_the_ends_of_a_place_it_pushed_are_confirmed(self):
+        old = branch(version="crew 0.80.0")
+        s = owing(owed(), "boomdrive", "crew")
+        s["status"]["places"][0]["place"] = "/p/change--a"
+        t = Tools(old, {("status", "/p/change--a"): (0, json.dumps(s), "")})
+        plan.carry_pass(facts([launch(3)], old), t, now=AT)
+        (c,) = t.flume("confirm")
+        assert c[:5] == ["flume", "--json", "confirm", "--recipient=crew", "--"] and len(c) == 8
