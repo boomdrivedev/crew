@@ -2716,3 +2716,81 @@ class TestStaysAndHolds:
         assert d["drives"][0]["holds"] == [] and not any(b["stays"] for b in d["drives"][0]["construction"])
         for name in ("wldn-planner", "wldn-ops", "wldn-operator"):
             assert not any(" stays" in l or "  held  " in l for l in self.lines(self.landing(d, "tenant-environments"), name))
+
+
+class Pass:
+    """A carry pass the follower started, as its Popen: running until it is ended."""
+
+    def __init__(self):
+        self.ended = None
+
+    def poll(self):
+        return self.ended
+
+
+class TestTheFollowerStartsCarryPasses:
+    """board.Follower.carry: the host's follower starts crew _carry <label> for each drive of its host that holds work
+    to carry, after the drive's branch moves and at each tick, never two of one drive and never waiting for it (Decision
+    2 of crew-drops-the-runner; request-carry "The follower starts a pass while the drive holds work to carry"). The
+    start and the reads stubbed: each case on plain facts."""
+
+    FLEET = {"drives": {"madswan": {"machine": "deneb"}, "wldn": {"machine": "chuck-herdr-alpha"},
+                        "swancloud": {"machine": "deneb"}}}
+
+    @pytest.fixture
+    def follower(self, monkeypatch):
+        monkeypatch.setattr(crew, "this_host", lambda: "deneb")
+        due, keys, reads = {"madswan": True, "swancloud": False, "wldn": True}, {}, []
+        monkeypatch.setattr(plan, "carry_key", lambda fleet, l, host: keys.get(l, "k0"))
+        monkeypatch.setattr(plan, "carry_due_here", lambda fleet, l, host: reads.append(l) or due[l])
+        f = board.Follower(None)
+        started = []
+        f.start_pass = lambda l: started.append(l) or Pass()
+        return f, due, keys, reads, started
+
+    def test_a_due_drive_of_its_host_is_started_once(self, follower):
+        f, _, _, _, started = follower
+        f.carry(self.FLEET)
+        f.carry(self.FLEET)
+        assert started == ["madswan"]
+
+    def test_a_drive_whose_pass_ended_is_started_again_while_it_holds_work(self, follower):
+        f, _, _, _, started = follower
+        f.carry(self.FLEET)
+        f.passes["madswan"].ended = 0
+        f.carry(self.FLEET)
+        assert started == ["madswan", "madswan"]
+
+    def test_an_idle_drive_starts_nothing(self, follower):
+        f, due, _, _, started = follower
+        due["madswan"] = False
+        f.carry(self.FLEET)
+        assert started == []
+
+    def test_a_drive_of_another_machine_starts_nothing(self, follower):
+        f, _, _, reads, started = follower
+        f.carry(self.FLEET)
+        assert "wldn" not in started and "wldn" not in reads
+
+    def test_whether_a_drive_holds_work_is_read_again_only_once_its_tips_moved(self, follower):
+        f, due, keys, reads, started = follower
+        f.carry(self.FLEET)
+        f.passes["madswan"].ended = 0
+        due["madswan"] = False
+        f.carry(self.FLEET)
+        assert reads == ["madswan", "swancloud"] and started == ["madswan", "madswan"]
+        keys["madswan"] = "k1"
+        f.passes["madswan"].ended = 0
+        f.carry(self.FLEET)
+        assert reads == ["madswan", "swancloud", "madswan"] and started == ["madswan", "madswan"]
+
+    def test_once_for_the_tiers_starts_no_pass(self, follower, monkeypatch):
+        f, _, _, _, started = follower
+        monkeypatch.setattr(f, "tick", lambda hear=True: f.carry(self.FLEET))
+        f.once()
+        assert started == []
+
+    def test_the_starts_are_decided_on_facts(self):
+        assert board.carry_starts({"a": True, "b": False, "c": True}, {"c"}) == ["a"]
+        assert board.carry_labels(self.FLEET, "deneb") == ["madswan", "swancloud"]
+        assert board.carry_argv("madswan")[-2:] == ["_carry", "madswan"]

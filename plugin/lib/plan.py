@@ -1370,13 +1370,14 @@ def hosts_of(fleet, label, runs):
     return sorted({crew.drive_of(fleet, label)["machine"], *((runs or {}).get(label, ([], {}))[1])})
 
 
-def runners(repo, label):
+def runners(repo, label, fetch=True):
     """Each host's runner of the drive, read at the tip of its branch that this command's fetch of <label>/main
-    brought (runner_tips; Decision 4 of teams-cross-to-flume-as-their-bolts-land): {host: runner.host_read's reading},
+    brought, or with fetch False as crew's cache holds it now (runner_tips; Decision 4 of
+    teams-cross-to-flume-as-their-bolts-land): {host: runner.host_read's reading},
     every host's files read in one cat-file (the follower's kept blobs when it reads), each checked by recfix by the
     records changed since the blob of it that last passed on this host (read_checked). A host
     with no branch is not in it, and runner.of_host names it. Kept for the command by the tips it read."""
-    tips = runner_tips(repo, label)
+    tips = runner_tips(repo, label, fetch)
     name = f"runners-{repo}-{label}-" + ",".join(f"{h}@{t}" for h, t in sorted(tips.items()))
     if READ.held(name) is not None:
         return READ.held(name)
@@ -6913,6 +6914,39 @@ def carry_pass(facts, tools, now=None):
         owed = None
     tools.keep(force, owed)
     return pushed
+
+
+def carry_key(fleet, label, host):
+    """What a drive's work to carry is read from, as this host's cache and carry files hold it, read with no process
+    (tip_here, runner_tips): the drive's branch's tip, the host's branch's tip, and whether a raise is owed. The host's
+    follower reads whether the drive holds work to carry again only once one of them moved (Decision 2 of
+    crew-drops-the-runner; crew-board "With nothing moved, the follower starts nothing")."""
+    repo, ref = state_of(fleet, label)
+    return tip_here(repo, ref), runner_tips(repo, label, fetch=False).get(host), carry_state(label, "owed").exists()
+
+
+def carry_due_here(fleet, label, host):
+    """Whether a drive whose machine is this host holds work to carry (runner.carry_due), read as this host's cache holds
+    the drive's branch and the host's, as the follower's clock last fetched them, with no fetch: requests.rec and the
+    plan at the drive's tip, the host's branch as crew reads it (runners), whether a raise is owed, and whether a role
+    the drive runs on demand is wanted (asks.wanted). False where the cache holds no branch of the drive yet."""
+    repo, ref = state_of(fleet, label)
+    tip = tip_here(repo, ref) or None
+    if tip is None:
+        return False
+    requests, p = requests_at(repo, tip), read(repo, ref, tip)
+    reading = runner.of_host(runners(repo, label, fetch=False), label, host)
+    drive, wanted = crew.drive_of(fleet, label), False
+    roles = [r for r in crew.KIND_ROLES if crew.on_demand(drive, r)]
+    if roles:
+        the_asks, turns = asks.parse(show(repo, tip, "asks.rec") or "")
+        reqs = [{f: r.get(f) for f in ("Request", "Act", "Recipient", "Work")} for r in requests]
+        rows = [
+            {"Request": str(n), "Place": x.get("place"), "Status": json.dumps(x.get("status"))}
+            for n, x in (reading.get("places") or {}).items()
+        ]
+        wanted = any(asks.wanted(the_asks, asks.waits_on(f"{label}/{r}", reqs, rows), turns, r) for r in roles)
+    return runner.carry_due(requests, reading, p, carry_state(label, "owed").exists(), wanted, host)
 
 
 def carry_cmd(fleet, a):
