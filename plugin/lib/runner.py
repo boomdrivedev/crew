@@ -859,10 +859,12 @@ def carry_due(requests, reading, plan, owed, wanted=False, host=None):
     whether a role the drive runs on demand is wanted. Due while a request is pending (carry_pending), a launch held
     among them; while a place's last status is not over; while a preview the host answered stands, brought up or held,
     still listed and crew's newest ask of it; while a role's run stands; or while a raise is owed or a role is wanted.
-    A branch crew can't read is due, so the pass says why."""
+    A branch crew can't read is due, so the pass says why; and so is a drive whose host holds no branch yet, so the
+    host's first pass makes it, as a runner wrote its branch when it began to serve the drive, and a start, which is
+    refused while no runner answers for the drive (runnerless), can be made."""
     if owed or wanted:
         return True
-    if reading.get("why") and reading.get("tip") is not None:
+    if reading.get("tip") is None or reading.get("why"):
         return True
     answers, places = reading.get("answers") or {}, reading.get("places") or {}
     previews, runs = reading.get("previews") or {}, reading.get("runs") or {}

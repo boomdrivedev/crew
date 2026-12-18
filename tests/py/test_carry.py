@@ -550,9 +550,8 @@ class TestCarryDue:
     def test_an_owed_raise_is_due(self):
         assert runner.carry_due([launch(3)], reading(IDLE), plan_of(), True)
 
-    def test_a_drive_with_no_branch_is_due_only_with_a_request(self):
-        assert not runner.carry_due([], reading(), plan_of(), False)
-        assert runner.carry_due([launch(3)], reading(), plan_of(), False)
+    def test_a_drive_whose_host_holds_no_branch_is_due_so_its_first_pass_makes_it(self):
+        assert runner.carry_due([], reading(), plan_of(), False)
 
     def test_a_request_of_another_host_is_not_this_hosts(self):
         p = req(4, "preview", "bolt/x", Host="mac-studio", Repo="afterthought/crew", Branch="bolt/x", Revision="abc1234")
