@@ -6447,7 +6447,7 @@ def reported_steps(fleet, label):
 
 # Where a drive's carry keeps what one pass leaves the next (Decisions 2, 4, 6 and 8 of crew-drops-the-runner): its
 # lock, the drops Flume refused as their agent not quiet, asked again forced, a raise of the landings that is owed, and
-# the ends it has confirmed.
+# the places whose confirm is owed.
 CARRY_STATE = pathlib.Path.home() / ".local/state/crew"
 # How long a pass awaits one Flume command, and sluice's ask of a preview, in seconds: one that does not answer by then
 # is no answer, and the next pass asks again (Decision 4; Boomdrive's sluice.rs PREVIEW_PATIENCE).
@@ -6455,7 +6455,7 @@ CARRY_FOR, PREVIEW_PATIENCE = 300, 20
 
 
 def carry_state(label, what):
-    """A drive's carry's file of what: lock, force, owed or confirmed."""
+    """A drive's carry's file of what: lock, force, owed or confirms."""
     return CARRY_STATE / f"carry-{label}.{what}"
 
 
@@ -6544,7 +6544,7 @@ def carry_facts(fleet, label):
         "version": carry_version(),
         "force": force,
         "owed": carry_state(label, "owed").exists(),
-        "confirmed": carry.confirmed_of(carry_text(label, "confirmed")),
+        "pending": carry.pending_of(carry_text(label, "confirms")),
     }
 
 
@@ -6603,9 +6603,9 @@ class CarryTools:
             failed = [str(e)]
         return "; ".join(failed) or None
 
-    def keep(self, force, owed, confirmed):
+    def keep(self, force, owed, pending):
         label = self.facts["label"]
-        f, o, c = carry_state(label, "force"), carry_state(label, "owed"), carry_state(label, "confirmed")
+        f, o, c = carry_state(label, "force"), carry_state(label, "owed"), carry_state(label, "confirms")
         f.parent.mkdir(parents=True, exist_ok=True)
         if force:
             f.write_text(json.dumps(sorted(force)) + "\n")
@@ -6615,8 +6615,8 @@ class CarryTools:
             o.write_text(owed + "\n")
         else:
             o.unlink(missing_ok=True)
-        if confirmed:
-            c.write_text(json.dumps(confirmed, sort_keys=True) + "\n")
+        if pending:
+            c.write_text(json.dumps(sorted(pending)) + "\n")
         else:
             c.unlink(missing_ok=True)
 
@@ -6629,13 +6629,14 @@ def carry_pass(facts, tools, now=None):
     from what carry_facts read, acting through tools (CarryTools, or a test's fakes): each request carry_pending gives,
     in the order of their numbers, a launch held while an After launch has not landed, found by its mark before it is
     launched, an act run on its launch's place once every earlier act on that launch is answered, a preview brought up
-    or put away; then Flume's status of each place whose last status is not over, one at a time; sluice's listing of
-    each standing preview, once a folder; each role run on demand; then one commit on <label>/runner/<host> of every
-    file that changed (carry.report), applied again to a new tip; then each end the branch's statuses owe crew or
-    Boomdrive's runner that no pass has confirmed, confirmed in the feed's order (carry.confirms), a recipient's stopping
-    at a confirm Flume refuses or could not run, and none where a place's status could not be read; then, after a push
-    that changed a place or while one is owed, the landings raised. What it confirmed is kept for the next pass
-    (carry.still_confirmed). Each act is said in one line. Returns what it pushed, or None."""
+    or put away; then Flume's status of each place whose last status is not over, or whose confirm an earlier pass
+    left owed, one at a time; sluice's listing of each standing preview, once a folder; each role run on demand; then
+    one commit on <label>/runner/<host> of every file that changed (carry.report), applied again to a new tip; then
+    each end Flume's status just read owes crew or Boomdrive's runner, and the branch records, confirmed in the feed's
+    order (carry.confirms), none where a place's status could not be read, and no end the branch records that Flume's
+    answer does not give; then, after a push that changed a place or while one is owed, the landings raised. The places
+    whose confirm Flume refused or could not run are kept for the next pass (carry.pending). Each act is said in one
+    line. Returns what it pushed, or None."""
     now = now or datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     label, host, kept, requests = facts["label"], facts["host"], facts["kept"], facts["requests"]
     old, say = facts["old"], tools.say
@@ -6777,7 +6778,7 @@ def carry_pass(facts, tools, now=None):
         if req is None or req.get("Act") != "launch" or a.get("Outcome") != "launched" or not a.get("Place"):
             continue
         place = a["Place"]
-        if n in statuses and carry.is_over(statuses[n], place):
+        if n in statuses and carry.is_over(statuses[n], place) and n not in facts["pending"]:
             continue
         look = {"argv": ["flume", "--json", "status", place], "cwd": None, "brief": None}
         exit, out, err = ran(look)
@@ -6909,36 +6910,15 @@ def carry_pass(facts, tools, now=None):
     if pushed and wrote:
         say(f"{runner.runner_branch(label, host)}: {carry.what(wrote['old'], wrote['new'])}")
 
-    # Each end the branch's statuses owe that no pass has confirmed or settled (Decision 6): the branch as this pass's
-    # commit left it, else as it was read. Each place owing one is read again, unless this pass read it already: an end
-    # whose place Flume holds no more (exit 1, "no place … stands on this host"), or whose status owes it no more, is
-    # settled with no confirm, since Flume refuses a confirm of a key it no longer holds; the rest are confirmed.
+    # Each end Flume's status just read owes crew or the runner and the branch records (Decision 6): the branch as this
+    # pass's commit left it, else as it was read. No end the branch records that Flume's answer does not give is work:
+    # the runner's recorded owed ends are its own list, and Flume owes the runner nothing (design's ruling of 2026-12-18).
     if pushed and wrote:
         held_text = wrote["new"].get("places.rec", wrote["old"].get("places.rec"))
     else:
         held_text = old.get("places.rec")
-    held_places = carry.keyed(held_text, "Place", "Request")
-    held = {n: carry.loads(carry.field(p, "Status")) for n, p in held_places.items()}
-    confirmed = {name: set(keys) for name, keys in (facts.get("confirmed") or {}).items()}
-    for n in carry.owing(held, confirmed):
-        place = carry.field(held_places[n], "Place")
-        if n in fresh or n in gone or not place:
-            continue
-        look = {"argv": ["flume", "--json", "status", place], "cwd": None, "brief": None}
-        exit, out, err = ran(look)
-        if exit == 0:
-            fresh[n] = carry.loads(out)
-        elif exit == 1:
-            gone.add(n)
-        else:
-            unread.append(place)
-            say(f"{label}/{n}: the ends of {place} wait: {carry.unanswered_said(look['argv'], exit, err)}")
-    due, settled = carry.settle(held, confirmed, fresh, gone)
-    for name, keys in sorted(settled.items()):
-        confirmed.setdefault(name, set()).update(keys)
-        say(
-            f"{label}: {len(keys)} end{'s' if len(keys) != 1 else ''} owed to {name} settled with no confirm: Flume holds its place or owes it no more"
-        )
+    held = {n: carry.loads(carry.field(p, "Status")) for n, p in carry.keyed(held_text, "Place", "Request").items()}
+    due, confirmed = carry.confirms(fresh, held), set()
     if due and unread:
         say(
             f"{label}: no end is confirmed this pass, since the status of {', '.join(unread)} could not be read; the next pass confirms them"
@@ -6952,11 +6932,11 @@ def carry_pass(facts, tools, now=None):
         }
         exit, out, err = ran(cmd)
         if exit == 0:
-            confirmed.setdefault(name, set()).update(keys)
+            confirmed.add(name)
             say(f"{label}: {len(keys)} end{'s' if len(keys) != 1 else ''} confirmed as {name}")
         else:
             say(
-                f"{label}: the ends owed to {name} not confirmed, the next pass confirms them: {carry.refusal(out) or carry.unanswered_said(cmd['argv'], exit, err)}"
+                f"{label}: the ends owed to {name} not confirmed, the next pass reads their places again: {carry.refusal(out) or carry.unanswered_said(cmd['argv'], exit, err)}"
             )
 
     # The landings due (Decision 8).
@@ -6968,21 +6948,21 @@ def carry_pass(facts, tools, now=None):
         owed = why
     else:
         owed = None
-    tools.keep(force, owed, carry.still_confirmed(held, confirmed))
+    tools.keep(force, owed, carry.pending(facts["pending"], fresh, gone, held, confirmed))
     return pushed
 
 
 def carry_key(fleet, label, host):
     """What a drive's work to carry is read from, as this host's cache and carry files hold it, read with no process
-    (tip_here, runner_tips): the drive's branch's tip, the host's branch's tip, whether a raise is owed and the ends
-    confirmed. The host's follower reads whether the drive holds work to carry again only once one of them moved
+    (tip_here, runner_tips): the drive's branch's tip, the host's branch's tip, whether a raise is owed and the places
+    whose confirm is owed. The host's follower reads whether the drive holds work to carry again only once one of them moved
     (Decision 2 of crew-drops-the-runner; crew-board "With nothing moved, the follower starts nothing")."""
     repo, ref = state_of(fleet, label)
     return (
         tip_here(repo, ref),
         runner_tips(repo, label, fetch=False).get(host),
         carry_state(label, "owed").exists(),
-        carry_text(label, "confirmed"),
+        carry_text(label, "confirms"),
     )
 
 
@@ -6990,8 +6970,9 @@ def carry_due_here(fleet, label, host):
     """Whether a drive whose machine is this host holds work to carry (runner.carry_due), read as this host's cache holds
     the drive's branch and the host's, as the follower's clock last fetched them, with no fetch: requests.rec and the
     plan at the drive's tip, the host's branch as crew reads it (runners), whether a raise is owed, whether a role the
-    drive runs on demand is wanted (asks.wanted), and whether an end its statuses owe is not confirmed (carry.confirms).
-    False where the cache holds no branch of the drive yet."""
+    drive runs on demand is wanted (asks.wanted), and whether a confirm an earlier pass could not make is owed
+    (carry.pending_of). No end the host's branch records is read as work. False where the cache holds no branch of the
+    drive yet."""
     repo, ref = state_of(fleet, label)
     tip = tip_here(repo, ref) or None
     if tip is None:
@@ -7008,9 +6989,8 @@ def carry_due_here(fleet, label, host):
             for n, x in (reading.get("places") or {}).items()
         ]
         wanted = any(asks.wanted(the_asks, asks.waits_on(f"{label}/{r}", reqs, rows), turns, r) for r in roles)
-    statuses = {n: x.get("status") for n, x in (reading.get("places") or {}).items()}
-    unconfirmed = bool(carry.confirms(statuses, carry.confirmed_of(carry_text(label, "confirmed"))))
-    return runner.carry_due(requests, reading, p, carry_state(label, "owed").exists(), wanted, host, unconfirmed)
+    pending = bool(carry.pending_of(carry_text(label, "confirms")))
+    return runner.carry_due(requests, reading, p, carry_state(label, "owed").exists(), wanted, host, pending)
 
 
 def carry_cmd(fleet, a):

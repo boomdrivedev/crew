@@ -115,31 +115,23 @@ A pass SHALL read each place whose last recorded status is not over by `flume --
 - **THEN** the pass runs `flume --json status` of that place alone, and records its status as Flume gave it where it changed
 
 ### Requirement: A pass confirms each end it has recorded
-After its write, a pass SHALL read again each place the host's branch holds owing `crew` or `boomdrive` an end no pass has confirmed, and confirm each end Flume still owes, by `flume --json confirm` as that recipient, in Flume's order, so Flume keeps no record for either name forever. An end whose place Flume holds no more, or no longer owes, SHALL be settled with no confirm. A confirm refused or unrun SHALL be made again later; while a status could not be read, none.
+After its write, a pass SHALL confirm each end that Flume's status of a place, as the pass read it, owes `crew` or `boomdrive`, where the host's branch records that end, by `flume --json confirm` as that recipient, in Flume's order. An end the branch records that Flume's answer does not give SHALL be no work and SHALL not be confirmed. A confirm refused or unrun SHALL be made again by a later pass, which reads that place again; while a status could not be read, none SHALL be made.
 
-#### Scenario: An end owed to the runner
-- **WHEN** a place Boomdrive's runner launched owes `boomdrive` the end `k1`, and the pass has pushed the status that holds it
-- **THEN** Flume is run with `confirm --recipient=boomdrive -- k1`
+#### Scenario: An end Flume owes crew
+- **WHEN** the pass reads request 8's live place, Flume's status owes `crew` the end `k1`, and the pass pushes that status
+- **THEN** Flume is run with `confirm --recipient=crew -- k1`
+
+#### Scenario: The runner's recorded ends
+- **WHEN** `boomdrive/runner/deneb` holds places Boomdrive's runner recorded landed whose statuses owe `boomdrive` ends, Flume holds none of them, and every request is answered
+- **THEN** the pass reads none of those places and confirms nothing, and the drive holds no work to carry
 
 #### Scenario: A confirm refused
-- **WHEN** Flume refuses a pass's confirm of `k1` as `crew`, and the next pass reads no new status
-- **THEN** the next pass runs `confirm --recipient=crew -- k1` again, and the drive holds work to carry until it is confirmed
-
-#### Scenario: An end on a place that is over
-- **WHEN** the branch holds a place Boomdrive's runner recorded landed, owing `boomdrive` the end `k2` that no pass has confirmed, and Flume's status of it still owes `k2`
-- **THEN** the pass reads the place's status again and confirms `k2` as `boomdrive`, and a later pass reads it no more
-
-#### Scenario: A place Flume holds no more
-- **WHEN** the branch's status of a place owes `boomdrive` the end `k3`, and Flume answers that no such place stands on the host
-- **THEN** the pass runs no confirm, counts `k3` settled, and the drive holds no work to carry for it
-
-#### Scenario: An end Flume owes no more
-- **WHEN** the branch's status of a place owes `boomdrive` the end `k4`, and Flume's status of the place now owes it to no one of `crew` or `boomdrive`
-- **THEN** the pass runs no confirm and counts `k4` settled
+- **WHEN** Flume refuses the pass's confirm of `k1` as `crew`, and the place then reads landed
+- **THEN** the next pass reads that place again and confirms the ends Flume's status then owes, and the drive holds work to carry until a confirm is made or Flume holds the place no more
 
 #### Scenario: A status that could not be read
-- **WHEN** Flume cannot run for the status of a live place, and another place owes `crew` an end no pass has confirmed
-- **THEN** the pass confirms no end, and a later pass confirms it
+- **WHEN** Flume cannot run for the status of a live place, and another place's status owes `crew` an end
+- **THEN** the pass confirms no end, and a later pass reads that place again and confirms it
 
 ### Requirement: A role that runs as its kind is launched while it is wanted
 For each role a drive runs `on-demand`, a pass SHALL launch the role's run, of the role's kind in the drive's own stream, while crew's rules read the role wanted and no run of it stands. It SHALL record the run by the role's address, and run `flume --json done` on it once its turn has delivered.
@@ -185,14 +177,14 @@ A pass SHALL hold crew's lock of the drive and, where the runner's data folder e
 - **THEN** it carries nothing, writes nothing, and says that a runner holds the lock and carries the drive's requests
 
 ### Requirement: The follower starts a pass while the drive holds work to carry
-For each drive whose machine is its host, the host's follower SHALL start `crew _carry <label>` after the drive's branch moves and at each tick, while the drive holds an unanswered request, a launch answered `held`, a place not over, a preview that stands, a role run wanted or standing, a raise owed, or an end neither confirmed nor settled. It SHALL never run two passes of one drive.
+For each drive whose machine is its host, the host's follower SHALL start `crew _carry <label>` after the drive's branch moves and at each tick, while the drive holds an unanswered request, a launch answered `held`, a place not over, a preview that stands, a role run wanted or standing, a raise owed, or a confirm owed from an earlier pass. It SHALL never run two passes of one drive.
 
 #### Scenario: A new request
 - **WHEN** a write on deneb appends request 8 to `madswan`'s `requests.rec`
 - **THEN** the follower's next refresh starts `crew _carry madswan` and does not wait for it
 
 #### Scenario: An idle drive
-- **WHEN** every request of `madswan` is answered, no place is live, no preview or role run stands, and every end owed is confirmed or settled
+- **WHEN** every request of `madswan` is answered, no place is live, no preview or role run stands, and no confirm is owed
 - **THEN** the follower's tick starts no pass
 
 #### Scenario: A pass still running

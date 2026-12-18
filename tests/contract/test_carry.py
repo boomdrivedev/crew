@@ -59,7 +59,8 @@ def facts(state, requests=()):
     return {"label": state.LABEL, "host": HOST, "repo": state.REPO, "units": set(), "bolts": set(),
             "requests": list(requests), "roles": [], "asks": "", "on_demand": set(),
             "old": plan.carry_files(state.REPO, plan.runner_tips(state.REPO, state.LABEL, fetch=False).get(HOST)),
-            "kept": {}, "repositories": [], "drive": None, "version": "crew 0.80.0", "force": set(), "owed": False}
+            "kept": {}, "repositories": [], "drive": None, "version": "crew 0.80.0", "force": set(), "owed": False,
+            "pending": set()}
 
 
 def show(state, path):

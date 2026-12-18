@@ -852,20 +852,20 @@ def carry_pending(requests, outcomes, previewed, units, bolts, host=None):
     return out
 
 
-def carry_due(requests, reading, plan, owed, wanted=False, host=None, unconfirmed=False):
+def carry_due(requests, reading, plan, owed, wanted=False, host=None, pending=False):
     """Whether a drive holds work for a carry pass (request-carry "The follower starts a pass while the drive holds work
     to carry"; design Decision 2), from facts alone (code.7): requests, requests.rec's records as the follower read
     them; reading, the host's branch as host_read reads it, its tip None where it has none; plan, the drive's plan
     (its Unit and Bolt records); owed, whether a raise of an earlier pass is owed (the drive's .owed file); wanted,
-    whether a role the drive runs on demand is wanted; unconfirmed, whether an end the branch's statuses owe crew or
-    Boomdrive's runner is not confirmed or settled yet (carry.confirms). Due while a request is pending (carry_pending), a launch
-    held among them; while a place's last status is not over; while a preview the host answered stands, brought up or
-    held, still listed and crew's newest ask of it; while a role's run stands; or while a raise is owed, a role is wanted
-    or an end is not confirmed.
+    whether a role the drive runs on demand is wanted; pending, whether a confirm an earlier pass could not make is
+    owed (carry.pending). Due while a request is pending (carry_pending), a launch held among them; while a place's last
+    status is not over; while a preview the host answered stands, brought up or held, still listed and crew's newest ask
+    of it; while a role's run stands; or while a raise is owed, a role is wanted or a confirm is owed. No end the
+    branch's statuses record owed is work: the runner's recorded ends are its own list (design's ruling of 2026-12-18).
     A branch crew can't read is due, so the pass says why; and so is a drive whose host holds no branch yet, so the
     host's first pass makes it, as a runner wrote its branch when it began to serve the drive, and a start, which is
     refused while no runner answers for the drive (runnerless), can be made."""
-    if owed or wanted or unconfirmed:
+    if owed or wanted or pending:
         return True
     if reading.get("tip") is None or reading.get("why"):
         return True

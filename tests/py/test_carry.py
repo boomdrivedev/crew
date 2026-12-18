@@ -399,85 +399,66 @@ def owing(status, frm, to):
     return status
 
 
+def crewed():
+    """tests/py/flume-deliveries/owed.json with each end owed to crew where it was owed to boomdrive: a place crew
+    launched, as Flume's own answer gives it."""
+    return owing(owed(), "boomdrive", "crew")
+
+
 class TestConfirms:
-    """carry.confirms: the ends a pass confirms of every place whose status the host's branch holds, less those a pass
-    confirmed (Decision 6)."""
+    """carry.confirms and carry.pending: the ends a pass confirms, each Flume's status read this pass owes and the
+    branch records, and the places whose confirm it leaves owed (Decision 6; design's ruling of 2026-12-18)."""
 
-    DELIVERY = "change--the-flake-configures-each-tool-by-its-own-module/3f9a61c2/"
+    KEYS = [
+        "change--the-flake-configures-each-tool-by-its-own-module/3f9a61c2/" + k
+        for k in ("stage/construct/1/lost", "stage/construct/2/delivered", "stage/code/1/ended-short")
+    ]
 
-    def test_an_end_owed_to_the_runner_is_confirmed_as_boomdrive(self):
-        keys = [self.DELIVERY + k for k in ("stage/construct/1/lost", "stage/construct/2/delivered", "stage/code/1/ended-short")]
-        assert carry.confirms({3: owed()}) == [("boomdrive", keys)]
+    def test_an_end_flume_owes_crew_is_confirmed_as_crew(self):
+        assert carry.confirms({3: crewed()}, {3: crewed()}) == [("crew", self.KEYS)]
 
-    def test_an_end_owed_to_crew_is_confirmed_as_crew_before_the_runners(self):
+    def test_crews_ends_go_before_the_runners_where_flumes_answer_owes_both(self):
         s = owed()
         s["status"]["places"][0]["ends"][0]["owed"].append({"recipient": "crew", "expired": False, "known": True})
-        got = carry.confirms({3: s})
-        assert [name for name, _ in got] == ["crew", "boomdrive"]
-        assert got[0][1] == [self.DELIVERY + "stage/construct/1/lost"]
+        got = carry.confirms({3: s}, {3: s})
+        assert [name for name, _ in got] == ["crew", "boomdrive"] and got[0][1] == self.KEYS[:1]
 
-    def test_an_end_confirmed_is_given_no_more(self):
-        keys = [self.DELIVERY + k for k in ("stage/construct/1/lost", "stage/construct/2/delivered", "stage/code/1/ended-short")]
-        assert carry.confirms({3: owed()}, {"boomdrive": set(keys)}) == []
-        assert carry.confirms({3: owed()}, {"boomdrive": set(keys[:1]), "crew": set(keys)}) == [("boomdrive", keys[1:])]
+    def test_an_end_the_branch_records_and_flumes_answer_does_not_give_is_no_work(self):
+        """The runner's recorded owed ends are its own list: Flume owes the runner nothing."""
+        assert carry.confirms({}, {3: owed()}) == []
+        assert carry.confirms({3: owing(owed(), "boomdrive", "agentplot/ops")}, {3: owed()}) == []
+        assert carry.pending(set(), {}, set(), {3: owed()}, set()) == []
 
-    def test_an_over_place_is_confirmed_as_any_other(self):
-        """A place Boomdrive's runner recorded landed, whose ends it never confirmed, and that no pass reads again."""
-        s = owed()
-        s["status"]["places"][0]["phase"] = LANDED
-        assert carry.is_over(s, s["status"]["places"][0]["place"])
-        assert carry.confirms({3: s})[0][0] == "boomdrive"
-
-    def test_the_places_owing_are_those_with_an_end_not_confirmed(self):
-        keys = carry.owed_ends({3: owed()})["boomdrive"]
-        assert carry.owing({3: owed(), 4: status("/p/b")}) == {3: {"boomdrive": keys}}
-        assert carry.owing({3: owed()}, {"boomdrive": set(keys)}) == {}
-
-    def test_an_end_still_owed_is_confirmed_and_one_owed_no_more_is_settled(self):
-        keys = carry.owed_ends({3: owed()})["boomdrive"]
-        now_ = owed()
-        now_["status"]["places"][0]["ends"][0]["owed"] = []
-        confirm, settled = carry.settle({3: owed()}, {}, {3: now_}, set())
-        assert confirm == [("boomdrive", keys[1:])] and settled == {"boomdrive": {keys[0]}}
-
-    def test_an_end_whose_place_flume_holds_no_more_is_settled(self):
-        keys = carry.owed_ends({3: owed()})["boomdrive"]
-        assert carry.settle({3: owed()}, {}, {}, {3}) == ([], {"boomdrive": set(keys)})
-
-    def test_an_end_whose_place_was_not_read_is_neither(self):
-        assert carry.settle({3: owed()}, {}, {}, set()) == ([], {})
-        assert carry.settle({3: owed()}, {}, {3: {}}, set()) == ([], {}), "a status crew can't read settles nothing"
-
-    def test_the_confirms_go_in_the_fresh_feeds_order(self):
-        old, now_ = owed(), owed()
-        for i, e in enumerate(now_["status"]["places"][0]["ends"]):
-            e["number"] = 10 - i
-        confirm, _ = carry.settle({3: old}, {}, {3: now_}, set())
-        assert confirm == [("boomdrive", list(reversed(carry.owed_ends({3: old})["boomdrive"])))]
-
-    def test_what_a_pass_keeps_is_what_the_branch_still_owes(self):
-        keys = [self.DELIVERY + k for k in ("stage/construct/1/lost", "stage/construct/2/delivered", "stage/code/1/ended-short")]
-        confirmed = {"boomdrive": set(keys) | {"gone/1"}, "crew": {"gone/2"}}
-        assert carry.still_confirmed({3: owed()}, confirmed) == {"boomdrive": keys}
-        assert carry.still_confirmed({}, confirmed) == {}
-
-    def test_the_kept_file_reads_back_and_a_bad_one_reads_as_none(self):
-        assert carry.confirmed_of('{"boomdrive": ["k1", "k2"], "crew": ["k3"]}\n') == {"boomdrive": {"k1", "k2"}, "crew": {"k3"}}
-        assert carry.confirmed_of(None) == {} and carry.confirmed_of("not json") == {} and carry.confirmed_of("[1]") == {}
-        assert carry.confirmed_of('{"madswan/planner": ["k1"], "crew": "k3"}') == {}
+    def test_an_end_flumes_answer_gives_that_the_branch_does_not_record_waits_for_its_push(self):
+        assert carry.confirms({3: crewed()}, {3: status("/p/a")}) == []
+        assert carry.confirms({3: crewed()}, {}) == []
 
     def test_nothing_owed_confirms_nothing(self):
-        assert carry.confirms({3: owing(owed(), "boomdrive", "agentplot/ops")}) == []
-        assert carry.confirms({3: status("/p/a")}) == []
+        assert carry.confirms({3: owing(owed(), "boomdrive", "agentplot/ops")}, {3: owing(owed(), "boomdrive", "agentplot/ops")}) == []
+        assert carry.confirms({3: status("/p/a")}, {3: status("/p/a")}) == []
 
-    def test_in_the_feeds_order_where_flume_numbers_every_end(self):
-        s4, s3 = owed(), owing(owed(), "agentplot/planner", "x")
+    def test_in_the_feeds_order_of_flumes_answer(self):
+        s4, s3 = crewed(), owing(crewed(), "agentplot/planner", "x")
         for i, e in enumerate(s4["status"]["places"][0]["ends"]):
             e["number"], e["delivery"] = 10 - i, f"d4/{i}"
         for i, e in enumerate(s3["status"]["places"][0]["ends"]):
             e["number"], e["delivery"] = 20 + i, f"d3/{i}"
-        assert carry.confirms({3: s3, 4: s4}) == [
-            ("boomdrive", ["d4/2", "d4/1", "d4/0", "d3/0", "d3/1", "d3/2"])]
+        assert carry.confirms({3: s3, 4: s4}, {3: s3, 4: s4}) == [("crew", ["d4/2", "d4/1", "d4/0", "d3/0", "d3/1", "d3/2"])]
+
+    def test_a_place_whose_confirm_failed_is_pending(self):
+        assert carry.pending(set(), {3: crewed()}, set(), {3: crewed()}, set()) == [3]
+        assert carry.pending(set(), {3: crewed()}, set(), {3: crewed()}, {"crew"}) == []
+
+    def test_a_pending_place_stays_until_read_and_goes_once_flume_holds_it_no_more(self):
+        assert carry.pending({3}, {}, set(), {3: crewed()}, set()) == [3], "not read this pass"
+        assert carry.pending({3}, {}, {3}, {3: crewed()}, set()) == [], "Flume holds no such place"
+        assert carry.pending({3}, {3: status("/p/a")}, set(), {3: crewed()}, set()) == [], "Flume owes it nothing now"
+        assert carry.pending({3}, {}, set(), {}, set()) == [], "the branch let it go"
+
+    def test_the_kept_file_reads_back_and_a_bad_one_reads_as_none(self):
+        assert carry.pending_of("[3, 8]\n") == {3, 8}
+        assert carry.pending_of(None) == set() and carry.pending_of("not json") == set()
+        assert carry.pending_of('{"crew": [3]}') == set() and carry.pending_of('[true, "3"]') == set()
 
 
 def role(name="planner", host="deneb", **more):
@@ -565,6 +546,17 @@ def reading(files=None):
 IDLE = branch(version="crew 0.80.0", answers={3: ("launched", "/p/change--a", DONE)})
 
 
+def stale(place):
+    """A place Boomdrive's runner recorded landed, its status owing boomdrive three ends, as on boomdrive/runner/deneb."""
+    s = owed()
+    s["status"]["places"][0].update(phase=LANDED, place=place)
+    return json.dumps(s, separators=(",", ":"))
+
+
+STALE = branch(answers={3: ("launched", "/p/change--a", stale("/p/change--a")),
+                        4: ("launched", "/p/change--b", stale("/p/change--b"))})
+
+
 class TestCarryDue:
     """runner.carry_due: whether a drive holds work to carry (Decision 2; request-carry "The follower starts a pass while
     the drive holds work to carry")."""
@@ -602,8 +594,13 @@ class TestCarryDue:
     def test_an_owed_raise_is_due(self):
         assert runner.carry_due([launch(3)], reading(IDLE), plan_of(), True)
 
-    def test_an_end_not_confirmed_is_due(self):
-        assert runner.carry_due([launch(3)], reading(IDLE), plan_of(), False, unconfirmed=True)
+    def test_a_confirm_owed_is_due(self):
+        assert runner.carry_due([launch(3)], reading(IDLE), plan_of(), False, pending=True)
+
+    def test_a_branch_holding_the_runners_stale_owed_ends_is_not_due(self):
+        """boomdrive/runner/deneb held 157 places over whose statuses owe boomdrive an end, none held by Flume now: the
+        runner's own list, which gives the carry no work (design's ruling of 2026-12-18)."""
+        assert runner.carry_due([launch(3), launch(4, Name="b")], reading(STALE), plan_of(), False) is False
 
     def test_a_drive_whose_host_holds_no_branch_is_due_so_its_first_pass_makes_it(self):
         assert runner.carry_due([], reading(), plan_of(), False)
@@ -620,7 +617,7 @@ class Tools:
 
     def __init__(self, files, script=None, raised=None):
         self.files_, self.script, self.raised = dict(files), dict(script or {}), raised
-        self.calls, self.said, self.wrote, self.raises, self.kept, self.confirmed = [], [], [], 0, None, None
+        self.calls, self.said, self.wrote, self.raises, self.kept, self.pending = [], [], [], 0, None, None
 
     def run(self, cmd, limit=None):
         a = cmd["argv"]
@@ -648,8 +645,8 @@ class Tools:
         self.raises += 1
         return self.raised
 
-    def keep(self, force, owed, confirmed):
-        self.kept, self.confirmed = (set(force), owed), confirmed
+    def keep(self, force, owed, pending):
+        self.kept, self.pending = (set(force), owed), pending
 
     def say(self, line):
         self.said.append(line)
@@ -659,13 +656,13 @@ class Tools:
         return [a for a in self.calls if a[:2] == ["flume", "--json"] and tuple(a[2 : 2 + len(words)]) == words]
 
 
-def facts(requests, old=None, units=("a", "b"), force=(), owed=False, roles=(), asks_text="", on_demand=(), confirmed=None):
+def facts(requests, old=None, units=("a", "b"), force=(), owed=False, roles=(), asks_text="", on_demand=(), pending=()):
     """What carry_facts reads, for madswan on deneb: its plan's units on bolt x, requests.rec, the branch's files."""
     return {"label": LABEL, "host": "deneb", "repo": "afterthought/crew-state", "units": set(units), "bolts": {"x"},
             "requests": list(requests), "roles": list(roles), "asks": asks_text, "on_demand": set(on_demand),
             "old": old if old is not None else dict.fromkeys(runner.FILES), "kept": KEPT,
             "repositories": [("afterthought/crew", "/r/afterthought/crew")], "drive": None, "version": "crew 0.80.0",
-            "force": set(force), "owed": owed, "confirmed": confirmed or {}}
+            "force": set(force), "owed": owed, "pending": set(pending)}
 
 
 def launched_at(place):
@@ -788,81 +785,63 @@ class TestThePass:
         plan.carry_pass(facts([launch(3)], t.files_, owed=True), t2, now=AT)
         assert t2.raises == 1 and t2.kept == (set(), None)
 
-    def test_the_ends_of_a_place_it_pushed_are_confirmed(self):
+    def test_the_ends_flume_owes_crew_of_a_place_it_read_are_confirmed(self):
         old = branch(version="crew 0.80.0")
-        s = owing(owed(), "boomdrive", "crew")
+        s = crewed()
         s["status"]["places"][0]["place"] = "/p/change--a"
         t = Tools(old, {("status", "/p/change--a"): (0, json.dumps(s), "")})
         plan.carry_pass(facts([launch(3)], old), t, now=AT)
         (c,) = t.flume("confirm")
-        assert c[:5] == ["flume", "--json", "confirm", "--recipient=crew", "--"] and len(c) == 8
-        assert t.confirmed == {"crew": c[5:]}
-        t2 = Tools(t.files_, {("status", "/p/change--a"): (0, json.dumps(s), "")})
-        plan.carry_pass(facts([launch(3)], t.files_, confirmed=carry.confirmed_of(json.dumps(t.confirmed))), t2, now=AT)
-        assert not t2.flume("confirm") and t2.confirmed == t.confirmed
-
-    def test_a_confirm_flume_refuses_is_made_again_at_the_next_pass(self):
-        old = branch(version="crew 0.80.0")
-        s = owing(owed(), "boomdrive", "crew")
-        s["status"]["places"][0]["place"] = "/p/change--a"
-        t = Tools(old, {("status", "/p/change--a"): (0, json.dumps(s), ""), ("confirm",): refused("no store holds it")})
-        plan.carry_pass(facts([launch(3)], old), t, now=AT)
-        assert len(t.flume("confirm")) == 1 and t.confirmed == {}
-        assert any("not confirmed, the next pass confirms them: no store holds it" in x for x in t.said)
-        r = read_back(t)
-        statuses = {n: x["status"] for n, x in r["places"].items()}
-        assert carry.confirms(statuses, carry.confirmed_of(json.dumps(t.confirmed)))
-        t2 = Tools(t.files_, {("status", "/p/change--a"): (0, json.dumps(s), "")})
+        assert c[:5] == ["flume", "--json", "confirm", "--recipient=crew", "--"] and len(c) == 8 and t.pending == []
+        done = json.loads(json.dumps(s))
+        for e in done["status"]["places"][0]["ends"]:
+            e["owed"] = []
+        t2 = Tools(t.files_, {("status", "/p/change--a"): (0, json.dumps(done), "")})
         plan.carry_pass(facts([launch(3)], t.files_), t2, now=AT)
-        assert t2.flume("confirm") == t.flume("confirm") and t2.wrote == [], "made again with nothing to write"
-        assert t2.confirmed == {"crew": t.flume("confirm")[0][5:]}
+        assert not t2.flume("confirm"), "Flume's answer owes crew nothing once confirmed"
 
-    def test_an_end_the_runner_left_on_a_place_over_is_read_again_and_confirmed_where_still_owed(self):
-        s = owed()
+    def test_a_branch_holding_the_runners_stale_owed_ends_gives_the_carry_no_work(self):
+        old = dict(STALE, **{"repositories.rec": runner.REPOSITORIES + "\nRepository: afterthought/crew\nFolder: /r/afterthought/crew\n",
+                             "runner.rec": runner.RUNNER + "\nHost: deneb\nVersion: crew 0.80.0\nSince: 2026-12-17T09:00:00Z\n"})
+        rs = [launch(3), launch(4, Name="b")]
+        assert not runner.carry_due(rs, reading(old), plan_of(("a", "b")), False)
+        t = Tools(old)
+        assert plan.carry_pass(facts(rs, old), t, now=AT) is None
+        assert t.calls == [] and t.wrote == [] and t.pending == [], "no status read, no confirm, nothing written"
+
+    def test_a_confirm_flume_refuses_is_made_again_once_its_place_is_read_again(self):
+        old = branch(version="crew 0.80.0")
+        s = crewed()
         s["status"]["places"][0].update(phase=LANDED, place="/p/change--a")
-        old = branch(version="crew 0.80.0", answers={3: ("launched", "/p/change--a", json.dumps(s))})
-        t = Tools(old, {("status", "/p/change--a"): (0, json.dumps(s), "")})
+        t = Tools(old, {("status", "/p/change--a"): (0, json.dumps(s), ""), ("confirm",): refused("flume host is busy")})
         plan.carry_pass(facts([launch(3)], old), t, now=AT)
-        assert t.flume("status") == [["flume", "--json", "status", "/p/change--a"]]
-        (c,) = t.flume("confirm")
-        assert c[3] == "--recipient=boomdrive" and len(c) == 8 and t.confirmed == {"boomdrive": c[5:]}
-        assert not any("places" in w for w in t.wrote), "a place over is read for its ends alone, its status not written"
+        assert len(t.flume("confirm")) == 1 and t.pending == [3]
+        assert any("the next pass reads their places again: flume host is busy" in x for x in t.said)
+        assert runner.carry_due([launch(3)], read_back(t), plan_of(), False, pending=bool(t.pending))
         t2 = Tools(t.files_, {("status", "/p/change--a"): (0, json.dumps(s), "")})
-        plan.carry_pass(facts([launch(3)], t.files_, confirmed=carry.confirmed_of(json.dumps(t.confirmed))), t2, now=AT)
-        assert not t2.flume("status") and not t2.flume("confirm"), "an end confirmed is read no more"
+        plan.carry_pass(facts([launch(3)], t.files_, pending=t.pending), t2, now=AT)
+        assert t2.flume("status") == [["flume", "--json", "status", "/p/change--a"]], "read again, though over"
+        assert t2.flume("confirm") == t.flume("confirm") and t2.wrote == [] and t2.pending == []
+        t3 = Tools(t2.files_, {})
+        plan.carry_pass(facts([launch(3)], t2.files_, pending=t2.pending), t3, now=AT)
+        assert t3.calls == [], "a place over with no confirm owed is read no more"
 
-    def test_an_end_whose_place_flume_holds_no_more_is_settled_with_no_confirm(self):
-        """Flume refuses a confirm of a key it no longer holds, as with every place the runner left on deneb."""
-        s = owed()
-        s["status"]["places"][0].update(phase=LANDED, place="/p/change--a")
-        old = branch(version="crew 0.80.0", answers={3: ("launched", "/p/change--a", json.dumps(s))})
+    def test_a_pending_place_flume_holds_no_more_is_owed_no_more(self):
+        old = branch(version="crew 0.80.0", answers={3: ("launched", "/p/change--a", stale("/p/change--a"))})
         t = Tools(old, {("status", "/p/change--a"): refused("no place /p/change--a stands on this host")})
-        plan.carry_pass(facts([launch(3)], old), t, now=AT)
-        assert len(t.flume("status")) == 1 and not t.flume("confirm")
-        assert t.confirmed == {"boomdrive": carry.owed_ends({3: s})["boomdrive"]}
-        assert any("3 ends owed to boomdrive settled with no confirm" in x for x in t.said)
-        statuses = {n: x["status"] for n, x in read_back(t)["places"].items()}
-        assert not carry.confirms(statuses, carry.confirmed_of(json.dumps(t.confirmed))), "the drive is due no more"
-
-    def test_an_end_flume_owes_no_more_is_settled_with_no_confirm(self):
-        s = owed()
-        s["status"]["places"][0].update(phase=LANDED, place="/p/change--a")
-        old = branch(version="crew 0.80.0", answers={3: ("launched", "/p/change--a", json.dumps(s))})
-        now_ = owing(json.loads(json.dumps(s)), "boomdrive", "agentplot/ops")
-        t = Tools(old, {("status", "/p/change--a"): (0, json.dumps(now_), "")})
-        plan.carry_pass(facts([launch(3)], old), t, now=AT)
-        assert not t.flume("confirm") and t.confirmed == {"boomdrive": carry.owed_ends({3: s})["boomdrive"]}
+        plan.carry_pass(facts([launch(3)], old, pending={3}), t, now=AT)
+        assert len(t.flume("status")) == 1 and not t.flume("confirm") and t.pending == []
 
     def test_no_end_is_confirmed_while_a_places_status_could_not_be_read(self):
-        s = owed()
-        s["status"]["places"][0].update(phase=LANDED, place="/p/change--a")
-        old = branch(version="crew 0.80.0", answers={3: ("launched", "/p/change--a", json.dumps(s)),
+        s = crewed()
+        s["status"]["places"][0]["place"] = "/p/change--a"
+        old = branch(version="crew 0.80.0", answers={3: ("launched", "/p/change--a", json.dumps(s, separators=(",", ":"))),
                                                      4: ("launched", "/p/change--b", LIVE.replace("change--a", "change--b"))})
-        a = (0, json.dumps(s), "")
+        a = (0, json.dumps(s, separators=(",", ":")), "")
         t = Tools(old, {("status", "/p/change--a"): a, ("status", "/p/change--b"): (2, "", "flume host answers on no socket")})
         plan.carry_pass(facts([launch(3), launch(4, Name="b")], old), t, now=AT)
-        assert not t.flume("confirm") and t.confirmed == {}
+        assert not t.flume("confirm") and t.pending == [3]
         assert any("since the status of /p/change--b could not be read" in x for x in t.said)
         t2 = Tools(old, {("status", "/p/change--a"): a, ("status", "/p/change--b"): refused("no place /p/change--b")})
-        plan.carry_pass(facts([launch(3), launch(4, Name="b")], old), t2, now=AT)
-        assert len(t2.flume("confirm")) == 1, "a place Flume answers it holds not stops no confirm"
+        plan.carry_pass(facts([launch(3), launch(4, Name="b")], old, pending=t.pending), t2, now=AT)
+        assert len(t2.flume("confirm")) == 1 and t2.pending == [], "a place Flume holds no more stops no confirm"
