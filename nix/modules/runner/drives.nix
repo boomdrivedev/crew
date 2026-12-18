@@ -3,8 +3,7 @@
 # words, which crew's flake carries since Boomdrive's set holds no runner
 # (Boom: a-host-that-runs-crew-takes-the-boomdrive-crew-flake@468d6031a6fa; Boomdrive's change
 # each-repository-is-named-once-by-its-owner, Decisions 3 to 6; its record
-# 0028): with the set's switch on, which runs the runner where
-# boomdrive-crew is imported, the drive's stream,
+# 0028): with the set's switch on, the drive's stream,
 # `services.flume.settings.streams.<stream>`, its room, its priority where
 # the drive sets one, and the agents each label is `owed` (flume record
 # 0063); and each address the drive keeps,

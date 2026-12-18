@@ -36,7 +36,7 @@ A system that imports `boomdrive-crew`, with the set's switch on or off, SHALL r
 ## ADDED Requirements
 
 ### Requirement: The accounts refuse what crew's modules cannot read
-Where the set's switch is on, evaluation SHALL fail, naming the setting, for a repository that is no `<owner>/<name>`, one drive's name under two accounts, one repository in two drives, and a drive crew's settings set up that no account names. A key of `settings` but `repository_root`, an account's `control_plane` and a drive's `cloud_id` SHALL each be named in a warning as read by nothing.
+Where the set's switch is on, evaluation SHALL fail, naming the setting, for a repository that is no `<owner>/<name>`, one drive's name under two accounts, one repository in two drives, and, where an account names `crew` as its control plane, a drive crew's settings set up that no account names. A key of `settings` but `repository_root`, and a drive's `cloud_id`, SHALL each be named in a warning as read by nothing.
 
 #### Scenario: A repository in two drives
 - **WHEN** two drives keep `birch/tool`
@@ -46,9 +46,13 @@ Where the set's switch is on, evaluation SHALL fail, naming the setting, for a r
 - **WHEN** `services.crew.settings.drives` names `cedar`, which no account of `services.boomdrive.accounts` names, under an account that names crew
 - **THEN** evaluation fails, naming `cedar`
 
+#### Scenario: A drive no account names, with no account naming crew
+- **WHEN** `services.crew.settings.drives` names `cedar`, which no account names, and no account names a control plane
+- **THEN** the system evaluates
+
 #### Scenario: A key only the runner read
-- **WHEN** a host gives `services.boomdrive.settings.forge` and an account's `control_plane`
-- **THEN** the system evaluates, and its warnings name `services.boomdrive.settings.forge` and the account's `control_plane` as read by nothing
+- **WHEN** a host gives `services.boomdrive.settings.forge`, a drive's `cloud_id` and an account's `control_plane`
+- **THEN** the system evaluates, and its warnings name `services.boomdrive.settings.forge` and the drive's `cloud_id` as read by nothing, and none names `control_plane`
 
 ### Requirement: The clones' folders are where the runner left them
 `services.boomdrive.dataDir` SHALL be read-only, the folder Boomdrive's runner kept its clones in, `.local/share/boomdrive` under the user's home; and `cloneDirs` read-only, each kept repository's clone, `<dataDir>/repositories/<owner>/<name>`, with the set's switch on or off.

@@ -19,15 +19,19 @@
 # declare, so one fails evaluation. `settings` is free-form, as the
 # runner's file was, and holds the repository root, `repository_root`,
 # each kept repository's view's base. A key of `settings` but
-# `repository_root`, an account's `control_plane` and a drive's
-# `cloud_id`, each of which only the runner's file read, is said in a
-# warning as read by nothing, so a host's configuration that names one
-# still evaluates and its operator sees what to remove. Where the set's
-# switch is on, a repository that is no `<owner>/<name>`, one drive's name
-# under two accounts, one repository in two drives, and, where an account
-# names crew, a drive crew's settings set up that no account names each
-# fail evaluation, as do an account under crew with a drive crew's
-# settings set up and no state repository.
+# `repository_root` and a drive's `cloud_id`, each of which only the
+# runner's file read, is said in a warning as read by nothing, so a host's
+# configuration that names one still evaluates and its operator sees what
+# to remove. Where the set's switch is on, a repository that is no
+# `<owner>/<name>`, one drive's name under two accounts, one repository in
+# two drives, and, where an account names crew as its control plane, a
+# drive crew's settings set up that no account names each fail
+# evaluation, as do an account naming crew with a drive crew's settings
+# set up and no state repository. An account's `control_plane` is read by
+# those two checks alone: a host that writes its own accounts names crew
+# where they hold, and boomdrive-crew's host module names no control
+# plane, since it gives every drive of crew's settings an account with the
+# host's state repository.
 {
   config,
   lib,
@@ -124,9 +128,9 @@ let
     }
   );
 
-  # An account: its drives, its crew state repository, and the control
-  # plane only the runner's file read (Boomdrive's records 0028, 0032 and
-  # 0054).
+  # An account: its drives, its crew state repository, and its control
+  # plane, under which crew's drives are checked against the accounts
+  # (Boomdrive's records 0028, 0032 and 0054).
   account = types.submodule {
     options = {
       drives = mkOption {
@@ -140,7 +144,7 @@ let
             "crew"
             "hosted"
           ])
-          "The control plane that served the account in the runner's file: read by nothing now, and said so in a warning. crew carries each drive's requests itself (request-carry).";
+          "The account's control plane, which the runner's file named: where it is `crew`, each drive crew's settings set up is named under an account, and an account holding one names its state repository, else evaluation fails. crew carries each drive's requests itself (request-carry).";
       state_repository = unset (types.strMatching "[A-Za-z0-9-]+/[A-Za-z0-9._-]+") "The account's crew state repository, `<owner>/<name>`, whose branch `<drive>/main` holds each of its drives' plan and run record: given to each drive of the account that crew's settings set up; none where unset, and the account's drives give crew nothing.";
     };
   };
@@ -203,8 +207,8 @@ let
   unnamed = lib.subtractLists (map (drive: drive.name) drives) (lib.attrNames crew.settings.drives);
 
   # What only the runner's file read, each by its option's path: each key
-  # of `settings` but `repository_root`, each account's `control_plane`
-  # and each drive's `cloud_id`, where the host gives it.
+  # of `settings` but `repository_root`, and each drive's `cloud_id`, where
+  # the host gives it.
   readByNothing =
     map (key: "services.boomdrive.settings.${key}") (
       lib.attrNames (lib.filterAttrs (key: value: key != "repository_root" && value != null) cfg.settings)
@@ -212,8 +216,7 @@ let
     ++ lib.concatLists (
       lib.mapAttrsToList (
         name: account:
-        lib.optional (account.control_plane != null) "services.boomdrive.accounts.${name}.control_plane"
-        ++ lib.concatLists (
+        lib.concatLists (
           lib.mapAttrsToList (
             drive: given:
             lib.optional (given.cloud_id != null) "services.boomdrive.accounts.${name}.drives.${drive}.cloud_id"

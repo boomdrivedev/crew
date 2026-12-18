@@ -5,11 +5,13 @@
 # boomdrive-crew with the set's switch on, the runner's package and its
 # agent's log, set by a host, fail evaluation, naming the option and that
 # crew carries its requests itself; a key of `settings` but
-# `repository_root`, an account's `control_plane` and a drive's `cloud_id`
-# each evaluate and are named in a warning as read by nothing; and a
-# repository that is no `<owner>/<name>`, one drive's name under two
-# accounts, one repository in two drives and a drive crew's settings set
-# up that no account names each fail evaluation, naming it.
+# `repository_root` and a drive's `cloud_id` each evaluate and are named
+# in a warning as read by nothing, an account's `control_plane` in none;
+# a repository that is no `<owner>/<name>`, one drive's name under two
+# accounts and one repository in two drives each fail evaluation, naming
+# it; and, under an account naming crew, so do a drive crew's settings set
+# up that no account names and an account with a drive crew's settings
+# set up and no state repository, which pass where no account names crew.
 t:
 let
   inherit (t) lib;
@@ -123,12 +125,14 @@ in
         [
           "services.boomdrive.settings.forge"
           "services.boomdrive.settings.fetch_interval"
-          "services.boomdrive.accounts.own.control_plane"
           "services.boomdrive.accounts.own.drives.birch.cloud_id"
         ]
     ++ t.expect (
       !lib.any (lib.hasInfix "repository_root") warned
-    ) "a warning names repository_root: ${toString warned}";
+    ) "a warning names repository_root: ${toString warned}"
+    ++ t.expect (
+      !lib.any (lib.hasInfix "control_plane") warned
+    ) "a warning names control_plane, which the accounts' checks read: ${toString warned}";
 
   "An address of no repository" = t.expect (namesAll
     { accounts.own.drives.home.repositories."alder/inner" = [ "site" ]; }
@@ -177,5 +181,39 @@ in
         "cedar"
       ]
       [ "cedar" ]
-    ) "no failure names cedar, which crew's settings set up and no account names";
+    ) "no failure names cedar, which crew's settings set up and no account names"
+    ++
+      t.expect
+        (
+          failuresOf birch [
+            "birch"
+            "cedar"
+          ] == [ ]
+        )
+        "with no account naming crew, cedar fails: ${
+          toString (
+            failuresOf birch [
+              "birch"
+              "cedar"
+            ]
+          )
+        }";
+
+  "An account naming crew with a drive crew sets up and no state repository" =
+    let
+      stateless = {
+        accounts.own = {
+          control_plane = "crew";
+          drives.birch.repositories.birch = [ "tool" ];
+        };
+      };
+    in
+    t.expect (namesAll stateless
+      [ "birch" ]
+      [ "services.boomdrive.accounts.own.state_repository" ]
+    ) "no failure names services.boomdrive.accounts.own.state_repository"
+    ++ t.expect (
+      failuresOf (lib.recursiveUpdate stateless { accounts.own.control_plane = "hosted"; }) [ "birch" ]
+      == [ ]
+    ) "under an account naming no crew, the account with no state repository fails";
 }
