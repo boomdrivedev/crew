@@ -2,7 +2,7 @@
 # the runner's own rule, `view_path` and `root_path` in Boomdrive's
 # crates/boomdrive/src/config.rs: Boomdrive v0.49.2's
 # nix/modules/view-dir.nix, unchanged, which crew's runner module carries
-# (Boom: a-host-that-runs-crew-takes-the-boomdrive-crew-flake; Boomdrive's change
+# (Boom: a-host-that-runs-crew-takes-the-boomdrive-crew-flake@468d6031a6fa; Boomdrive's change
 # the-set-gives-crew-each-kept-repositorys-folders, Decision 3):
 # `<repository_root>/<owner>/<name>`, the root `Code` under `home` where
 # `root` is null, a root beginning with `~/` joined under `home`, and an
@@ -14,6 +14,9 @@
 # `~/`, throws naming it. nix/tests/files/runner/view-dirs.json is the
 # table Boomdrive v0.49.2's runner and module both read, which crew's
 # cases hold this rule to. kept.nix takes it as `viewDirOf`.
+#
+# crew's flake runs no runner: crew carries each drive's requests into
+# Flume itself (Boom: a-host-that-runs-crew-takes-the-boomdrive-crew-flake@468d6031a6fa).
 { lib }:
 {
   home,

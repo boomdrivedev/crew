@@ -24,6 +24,6 @@
 
 ## 4. crew's flake runs no runner
 
-- [ ] 4.1 The runner's modules declare no agent, unit, package, file, link, signing or keep step of the runner's, `package` and `logFile` fail evaluation where set, `dataDir` is under the home alone, and each key only the runner read gives a warning (design Decision 9; Task notes 4.1); Verify `devenv shell -- moon run nix:test` ends with no `nix:` failure line.
-- [ ] 4.2 The host module gives no `control_plane` and no account `cloud_id`, and the activation runs `unlink` on both platforms and `stop` on NixOS in place of `link` and `keep` (design Decision 9; Task notes 4.2); Verify `devenv shell -- moon run nix:test` ends with no `nix:` failure line.
-- [ ] 4.3 `flake.nix` and the modules' header comments say crew's flake runs no runner and cite `a-host-that-runs-crew-takes-the-boomdrive-crew-flake@468d6031a6fa` (design Decision 9; Task notes 4.3); passes `devenv shell -- moon run nix:format nix:lint`.
+- [x] 4.1 The runner's modules declare no agent, unit, package, file, link, signing or keep step of the runner's, `package` and `logFile` fail evaluation where set, `dataDir` is under the home alone, and each key only the runner read gives a warning (design Decision 9; Task notes 4.1); Verify `devenv shell -- moon run nix:test` ends with no `nix:` failure line.
+- [x] 4.2 The host module gives no `control_plane` and no account `cloud_id`, and the activation runs `unlink` on both platforms and `stop` on NixOS in place of `link` and `keep` (design Decision 9; Task notes 4.2); Verify `devenv shell -- moon run nix:test` ends with no `nix:` failure line.
+- [x] 4.3 `flake.nix` and the modules' header comments say crew's flake runs no runner and cite `a-host-that-runs-crew-takes-the-boomdrive-crew-flake@468d6031a6fa` (design Decision 9; Task notes 4.3); passes `devenv shell -- moon run nix:format nix:lint`.

@@ -1,6 +1,6 @@
 # What the host module, boomdrive-crew, sets on both platforms where
 # services.boomdrive-crew is on (the crew-flake spec; Boom:
-# a-host-that-runs-crew-takes-the-boomdrive-crew-flake,
+# a-host-that-runs-crew-takes-the-boomdrive-crew-flake@468d6031a6fa,
 # a-macs-setup-runs-each-drive-the-person-picks), given `crit`, a function
 # of the system giving crit's package, `kind`, the host's kind in crew's
 # file, and `userOf`, the platform's user who runs crew from the system's
@@ -9,24 +9,27 @@
 # that drive under `drives`, so every part below reads the one set of
 # drives and the one drive gives exactly what the same drive under
 # `drives` gives. A label crew does not accept (code.4) reaches neither
-# the runner nor crew's module, so its failure is this module's own
+# the set nor crew's module, so its failure is this module's own
 # assertion. Each part keeps its owner (roles.5): the set's tools are
-# Boomdrive's module's; the runner's module, the companions, Pending You
-# and portless, are this flake's (nix/modules/runner,
-# nix/modules/companions), each turned on by its own switch, the runner
-# by the set's, and the runner's module then gives crew
-# each drive's `machine`, `state` and kept `repositories`, and Flume each
-# drive's stream; crew's module is crew's own. A drive's repositories come
-# in one of two forms (host-options.nix): its `repositories`, which the
-# runner's drive keeps and crew's drive lists as its `repos`; or, on a Mac
-# attached to Boomdrive Cloud, its `cloud_id` with `blueprints`, the
-# runner's drive then taking the `cloud_id` and keeping no repository of
-# its own, and crew's drive naming the `cloud_id`, its one blueprints
-# repository and the runner's two folders, `clones` its clone folder and
-# `views` its repository root, and no `repos`, crew reading the drive's
-# repositories at each load from flume's `host.toml`. The runner gets one
-# account for each drive, named by its label, and crew's teams file one
-# drive for each, in a herdr session of its label. The module adds
+# Boomdrive's module's; the runner's options' module, the companions,
+# Pending You and portless, are this flake's (nix/modules/runner,
+# nix/modules/companions), each turned on by its own switch, the runner's
+# options' by the set's, which then gives crew each drive's `machine`,
+# `state` and kept `repositories`, and Flume each drive's stream; crew's
+# module is crew's own. crew's flake runs no runner: crew carries each
+# drive's requests into Flume itself (Boom:
+# a-host-that-runs-crew-takes-the-boomdrive-crew-flake@468d6031a6fa). A
+# drive's repositories come in one of two forms (host-options.nix): its
+# `repositories`, which the account's drive keeps and crew's drive lists
+# as its `repos`; or, on a Mac attached to Boomdrive Cloud, its `cloud_id`
+# with `blueprints`, the account's drive then keeping no repository and
+# naming no `cloud_id`, and crew's drive naming the `cloud_id`, its one
+# blueprints repository and the host's two folders, `clones` its clone
+# folder and `views` its repository root, and no `repos`, crew reading the
+# drive's repositories at each load from flume's `host.toml`. The set gets
+# one account for each drive, named by its label, with no control plane,
+# and crew's teams file one drive for each, in a herdr session of its
+# label. The module adds
 # recutils and crit, which the set lacks, and writes each drive's keys
 # into crew's teams file, each leaf at `mkDefault`, so a host's own value
 # of any key wins: these are a developer host's values, the way a fleet's
@@ -79,7 +82,7 @@ let
   acceptable = label: builtins.match "[a-z0-9][a-z0-9-]*" label != null;
   accepted = lib.filterAttrs (label: _: acceptable label) hostDrives;
 
-  # The runner's repository root as the runner reads it, the base of
+  # The repository root as Boomdrive's runner read it, the base of
   # Boomdrive's view-dir.nix rule: an absolute root as written, `~/<rest>`
   # under the home, and `<home>/Code` where none is given. Each drive's
   # folder and console are this root, so a host's own root moves them with
@@ -253,27 +256,20 @@ in
     }) accepted;
 
     services = {
-      # The runner, with one account for each drive, named by its label,
-      # under crew, whose drive of that label keeps the drive's
-      # repositories; defined plainly, so a host that also writes an
-      # account merges its keys with these.
+      # The set, with one account for each drive, named by its label, its
+      # state repository the drive's and no control plane, whose drive of
+      # that label keeps the drive's repositories, or, a cloud drive, none
+      # and no `cloud_id`, which crew's teams file names; defined plainly,
+      # so a host that also writes an account merges its keys with these.
       boomdrive = {
         enable = true;
         accounts = lib.mapAttrs (label: drive: {
-          control_plane = "crew";
           state_repository = cfg.state;
-          drives.${label} =
-            if listed drive then
-              { repositories = byOwner drive.repositories; }
-            else
-              {
-                repositories = { };
-                inherit (drive) cloud_id;
-              };
+          drives.${label}.repositories = if listed drive then byOwner drive.repositories else { };
         }) accepted;
         # Every drive's checkouts in the one Boomdrive folder, each at
-        # <owner>/<name>, since the runner keeps one root for a host, apart
-        # from the person's own code under ~/Code.
+        # <owner>/<name>, since a host keeps one root, apart from the
+        # person's own code under ~/Code.
         settings.repository_root = lib.mkDefault "${home}/Boomdrive";
         # Pending You's and portless's switches, which the set's switch
         # and crew turn on by default (nix/modules/companions); set here so
@@ -285,7 +281,7 @@ in
       # crew's module, its package crew's own (Boomdrive's set holds no
       # crew), with each drive's keys, this host and the link host. Each
       # drive's `machine`, `state` and kept `repositories` are the runner's
-      # module's to give, each written once.
+      # options' module's to give, each written once.
       crew = {
         enable = true;
         settings = {

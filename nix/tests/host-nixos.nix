@@ -3,7 +3,8 @@
 # normal user and the set's user, as host-b, with the drive elm
 # (nix/tests/settings.nix `developer`): it evaluates, its teams file names
 # this host and alice's folder, the Boomdrive folder /home/alice/Boomdrive,
-# the runner's repository root, one crew, the companions, no option of
+# the repository root, the drive's account with no control plane and no
+# `cloud_id`, one crew, the companions, no option of
 # Plannotator's, a host's own Plannotator, the profile, and the two user
 # services, run for crew's user, the set's user as the runner's module
 # gives it.
@@ -83,6 +84,30 @@ in
     ++ t.expect (lib.all (kept: lib.hasPrefix "/home/alice/Boomdrive/" kept.checkout) (
       builtins.attrValues teams.repositories
     )) "a kept repository's checkout is not under /home/alice/Boomdrive";
+
+  "The drive's account on NixOS" =
+    let
+      inherit (config.services.boomdrive) accounts;
+    in
+    t.expect config.services.boomdrive.enable "services.boomdrive.enable is false"
+    ++ t.expect (
+      builtins.attrNames accounts == [ "elm" ]
+    ) "services.boomdrive.accounts names ${toString (builtins.attrNames accounts)}, not elm alone"
+    ++ lib.optionals (accounts ? elm) (
+      t.expect (accounts.elm.control_plane == null)
+        "the account's control plane is ${toString accounts.elm.control_plane}, which only the runner read"
+      ++
+        t.expect (accounts.elm.state_repository == "alice/crew-state")
+          "the account's state repository is ${toString accounts.elm.state_repository}, not alice/crew-state"
+      ++
+        t.expect ((accounts.elm.drives.elm.cloud_id or null) == null)
+          "the drive elm names cloud_id ${
+            toString (accounts.elm.drives.elm.cloud_id or null)
+          }, which only the runner read"
+    )
+    ++ t.expect (
+      !lib.any (lib.hasInfix "is read by nothing") config.warnings
+    ) "the developer's NixOS machine warns: ${toString config.warnings}";
 
   "One crew on NixOS" =
     t.expect (
