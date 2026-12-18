@@ -123,7 +123,7 @@ A crew command SHALL read each kit once and fetch the state branch once on each 
 - **THEN** it reads no kit and fetches no branch at that look
 
 ### Requirement: A fix names its bolt, and a fix of main its kit alone
-`crew fix <bolt> <name> "<words>"` SHALL request a fix place on `bolt/<bolt>`, and `crew main fix <kit> <name> "<words>"` one on the kit's main, each in the kit's repository and naming no host or stream, for a runner whose configuration names it to take, in the stream its host maps it to. Neither SHALL take a team; `--drop` SHALL drop either's launch, and `crew fix` SHALL take no `--merge`, `--wait` or `--bolt`. A fix of main where no runner answers for the drive SHALL be refused, naming it.
+`crew fix <bolt> <name> "<words>"` SHALL request a fix place on `bolt/<bolt>`, and `crew main fix <kit> <name> "<words>"` one on the kit's main, each in the kit's repository and naming no host or stream, for crew's carry on the drive's machine to take, in the stream that host maps it to. Neither SHALL take a team; `--drop` SHALL drop either's launch, and `crew fix` SHALL take no `--merge`, `--wait` or `--bolt`. A fix of main where no runner answers for the drive SHALL be refused, naming it.
 
 #### Scenario: A fix on a bolt
 - **WHEN** wldn-planner runs `crew fix b zone-check "the zone check fails on tenants with no region"`
@@ -470,7 +470,7 @@ A place Flume has tidied SHALL read as the record Flume holds of it for the runn
 - **THEN** `b` is marked `Path: flume`; `requests.rec` gains, in that one commit, the launch of `bolt/b`'s base place and then the launches of `a` and `c` on `bolt/b`, each naming switchboard-kit and no host or stream; no branch is made and no agent starts; and the run record has `bolt.start` on `bolt/b`
 
 ### Requirement: A start's launches name no host or stream, and a start reads no host
-Each launch `crew bolt start <bolt>` requests SHALL be in the bolt's repository and name no host or stream, for a runner whose configuration names the repository to take. `crew bolt start` SHALL start no agent, make no branch and read no host.
+Each launch `crew bolt start <bolt>` requests SHALL be in the bolt's repository and name no host or stream, for crew's carry on the drive's machine to take. `crew bolt start` SHALL start no agent, make no branch and read no host.
 
 #### Scenario: A start reads no host
 - **WHEN** `crew bolt start console-pages` runs for wldn, where any read of a host fails the run
