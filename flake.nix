@@ -18,7 +18,7 @@
   inputs = {
     # Boomdrive's set at its release tag, whose module the host module
     # imports, and whose runner, `packages.<system>.boomdrive`, the runner's
-    # module runs: v0.59.2, whose runner takes each drive's cloud drive
+    # module runs: v0.64.1, whose runner takes each drive's cloud drive
     # from the repositories host.toml registers and links none by its name,
     # and passes a crew part that a change of Flume's status wakes once in
     # each 15 seconds at most, reading Flume's status once in each pass;
@@ -63,8 +63,23 @@
     # each repository's token, a `[forge]` winning; its host fetches a
     # repository only when an act asks, its overview giving the age of
     # each copy; and on nix-darwin its agent waits at a Mac's first switch
-    # until the switch has put sluice in place. Its headwater is
-    # v0.4.0. Its millpond, v0.2.0, keeps each drive's inbox in its store
+    # until the switch has put sluice in place. With the set's caches on,
+    # `services.boomdrive.caches.enable`, sluice's configuration holds the
+    # set's three `[[caches]]` entries, the compiler cache's, moon's and
+    # Nix's, Nix's the folder `<home>/.cache/nix` with the nix daemon's
+    # socket, `/nix/var/nix/daemon-socket/socket`, and no variable, so a
+    # check that runs nix in sluice's sandbox writes Nix's fetcher cache
+    # and builds through the daemon
+    # (a-places-checks-share-the-hosts-caches-with-the-merge-queue). Its
+    # headwater is v0.4.0. Its Rollway, v0.2.2, the family's planning tool,
+    # is installed by a switch of its own the set's switch turns on, and
+    # gives Flume its plugin's kinds as the source `rollway`, locking no
+    # kind. Its SecretSpec, from its nixpkgs, is installed by a switch of
+    # its own the set's switch turns on, and its user-global file is
+    # written only where a host names `services.boomdrive.secretspec.provider`
+    # and a user has none. Its agents' two users,
+    # `services.boomdrive.agentUsers.enable`, are off by default.
+    # Its millpond, v0.2.0, keeps each drive's inbox in its store
     # for the drive, and the set ticks each drive
     # services.boomdrive.millpond.drives names, failing evaluation on
     # millpond's settings.inbox. Its timber, v0.16.0, keeps its records in
@@ -77,7 +92,7 @@
     # a pane Flume opens runs Flume's pane shell on Linux as on macOS.
     # Its set holds no crew, so the lock holds one crew, this flake's. Its
     # inputs stay as Boomdrive locks them.
-    boomdrive.url = "github:boomdrivedev/boomdrive/v0.59.2";
+    boomdrive.url = "github:boomdrivedev/boomdrive/v0.64.1";
     # Boomdrive's nixpkgs, so crew's package is built from the same nixpkgs
     # as the set's, whose paths the family's cache holds (Boomdrive core.47).
     nixpkgs.follows = "boomdrive/nixpkgs";
