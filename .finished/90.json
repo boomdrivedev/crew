@@ -1,0 +1,29 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 90,
+  "branch": "bolt/crew-launches-its-places-through-flume",
+  "head": "caef7e78587fa21b19211eb322eca455aaf6e735",
+  "from": {
+    "agent": "change/crew-drops-the-runner",
+    "worktree": "change/crew-drops-the-runner",
+    "path": "/Users/chuck/.local/share/flume/places/4cc24a519e73/change--crew-drops-the-runner",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-18T21:38:05Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "82db2c9e67eca41f40ed2d277e7c87aef81a2f18",
+    "on": "914d8702d213bfba2094b1700dea482b90aa9cec",
+    "submissions": [
+      90
+    ]
+  },
+  "result": "passed",
+  "landed_as": "984860acf25118c51df602122509ba2d3b5ae408",
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1",
+  "under_test_ms": 28000,
+  "span": "00-d3cb80f222e4bbb26c849a4cbe640bc2-ee21230f223c2aba-01"
+}

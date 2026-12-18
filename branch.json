@@ -1,0 +1,24 @@
+{
+  "schema": "sluice/branch@1",
+  "branch": "bolt/crew-launches-its-places-through-flume",
+  "log": "sluice/log@1",
+  "base": "984860acf25118c51df602122509ba2d3b5ae408",
+  "verified": true,
+  "covered_by": {
+    "at": "984860acf25118c51df602122509ba2d3b5ae408",
+    "result": "passed",
+    "ran": 0,
+    "replayed": 6
+  },
+  "window": 4,
+  "next_place": 2,
+  "next_candidate": 2,
+  "candidates": [],
+  "landing": null,
+  "release": [],
+  "outbox": [],
+  "lead": "deneb",
+  "landed": "984860acf25118c51df602122509ba2d3b5ae408",
+  "made_from": "main",
+  "kept": "2026-12-18T21:38:48Z"
+}
