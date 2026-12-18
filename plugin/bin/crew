@@ -441,12 +441,21 @@
 #   crew _source                       crew's Flume roles file and kinds folder kept on this host from its teams file,
 #                                      the step crew's module runs at each activation: each file written named, nothing
 #                                      said where nothing differed, no flume command run
-#   crew _reported <label>             the runner's call after each report of its crew control plane whose places
-#                                      changed: the land of each bolt the report reads proven, not marked to stay, not
-#                                      left and under no hold, asked once at its head by a raise of its kit's landings
-#                                      card on the drive's main machine, which forecasts it against main and posts the
-#                                      land on proof; nothing else, and nothing when none is due; refused, naming each,
-#                                      when a raise fails or a bolt's stage can't be read, so the runner runs it again
+#   crew _carry <label>                one pass of the drive's carry of its requests into Flume, on the drive's
+#                                      machine, forwarded there from another host, which the host's follower starts
+#                                      while the drive holds work to carry: each request with no answer carried in
+#                                      order by Flume's or sluice's command for it, each place not over read by its
+#                                      status, and what changed written to <label>/runner/<host> in one commit; the
+#                                      ends of each place it pushed confirmed; then, after a push that changed a place,
+#                                      crew _reported's steps. It carries nothing, and says so, while another pass or
+#                                      Boomdrive's runner holds its lock
+#   crew _reported <label>             the steps crew's carry runs after each push of its report that changed a place,
+#                                      for a person to run by hand: the land of each bolt the report reads proven, not
+#                                      marked to stay, not left and under no hold, asked once at its head by a raise of
+#                                      its kit's landings card on the drive's main machine, which forecasts it against
+#                                      main and posts the land on proof; nothing else, and nothing when none is due;
+#                                      refused, naming each, when a raise fails or a bolt's stage can't be read, so the
+#                                      carry keeps the raise owed and its next pass runs it again
 #   crew _release                      what this crew is, as one line of JSON: its root, commit and version, the
 #                                      commit null where a release names none, and where they were read from,
 #                                      "checkout" from git, "release" from a build's plugin/release.json, or null, with
@@ -699,7 +708,7 @@ case $cmd in
     # the drive's main machine: the kit's landings card raised from each row, which every event that changes a row
     # hands there (Decision 2 of one-landings-card-lands-the-proven-bolts-in-order, code.3)
     exec python3 "$here/../lib/plan.py" "${args[@]}" ;;
-  _reported)  # crew _reported <label>: run by the runner's crew control plane after each report whose places changed;
+  _reported)  # crew _reported <label>: run by crew's carry after each push of its report that changed a place;
     # each kit holding a bolt the report reads due a land on proof has its landings card raised on the drive's main
     # machine, which posts the land; nothing else (a-proven-bolt-asks-to-land-at-once)
     need_label "${2:-}"; exec python3 "$here/../lib/plan.py" "${args[@]}" ;;
