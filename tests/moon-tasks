@@ -19,9 +19,9 @@ names on a `# Reads:` line of its opening comment (a directory as everything und
 test's input only when it names it: plugin/hooks when it starts an agent, since the stub claude runs the
 session-start hook; plugin/roles when it renders a brief; board.py, page.py, page.html and sites.py when it
 runs them. moon replays a task whose inputs are unchanged since a pass, so an input left out could replay a stale
-pass. Every task is tagged check-full, and the logic tier and the mod check-fast too (FAST), which crew's policy
-requires of every branch beside #check-static (.config/sluice.toml), taking no replay of those; the contract tier and
-the end-to-end tests are in no gate.
+pass. Every task is tagged check-full, the logic tier and the mod check-fast too (FAST), and the end-to-end tests that
+read only what a change declares check-static too (STATIC), the two tags crew's policy requires of every branch
+(.config/sluice.toml), taking no replay of those; the contract tier and the other end-to-end tests are in no gate.
 
 Every test task is a `script:`, to which moon passes no argument after `--` and whose key holds none, so it always runs
 its whole tier, its mod cases or its one test, and only a whole run writes its state: moon 2.6.1, under the read-only
@@ -80,8 +80,13 @@ MOD = (["/plugin/hooks/status.js", "/plugin/hooks/hooks.json", "/plugin/.claude-
 # The tasks tagged check-fast as well, which every branch's gate requires beside check-static (.config/sluice.toml):
 # the logic tier, crew's decisions on plain facts with no process started, and the mod's own cases, with no session or
 # model (tests.11). The contract tier and the end-to-end tests run real tools or the crew command on its stubs, so they
-# stay check-full alone, out of every gate, for agents and people to run by hand.
+# stay check-full alone, out of every gate, for agents and people to run by hand, but for STATIC.
 FAST = {"logic", "mod"}
+# The end-to-end tests tagged check-static as well: each reads only what a change declares, with no key and no network,
+# so it is in the static layer every gate requires (a-check-that-reads-only-a-changes-declaration-is-in-the-static-layer):
+# t-release, timber's policy, cliff.toml and the workflows; t-specs, the specs through openspec validate; t-word, the
+# words of crew's command, plugin and module. Each takes seconds.
+STATIC = {"t-release", "t-specs", "t-word"}
 HEADER = """\
 # Written by tests/moon-tasks from tests/t-*.sh and the pytest tiers; never edited by hand. After adding or removing a test, or changing
 # what one reads (its `# Reads:` line), run tests/moon-tasks and commit this file: tests/suite refuses to run while
@@ -170,8 +175,9 @@ def undeclared(name, text, inputs):
 
 
 def tags(name):
-    """A task's tags: check-full for every one, and check-fast too for the gate's fast tier (FAST)."""
-    return "check-full, check-fast" if name in FAST else "check-full"
+    """A task's tags: check-full for every one, check-fast too for the gate's fast tier (FAST), and check-static too for a
+    test that reads only what a change declares (STATIC)."""
+    return ", ".join(["check-full"] + (["check-fast"] if name in FAST else []) + (["check-static"] if name in STATIC else []))
 
 
 def tasks():
@@ -213,7 +219,7 @@ def tasks():
         blocks[name] = (f"  {name}:\n"
                         f"    script: 'tests/run {name}'\n"
                         f"    inputs: [{', '.join(repr(i) for i in inputs)}]\n"
-                        f"    tags: [check-full]\n"
+                        f"    tags: [{tags(name)}]\n"
                         f"    options: {{ runFromWorkspaceRoot: true }}\n")
     return blocks, problems
 

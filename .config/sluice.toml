@@ -21,13 +21,15 @@ kind = "open"
 [signers.sessions]
 ssh = "deneb ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHGx/Ip3yodP/Rg3DdMAjJXoYuBmMxTLpPrka3ei69M/ sluice deneb"
 
-# What every branch requires: "#check-static", crew's format, lint and typecheck tasks, which are the projects nix's and
-# plugin's (nix/moon.yml, plugin/moon.yml), and "#check-fast", crew's fast tier, the logic tier and the mod's own
-# cases (tests/moon-tasks), of the projects a candidate affects. The fast tier is in the gate: the person, 2026-12-18:
+# What every branch requires: "#check-static", every check that reads only what a change declares, with no key and no
+# network (a-check-that-reads-only-a-changes-declaration-is-in-the-static-layer): the projects nix's and plugin's format,
+# lint and typecheck, the flake's cases, nix:test, and the end-to-end tests t-release, t-specs and t-word (nix/moon.yml,
+# plugin/moon.yml, tests/moon-tasks); and "#check-fast", crew's fast tier, the logic tier and the mod's own cases; of
+# the projects a candidate affects. The fast tier is in the gate: the person, 2026-12-18:
 # "Agents shouldn't be running by hand. They need to be part of the merge sluice gate and then they could run by hand
 # using `sluice exec`". So an agent runs the gate's tiers before a submit with `sluice exec`. No slow tier is in any
 # gate of a Boomdrive kit: the user, 2026-12-03: "we do not want the slow tests running anywhere". So the contract
-# tier, the end-to-end tests and the flake's cases, check-full alone, are in no gate and stay moon tasks for agents and
+# tier and the other end-to-end tests, check-full alone, are in no gate and stay moon tasks for agents and
 # people to run by hand (tests/suite). A merge and a landing each run the required tasks the change affects, run open
 # and afresh: neither trusts a replay, and a change that affects none lands with nothing run (sluice ADR 0044). One run
 # past twenty minutes is stuck and is ended rather than holding the queue for sluice's default hour; a task that both

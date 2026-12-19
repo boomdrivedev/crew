@@ -8,7 +8,7 @@ How crew's own tests are run: one task per test file, side by side, a test whose
 
 ### Requirement: The suite runs as one task per test file, in parallel
 
-crew's suite SHALL run as one moon task per `tests/t-*.sh`, each running that one test through `tests/run`, with the tasks run side by side. One command SHALL run every task, the tasks named, or only the tasks a change affects, and sluice SHALL run none of them on a submission to any branch. The live test SHALL NOT be a task.
+crew's suite SHALL run as one moon task per `tests/t-*.sh`, each running that one test through `tests/run`, with the tasks run side by side. One command SHALL run every task, the tasks named, or only the tasks a change affects, and sluice SHALL run none of them on a submission to any branch but those tagged `check-static`, which read only what a change declares. The live test SHALL NOT be a task.
 
 #### Scenario: Every test runs, side by side
 - **WHEN** the whole suite is run on a tree no run has passed
@@ -210,11 +210,11 @@ A test that counts what crew's follower read in one round SHALL count from that 
 - **THEN** only the project `nix`'s tasks whose inputs hold that file run
 
 ### Requirement: The flake's checks are the moon project nix
-crew's flake SHALL be the moon project `nix`, whose tasks `format`, `lint`, `typecheck` and `test` are each tagged `check-full`, `format`, `lint` and `typecheck` tagged `check-static` too, and whose checks evaluate the flake offline and read-only, building nothing, with the inputs crew's shell fetched.
+crew's flake SHALL be the moon project `nix`, whose tasks `format`, `lint`, `typecheck` and `test` are each tagged `check-full` and `check-static`, and whose checks evaluate the flake offline and read-only, building nothing, with the inputs crew's shell fetched.
 
 #### Scenario: The flake's four checks
 - **WHEN** moon lists crew's projects and their tasks in crew's checkout
-- **THEN** the project `nix` gives `format`, `lint`, `typecheck` and `test`, each tagged `check-full`, and `format`, `lint` and `typecheck` each tagged `check-static`, which `test` is not
+- **THEN** the project `nix` gives `format`, `lint`, `typecheck` and `test`, each tagged `check-full` and `check-static`
 
 ### Requirement: crew's shell carries the flake's tools and inputs
 crew's devenv shell SHALL carry nix, nixfmt, statix and deadnix, from its own nixpkgs, and SHALL give `CREW_FLAKE_INPUTS`, the store path of each input `flake.lock` locks, fetched by the shell, so the flake's checks read them with no network.

@@ -4,9 +4,9 @@
 # tests/mod under Claude Code's test kit; and each tests/t-*.sh but the live one is a task that runs that one
 # end-to-end test through tests/run (tests/moon.yml, written by tests/moon-tasks); beside them run every other
 # project's check-full tasks, the flake's checks of the project nix among them (nix/moon.yml, flake.3); the tasks run
-# side by side (tests.5, tests.11). sluice runs the logic tier and the mod's cases alone of them, tagged check-fast,
-# which crew's policy requires beside #check-static, the flake's and the plugin's format, lint and typecheck
-# (.config/sluice.toml). A task whose inputs are identical to a
+# side by side (tests.5, tests.11). sluice runs the logic tier and the mod's cases, tagged check-fast, and t-release,
+# t-specs and t-word, tagged check-static, alone of them: crew's policy requires both tags, check-static being every
+# check that reads only what a change declares (.config/sluice.toml). A task whose inputs are identical to a
 # run that passed on this host, in any worktree of crew, is replayed from moon's archives instead of run again; a run
 # that failed is never replayed.
 #

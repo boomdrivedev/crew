@@ -86,10 +86,10 @@ crew's `.config/sluice.toml` SHALL require `#check-static` and `#check-fast` alo
 - **WHEN** crew's `.config/sluice.toml` is read
 - **THEN** `[branches."bolt/*"]`, `[branches.main]` and `[branches."teamless/deneb"]` each require `#check-static` and `#check-fast` and nothing else, its executor is `open`, `[signers.sessions]` names deneb's key, and every branch it names trusts `sessions` alone
 
-#### Scenario: The static checks are the flake's and the plugin's format, lint and typecheck
+#### Scenario: The static checks are every check that reads only what a change declares
 - **WHEN** moon lists every project's tasks in crew's checkout
-- **THEN** the tasks tagged `check-static` are `nix:format`, `nix:lint`, `nix:typecheck`, `plugin:format`, `plugin:lint` and `plugin:typecheck`, and no other task, no test among them
+- **THEN** the tasks tagged `check-static` are `nix:format`, `nix:lint`, `nix:test`, `nix:typecheck`, `plugin:format`, `plugin:lint`, `plugin:typecheck`, `tests:t-release`, `tests:t-specs` and `tests:t-word`, each reading only what a change declares with no key and no network (`a-check-that-reads-only-a-changes-declaration-is-in-the-static-layer`), and no other task
 
 #### Scenario: The fast tier is the logic tier and the mod's cases
 - **WHEN** moon lists every project's tasks in crew's checkout
-- **THEN** the tasks tagged `check-fast` are `tests:logic` and `tests:mod`, and no other task: the contract tier, each end-to-end test and `nix:test` are tagged `check-full` alone
+- **THEN** the tasks tagged `check-fast` are `tests:logic` and `tests:mod`, and no other task: the contract tier and every other end-to-end test are tagged `check-full` alone, or `check-static` beside it
