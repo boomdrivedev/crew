@@ -2,8 +2,9 @@ $schema: 'https://moonrepo.dev/schemas/project.json'
 
 # crew's flake: flake.nix and flake.lock at the root, everything else of it under nix/ (record 0058, flake.3). Each
 # check is one task, tagged check-full, so tests/suite runs it beside crew's suite, run from the workspace root by the
-# tools crew's devenv shell carries. format, lint and typecheck are crew's static checks, tagged check-static too, the
-# one tag sluice requires of every branch (.config/sluice.toml); test is no gate's. None builds: the type check and the
+# tools crew's devenv shell carries. All four are crew's static checks, tagged check-static too, which sluice requires of
+# every branch beside check-fast (.config/sluice.toml): each reads only what a change declares, the flake, with no key
+# and no network (a-check-that-reads-only-a-changes-declaration-is-in-the-static-layer, flake.3). None builds: the type check and the
 # test evaluate the flake offline and read-only against no store, with the inputs the shell fetched (nix/check.sh).
 language: 'nix'
 
@@ -36,5 +37,5 @@ tasks:
   test:
     script: 'sh nix/check.sh test'
     inputs: ['/flake.nix', '/flake.lock', '/nix/**/*', '/devenv.nix', '/devenv.yaml', '/devenv.lock', '/plugin/lib/crew.py', '/plugin/skills/setting-up-crew/SKILL.md', '/tests/stubs/crit']
-    tags: [check-full]
+    tags: [check-full, check-static]
     options: {runFromWorkspaceRoot: true}
