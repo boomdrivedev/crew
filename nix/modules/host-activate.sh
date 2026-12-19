@@ -1,34 +1,30 @@
 #!/bin/sh
-# boomdrive-crew's activation steps for the runner and crew's companions,
-# run as the user who runs them (Boom:
-# a-host-that-runs-crew-takes-the-boomdrive-crew-flake): Boomdrive v0.49.2's
-# `link`, `keep`, `pendingyou` and `claude` steps of its
-# nix/modules/activate.sh, carried with their usage lines and nothing else,
-# since Boomdrive v0.64.1's set runs neither the runner nor the companions.
-# crew's own nix/modules/activate.sh, which links crew's teams file, is
-# apart. Signing the runner's copy stays Boomdrive's step, which the
-# nix-darwin module calls.
+# boomdrive-crew's activation steps for the runner's leavings and crew's
+# companions, run as the user who runs them (Boom:
+# a-host-that-runs-crew-takes-the-boomdrive-crew-flake@468d6031a6fa):
+# Boomdrive v0.49.2's `pendingyou` and `claude` steps of its
+# nix/modules/activate.sh, carried with their usage lines, since Boomdrive
+# v0.64.1's set runs neither the runner nor the companions; and `unlink`
+# and `stop`, since crew's flake runs no runner, so nothing reads the
+# runner's file crew's flake linked or runs the unit it declared. crew's
+# own nix/modules/activate.sh, which links crew's teams file, is apart.
 #
-#   host-activate.sh link <file>
-#   host-activate.sh keep <user> <program> <argument>...
+#   host-activate.sh unlink
+#   host-activate.sh stop <user>
 #   host-activate.sh pendingyou <source> <folder>
 #   host-activate.sh claude <flume> <jq> <name> <marketplace> <server> <plugin>... [-- <plugin>...] [--old <plugin>...]
 #
-# link links ~/.config/boomdrive/config.toml to the module's file, so
-# `boomdrive enroll` and `boomdrive run --once` run by hand read what the
-# runner reads. A link there is replaced. A file or folder there that is
-# no link is moved once, to config.toml.before-nix, and both paths are
-# named. Where config.toml.before-nix is there already, it changes neither,
-# names both and fails: the runner reads its own --config either way. It
-# says a line only where it moved or linked something.
+# unlink removes ~/.config/boomdrive/config.toml where it is a link into
+# /nix/store, the link crew's flake made of the runner's file, and says so
+# in one line. A file there, a link elsewhere and config.toml.before-nix
+# are left as they are, and it says nothing.
 #
-# keep is NixOS's step, since NixOS restarts no changed user unit: run by
-# <user>, it starts boomdrive.service where it is not running, restarts it
-# where the running runner's command line, by ps, is not <program>
-# <argument>..., the unit's own, and does nothing where they are one. Run
-# by any other user, it does nothing. It waits for no job, since it runs
-# inside the user's nixos-activation.service, and says a line only where
-# it started or restarted the unit.
+# stop is NixOS's step, since NixOS stops no user unit a configuration no
+# longer declares: run by <user>, it stops boomdrive.service where the
+# unit's main process runs, by systemctl's MainPID, saying so in one line,
+# and does nothing where none runs. Run by any other user, it does
+# nothing. It waits for no job, since it runs inside the user's
+# nixos-activation.service.
 #
 # pendingyou writes Pending You's folder, <folder>, from the store folder
 # <source> the module gives (Boomdrive's record 0044, point 7): each file
@@ -83,8 +79,8 @@
 set -eu
 
 usage() {
-  echo "usage: host-activate.sh link <file>" >&2
-  echo "       host-activate.sh keep <user> <program> <argument>..." >&2
+  echo "usage: host-activate.sh unlink" >&2
+  echo "       host-activate.sh stop <user>" >&2
   echo "       host-activate.sh pendingyou <source> <folder>" >&2
   echo "       host-activate.sh claude <flume> <jq> <name> <marketplace> <server> <plugin>... [-- <plugin>...] [--old <plugin>...]" >&2
   exit 2
@@ -96,51 +92,29 @@ oneline() {
   printf '%s' "${words% }"
 }
 
-link() {
-  linked "$1" "$HOME/.config/boomdrive"
+unlink() {
+  target=$HOME/.config/boomdrive/config.toml
+  if [ -L "$target" ]; then
+    case $(readlink "$target") in
+    /nix/store/*)
+      rm -f "$target"
+      echo "crew: removed $target, the link to the runner's file crew's flake made: crew carries its requests itself"
+      ;;
+    esac
+  fi
 }
 
-# `$1` linked at `$2`/config.toml, as link says.
-linked() {
-  file=$1
-  folder=$2
-  target=$folder/config.toml
-  aside=$target.before-nix
-
-  if [ -L "$target" ] && [ "$(readlink "$target")" = "$file" ]; then
-    return
-  fi
-  if [ -e "$target" ] && [ ! -L "$target" ]; then
-    if [ -e "$aside" ] || [ -L "$aside" ]; then
-      echo "crew: $target is no link and $aside is there already: left both, linked nothing; move one aside to link $file" >&2
-      exit 1
-    fi
-    mv "$target" "$aside"
-    echo "crew: moved $target to $aside"
-  fi
-  mkdir -p "$folder"
-  ln -sfn "$file" "$target"
-  echo "crew: linked $target to $file"
-}
-
-keep() {
+stop() {
   user=$1
-  shift
   unit=boomdrive.service
 
   if [ "$(id -un)" != "$user" ]; then
     return
   fi
   pid=$(systemctl --user show --property=MainPID --value "$unit")
-  if [ -z "$pid" ] || [ "$pid" = 0 ]; then
-    systemctl --user --no-block start "$unit"
-    echo "crew: started $unit"
-    return
-  fi
-  running=$(ps -ww -o args= -p "$pid")
-  if [ "$running" != "$*" ]; then
-    systemctl --user --no-block restart "$unit"
-    echo "crew: restarted $unit, which ran $running"
+  if [ -n "$pid" ] && [ "$pid" != 0 ]; then
+    systemctl --user --no-block stop "$unit"
+    echo "crew: stopped $unit, a runner crew's flake no longer runs: crew carries its requests itself"
   fi
 }
 
@@ -378,14 +352,13 @@ HOMES
 }
 
 case ${1:-} in
-link)
-  [ $# -eq 2 ] || usage
-  link "$2"
+unlink)
+  [ $# -eq 1 ] || usage
+  unlink
   ;;
-keep)
-  [ $# -ge 3 ] || usage
-  shift
-  keep "$@"
+stop)
+  [ $# -eq 2 ] || usage
+  stop "$2"
   ;;
 pendingyou)
   [ $# -eq 3 ] || usage

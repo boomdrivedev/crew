@@ -271,7 +271,7 @@ crew main up <drive>
 crew console up <drive>
 ```
 
-`crew state init` makes the drive's branch in the state repository, and leaves one that stands. Then read where the drives' code is, the runner's repository root, once, from the flake the switch used:
+`crew state init` makes the drive's branch in the state repository, and leaves one that stands. Then read where the drives' code is, the repository root, once, from the flake the switch used:
 
 ```sh
 nix eval --raw ~/.config/nix-darwin#darwinConfigurations.<host>.config.services.boomdrive.settings.repository_root
@@ -279,7 +279,7 @@ nix eval --raw ~/.config/nix-darwin#darwinConfigurations.<host>.config.services.
 
 On a Mac with its own flake, that flake's folder takes the place of `~/.config/nix-darwin`. It prints a folder, `~/Boomdrive` where the flake gives no root of its own; write the person's home in it as `~`. Every drive's code is in that one folder.
 
-End by telling the person, in a few short lines, where each drive's console is (the herdr session named by the drive's label, its `console` workspace), what a drive's agents do (the operator is their one door, the planner plans the work, the design agent keeps the design, and ops lands what they approve), and, in one line, where the drives' code is: that folder, each repository at `<owner>/<name>` under it, copies the runner keeps current for them to read, while their own work stays in their own clones. Where the evaluation fails, say what you could not read, in Nix's words, and name no folder.
+End by telling the person, in a few short lines, where each drive's console is (the herdr session named by the drive's label, its `console` workspace), what a drive's agents do (the operator is their one door, the planner plans the work, the design agent keeps the design, and ops lands what they approve), and, in one line, where the drives' code is: that folder, each repository at `<owner>/<name>` under it, the drives' code for them to read, while their own work stays in their own clones. Where the evaluation fails, say what you could not read, in Nix's words, and name no folder.
 
 ## A Mac with its own nix-darwin flake
 

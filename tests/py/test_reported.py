@@ -165,3 +165,34 @@ class TestReported:
         with pytest.raises(plan.Refusal, match="crew _reported did not finish: bolt z: "):
             self.run(stand)
         assert stand["raised"] == []
+
+
+class TestTheCarryRaisesTheLandingsDue:
+    """crew's carry runs crew _reported's steps after a push of its report that changed a place, and keeps a refused
+    raise owed until a later pass raises it (Decision 8 of crew-drops-the-runner; rail-cards "The runner's report raises a
+    kit whose proven bolt is due a land on proof"): carry.raise_due decides it on plain facts, and the pass's raise is
+    plan.reported_steps, whose failures it keeps owed."""
+
+    def test_a_push_that_changed_a_place_raises(self):
+        import carry
+        assert carry.raise_due(True, False)
+
+    def test_a_push_that_changed_no_place_raises_nothing(self):
+        import carry
+        assert not carry.raise_due(False, False)
+
+    def test_an_owed_raise_is_raised_again_with_no_change(self):
+        import carry
+        assert carry.raise_due(False, True)
+
+    def test_the_raise_is_reported_steps_and_a_refused_one_is_owed(self, monkeypatch):
+        tools = plan.CarryTools({}, {"label": "madswan", "host": "deneb", "repo": "afterthought/crew-state"})
+        monkeypatch.setattr(plan, "reported_steps", lambda fleet, label: [])
+        assert tools.raise_() is None
+        monkeypatch.setattr(plan, "reported_steps", lambda fleet, label: ["crew's landings card is not raised: no session"])
+        assert tools.raise_() == "crew's landings card is not raised: no session"
+
+    def test_crew_reported_by_hand_is_refused_naming_each_failure(self, monkeypatch):
+        monkeypatch.setattr(plan, "reported_steps", lambda fleet, label: ["a", "b"])
+        with pytest.raises(plan.Refusal, match="crew _reported did not finish: a; b"):
+            plan.reported({}, type("A", (), {"label": "madswan"})())

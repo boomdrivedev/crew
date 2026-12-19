@@ -9,9 +9,12 @@
 # so it never waits for crew on the PATH; it starts at load and again
 # whenever it ends, no more than twice a minute (state.4). The revive
 # script runs once at each load, never kept alive, so an agent exited on
-# purpose stays down (teams.2). Each runs with the runner's PATH, the
-# profiles and then the system's folders, then ~/.local/bin, where Claude
-# Code's installer puts `claude`, which crew starts.
+# purpose stays down (teams.2). Each runs with the PATH Boomdrive's
+# runner's agent ran with, the profiles and then the system's folders, then
+# ~/.local/bin, where Claude Code's installer puts `claude`, which crew
+# starts; so the follower's carry passes run the profiles' flume and
+# sluice, as the runner did, since crew's flake runs no runner (Boom:
+# a-host-that-runs-crew-takes-the-boomdrive-crew-flake@468d6031a6fa).
 { crit }:
 {
   config,
@@ -24,8 +27,8 @@ let
   user = config.system.primaryUser;
   home = if user == null then null else config.users.users.${user}.home or null;
 
-  # The runner's PATH on nix-darwin (nix/modules/runner/darwin.nix, `path`),
-  # then ~/.local/bin.
+  # The PATH Boomdrive's runner's agent ran with on nix-darwin, then
+  # ~/.local/bin.
   path = lib.concatStringsSep ":" [
     "/etc/profiles/per-user/${user}/bin"
     "${home}/.nix-profile/bin"
