@@ -18,7 +18,7 @@
   inputs = {
     # Boomdrive's set at its release tag, whose module the host module
     # imports, and whose runner, `packages.<system>.boomdrive`, the runner's
-    # module runs: v0.65.4, whose runner takes each drive's cloud drive
+    # module runs: v0.65.5, whose runner takes each drive's cloud drive
     # from the repositories host.toml registers and links none by its name,
     # and passes a crew part that a change of Flume's status wakes once in
     # each 15 seconds at most, reading Flume's status once in each pass;
@@ -61,12 +61,33 @@
     # through the inbox `[host] inbox` names; and flume host takes the
     # work the cloud offers under a lease, its `[host] clones` unset unless
     # a host sets it. Its Rex, which Flume's Rex profile drives, is 1.0.1.
-    # Its set's boom is v0.39.0, and where a host turns boom on,
+    # Its set's boom is v0.45.2, whose package names no version, given the
+    # tag's by its `withVersion`, with `bin/boom.version` beside the binary,
+    # which boom reads, so a newer command asks an older `boom host` to end;
+    # `boom --version` names its revision and its build; it commits only
+    # version 1 of its store, as v0.39.0 did; a person signs an act with a
+    # passkey or a security key through weir's signer; and `boom accept
+    # --waiting --json`, which `crew claims` reads, still answers
+    # `boom-waiting/1`. Where a host turns boom on,
     # services.boom.enable, the set gives Flume's agents boom's drive
     # variable, `services.flume.settings.agents.drive_variables =
     # [ "BOOM_DRIVE" ]`, so each agent runs boom against its place's drive
     # (flumes-agents-take-booms-drive-variable-where-boom-is-on); a host's
-    # own list, `[ ]` among them, replaces it. Its sluice is v0.133.0, which
+    # own list, `[ ]` among them, replaces it. Its sluice is v0.138.8, whose
+    # package names no version, given the tag's by its `withVersion`, with
+    # `bin/sluice.version` beside the binaries, which sluice reads, and
+    # whose `sluice --version` names its revision and its build; its
+    # store speaks versions 1 to 5 and 7, 7 the quarantine's events, by
+    # which a branch's gate quarantines a flaky test under the policy's
+    # `[quarantine]`; a policy's `[costs]` declares what each check costs a
+    # host and `[place]` where each may run, and a run holds the cores and
+    # memory its checks declare, crew's policy declaring neither; its
+    # telemetry sends `sluice.host.cores.*` and `sluice.host.memory.*` in
+    # place of `sluice.host.bound`; a refused write of a branch's state
+    # fetches every signer's runs with it; on NixOS its unit sets
+    # `OOMPolicy=continue` and delegates the memory controller, so a memory
+    # kill ends only the run that caused it; and its worktrunk, v0.85.1, is
+    # the one its tree pins. It
     # keeps each worktree's claim in its store of the host, `sluice_host`,
     # and reads none in `sluice_local`; takes each landing on a base into
     # each branch it made from that base; runs the early check of each
@@ -117,7 +138,7 @@
     # a pane Flume opens runs Flume's pane shell on Linux as on macOS.
     # Its set holds no crew, so the lock holds one crew, this flake's. Its
     # inputs stay as Boomdrive locks them.
-    boomdrive.url = "github:boomdrivedev/boomdrive/v0.65.4";
+    boomdrive.url = "github:boomdrivedev/boomdrive/v0.65.5";
     # Boomdrive's nixpkgs, so crew's package is built from the same nixpkgs
     # as the set's, whose paths the family's cache holds (Boomdrive core.47).
     nixpkgs.follows = "boomdrive/nixpkgs";
