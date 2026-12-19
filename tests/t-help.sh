@@ -66,7 +66,6 @@ plan answer x q
 rail
 card read land/tenant-environments
 record switchboard-kit 1 --accepted
-claims --label wldn
 role start
 role open nobody
 events
@@ -95,7 +94,6 @@ _batch-card wldn 1
 _land-row wldn tenant-environments
 _land-card wldn switchboard-kit
 _reported wldn
-_carry wldn
 _release
 _found wldn-planner
 main up wldn

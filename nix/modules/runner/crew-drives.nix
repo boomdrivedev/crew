@@ -1,7 +1,7 @@
 # What crew's runner module gives crew's own module of each drive crew's
 # settings set up: Boomdrive v0.49.2's nix/modules/crew-drives.nix,
 # unchanged but for these words, which crew's flake carries since
-# Boomdrive's set no longer gives it (Boom: a-host-that-runs-crew-takes-the-boomdrive-crew-flake@468d6031a6fa; Boomdrive's change
+# Boomdrive's set no longer gives it (Boom: a-host-that-runs-crew-takes-the-boomdrive-crew-flake; Boomdrive's change
 # crew-runs-only-the-drives-set-up-for-it, Decision 1; its record 0032 as
 # amended on 2026-11-18): with crew's module on, whether or not the set's
 # switch is, each drive the host sets up in
@@ -35,9 +35,6 @@
 # that write the value. Nothing else: crew's own keys of a drive, its hosts
 # and its runs stay the host's (Boomdrive's core.57), and crew's module renders its
 # teams file (Boomdrive's core.18, Boomdrive's core.46).
-#
-# crew's flake runs no runner: crew carries each drive's requests into
-# Flume itself (Boom: a-host-that-runs-crew-takes-the-boomdrive-crew-flake@468d6031a6fa).
 { config, lib, ... }:
 let
   inherit (import ./accounts.nix { inherit lib; }) drivesOf crewDrivesOf;

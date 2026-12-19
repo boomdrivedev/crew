@@ -2081,29 +2081,6 @@ def notice_argv():
     return ["pendingyou", "watch", "--", "bash", crew.crew_command(), "_answered"]
 
 
-# Where each carry pass the follower starts says what it did, a drive's lines appended to its own file (Decision 2 of
-# crew-drops-the-runner).
-CARRIED = FRAMES.parent / "carry"
-
-
-def carry_labels(fleet, host):
-    """The drives whose machine is the host, in the teams file's order: each one's carry is the host's follower's to
-    start (request-carry "The follower starts a pass while the drive holds work to carry")."""
-    return [l for l, p in (fleet or {}).get("drives", {}).items() if p.get("machine") == host]
-
-
-def carry_starts(due, running):
-    """The drives the follower starts a carry pass of now (Decision 2 of crew-drops-the-runner), from facts alone
-    (code.7): due, {label: whether it holds work to carry}, for the drives of its host; running, the labels whose pass
-    it started still runs. A drive due and with no pass running, in due's order: never two of one drive."""
-    return [l for l, d in due.items() if d and l not in running]
-
-
-def carry_argv(label):
-    """A drive's carry pass as the follower starts it: crew _carry <label>, by the crew this host has installed."""
-    return ["bash", crew.crew_command(), "_carry", label]
-
-
 class Follower:
     """The host's follower once it holds the lock (lock_follower): on its clock, every PERIOD seconds, it fetches each
     repository it reads once, every branch it reads of it in that one fetch (fetches), and refreshes; between ticks it
@@ -2142,9 +2119,6 @@ class Follower:
         self.notice = None
         # the repositories whose main the clock fetches, those of the started bolts of the last read (kit_mains)
         self.kits = []
-        # each carry pass it started, by its drive's label, while it runs; whether it starts passes, which --once does
-        # not; and what each drive's due was last read from, with what it read (carry)
-        self.passes, self.carries, self.carry_seen = {}, True, {}
 
     def fleet(self):
         """The teams file read afresh, not as this process first read it, the drives its `consoles` names followed
@@ -2167,8 +2141,7 @@ class Follower:
         plan.tips_of), into this host's caches; what could not be fetched is said in each drive's frames until a
         fetch of it lands."""
         self.unfetched, failed = {}, {}
-        labels = list(dict.fromkeys([*self.labels, *carry_labels(fleet, crew.this_host())]))
-        for repo, refs in fetches(fleet, labels, self.kits).items():
+        for repo, refs in fetches(fleet, self.labels, self.kits).items():
             try:
                 plan.tips_of(repo, refs)
             except Refusal as e:
@@ -2222,47 +2195,8 @@ class Follower:
             self.kept.cards = ({}, None)
 
     def once(self):
-        """One tick, waiting for nothing and starting no notice and no carry pass: crew _follow --once, for the tiers."""
-        self.carries = False
+        """One tick, waiting for nothing and starting no notice: crew _follow --once, for the tiers."""
         self.tick(hear=False)
-
-    def carry(self, fleet):
-        """A carry pass started for each drive of this host that holds work to carry (request-carry "The follower starts
-        a pass while the drive holds work to carry"; Decision 2 of crew-drops-the-runner): at each refresh, which follows
-        a move of what it reads and each tick of its clock; never a second pass of a drive whose pass still runs, and
-        never waiting for one. Whether a drive holds work is read again only once its branch, the host's branch or its
-        owed raise moved (plan.carry_key), so a tick after nothing moved reads nothing for it; one crew can't read is
-        said, and started nothing."""
-        if not self.carries or fleet is None:
-            return
-        host = crew.this_host()
-        for l in [l for l, p in self.passes.items() if p.poll() is not None]:
-            del self.passes[l]
-        due = {}
-        for l in carry_labels(fleet, host):
-            try:
-                key = plan.carry_key(fleet, l, host)
-                seen = self.carry_seen.get(l)
-                if seen is None or seen[0] != key:
-                    self.carry_seen[l] = seen = (key, plan.carry_due_here(fleet, l, host))
-                due[l] = seen[1]
-            except Refusal as e:
-                print(f"crew's follower can't tell whether {l} holds work to carry: {e}", file=sys.stderr)
-        for l in carry_starts(due, set(self.passes)):
-            self.passes[l] = self.start_pass(l)
-
-    def start_pass(self, label):
-        """crew _carry <label> started as a child of its own session, its words appended to the drive's file under
-        CARRIED, not waited for."""
-        CARRIED.mkdir(parents=True, exist_ok=True)
-        with open(CARRIED / f"{label}.log", "a") as log:
-            return subprocess.Popen(
-                carry_argv(label),
-                stdin=subprocess.DEVNULL,
-                stdout=log,
-                stderr=subprocess.STDOUT,
-                start_new_session=True,
-            )
 
     def hear(self, fleet):
         """Pending You's notice (notice_argv) run as a child of the follower's own while a role whose main level is
@@ -2391,7 +2325,6 @@ class Follower:
             self.reroute(routes, now["routes"])
             self.answered(fleet, now, hosts, clock)
         self.write(fleet)
-        self.carry(fleet)
 
     def reroute(self, hosts, routes):
         """Each host whose portless routes the tick read moved has them in every kit answer kept of it, the board's dev

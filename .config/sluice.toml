@@ -21,14 +21,19 @@ kind = "open"
 [signers.sessions]
 ssh = "deneb ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHGx/Ip3yodP/Rg3DdMAjJXoYuBmMxTLpPrka3ei69M/ sluice deneb"
 
-# What every branch requires: "#check-static" alone, crew's format, lint and typecheck tasks, which are the project
-# nix's format, lint and typecheck (nix/moon.yml), of the projects a candidate affects. No test runs in any gate of any
-# Boomdrive kit (the user's word of 2026-12-03, through afterthought-design and boomdrive-design's ruling): no test task,
-# no build, and no check-fast, check-tools, check-e2e or check-full; the flake's type check stays, since it evaluates
-# the flake and builds nothing. The tests stay moon tasks for agents and people to run by hand (tests/suite). A merge
-# and a landing each run the required tasks the change affects, run open and afresh: neither trusts a replay, and a
-# change that affects none lands with nothing run (sluice ADR 0044). One run past twenty minutes is stuck and is ended
-# rather than holding the queue for sluice's default hour; a task that both passes and fails on the same tree fails.
+# What every branch requires: "#check-static", every check that reads only what a change declares, with no key and no
+# network (a-check-that-reads-only-a-changes-declaration-is-in-the-static-layer): the projects nix's and plugin's format,
+# lint and typecheck, the flake's cases, nix:test, and the end-to-end tests t-release, t-specs and t-word (nix/moon.yml,
+# plugin/moon.yml, tests/moon-tasks); and "#check-fast", crew's fast tier, the logic tier and the mod's own cases; of
+# the projects a candidate affects. The fast tier is in the gate: the person, 2026-12-18:
+# "Agents shouldn't be running by hand. They need to be part of the merge sluice gate and then they could run by hand
+# using `sluice exec`". So an agent runs the gate's tiers before a submit with `sluice exec`. No slow tier is in any
+# gate of a Boomdrive kit: the user, 2026-12-03: "we do not want the slow tests running anywhere". So the contract
+# tier and the other end-to-end tests, check-full alone, are in no gate and stay moon tasks for agents and
+# people to run by hand (tests/suite). A merge and a landing each run the required tasks the change affects, run open
+# and afresh: neither trusts a replay, and a change that affects none lands with nothing run (sluice ADR 0044). One run
+# past twenty minutes is stuck and is ended rather than holding the queue for sluice's default hour; a task that both
+# passes and fails on the same tree fails.
 #
 # A bolt lives on GitHub (plan.19): sluice makes it there at `crew bolt give` and deletes it at `crew bolt land`, every
 # round fetches it from origin and forms on it, and a landing is a push leased on where the round found it, so a
@@ -36,7 +41,7 @@ ssh = "deneb ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHGx/Ip3yodP/Rg3DdMAjJXoYuBmMxT
 # line.
 [branches."bolt/*"]
 remote = "origin"
-required = ["#check-static"]
+required = ["#check-static", "#check-fast"]
 flaky = "fail"
 timeout = "20m"
 trust = ["sessions"]
@@ -47,7 +52,7 @@ trust = ["sessions"]
 # GitHub's, since the user's word on the bolt's landing card is the approval (plan.16). Bolts live on GitHub beside it.
 [branches.main]
 remote = "origin"
-required = ["#check-static"]
+required = ["#check-static", "#check-fast"]
 flaky = "fail"
 timeout = "20m"
 trust = ["sessions"]
@@ -57,7 +62,7 @@ trust = ["sessions"]
 # through sluice, as a push leased on where the round found it, with no pull request (the user, 2026-11-03).
 [branches."teamless/deneb"]
 remote = "origin"
-required = ["#check-static"]
+required = ["#check-static", "#check-fast"]
 flaky = "fail"
 timeout = "20m"
 trust = ["sessions"]
@@ -65,3 +70,20 @@ trust = ["sessions"]
 [branches.main.pull_requests]
 reviews = 0
 checks = []
+
+# The pool's system, as `sluice init actions` names it for a policy that names none: the one system of the pool's
+# runner. deneb's signer names no system, so it claims every run, of any system.
+[systems]
+linux-x64 = { os = "linux", arch = "x86_64" }
+
+# crew's Actions pool, on GitHub's runners: the workflow .github/workflows/sluice.yml on main signs its runs by its own
+# identity, and each run of a pull request's head that .github/workflows/sluice-pr.yml makes
+# (`sluice-runs-in-a-workflow-by-its-own-action@e0bc9dd12448`). No branch's gate trusts forge, so no gate's run goes to
+# the pool, and deneb runs each.
+[signers.forge]
+github = { workflow = ".github/workflows/sluice.yml", ref = "refs/heads/main" }
+
+[pools.forge]
+github = { workflow = ".github/workflows/sluice.yml" }
+signer = "forge"
+runners = { linux-x64 = "ubuntu-24.04" }

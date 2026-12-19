@@ -27,6 +27,7 @@ let
   # birch/tool.
   accountWith = state: {
     services.boomdrive.accounts.own = {
+      control_plane = "crew";
       state_repository = state;
       drives.birch.repositories.birch = [ "tool" ];
     };

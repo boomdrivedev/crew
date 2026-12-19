@@ -1,18 +1,28 @@
-# The folder Boomdrive's runner kept its clones in, from a home:
-# `.local/share/boomdrive` under it (Boom:
-# a-host-that-runs-crew-takes-the-boomdrive-crew-flake@468d6031a6fa; the
-# runner's own rule, `data_dir` in Boomdrive's crates/boomdrive/src/config.rs,
-# with no `XDG_DATA_HOME`, since crew's flake runs no runner and no job of
-# the runner's has an environment to give one). The join is Rust's
-# `PathBuf::push`: a `/` added only where the home does not already end in
-# one. darwin.nix and nixos.nix take it as `dataDirOf`, each with its
-# user's home.
+# The runner's data folder from a home and an XDG_DATA_HOME, by the
+# runner's own rule, `data_dir` and `xdg` in Boomdrive's
+# crates/boomdrive/src/config.rs: Boomdrive v0.49.2's
+# nix/modules/data-dir.nix, unchanged, which crew's runner module carries
+# (Boom: a-host-that-runs-crew-takes-the-boomdrive-crew-flake; Boomdrive's change
+# the-set-names-the-runners-data-folder, Decision 2):
+# `$XDG_DATA_HOME/boomdrive` where `dataHome` is absolute, else
+# `~/.local/share/boomdrive` under `home`, an empty or relative `dataHome`
+# taken as unset. Each join is Rust's `PathBuf::push`: a `/` added only
+# where the base does not already end in one.
+# nix/tests/files/runner/data-dirs.json is the table Boomdrive v0.49.2's
+# runner and module both read, which crew's cases hold this rule to.
+# darwin.nix and nixos.nix take it as `dataDirOf`, each with its job's
+# `XDG_DATA_HOME` or null.
 { lib }:
-{ home }:
+{ home, dataHome }:
 let
   join = base: name: if lib.hasSuffix "/" base then "${base}${name}" else "${base}/${name}";
+  given = if dataHome == null then "" else toString dataHome;
+  base =
+    if lib.hasPrefix "/" given then
+      given
+    else if home == null then
+      throw "the runner's data folder is under its user's home, and no home is given"
+    else
+      join (toString home) ".local/share";
 in
-if home == null then
-  throw "the runner's data folder is under its user's home, and no home is given"
-else
-  join (join (toString home) ".local/share") "boomdrive"
+join base "boomdrive"

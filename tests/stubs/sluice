@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Stub sluice for crew's tests. crew runs no sluice command for a bolt (crew-lands-each-bolt-through-flumes-base-place,
-# Decision 1), and a card's preview only as its carry's of the preview request the card writes (a-cards-preview-is-
-# asked-of-the-runner, Decision 1; crew-drops-the-runner, Decision 4); the tests themselves stand in for Flume's merges
-# into a bolt with its submit and wait (tests/lib.sh's merge_as). `sluice submit <branch> --no-wait --json` lands this worktree's head at once, as the stub wt-submit does,
+# Stub sluice for crew's tests. crew runs no sluice command: none for a bolt (crew-lands-each-bolt-through-flumes-base-
+# place, Decision 1), and none for a card's preview, which it asks of the runner (a-cards-preview-is-asked-of-the-runner,
+# Decision 1); the tests themselves stand in for Flume's merges into a bolt with its submit and wait (tests/lib.sh's
+# merge_as). `sluice submit <branch> --no-wait --json` lands this worktree's head at once, as the stub wt-submit does,
 # and prints {id, branch, ahead}; its outcome waits for `sluice wait <id> --timeout <duration> --json`, or `sluice wait
 # <branch> ...` from the worktree, which waits on its last submission to the branch, as sluice's does, and prints the
 # submission's record, its state landed, failed or conflict, and exits as sluice 0.36.0 does: 0, 1 or 2; while
@@ -11,30 +11,10 @@
 # after a moment while held, a second or until the hold is lifted; a conflict's record carries `conflict`, its paths
 # the ones the stub wt-submit names; `sluice wait` of an id it never gave exits 1 with sluice's not-found error. Outside
 # a git worktree it fails as sluice does, exiting 3, and anything else is refused, exiting 2, so a command crew no
-# longer runs fails the test that reaches it. A preview's three acts crew's carry runs in a kept folder, `sluice preview
-# <branch> <revision> --json`, `sluice previews --json` and `sluice release <name> --json`, each answer from a script
-# the test wrote in $HOME/.stub-sluice/, <act>.json and its exit in <act>.exit, else a preview up at the revision, an
-# empty listing and the preview released, each exiting 0 (scripted). Every call is logged to $CREW_TEST_LOG as `<host>
-# sluice <args> in <the directory it ran in>`.
+# longer runs fails the test that reaches it. Every call is logged to $CREW_TEST_LOG as `<host> sluice <args> in <the
+# directory it ran in>`.
 set -uo pipefail
 [[ -n ${CREW_TEST_LOG:-} ]] && printf '%s sluice %s in %s\n' "${CREW_TEST_HOST:-?}" "$*" "$(pwd -P)" >> "$CREW_TEST_LOG"
-# scripted <act> <default>: a preview's act as crew's carry runs it (request-carry "A preview is sluice's in the
-# repository's kept folder"), in any folder: $HOME/.stub-sluice/<act>.json printed and <act>.exit its exit, each where
-# the test wrote it, else the default printed and 0.
-scripted() {
-  local r=$HOME/.stub-sluice
-  if [[ -e $r/$1.json || -e $r/$1.exit ]]; then
-    [[ -e $r/$1.json ]] && cat "$r/$1.json"
-    exit "$(cat "$r/$1.exit" 2>/dev/null || echo 0)"
-  fi
-  printf '%s\n' "$2"; exit 0
-}
-case "$*" in
-  preview\ *\ *\ --json) scripted preview "$(jq -nc --arg b "$2" --arg r "$3" \
-    '{name: ("preview-" + $r), branch: $b, revision: $r, state: "up", addresses: {web: ("http://" + $r + ".localhost")}}')" ;;
-  previews\ --json) scripted previews '[]' ;;
-  release\ *\ --json) scripted release "$(jq -nc --arg n "$2" '{preview: $n, released: true}')" ;;
-esac
 # pause <seconds>: a pause that starts no process, a read on the test's fifo, which nothing writes (tests/lib.sh's nap).
 pause() { [[ -p ${CREW_TEST_ROOT:?}/.pause ]] || mkfifo "$CREW_TEST_ROOT/.pause" 2>/dev/null; read -rt "$1" _ <> "$CREW_TEST_ROOT/.pause" || true; }
 common=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || {
