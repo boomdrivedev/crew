@@ -1,8 +1,8 @@
 # What services.boomdrive.accounts gives the others, the one place that
-# reads it, so both platforms read one list of drives: Boomdrive v0.49.2's
+# reads it, so both platforms render one text: Boomdrive v0.49.2's
 # nix/modules/accounts.nix, unchanged but for these words, which crew's
 # runner module carries since Boomdrive's set holds no runner (Boom:
-# a-host-that-runs-crew-takes-the-boomdrive-crew-flake@468d6031a6fa, a-host-has-no-runner; Boomdrive's change
+# a-host-that-runs-crew-takes-the-boomdrive-crew-flake, a-host-has-no-runner; Boomdrive's change
 # each-repository-is-named-once-by-its-owner, Decision 1; its record 0028).
 # `drivesOf` lists each drive, in the accounts' and then the drives' name
 # order, as `{ account, name, machine, stream, control_plane,
@@ -19,12 +19,15 @@
 # names its crew state repository as `{ machine, state }`: its machine, or
 # `host` where it names none, and its account's state repository, which
 # crew-drives.nix gives each drive crew's settings set up, and no other
-# (Boomdrive's record 0032 as amended on 2026-11-18). `drivesOf` carries
-# no `cloud_id`, which only the runner's file read, and crew's flake writes
-# no runner's file (a-host-that-runs-crew-takes-the-boomdrive-crew-flake@468d6031a6fa).
-#
-# crew's flake runs no runner: crew carries each drive's requests into
-# Flume itself (Boom: a-host-that-runs-crew-takes-the-boomdrive-crew-flake@468d6031a6fa).
+# (Boomdrive's record 0032 as amended on 2026-11-18). `fileOf` is the table
+# the runner's file is rendered from: `settings`, with `accounts` from
+# `accounts`, every account's `drives` and every drive's `repositories`
+# always written, a drive's `cloud_id` where it names one
+# (a-launch-goes-to-the-cloud-drive-its-repositorys-drive-names), and an
+# account's `control_plane` where it names one (Boomdrive's record 0054). A
+# drive's stream and machine are the modules' options, never keys of the
+# runner's file (Boomdrive's core.5); `drivesOf` carries no `cloud_id`,
+# which only the runner reads.
 { lib }:
 let
   addressesOf =
@@ -75,4 +78,27 @@ in
   # The drives of this host: those that name no machine, or `host`, this
   # host's name as services.crew.host gives it, null where it is not set.
   hereOf = host: lib.filter (drive: drive.machine == null || drive.machine == host);
+
+  fileOf =
+    cfg:
+    cfg.settings
+    // {
+      accounts = lib.mapAttrs (
+        _: account:
+        {
+          drives = lib.mapAttrs (
+            _: drive:
+            {
+              repositories = addressesOf drive;
+            }
+            // lib.optionalAttrs ((drive.cloud_id or null) != null) {
+              inherit (drive) cloud_id;
+            }
+          ) account.drives;
+        }
+        // lib.optionalAttrs ((account.control_plane or null) != null) {
+          inherit (account) control_plane;
+        }
+      ) cfg.accounts;
+    };
 }

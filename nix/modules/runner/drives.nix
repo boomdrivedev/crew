@@ -1,9 +1,10 @@
 # What crew's runner module gives Flume's own module of each drive of this
 # host: Boomdrive v0.49.2's nix/modules/drives.nix, unchanged but for these
 # words, which crew's flake carries since Boomdrive's set holds no runner
-# (Boom: a-host-that-runs-crew-takes-the-boomdrive-crew-flake@468d6031a6fa; Boomdrive's change
+# (Boom: a-host-that-runs-crew-takes-the-boomdrive-crew-flake; Boomdrive's change
 # each-repository-is-named-once-by-its-owner, Decisions 3 to 6; its record
-# 0028): with the set's switch on, the drive's stream,
+# 0028): with the set's switch on, which runs the runner where
+# boomdrive-crew is imported, the drive's stream,
 # `services.flume.settings.streams.<stream>`, its room, its priority where
 # the drive sets one, and the agents each label is `owed` (flume record
 # 0063); and each address the drive keeps,
@@ -19,9 +20,6 @@
 # key of the runner's file (Boomdrive's core.5). A drive's label that names
 # `reserve`, Flume's word before `owed`, fails evaluation, naming `owed`,
 # whether or not the switch is on.
-#
-# crew's flake runs no runner: crew carries each drive's requests into
-# Flume itself (Boom: a-host-that-runs-crew-takes-the-boomdrive-crew-flake@468d6031a6fa).
 {
   config,
   lib,

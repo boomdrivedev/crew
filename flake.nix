@@ -4,24 +4,28 @@
 # It takes Boomdrive's flake at its release tag, whose set holds no crew,
 # no runner and none of crew's companions, and gives boomdrive-crew, a crew
 # host's module: Boomdrive's set with crew and everything crew needs,
-# chosen by a few settings, and no runner: crew carries each drive's
-# requests into Flume itself, by its follower on the drive's machine (Boom:
-# a-host-that-runs-crew-takes-the-boomdrive-crew-flake@468d6031a6fa,
-# a-host-has-no-runner). The runner's options' module, which declares the
-# accounts and the folders Boomdrive's runner kept and runs no runner,
-# crew's companions, Pending You and portless, are this flake's, carried
-# from Boomdrive v0.49.2, the last release whose set held them
+# chosen by a few settings (Boom:
+# a-host-that-runs-crew-takes-the-boomdrive-crew-flake, a-host-has-no-runner).
+# The runner's module, which runs Boomdrive's build of the runner, crew's
+# companions, Pending You and portless, are this flake's, carried from
+# Boomdrive v0.49.2, the last release whose set held them
 # (nix/modules/runner, nix/modules/companions, nix/packages).
 # The development shell is devenv's (devenv.nix); everything else of the
 # flake's is under nix/, the moon project `nix` (flake.3).
 {
-  description = "crew: its package, the services.crew module that writes its teams file, and boomdrive-crew, a crew host's module, which runs no runner";
+  description = "crew: its package and the services.crew module that writes its teams file";
 
   inputs = {
     # Boomdrive's set at its release tag, whose module the host module
-    # imports, and whose runner crew's flake neither installs nor runs
-    # (a-host-that-runs-crew-takes-the-boomdrive-crew-flake@468d6031a6fa):
-    # v0.64.1, whose set gives Flume's `[set]` the set's version and each tool's where
+    # imports, and whose runner, `packages.<system>.boomdrive`, the runner's
+    # module runs: v0.64.1, whose runner takes each drive's cloud drive
+    # from the repositories host.toml registers and links none by its name,
+    # and passes a crew part that a change of Flume's status wakes once in
+    # each 15 seconds at most, reading Flume's status once in each pass;
+    # whose runner starts each of its processes through weir-resident's
+    # child call, names its revision and its build and no version, and
+    # builds from source with bindgen's libclang on every system; whose
+    # set gives Flume's `[set]` the set's version and each tool's where
     # `services.boomdrive.version` holds the set's tag, which the host
     # module gives from this flake's lock; and whose set's
     # Flume, v0.55.0, runs each attached drive's places in a stream of the
@@ -105,7 +109,7 @@
       inputs.nixpkgs.follows = "boomdrive/nixpkgs";
     };
     # crew's companions, which boomdrive-crew gives a crew host (Boom:
-    # a-host-that-runs-crew-takes-the-boomdrive-crew-flake@468d6031a6fa), Pending You and
+    # a-host-that-runs-crew-takes-the-boomdrive-crew-flake), Pending You and
     # portless, each at the source Boomdrive v0.49.2's set took. Pending
     # You's command line as Pending You publishes it on npm, since its
     # source tags no release and locks no dependency.
@@ -158,7 +162,7 @@
           };
           # crew's companion Pending You, which boomdrive-crew gives a crew
           # host, by Boomdrive v0.49.2's recipe from the source its set took
-          # (Boom: a-host-that-runs-crew-takes-the-boomdrive-crew-flake@468d6031a6fa): as
+          # (Boom: a-host-that-runs-crew-takes-the-boomdrive-crew-flake): as
           # Pending You publishes it on npm, run on Node.js 24.
           pendingyou = pkgs.callPackage ./nix/packages/pendingyou.nix { src = inputs.pendingyou; };
         in
@@ -199,12 +203,11 @@
 
       # A crew host's module of a platform, boomdrive-crew: Boomdrive's set
       # module of the platform, crew's own module, `crew`, the runner's
-      # options' module, which runs no runner, and the companions' of the
-      # platform, each given Boomdrive's
+      # module and the companions' of the platform, each given Boomdrive's
       # input and this flake's packages, and the host module's file, keyed
       # as crew's own are, so a system that imports it twice declares
       # services.boomdrive-crew once (Boom:
-      # a-host-that-runs-crew-takes-the-boomdrive-crew-flake@468d6031a6fa).
+      # a-host-that-runs-crew-takes-the-boomdrive-crew-flake).
       hostModuleOf = platform: crew: file: {
         _file = file;
         key = "github:boomdrivedev/crew#${platform}Modules.boomdrive-crew";

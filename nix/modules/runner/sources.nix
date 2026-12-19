@@ -1,7 +1,7 @@
 # What crew's runner module gives Flume's own module of crew's source of
 # kinds: Boomdrive v0.49.2's nix/modules/sources.nix, unchanged, which
 # crew's flake carries since Boomdrive's set no longer gives it (Boom:
-# a-host-that-runs-crew-takes-the-boomdrive-crew-flake@468d6031a6fa; Boomdrive's change the-set-declares-crews-source-to-flume,
+# a-host-that-runs-crew-takes-the-boomdrive-crew-flake; Boomdrive's change the-set-declares-crews-source-to-flume,
 # Decisions 1 to 4; its record 0034, point 2; crew record 0057, point 1):
 # with crew's module on, whether or not the set's switch is, the source
 # `crew`, `services.flume.sources.crew`, naming the roles file crew writes,
@@ -14,9 +14,6 @@
 # `sources` and links at ~/.config/flume/sources/crew.toml, makes neither
 # the roles file nor the kinds folder, which are crew's, and names no
 # source in the runner's file (Boomdrive's core.5).
-#
-# crew's flake runs no runner: crew carries each drive's requests into
-# Flume itself (Boom: a-host-that-runs-crew-takes-the-boomdrive-crew-flake@468d6031a6fa).
 { config, lib, ... }:
 {
   config = lib.mkIf config.services.crew.enable {
