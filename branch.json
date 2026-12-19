@@ -1,0 +1,18 @@
+{
+  "schema": "sluice/branch@1",
+  "branch": "bolt/crew-holds-only-the-pool-and-timber-workflows",
+  "log": "sluice/log@1",
+  "base": "080c60a6116edf85e3a383c76ea77a75ce328a11",
+  "verified": false,
+  "window": 4,
+  "next_place": 3,
+  "next_candidate": 2,
+  "candidates": [],
+  "landing": null,
+  "release": [],
+  "outbox": [],
+  "lead": "deneb",
+  "landed": "080c60a6116edf85e3a383c76ea77a75ce328a11",
+  "made_from": "main",
+  "kept": "2026-12-19T00:16:46Z"
+}
