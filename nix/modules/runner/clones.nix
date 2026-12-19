@@ -1,7 +1,7 @@
 # Each kept repository's clone folder, which both platform modules import
 # beside drives.nix: Boomdrive v0.49.2's nix/modules/clones.nix, unchanged
 # but for these words, which crew's runner module carries (Boom:
-# a-host-that-runs-crew-takes-the-boomdrive-crew-flake@468d6031a6fa; Boomdrive's change the-set-states-the-runners-folders,
+# a-host-that-runs-crew-takes-the-boomdrive-crew-flake; Boomdrive's change the-set-states-the-runners-folders,
 # Decisions 1 to 4; its record 0036 as amended on 2026-11-11):
 # `services.boomdrive.cloneDirs`, read-only and declared whether or not
 # the set's switch is on, one entry for each address of every drive of
@@ -14,9 +14,6 @@
 # where `dataDir` does. Whatever names a clone's folder reads it, and no
 # host sets it: a host's value beside the default fails evaluation, as
 # nixpkgs fails a read-only option set twice.
-#
-# crew's flake runs no runner: crew carries each drive's requests into
-# Flume itself (Boom: a-host-that-runs-crew-takes-the-boomdrive-crew-flake@468d6031a6fa).
 { config, lib, ... }:
 let
   cfg = config.services.boomdrive;

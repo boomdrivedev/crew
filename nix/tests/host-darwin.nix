@@ -4,10 +4,9 @@
 # `developer`): its teams file pinned byte for byte as
 # nix/tests/files/developer.json, and the same developer's attached Mac
 # (`developerCloud`), its teams file nix/tests/files/developer-cloud.json
-# and its account's drive keeping no repository and naming no `cloud_id`;
-# the drive's checkouts in the Boomdrive folder, /Users/alice/Boomdrive;
-# one crew, the drive's account with no control plane, Pending You's and
-# portless's switches, no option of
+# and its runner's drive the cloud drive's; the drive's checkouts in the
+# Boomdrive folder, /Users/alice/Boomdrive; one crew, the runner's
+# account, Pending You's and portless's switches, no option of
 # Plannotator's, a host's own Plannotator, the profile, the two agents, the
 # module off and imported twice, a host's own values, the one-account check,
 # each setting left out, and the drive's repositories in both forms, neither
@@ -18,9 +17,8 @@
 # fails; the one drive `drive` writes what the same drive under `drives`
 # writes; and `drive` beside `drives`, repositories beside `drives`, or no
 # drive fails. The Mac of two drives writes its teams file as
-# nix/tests/files/developer-drives.json byte for byte, gives the set an
-# account for each drive, each with the one state repository and no
-# control plane, revive each
+# nix/tests/files/developer-drives.json byte for byte, gives the runner an
+# account for each drive, each with the one state repository, revive each
 # drive's session, and each drive the Boomdrive folder; and the
 # one-account check, failing for oak alone, names oak and nothing of elm.
 t:
@@ -181,10 +179,10 @@ in
         )
         "the attached Mac's runner names ${builtins.toJSON (builtins.attrNames attachedAccounts)}, not the account elm with the one drive elm"
     ++
-      t.expect (attachedDrive.cloud_id or null == null)
-        "the attached Mac's account's drive elm gives cloud_id ${
+      t.expect (attachedDrive.cloud_id or null == "drv-a")
+        "the attached Mac's runner's drive elm gives cloud_id ${
           toString (attachedDrive.cloud_id or null)
-        }, which only the runner read"
+        }, not drv-a"
     ++
       t.expect (attachedDrive.repositories or null == { })
         "the attached Mac's runner's drive elm keeps ${
@@ -229,8 +227,9 @@ in
       builtins.attrNames accounts == [ "elm" ]
     ) "services.boomdrive.accounts names ${toString (builtins.attrNames accounts)}, not elm alone"
     ++ lib.optionals (accounts ? elm) (
-      t.expect (accounts.elm.control_plane == null)
-        "the account's control plane is ${toString accounts.elm.control_plane}, which only the runner read"
+      t.expect (
+        accounts.elm.control_plane == "crew"
+      ) "the account's control plane is ${toString accounts.elm.control_plane}, not crew"
       ++
         t.expect (accounts.elm.state_repository == "alice/crew-state")
           "the account's state repository is ${toString accounts.elm.state_repository}, not alice/crew-state"
@@ -512,8 +511,8 @@ in
     ++ lib.concatMap (
       account:
       t.expect (
-        (twoAccounts.${account}.control_plane or null) == null
-      ) "the account ${account} names a control plane, which only the runner read"
+        (twoAccounts.${account}.control_plane or null) == "crew"
+      ) "the account ${account}'s control plane is not crew"
       ++ t.expect (
         (twoAccounts.${account}.state_repository or null) == "alice/crew-state"
       ) "the account ${account}'s state repository is not alice/crew-state"
@@ -530,10 +529,8 @@ in
       }
     ) "the drive elm does not keep alice's notes and app, in that order"
     ++
-      t.expect (((drive "oak" "oak").cloud_id or null) == null)
-        "the drive oak gives cloud_id ${
-          toString ((drive "oak" "oak").cloud_id or null)
-        }, which only the runner read"
+      t.expect (((drive "oak" "oak").cloud_id or null) == "drv-b")
+        "the drive oak gives cloud_id ${toString ((drive "oak" "oak").cloud_id or null)}, not drv-b"
     ++
       t.expect (((drive "oak" "oak").repositories or null) == { })
         "the drive oak keeps ${
