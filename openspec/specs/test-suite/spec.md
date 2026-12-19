@@ -56,11 +56,11 @@ Every test SHALL pass when the whole suite runs in parallel exactly as when it r
 
 ### Requirement: An agent runs only the tests its change affects
 
-A coder building or fixing a change, and a verify checking one, SHALL run only the tests its change affects, or tests it names, and never the whole suite by hand; sluice SHALL run no test on a submission. CLAUDE.md and the coder's, verify's and construct's briefs SHALL say so, and a change's tasks SHALL end with the tests it affects green, not the whole suite.
+A coder building or fixing a change, and a verify checking one, SHALL run only the tests its change affects, or tests it names, and never the whole suite by hand; sluice SHALL run the fast tier, the logic tier and the mod's cases, and no slow tier on a submission. CLAUDE.md and the coder's, verify's and construct's briefs SHALL say so, and a change's tasks SHALL end with the tests it affects green, not the whole suite.
 
 #### Scenario: A coder checks its work
 - **WHEN** a coder in a unit's place wants to know its change is green
-- **THEN** CLAUDE.md tells it to run the suite for the tests its change affects, with uncommitted edits counted, once before its merge, and that sluice runs no test
+- **THEN** CLAUDE.md tells it to run the suite for the tests its change affects, with uncommitted edits counted, once before its merge, and that sluice runs the fast tier and no slow tier
 
 #### Scenario: A change touching only one test
 - **WHEN** a coder's change edits only `tests/t-merge.sh`, on a bolt that holds nothing main doesn't, and it runs the affected tests
@@ -139,7 +139,7 @@ A task SHALL be replayed from moon's cache, without running the test, when its i
 
 #### Scenario: A submission replays nothing
 - **WHEN** a unit is submitted to its bolt, or a bolt to main
-- **THEN** sluice runs each `check-static` task the change affects afresh, since crew's policy accepts no replay, and runs no test
+- **THEN** sluice runs each `check-static` and `check-fast` task the change affects afresh, since crew's policy accepts no replay, and no slow tier
 
 #### Scenario: A test-only edit reruns one test
 - **WHEN** only `tests/t-merge.sh` changed since a run that passed

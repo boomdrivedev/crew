@@ -19,8 +19,9 @@ names on a `# Reads:` line of its opening comment (a directory as everything und
 test's input only when it names it: plugin/hooks when it starts an agent, since the stub claude runs the
 session-start hook; plugin/roles when it renders a brief; board.py, page.py, page.html and sites.py when it
 runs them. moon replays a task whose inputs are unchanged since a pass, so an input left out could replay a stale
-pass. sluice runs no test: crew's policy requires #check-static alone of every branch (.config/sluice.toml), and
-takes no replay of those.
+pass. Every task is tagged check-full, and the logic tier and the mod check-fast too (FAST), which crew's policy
+requires of every branch beside #check-static (.config/sluice.toml), taking no replay of those; the contract tier and
+the end-to-end tests are in no gate.
 
 Every test task is a `script:`, to which moon passes no argument after `--` and whose key holds none, so it always runs
 its whole tier, its mod cases or its one test, and only a whole run writes its state: moon 2.6.1, under the read-only
@@ -76,6 +77,11 @@ VENV = (["/tests/pyproject.toml", "/tests/uv.lock", "/.prototools", "/.moon/tool
 # hooks file that load it, its cases and the runner, in a checkout that has the runner.
 MOD = (["/plugin/hooks/status.js", "/plugin/hooks/hooks.json", "/plugin/.claude-plugin/plugin.json", "/plugin/tsconfig.json",
         "/plugin/tests/**/*", "/tests/mod"] + TOOLCHAIN if os.path.isfile(os.path.join(TESTS, "mod")) else None)
+# The tasks tagged check-fast as well, which every branch's gate requires beside check-static (.config/sluice.toml):
+# the logic tier, crew's decisions on plain facts with no process started, and the mod's own cases, with no session or
+# model (tests.11). The contract tier and the end-to-end tests run real tools or the crew command on its stubs, so they
+# stay check-full alone, out of every gate, for agents and people to run by hand.
+FAST = {"logic", "mod"}
 HEADER = """\
 # Written by tests/moon-tasks from tests/t-*.sh and the pytest tiers; never edited by hand. After adding or removing a test, or changing
 # what one reads (its `# Reads:` line), run tests/moon-tasks and commit this file: tests/suite refuses to run while
@@ -163,6 +169,11 @@ def undeclared(name, text, inputs):
     return [f"{name} reads {p}, which its task's inputs don't name: add it to the test's # Reads: line" for p in out]
 
 
+def tags(name):
+    """A task's tags: check-full for every one, and check-fast too for the gate's fast tier (FAST)."""
+    return "check-full, check-fast" if name in FAST else "check-full"
+
+
 def tasks():
     """The tasks this writes, as {name: block text}, and each read of a test's that its inputs leave out."""
     blocks, problems = {}, []
@@ -172,7 +183,7 @@ def tasks():
                         f"    script: 'python3 -m pytest -q -p no:cacheprovider {folder}'\n"
                         + (f"    deps: ['~:venv']\n" if VENV else "") +
                         f"    inputs: [{', '.join(repr(i) for i in inputs)}]\n"
-                        f"    tags: [check-full]\n"
+                        f"    tags: [{tags(name)}]\n"
                         f"    options: {{ runFromWorkspaceRoot: true }}\n")
     if TIERS:
         blocks["test-files"] = (f"  test-files:\n"
@@ -188,7 +199,7 @@ def tasks():
         blocks["mod"] = (f"  mod:\n"
                          f"    script: 'tests/mod'\n"
                          f"    inputs: [{', '.join(repr(i) for i in MOD)}]\n"
-                         f"    tags: [check-full]\n"
+                         f"    tags: [{tags('mod')}]\n"
                          f"    options: {{ runFromWorkspaceRoot: true }}\n")
     for name, path in tests():
         with open(path) as f:

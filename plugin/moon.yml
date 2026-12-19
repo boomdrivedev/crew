@@ -1,9 +1,10 @@
 $schema: 'https://moonrepo.dev/schemas/project.json'
 
 # crew's plugin, as far as it is Python: the modules under lib/ and the four hooks written in Python, which ruff.toml
-# names. Each check is one task, tagged check-full, so tests/suite runs it beside crew's suite, and check-static, the
-# one tag sluice requires of every branch (.config/sluice.toml), so a change to the plugin's Python runs them at every
-# merge and a landing carries sluice's tested trailer, which timber's publish takes (.github/workflows/release.yml).
+# names. Each check is one task, tagged check-full, so tests/suite runs it beside crew's suite, and check-static, which
+# sluice requires of every branch beside check-fast (.config/sluice.toml), so a change to the plugin's Python runs them
+# at every merge and a landing carries sluice's tested trailer, which timber's publish takes
+# (.github/workflows/release.yml).
 # Each runs from the plugin's folder with the tools crew's devenv shell carries, ruff and mypy, and writes no cache. A
 # task's inputs are the files it reads, ruff's and mypy's settings, and the shell that pins their versions.
 language: 'python'

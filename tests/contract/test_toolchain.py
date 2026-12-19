@@ -8,8 +8,8 @@ moon project nix's four tasks, each tagged check-full, which tests/suite selects
 deadnix the shell carries, and read the flake's inputs where the shell fetched them, by CREW_FLAKE_INPUTS, with no
 network (flake.3, nix/moon.yml, nix/check.sh). The plugin's checks are the moon project plugin's three, format, lint
 and typecheck, each tagged check-full, run by the ruff and mypy the shell carries (plugin/moon.yml). The format, lint
-and typecheck of both projects are crew's static checks, tagged check-static, the one tag sluice's #check-static,
-which every branch of crew's policy requires alone, selects."""
+and typecheck of both projects are crew's static checks, tagged check-static, and the logic tier and the mod's cases
+its fast tier, tagged check-fast, the two tags every branch of crew's policy requires."""
 import json
 import os
 import pathlib
@@ -103,15 +103,23 @@ def test_moon_gives_the_project_nix_its_four_checks_each_tagged_check_full():
     assert not untagged, f"the project nix's {untagged} carry no check-full tag"
 
 
-def test_the_static_checks_sluice_requires_are_the_flakes_and_the_plugins_format_lint_and_typecheck_alone():
-    """Every branch of crew's policy requires #check-static alone, and sluice's #check-static resolves to every project's
-    check-static tasks, so no test runs in a gate only while moon, in crew's checkout, gives that tag to the projects
-    nix's and plugin's format, lint and typecheck and to no other task (merge-gate, the user's word of 2026-12-03)."""
+def test_the_gate_requires_the_static_checks_and_the_fast_tier_alone():
+    """Every branch of crew's policy requires #check-static and #check-fast alone, and sluice resolves each to every
+    project's tasks of that tag, so the gate runs the static checks and the fast tier and no slow tier only while moon,
+    in crew's checkout, gives check-static to the projects nix's and plugin's format, lint and typecheck and to no other
+    task, and check-fast to the logic tier and the mod's cases and to no other task (merge-gate; the person's word of
+    2026-12-18, "Agents shouldn't be running by hand. They need to be part of the merge sluice gate"; the user's of
+    2026-12-03, "we do not want the slow tests running anywhere")."""
     root = pathlib.Path(__file__).resolve().parents[2]
-    static = sorted(f"{project}:{name}" for project, tasks in tasks_of().items() for name, tags in tasks.items()
+    tasks = tasks_of()
+    static = sorted(f"{project}:{name}" for project, named in tasks.items() for name, tags in named.items()
                     if "check-static" in tags)
     assert static == ["nix:format", "nix:lint", "nix:typecheck", "plugin:format", "plugin:lint", "plugin:typecheck"], \
         f"moon tags {static} check-static"
+    fast = sorted(f"{project}:{name}" for project, named in tasks.items() for name, tags in named.items()
+                  if "check-fast" in tags)
+    assert fast == ["tests:logic", "tests:mod"], f"moon tags {fast} check-fast"
     policy = tomllib.loads((root / ".config" / "sluice.toml").read_text())
     required = {name: branch.get("required") for name, branch in policy["branches"].items()}
-    assert required and all(r == ["#check-static"] for r in required.values()), f"crew's policy requires {required}"
+    assert required and all(r == ["#check-static", "#check-fast"] for r in required.values()), \
+        f"crew's policy requires {required}"
