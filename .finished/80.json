@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 80,
+  "branch": "main",
+  "head": "3f5e01a195aa04b7994a9b74d2c239784c25036e",
+  "from": {
+    "agent": "bolt/a-drives-decisions-are-kept-in-boom",
+    "worktree": "pull/405",
+    "head": "bolt/a-drives-decisions-are-kept-in-boom"
+  },
+  "submitted": "2026-12-15T00:49:33Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "5a82586311401351c0a18147ed375ac41cbc224f",
+    "on": "2cd51b133d795a9be8653121c14b48448529c2f0",
+    "submissions": [
+      80
+    ]
+  },
+  "result": "passed",
+  "landed_as": "84b0e84824a7cbff25c6bd06c9b976d67d27acbc",
+  "subject": "bolt/a-drives-decisions-are-kept-in-boom",
+  "under_test_ms": 25000,
+  "span": "00-e4dc442fed98a95ab6790ed6b11642e3-c8c15cf59c29641d-01"
+}

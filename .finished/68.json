@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 68,
+  "branch": "main",
+  "head": "d6beba1dd7a762c48da73ff4882901379dd97e47",
+  "from": {
+    "agent": "bolt/a-mac-runs-the-drives-its-person-picks",
+    "worktree": "pull/397",
+    "head": "bolt/a-mac-runs-the-drives-its-person-picks"
+  },
+  "submitted": "2026-12-13T20:13:48Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 2,
+  "state": "landed",
+  "tested": {
+    "combination": "8f60f054a95f7b34597fcc23f8e49fdf1dfef1ec",
+    "on": "d267056b51fb9e536ca24b932cbd0bd928446a8a",
+    "submissions": [
+      68
+    ]
+  },
+  "result": "passed",
+  "landed_as": "cfc002dacf809dd8e7b931bed5a2fa28b1029668",
+  "subject": "bolt/a-mac-runs-the-drives-its-person-picks",
+  "under_test_ms": 24000,
+  "span": "00-f9275d7776901139855b94e2e8179307-3eaa2e1248781ded-01"
+}

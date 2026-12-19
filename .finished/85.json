@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 85,
+  "branch": "main",
+  "head": "fb811a5586a194d15a0cda52eeec1771162473fc",
+  "from": {
+    "agent": "bolt/crew-publishes-in-one-step-of-timbers-action",
+    "worktree": "pull/409",
+    "head": "bolt/crew-publishes-in-one-step-of-timbers-action"
+  },
+  "submitted": "2026-12-16T14:30:52Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "c9bf9eb1cf9047662f553cb2865b421657f48877",
+    "on": "58a821381eab0154cdd30c55b80d5542892e6f86",
+    "submissions": [
+      85
+    ]
+  },
+  "result": "passed",
+  "landed_as": "63b21f8215e3374cd7ab9826724983f343d6d480",
+  "subject": "bolt/crew-publishes-in-one-step-of-timbers-action",
+  "under_test_ms": 31000,
+  "span": "00-ac82184a3cdd26470a08efbc3b03795c-9f90ed1c1cd2f602-01"
+}

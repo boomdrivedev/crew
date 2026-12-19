@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 86,
+  "branch": "main",
+  "head": "9dafd378cf521bd39c6a2e785dd8e9c9991e395e",
+  "from": {
+    "agent": "fix/main--a-sent-back-batch-holds-its-bolts",
+    "worktree": "pull/410",
+    "head": "fix/main--a-sent-back-batch-holds-its-bolts"
+  },
+  "submitted": "2026-12-16T17:40:53Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "bf5460a32a51505364de58aa3d2b7d2ba3aa84df",
+    "on": "63b21f8215e3374cd7ab9826724983f343d6d480",
+    "submissions": [
+      86
+    ]
+  },
+  "result": "passed",
+  "landed_as": "fef371aa85d592c2209e44450a8e03b2716127f6",
+  "subject": "fix/main--a-sent-back-batch-holds-its-bolts",
+  "under_test_ms": 33000,
+  "span": "00-65c35392eca7fe1bfe36983519d41e34-3a6408ddf78098e3-01"
+}

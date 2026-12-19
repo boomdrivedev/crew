@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 78,
+  "branch": "main",
+  "head": "f2635541721965397648801c79dfe364c2553652",
+  "from": {
+    "agent": "fix/main--an-amendment-never-drops-a-live-place",
+    "worktree": "pull/404",
+    "head": "fix/main--an-amendment-never-drops-a-live-place"
+  },
+  "submitted": "2026-12-14T23:45:10Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "98f7f9931867aeeff4774a846012933f03bc2554",
+    "on": "7e3cfafd61f990f2a660b989dda3a70d80cc2277",
+    "submissions": [
+      78
+    ]
+  },
+  "result": "passed",
+  "landed_as": "2cd51b133d795a9be8653121c14b48448529c2f0",
+  "subject": "fix/main--an-amendment-never-drops-a-live-place",
+  "under_test_ms": 30000,
+  "span": "00-98dab133f91b2e2e1b4d64d4be2fe2d2-c688f1e7107a762c-01"
+}

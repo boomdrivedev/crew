@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 65,
+  "branch": "main",
+  "head": "4fa6f2015c953a11dbcd20146fed7e2142aac349",
+  "from": {
+    "agent": "bolt/crew-is-released-by-timbers-publish",
+    "worktree": "pull/396",
+    "head": "bolt/crew-is-released-by-timbers-publish"
+  },
+  "submitted": "2026-12-13T18:59:42Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "c44db5c3f416f39fb6f6baf91ff8a88e63728b38",
+    "on": "f88fc2eec6b953c83571c863719c2171bd43a9f3",
+    "submissions": [
+      65
+    ]
+  },
+  "result": "passed",
+  "landed_as": "d267056b51fb9e536ca24b932cbd0bd928446a8a",
+  "subject": "bolt/crew-is-released-by-timbers-publish",
+  "under_test_ms": 41000,
+  "span": "00-0d742f82c3b17f202b150be5c6dd4320-c81aa35f424f74f1-01"
+}

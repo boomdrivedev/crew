@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 57,
+  "branch": "main",
+  "head": "00e63a2eeb0666b2364e2f86fe212244618807e8",
+  "from": {
+    "agent": "bolt/crew-sets-flume-up-on-every-machine",
+    "worktree": "pull/393",
+    "head": "bolt/crew-sets-flume-up-on-every-machine"
+  },
+  "submitted": "2026-12-12T01:00:26Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "644b47b318d93c62f868506957676af7480cb65d",
+    "on": "b38e5724173ae23aacb4348c8c92d4e8f79e0367",
+    "submissions": [
+      57
+    ]
+  },
+  "result": "passed",
+  "landed_as": "d9caf96a405e0ad0903064ef87c3ea9cd44b54ea",
+  "subject": "bolt/crew-sets-flume-up-on-every-machine",
+  "under_test_ms": 33000,
+  "span": "00-2045c5f039d36e71090fb8e5b2debca3-8980e7f446e00c5c-01"
+}

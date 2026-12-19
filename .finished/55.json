@@ -1,0 +1,26 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 55,
+  "branch": "main",
+  "head": "7972b19085eee68e5e07a457e56107b74f743471",
+  "from": {
+    "agent": "bolt/the-setup-offers-the-drives-repositories",
+    "worktree": "pull/392",
+    "head": "bolt/the-setup-offers-the-drives-repositories"
+  },
+  "submitted": "2026-12-12T00:42:27Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "landed_as": "b38e5724173ae23aacb4348c8c92d4e8f79e0367",
+  "subject": "bolt/the-setup-offers-the-drives-repositories",
+  "beside": true,
+  "covered_by": {
+    "at": "0b51c76e2d326f6c4e0d5110555d77e07d9615fa",
+    "result": "passed",
+    "ran": 0,
+    "replayed": 3
+  },
+  "span": "00-c9bf21945f09ce5185c55d9cc96530e0-1efc86dd494ff74b-01"
+}

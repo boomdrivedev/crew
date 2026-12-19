@@ -1,0 +1,26 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 81,
+  "branch": "main",
+  "head": "60890488189b34708aea7cf1bb34c6f9116d2c22",
+  "from": {
+    "agent": "fix/main--the-release-job-has-the-moon-timber-reads-the-build-with",
+    "worktree": "pull/406",
+    "head": "fix/main--the-release-job-has-the-moon-timber-reads-the-build-with"
+  },
+  "submitted": "2026-12-15T01:31:23Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "landed_as": "e259d0da3117cfccdadec8b430f1c7c341d5c64c",
+  "subject": "fix/main--the-release-job-has-the-moon-timber-reads-the-build-with",
+  "beside": true,
+  "covered_by": {
+    "at": "84b0e84824a7cbff25c6bd06c9b976d67d27acbc",
+    "result": "passed",
+    "ran": 0,
+    "replayed": 4
+  },
+  "span": "00-3db4015d0c76d8cb0fea3387507d321a-91d938e0ad4bb254-01"
+}

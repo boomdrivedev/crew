@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 75,
+  "branch": "main",
+  "head": "7b18019efd17b961ec8122f3d7f71fa0085923d2",
+  "from": {
+    "agent": "bolt/crews-plugin-is-checked-and-released",
+    "worktree": "pull/402",
+    "head": "bolt/crews-plugin-is-checked-and-released"
+  },
+  "submitted": "2026-12-14T21:00:34Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "422c43704a493c8176ef9dae4171f03abb4df780",
+    "on": "d3d8dc1829e60c5b03e9e722e05693431a5becd5",
+    "submissions": [
+      75
+    ]
+  },
+  "result": "passed",
+  "landed_as": "76582f4425d7b2514e9d70103f1d4ae1e8d6aaa2",
+  "subject": "bolt/crews-plugin-is-checked-and-released",
+  "under_test_ms": 32000,
+  "span": "00-89e2e31750aaba27ddbca37770d5cea0-dc6bdbcf876fdd47-01"
+}

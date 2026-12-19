@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 52,
+  "branch": "main",
+  "head": "e066c8e585bd382ab67f871f0765dfdd805650d4",
+  "from": {
+    "agent": "fix/main--boomdrive-crew-takes-boomdrive-v0-55-9",
+    "worktree": "pull/390",
+    "head": "fix/main--boomdrive-crew-takes-boomdrive-v0-55-9"
+  },
+  "submitted": "2026-12-12T00:00:36Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "890a218fce55de4d0376111975e512079b46ad0d",
+    "on": "7396d701f2a8ae32a4927818c7b9f38f20fa2d7b",
+    "submissions": [
+      52
+    ]
+  },
+  "result": "passed",
+  "landed_as": "e07470f2cec1538b76ecec6e017f672a40bde29d",
+  "subject": "fix/main--boomdrive-crew-takes-boomdrive-v0-55-9",
+  "under_test_ms": 45000,
+  "span": "00-ea3c2313c2c0d1bb3e94a90118bfe344-ef78261f3ad5b50e-01"
+}

@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 87,
+  "branch": "main",
+  "head": "a6c60301ff095c72902121c1d30b2c7b05576ca4",
+  "from": {
+    "agent": "fix/main--a-left-bolt-stays-left-whatever-moves-its-head",
+    "worktree": "pull/411",
+    "head": "fix/main--a-left-bolt-stays-left-whatever-moves-its-head"
+  },
+  "submitted": "2026-12-17T15:24:35Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "8578c0eb48ed2bb9af6e7dd34d16f2d33495d2fc",
+    "on": "fef371aa85d592c2209e44450a8e03b2716127f6",
+    "submissions": [
+      87
+    ]
+  },
+  "result": "passed",
+  "landed_as": "24e1313a0b3be741b6a95b43d86f142163ac52e4",
+  "subject": "fix/main--a-left-bolt-stays-left-whatever-moves-its-head",
+  "under_test_ms": 22000,
+  "span": "00-ba3493eb9651a13a1071106a139c2d19-c37ddf167eedcefd-01"
+}

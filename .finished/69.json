@@ -1,0 +1,26 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 69,
+  "branch": "main",
+  "head": "1999ef35e49f6bbdf4d4ae9b1ae5949edf58193b",
+  "from": {
+    "agent": "fix/main--an-amendment-retries-the-places-own-stage",
+    "worktree": "pull/398",
+    "head": "fix/main--an-amendment-retries-the-places-own-stage"
+  },
+  "submitted": "2026-12-14T17:32:42Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "landed_as": "92d58eda9ab6ad2ea1a069a217945867b828e0b7",
+  "subject": "fix/main--an-amendment-retries-the-places-own-stage",
+  "beside": true,
+  "covered_by": {
+    "at": "cfc002dacf809dd8e7b931bed5a2fa28b1029668",
+    "result": "passed",
+    "ran": 0,
+    "replayed": 3
+  },
+  "span": "00-ab1ff75f6ba8bad5ab58e06230a627dd-5d119c19e18521f8-01"
+}

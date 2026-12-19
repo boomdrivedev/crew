@@ -1,0 +1,27 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 19,
+  "branch": "main",
+  "head": "d796c69922a9001fbdf318f20d18e28486563604",
+  "from": {
+    "agent": "fix/main--a-role-comes-up-once-flume-answers",
+    "worktree": "pull/364",
+    "head": "fix/main--a-role-comes-up-once-flume-answers"
+  },
+  "submitted": "2026-12-05T03:21:58Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "f5c01ea49bb7cc90603f138ed55ae05f445ff05a",
+    "on": "43f03fefbd7827bdd8946f76f9dd2fcb38a3519c",
+    "submissions": [
+      19
+    ]
+  },
+  "result": "passed",
+  "landed_as": "d4cb5f9dc7c924abf5d150dec9d52a777a999990",
+  "subject": "fix/main--a-role-comes-up-once-flume-answers",
+  "under_test_ms": 31000
+}

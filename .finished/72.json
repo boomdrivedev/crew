@@ -1,0 +1,26 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 72,
+  "branch": "main",
+  "head": "6bda67c508c1320c959eb8cc63850a302823a66e",
+  "from": {
+    "agent": "fix/main--the-release-job-prints-timbers-refusal",
+    "worktree": "pull/401",
+    "head": "fix/main--the-release-job-prints-timbers-refusal"
+  },
+  "submitted": "2026-12-14T20:18:44Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "landed_as": "d3d8dc1829e60c5b03e9e722e05693431a5becd5",
+  "subject": "fix/main--the-release-job-prints-timbers-refusal",
+  "beside": true,
+  "covered_by": {
+    "at": "cfc002dacf809dd8e7b931bed5a2fa28b1029668",
+    "result": "passed",
+    "ran": 0,
+    "replayed": 3
+  },
+  "span": "00-7b4dbe883e8c0c1c12d5c40d4baf051d-ad0cc2fca27a12cc-01"
+}

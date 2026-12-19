@@ -1,0 +1,25 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 23,
+  "branch": "main",
+  "head": "a53dec9c8fe21d3882bcfaffd95db0c3bfdd807d",
+  "from": {
+    "agent": "fix/main--boom-checks-a-proposals-claims",
+    "worktree": "pull/368",
+    "head": "fix/main--boom-checks-a-proposals-claims"
+  },
+  "submitted": "2026-12-07T13:40:50Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "landed_as": "070948b6e567123b84ae40b3590812d445f8554c",
+  "subject": "fix/main--boom-checks-a-proposals-claims",
+  "beside": true,
+  "covered_by": {
+    "at": "9e8ad5d8daed3c9307260dd0eb008ab45a66b240",
+    "result": "passed",
+    "ran": 0,
+    "replayed": 3
+  }
+}
