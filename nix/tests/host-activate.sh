@@ -2,9 +2,11 @@
 # The cases of boomdrive-crew's activation steps for the runner and crew's
 # companions, nix/modules/host-activate.sh, which nix/check.sh test runs
 # beside the evaluated ones (Boom:
-# a-host-that-runs-crew-takes-the-boomdrive-crew-flake): Boomdrive
-# v0.49.2's cases of its activate.sh's `link`, `keep`, `pendingyou` and
-# `claude` steps and of its plugin-dirs.sh, now
+# a-host-that-runs-crew-takes-the-boomdrive-crew-flake@468d6031a6fa): the
+# cases of `unlink`, which removes crew's old link of the runner's file,
+# and of `stop`, which stops a runner unit still running; Boomdrive
+# v0.49.2's cases of its activate.sh's `pendingyou` and `claude` steps and
+# of its plugin-dirs.sh, now
 # nix/modules/companions/plugin-dirs.sh, carried, and the cases of the
 # move off Boomdrive's marketplace and of a plugin crew's marketplace no
 # longer lists. Each runs the step by sh in a scratch
@@ -33,7 +35,6 @@ fresh() {
   target=$home/.config/boomdrive/config.toml
   aside=$target.before-nix
   calls=$dir/calls
-  program=$dir/store/boomdrive/bin/boomdrive
   mkdir -p "$home" "$dir/store" "$dir/bin"
   echo 'repositories = []' >"$file"
   echo alice >"$dir/user"
@@ -110,131 +111,91 @@ unasked() {
   ! asked "$1"
 }
 
-named="An empty home"
+named="crew's old link"
 fresh
-run link "$file"
-expect "$named" "link exits $status: $err" [ "$status" -eq 0 ]
-expect "$named" "$target is no link to $file" linked
-expect "$named" "link says \"$out\", not that it linked $target" \
-  [ "$out" = "crew: linked $target to $file" ]
-expect "$named" "link moved something aside" missing "$aside"
+mkdir -p "$(dirname "$target")"
+ln -s /nix/store/abc-boomdrive-config.toml "$target"
+run unlink
+expect "$named" "unlink exits $status: $err" [ "$status" -eq 0 ]
+expect "$named" "$target stands" missing "$target"
+expect "$named" "unlink says \"$out\", not that it removed $target" \
+  [ "$out" = "crew: removed $target, the link to the runner's file crew's flake made: crew carries its requests itself" ]
 quiet "$named"
 
 named="A person's own file"
 fresh
 mkdir -p "$(dirname "$target")"
 echo 'repositories = ["example/own"]' >"$target"
-run link "$file"
-expect "$named" "link exits $status: $err" [ "$status" -eq 0 ]
-expect "$named" "$target is no link to $file" linked
-expect "$named" "$aside does not hold the person's file" \
-  holds "$aside" 'repositories = ["example/own"]'
-expect "$named" "link says \"$out\", not both paths" \
-  [ "$out" = "crew: moved $target to $aside
-crew: linked $target to $file" ]
+run unlink
+expect "$named" "unlink exits $status: $err" [ "$status" -eq 0 ]
+expect "$named" "unlink changed $target" holds "$target" 'repositories = ["example/own"]'
+expect "$named" "unlink says \"$out$err\"" [ -z "$out$err" ]
 quiet "$named"
 
-fresh
-mkdir -p "$target"
-echo 'kept' >"$target/inside"
-run link "$file"
-expect "$named" "link of a folder exits $status: $err" [ "$status" -eq 0 ]
-expect "$named" "$target is no link to $file, where a folder was" linked
-expect "$named" "$aside does not hold the person's folder" holds "$aside/inside" kept
-quiet "$named"
-
-named="Already linked"
+named="A link elsewhere"
 fresh
 mkdir -p "$(dirname "$target")"
 ln -s "$file" "$target"
-run link "$file"
-expect "$named" "link exits $status: $err" [ "$status" -eq 0 ]
+run unlink
+expect "$named" "unlink exits $status: $err" [ "$status" -eq 0 ]
 expect "$named" "$target is no link to $file" linked
-expect "$named" "link says \"$out$err\"" [ -z "$out$err" ]
-expect "$named" "link moved something aside" missing "$aside"
-quiet "$named"
-
-named="A link to another file"
-fresh
-mkdir -p "$(dirname "$target")"
-ln -s "$dir/store/another.toml" "$target"
-run link "$file"
-expect "$named" "link exits $status: $err" [ "$status" -eq 0 ]
-expect "$named" "$target is no link to $file" linked
-expect "$named" "link says \"$out\", not that it linked $target" \
-  [ "$out" = "crew: linked $target to $file" ]
-expect "$named" "link moved the other link aside" missing "$aside"
+expect "$named" "unlink says \"$out$err\"" [ -z "$out$err" ]
 quiet "$named"
 
 named="A file moved aside before"
 fresh
 mkdir -p "$(dirname "$target")"
-echo 'repositories = ["example/own"]' >"$target"
+ln -s /nix/store/abc-boomdrive-config.toml "$target"
 echo 'repositories = ["example/older"]' >"$aside"
-run link "$file"
-expect "$named" "link exits $status, not 1" [ "$status" -eq 1 ]
-expect "$named" "link changed $target" holds "$target" 'repositories = ["example/own"]'
-expect "$named" "link changed $aside" holds "$aside" 'repositories = ["example/older"]'
-expect "$named" "link's refusal \"$err\" names not both paths" \
-  names "$err" "$target" "$aside"
-expect "$named" "link says \"$out\"" [ -z "$out" ]
+run unlink
+expect "$named" "unlink exits $status: $err" [ "$status" -eq 0 ]
+expect "$named" "$target stands" missing "$target"
+expect "$named" "unlink changed $aside" holds "$aside" 'repositories = ["example/older"]'
 quiet "$named"
 
-named="Not running"
+named="Nothing there"
 fresh
-run keep alice "$program" run --config "$file"
-expect "$named" "keep exits $status: $err" [ "$status" -eq 0 ]
-expect "$named" "keep did not start the unit: $(called)" asked start
-expect "$named" "keep restarted the unit" unasked restart
-expect "$named" "keep says \"$out\", not that it started the unit" \
-  [ "$out" = "crew: started boomdrive.service" ]
+run unlink
+expect "$named" "unlink exits $status: $err" [ "$status" -eq 0 ]
+expect "$named" "unlink says \"$out$err\"" [ -z "$out$err" ]
+expect "$named" "unlink made something in the home" missing "$home/.config"
+quiet "$named"
 
-named="Nothing changed"
+named="unlink's usage"
+fresh
+run unlink "$file"
+expect "$named" "unlink with a file exits $status, not 2" [ "$status" -eq 2 ]
+
+named="A runner still running"
 fresh
 echo 4242 >"$dir/MainPID"
-echo "$program run --config $file" >"$dir/args"
-run keep alice "$program" run --config "$file"
-expect "$named" "keep exits $status: $err" [ "$status" -eq 0 ]
-expect "$named" "keep read no command line of the unit's process 4242: $(called)" \
-  grep -q '^ps .*-p 4242$' "$calls"
-expect "$named" "keep started the unit" unasked start
-expect "$named" "keep restarted the unit" unasked restart
-expect "$named" "keep says \"$out$err\"" [ -z "$out$err" ]
+run stop alice
+expect "$named" "stop exits $status: $err" [ "$status" -eq 0 ]
+expect "$named" "stop did not stop the unit: $(called)" asked stop
+expect "$named" "stop says \"$out\", not that it stopped the unit" \
+  [ "$out" = "crew: stopped boomdrive.service, a runner crew's flake no longer runs: crew carries its requests itself" ]
 
-named="A new file"
+named="No runner running"
 fresh
-echo 4242 >"$dir/MainPID"
-echo "$program run --config $dir/store/another.toml" >"$dir/args"
-run keep alice "$program" run --config "$file"
-expect "$named" "keep exits $status: $err" [ "$status" -eq 0 ]
-expect "$named" "keep did not restart the unit: $(called)" asked restart
-expect "$named" "keep started the unit" unasked start
-expect "$named" "keep says \"$out\", not that it restarted the unit and what it ran" \
-  [ "$out" = "crew: restarted boomdrive.service, which ran $program run --config $dir/store/another.toml" ]
-
-named="A new package"
-fresh
-echo 4242 >"$dir/MainPID"
-echo "$dir/store/older/bin/boomdrive run --config $file" >"$dir/args"
-run keep alice "$program" run --config "$file"
-expect "$named" "keep exits $status: $err" [ "$status" -eq 0 ]
-expect "$named" "keep did not restart the unit: $(called)" asked restart
-expect "$named" "keep started the unit" unasked start
+run stop alice
+expect "$named" "stop exits $status: $err" [ "$status" -eq 0 ]
+expect "$named" "stop stopped the unit" unasked stop
+expect "$named" "stop says \"$out$err\"" [ -z "$out$err" ]
 
 named="Another user's activation"
 fresh
 echo bob >"$dir/user"
-run keep alice "$program" run --config "$file"
-expect "$named" "keep exits $status: $err" [ "$status" -eq 0 ]
-expect "$named" "keep called $(called)" missing "$calls"
-expect "$named" "keep says \"$out$err\"" [ -z "$out$err" ]
-expect "$named" "keep made something in the home" missing "$home/.config"
+echo 4242 >"$dir/MainPID"
+run stop alice
+expect "$named" "stop exits $status: $err" [ "$status" -eq 0 ]
+expect "$named" "stop called $(called)" missing "$calls"
+expect "$named" "stop says \"$out$err\"" [ -z "$out$err" ]
 
-named="keep's usage"
+named="stop's usage"
 fresh
-run keep alice
-expect "$named" "keep with no program exits $status, not 2" [ "$status" -eq 2 ]
-expect "$named" "keep with no program called $(called)" missing "$calls"
+run stop
+expect "$named" "stop with no user exits $status, not 2" [ "$status" -eq 2 ]
+expect "$named" "stop with no user called $(called)" missing "$calls"
 
 # A case's Pending You folder's source, laid out as the module's store
 # folder is, its files read-only as the store keeps them, and the folder

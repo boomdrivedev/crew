@@ -1,7 +1,7 @@
 # The host module on NixOS, nixosModules.boomdrive-crew's own file (the
 # crew-flake spec), given `crit`: host.nix for a NixOS machine, as
-# services.crew.user, which the runner's module (nix/modules/runner)
-# gives from Boomdrive's set's user, and
+# services.crew.user, which the runner's options' module
+# (nix/modules/runner) gives from Boomdrive's set's user, and
 # crew's two jobs as systemd user services, wanted by the user's default
 # target and run for that user alone, whose manager starts at boot, the
 # set's switch making the user linger, and gives them HOME. crew's follower,
@@ -10,9 +10,12 @@
 # again whenever it ends, no more than twice a minute (state.4). The
 # revive script is a oneshot run once at each start of the user's
 # manager, never on a timer, so an agent exited on purpose stays down
-# (teams.2). Each runs with the runner's PATH, the profiles alone, then
-# ~/.local/bin, where Claude Code's installer puts `claude`, which crew
-# starts.
+# (teams.2). Each runs with the PATH Boomdrive's runner's unit ran with,
+# the profiles alone, then ~/.local/bin, where Claude Code's installer puts
+# `claude`, which crew starts; so the follower's carry passes run the
+# profiles' flume and sluice, as the runner did, since crew's flake runs no
+# runner (Boom:
+# a-host-that-runs-crew-takes-the-boomdrive-crew-flake@468d6031a6fa).
 { crit }:
 {
   config,
@@ -26,7 +29,7 @@ let
   inherit (config.services.crew) user;
   inherit (config.users.users.${user}) home;
 
-  # The runner's PATH on NixOS (nix/modules/runner/nixos.nix, `path`), then
+  # The PATH Boomdrive's runner's unit ran with on NixOS, then
   # ~/.local/bin.
   path = lib.concatStringsSep ":" [
     "/etc/profiles/per-user/${user}/bin"

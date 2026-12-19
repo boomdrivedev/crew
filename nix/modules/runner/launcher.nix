@@ -1,6 +1,6 @@
 # The Boomdrive launcher's entries for the drives of this host, which
 # boomdrive-crew imports on both platforms (Boom:
-# a-host-that-runs-crew-takes-the-boomdrive-crew-flake): the drive entries
+# a-host-that-runs-crew-takes-the-boomdrive-crew-flake@468d6031a6fa): the drive entries
 # of Boomdrive v0.49.2's nix/modules/apps.nix, carried, since Boomdrive
 # v0.65.1's launcher is the set's own with `Default stream` alone, and a
 # drive gives Flume its stream only where the runner runs (drives.nix).
@@ -12,6 +12,9 @@
 # name, beside `Default stream`; a drive of another machine has none. It
 # is given by `lib.mkDefault`, so a launcher the host gives wins. Given
 # `boomdrive`, crew's flake's input, whose launcher it overrides.
+#
+# crew's flake runs no runner: crew carries each drive's requests into
+# Flume itself (Boom: a-host-that-runs-crew-takes-the-boomdrive-crew-flake@468d6031a6fa).
 { boomdrive }:
 {
   config,

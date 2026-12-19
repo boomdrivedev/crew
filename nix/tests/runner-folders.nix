@@ -1,10 +1,12 @@
-# The host-runner spec's cases on the runner's folders and crew's kept
-# repositories (Boom: a-host-that-runs-crew-takes-the-boomdrive-crew-flake),
-# carried from Boomdrive v0.49.2's nix/tests/data-dir.nix, clone-dirs.nix
-# and kept.nix with their tables, nix/tests/files/runner/data-dirs.json,
-# clone-dirs.json and view-dirs.json, by the made-up fleet's names: the
-# rules of nix/modules/runner/data-dir.nix, clone-dir.nix and view-dir.nix
-# held to each row the runner's own tests held its rules to; the clone
+# The host-runner spec's cases on the clones' folders and crew's kept
+# repositories (Boom:
+# a-host-that-runs-crew-takes-the-boomdrive-crew-flake@468d6031a6fa),
+# carried from Boomdrive v0.49.2's nix/tests/clone-dirs.nix and kept.nix
+# with their tables, nix/tests/files/runner/clone-dirs.json and
+# view-dirs.json, by the made-up fleet's names: the data folder under the
+# user's home alone, since no job of the runner's has an environment; the
+# rules of nix/modules/runner/clone-dir.nix and view-dir.nix held to each
+# row the runner's own tests held its rules to; the clone
 # folders and crew's kept repositories in a system of boomdrive-crew; a
 # root the runner refuses failing evaluation; and a host's own kept
 # repository written beside the module's failing it too.
@@ -29,7 +31,6 @@ let
         };
       };
       services.boomdrive.accounts.own = {
-        control_plane = "crew";
         state_repository = "alder/crew-state";
         drives.birch.repositories.birch = [ "tool" ];
       };
@@ -56,18 +57,21 @@ let
     row: "the home ${row.home}, the root ${builtins.toJSON row.repository_root} and ${row.address}";
 in
 {
-  "The runner's own rule" =
-    lib.concatMap (
-      row:
-      let
-        gave = dataDirOf {
-          home = row.HOME;
-          dataHome = row.XDG_DATA_HOME;
-        };
-      in
-      t.expect (gave == row.folder)
-        "the home ${row.HOME} and XDG_DATA_HOME ${builtins.toJSON row.XDG_DATA_HOME} give ${gave}, not ${row.folder}"
-    ) (table "data-dirs")
+  "The data folder" =
+    lib.concatMap
+      (
+        home:
+        let
+          gave = dataDirOf { inherit home; };
+        in
+        t.expect (
+          gave == "/h/.local/share/boomdrive"
+        ) "the home ${home} gives ${gave}, not /h/.local/share/boomdrive"
+      )
+      [
+        "/h"
+        "/h/"
+      ]
     ++ lib.concatMap (
       row:
       let
