@@ -18,20 +18,22 @@
   inputs = {
     # Boomdrive's set at its release tag, whose module the host module
     # imports, and whose runner, `packages.<system>.boomdrive`, the runner's
-    # module runs: v0.65.1, whose runner takes each drive's cloud drive
+    # module runs: v0.65.4, whose runner takes each drive's cloud drive
     # from the repositories host.toml registers and links none by its name,
     # and passes a crew part that a change of Flume's status wakes once in
     # each 15 seconds at most, reading Flume's status once in each pass;
     # whose runner reads Flume's version from flume host's answer to its
     # hello, not from `flume --version`, and launches nothing where that
-    # answer names an older Flume than it runs with, or none;
+    # answer names an older Flume than it runs with, or none, and on macOS
+    # reads a line flume host wrote before it closed its end of the socket;
     # whose runner starts each of its processes through weir-resident's
     # child call, names its revision and its build and no version, and
     # builds from source with bindgen's libclang on every system; whose
     # set gives Flume's `[set]` the set's version and each tool's where
-    # `services.boomdrive.version` holds the set's tag, which the host
-    # module gives from this flake's lock; and whose set's
-    # Flume, v0.57.2, is Flume's package, which names no version, given
+    # `services.boomdrive.version` holds the set's tag, a beta's with its
+    # prerelease among them, which the host module gives from this flake's
+    # lock; and whose set's
+    # Flume, v0.59.1, is Flume's package, which names no version, given
     # the tag's by its `withVersion`, with `bin/flume.version` beside the
     # binary, which flume reads for its version; on nix-darwin the set's
     # signed copy of flume keeps that file beside it. Its Flume runs each
@@ -44,7 +46,11 @@
     # base's records first, so a landed place is never submitted again;
     # a retry, by `flume retry` or by the answer to a decision, first ends
     # each agent that runs in the place, as a stop ends one, so a place
-    # runs one stage entry's agents at a time; its held start on Linux
+    # runs one stage entry's agents at a time; `flume clone <owner>/<name>`
+    # prints where the host's clone of a repository is and each copy's last
+    # fetch, fetching nothing; on NixOS a memory kill in flume host's unit
+    # leaves flume host running, and status gives, as `unscoped`, why the
+    # host held an agent in no scope of its own; its held start on Linux
     # begins, under the PATH a start with no hold has; `flume confirm`
     # takes every key `flume inbox` gives; flume host's service PATH ends
     # with the user's ~/.local/bin, where Claude Code's own installer puts
@@ -83,10 +89,13 @@
     # check that runs nix in sluice's sandbox writes Nix's fetcher cache
     # and builds through the daemon
     # (a-places-checks-share-the-hosts-caches-with-the-merge-queue). Its
-    # headwater is v0.4.0. Its Rollway, v0.2.2, the family's planning tool,
-    # is installed by a switch of its own the set's switch turns on, and
-    # gives Flume its plugin's kinds as the source `rollway`, locking no
-    # kind. Its SecretSpec, from its nixpkgs, is installed by a switch of
+    # headwater is v0.4.0. Its Rollway, the family's planning tool, is the
+    # beta v0.3.1-pre.4, whose package names no version, so the set takes
+    # Rollway's version from the tag; it writes versions 1, 2, 4 and 5 of
+    # its store, and gives each bolt an owner and a promotion policy. It is
+    # installed by a switch of its own the set's switch turns on, and gives
+    # Flume its plugin's kinds, `plan` as v0.2.2 had it, as the source
+    # `rollway`, locking no kind. Its SecretSpec, from its nixpkgs, is installed by a switch of
     # its own the set's switch turns on, and its user-global file is
     # written only where a host names `services.boomdrive.secretspec.provider`
     # and a user has none. Its agents' two users,
@@ -108,7 +117,7 @@
     # a pane Flume opens runs Flume's pane shell on Linux as on macOS.
     # Its set holds no crew, so the lock holds one crew, this flake's. Its
     # inputs stay as Boomdrive locks them.
-    boomdrive.url = "github:boomdrivedev/boomdrive/v0.65.1";
+    boomdrive.url = "github:boomdrivedev/boomdrive/v0.65.4";
     # Boomdrive's nixpkgs, so crew's package is built from the same nixpkgs
     # as the set's, whose paths the family's cache holds (Boomdrive core.47).
     nixpkgs.follows = "boomdrive/nixpkgs";
