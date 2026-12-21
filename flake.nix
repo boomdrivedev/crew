@@ -18,7 +18,7 @@
   inputs = {
     # Boomdrive's set at its release tag, whose module the host module
     # imports, and whose runner, `packages.<system>.boomdrive`, the runner's
-    # module runs: v0.65.5, whose runner takes each drive's cloud drive
+    # module runs: v0.65.6, whose runner takes each drive's cloud drive
     # from the repositories host.toml registers and links none by its name,
     # and passes a crew part that a change of Flume's status wakes once in
     # each 15 seconds at most, reading Flume's status once in each pass;
@@ -33,7 +33,7 @@
     # `services.boomdrive.version` holds the set's tag, a beta's with its
     # prerelease among them, which the host module gives from this flake's
     # lock; and whose set's
-    # Flume, v0.59.1, is Flume's package, which names no version, given
+    # Flume, v0.60.0, is Flume's package, which names no version, given
     # the tag's by its `withVersion`, with `bin/flume.version` beside the
     # binary, which flume reads for its version; on nix-darwin the set's
     # signed copy of flume keeps that file beside it. Its Flume runs each
@@ -60,7 +60,11 @@
     # `[host] sources` names as the drive's source `headwater-follows`,
     # through the inbox `[host] inbox` names; and flume host takes the
     # work the cloud offers under a lease, its `[host] clones` unset unless
-    # a host sets it. Its Rex, which Flume's Rex profile drives, is 1.0.1.
+    # a host sets it. flume host keeps a main checkout of each repository a
+    # drive of the accounts' host.toml keeps only where the managed layer
+    # names both `[host] clones` and `[host] main_checkouts`, its module's
+    # `host.main_checkouts`, which the set leaves unset and crew's modules
+    # set nowhere, so a runner of this flake's keeps each view alone. Its Rex, which Flume's Rex profile drives, is 1.0.1.
     # Its set's boom is v0.45.2, whose package names no version, given the
     # tag's by its `withVersion`, with `bin/boom.version` beside the binary,
     # which boom reads, so a newer command asks an older `boom host` to end;
@@ -73,7 +77,7 @@
     # variable, `services.flume.settings.agents.drive_variables =
     # [ "BOOM_DRIVE" ]`, so each agent runs boom against its place's drive
     # (flumes-agents-take-booms-drive-variable-where-boom-is-on); a host's
-    # own list, `[ ]` among them, replaces it. Its sluice is v0.138.8, whose
+    # own list, `[ ]` among them, replaces it. Its sluice is v0.138.10, whose
     # package names no version, given the tag's by its `withVersion`, with
     # `bin/sluice.version` beside the binaries, which sluice reads, and
     # whose `sluice --version` names its revision and its build; its
@@ -86,8 +90,12 @@
     # place of `sluice.host.bound`; a refused write of a branch's state
     # fetches every signer's runs with it; on NixOS its unit sets
     # `OOMPolicy=continue` and delegates the memory controller, so a memory
-    # kill ends only the run that caused it; and its worktrunk, v0.85.1, is
-    # the one its tree pins. It
+    # kill ends only the run that caused it; a room's reserve keeps cores
+    # for submissions' runs only while they hold less than it; `sluice
+    # exec` runs only the checks that may run on its host's system, saying
+    # `left out: <check> runs only on <systems>` of each other, crew's
+    # policy requiring none on one system alone; and its worktrunk,
+    # v0.85.1, is the one its tree pins. It
     # keeps each worktree's claim in its store of the host, `sluice_host`,
     # and reads none in `sluice_local`; takes each landing on a base into
     # each branch it made from that base; runs the early check of each
@@ -110,10 +118,14 @@
     # check that runs nix in sluice's sandbox writes Nix's fetcher cache
     # and builds through the daemon
     # (a-places-checks-share-the-hosts-caches-with-the-merge-queue). Its
-    # headwater is v0.4.0. Its Rollway, the family's planning tool, is the
-    # beta v0.3.1-pre.4, whose package names no version, so the set takes
-    # Rollway's version from the tag; it writes versions 1, 2, 4 and 5 of
-    # its store, and gives each bolt an owner and a promotion policy. It is
+    # headwater is v0.6.0, whose package names no version, so the set takes
+    # headwater's version, and its plugin's, from the tag; it keeps each
+    # repository's held state in its store for the drive, which it speaks
+    # at version 1, named by `--drive`, else HEADWATER_DRIVE, else `local`.
+    # Its Rollway, the family's planning tool, is v0.3.1, whose package
+    # names no version, so the set takes Rollway's version from the tag;
+    # it writes versions 1, 2, 4 and 5 of its store, and gives each bolt an
+    # owner and a promotion policy. It is
     # installed by a switch of its own the set's switch turns on, and gives
     # Flume its plugin's kinds, `plan` as v0.2.2 had it, as the source
     # `rollway`, locking no kind. Its SecretSpec, from its nixpkgs, is installed by a switch of
@@ -138,7 +150,7 @@
     # a pane Flume opens runs Flume's pane shell on Linux as on macOS.
     # Its set holds no crew, so the lock holds one crew, this flake's. Its
     # inputs stay as Boomdrive locks them.
-    boomdrive.url = "github:boomdrivedev/boomdrive/v0.65.5";
+    boomdrive.url = "github:boomdrivedev/boomdrive/v0.65.6";
     # Boomdrive's nixpkgs, so crew's package is built from the same nixpkgs
     # as the set's, whose paths the family's cache holds (Boomdrive core.47).
     nixpkgs.follows = "boomdrive/nixpkgs";
