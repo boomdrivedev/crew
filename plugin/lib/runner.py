@@ -72,7 +72,7 @@ REQUESTS = """\
 %type: Request,Of,After,Priority int
 %type: Bound int
 %type: Act enum launch retry drop priority land preview confirm hold message
-%type: Kind regexp #^(change|chore|fix|crew/bolt)$#
+%type: Kind regexp #^(change|chore|fix|crew/bolt|[a-z0-9][a-z0-9-]*/[a-z0-9][a-z0-9-]*@[0-9]+)$#
 %type: Hold enum submission
 %type: Submission bool
 %type: Done bool

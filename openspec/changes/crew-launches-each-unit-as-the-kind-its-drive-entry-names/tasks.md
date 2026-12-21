@@ -2,7 +2,7 @@
 
 ## 1. The requests file takes a kind's identity
 
-- [ ] 1.1 `requests.rec`'s descriptor takes `<source>/<name>@<version>` in `Kind` beside `change`, `chore`, `fix` and `crew/bolt`, and an older descriptor brought in step takes it too (design Decision 3; Task notes 1.1): verify `devenv shell -- moon run tests:test-files -- tests/contract/test_recfix.py` passes.
+- [x] 1.1 `requests.rec`'s descriptor takes `<source>/<name>@<version>` in `Kind` beside `change`, `chore`, `fix` and `crew/bolt`, and an older descriptor brought in step takes it too (design Decision 3; Task notes 1.1): verify `devenv shell -- moon run tests:test-files -- tests/contract/test_recfix.py` passes.
 - [ ] 1.2 crew's rules refuse crew's bolt kind at any version on work that is not a bolt's base place (design Decision 3; Task notes 1.2): verify `devenv shell -- moon run tests:test-files -- tests/py/test_runner.py` passes.
 
 ## 2. A unit launches as its drive's `unit_kind`
