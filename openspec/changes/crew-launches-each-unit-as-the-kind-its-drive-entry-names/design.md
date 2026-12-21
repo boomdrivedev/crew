@@ -8,7 +8,9 @@ See proposal.md for why. What stands today:
 - `requests.rec`'s descriptor, `runner.REQUESTS`, types `Kind` as `regexp #^(change|chore|fix|crew/bolt)$#`, and `plan.requests_of` brings a branch's descriptor in step with crew's at each write (`plan.in_step`).
 - `crew.fleet_of` (`plugin/lib/crew.py`) checks each drive's entry of the teams file at load and keeps the entry's other keys as the file gives them (`code.5`).
 - The host module, `services.boomdrive-crew` (`nix/modules/host.nix`), writes each drive's keys into `services.crew.settings.drives.<label>`, each with `lib.mkDefault`, so a host's own value wins. `services.crew`'s drive type is free-form JSON (`nix/modules/options.nix`), so a key it does not declare reaches the file, and crew judges it at load (`flake.2`).
-- Boomdrive's runner, at v0.65.5, the release crew's flake pins, reads a launch's `Kind` whole (`crates/boomdrive-crew/src/read.rs`, `launch`: `kind: named("Kind")?`), gives it to `flume launch --kind` unchanged (`crates/boomdrive/src/carry.rs`, `launch_args`: `kind: launch.kind.clone()`; `crates/boomdrive/src/flume.rs`, `launch_args`), and names the place's branch by the kind's name alone, its source and version left out (`carry.rs`, `branch_of`). No test of Boomdrive's launches a kind named `<source>/<name>@<version>`: its cases launch `change`, `fix`, `bolt` and `crew/crew-planner`. That test is Boomdrive's, in its own repository.
+- Boomdrive's runner, at v0.65.5, the release crew's flake pins, reads a launch's `Kind` whole (`crates/boomdrive-crew/src/read.rs`, `launch`: `kind: named("Kind")?`), gives it to `flume launch --kind` unchanged (`crates/boomdrive/src/carry.rs`, `launch_args`: `kind: launch.kind.clone()`; `crates/boomdrive/src/flume.rs`, `launch_args`), and names the place's branch by the kind's name alone, its source and version left out (`carry.rs`, `branch_of`).
+- `crew drive set` (`crew.drive_given`, `plan.py`'s parser) takes each key crew's module writes for a drive as a flag with no default (drive-setup, "Every key is a flag, with no default").
+- Three writers make a host's teams file: crew's host module, the machine's own configuration (deneb's is swancloud's, `modules/boomdrive-set.nix` from `lib/crew-teams.nix`), and `crew drive set`, which `boomdrive setup` runs on a Mac Nix does not configure. crew of today keeps a drive entry's keys it does not check, so a writer may name `unit_kind` before this crew reaches its host.
 
 Areas this change touches: `plan.md` (`plan.py`), `teams.md` (`crew.py`), `briefs.md` (`plugin/roles/planner.md`), `flake.md` (`nix/`), `tests.md` (`tests/`) and `docs.md` (`README.md`, `openspec/`). It edits nothing under `docs/architecture/` or `docs/adr/` (`docs.7`), and moves nothing the agents' views draw, so `board.agent_views` and `status.js` stay as they are (`code.8`).
 
@@ -21,7 +23,8 @@ Areas this change touches: `plan.md` (`plan.py`), `teams.md` (`crew.py`), `brief
 
 **Non-Goals:**
 
-- `crew drive set` takes no flag for `unit_kind` (see Risks).
+- A test that Boomdrive's runner hands a kind's identity to flume whole: its code does so at v0.65.5, and the test is test-only work in Boomdrive's repository.
+- The other writers' `unit_kind`: swancloud's configuration and `boomdrive setup` each name it in a unit of its own repository.
 - `runner.place_branch` stays as it is (Decision 6).
 - What a kind of another name, as one of plugin-openspec's, needs of crew beyond its launch.
 
@@ -72,20 +75,46 @@ Not taken:
 
 `plugin/roles/planner.md`'s paragraph **Unit, fix or chore.** holds the rule for when work is a unit, a fix or a chore, its three questions in order. Boom's decision `plugin-openspec-gives-openspecs-skills-and-the-change-or-fix-skill@9bd52addafac` has no repository's own words carry that rule, which `a-fix-or-a-chore-edits-a-specs-text-and-writes-no-openspec-change@805359061827` states, and names crew's planner role among its copies. The paragraph's first sentences become one sentence sending the planner to plugin-openspec's `change-or-fix` skill to tell a unit, an OpenSpec change, from a fix or a chore. What is crew's own stays in the paragraph: a fix is the planner's or main-level ops's to start; a chore is built in its bolt as a Flume place of the chore kind with no change to write; its words say what is done; it is never split or amended; and a batch of chores is one proposal of one bolt (`briefs.3`). `tests/t-briefs.sh` pins no phrase of the paragraph's rule (`tests.6`).
 
+### 8. `crew drive set` requires `--unit-kind`
+
+`crew drive set` takes `--unit-kind <kind>`, given once, required and with no default, as every other key crew's module writes for a drive (the design agent's ruling of 2026-12-21: "crew drive set takes --unit-kind in this change, required and with no default, as every other key that crew's module writes for a drive"; `code.5`). `drive_given` checks it with `fleet_of`'s `UNIT_KIND`, so the set and the load take the same values, refuses it left out, given twice or of another value, naming `--unit-kind`, before anything is read or written, and writes it into the drive's entry as `unit_kind`. The usage in `plugin/bin/crew`'s header, README and the crew skill name the flag together (`docs.2`).
+
+Not taken: an optional flag, which would let a set name a drive that launches no new unit.
+
 ## Risks / Trade-offs
 
-- [A teams file the host module does not write gets no `unit_kind`, and every new unit of its drives is refused once a host runs this crew.] deneb's file, for one, is swancloud's (`modules/boomdrive-set.nix`, from `lib/crew-teams.nix`), and a Mac `boomdrive setup` sets up has its file from `crew drive set`, which takes no `unit_kind`. → crew of today keeps an entry's keys it does not check, so a writer may add `unit_kind` before this change reaches its hosts. The other writers are other repositories' changes and outside this change.
+- [A teams file whose writer names no `unit_kind` launches no new unit once a host runs this crew.] → swancloud writes `unit_kind = "change"` in every drive's entry and deploys it to every host, and `boomdrive setup` passes `--unit-kind change` for each drive it sets up, each a unit of its own repository, both out before this crew's release reaches a host. Nothing in this change bridges them.
+- [A crew before this release refuses `--unit-kind` as an argument it does not take, so a `boomdrive setup` that passes it to such a crew is refused.] → The order of `boomdrive setup`'s unit against the crew it runs is that unit's to hold; this change takes the flag from its release on.
 - [A `unit_kind` naming a kind whose name is not `change` makes `branch_free` check, and a drop's words name, `change/<name>` where Flume makes `<name of the kind>/<name>`.] → No writer names one. A kind of another name would need `place_branch` to take the kind's name, a change of its own.
 - [Until plugin-openspec's `change-or-fix` skill reaches the planner's host, the planner's brief names a skill the host does not carry.] → The skill is plugin-openspec's chore `plugin-openspec-gives-openspecs-skills-and-the-change-or-fix-skill`, which turns it on for every repository.
-- [Boomdrive's runner passes the kind whole by its code, and no test of its own pins that for an identity.] → The test is Boomdrive's, in its repository.
 
 ## Migration Plan
 
-None beyond Decision 5: a host the host module writes takes `unit_kind = "change"` at the same switch that brings this crew, so its drives launch as they did. A branch's `requests.rec` descriptor is brought in step at its next write (Decision 3).
+A host the host module writes takes `unit_kind = "change"` at the same switch that brings this crew. A host whose file swancloud writes, and a Mac `boomdrive setup` sets up, take it from those writers' own units, out before this crew's release reaches the host. So every drive launches as it did. A branch's `requests.rec` descriptor is brought in step at its next write (Decision 3).
 
 ## After deploy
 
-None: every outcome is a case in crew's tiers or the flake's checks, and the host module writes the key at the same switch that brings the crew that reads it.
+None: every outcome is a case in crew's tiers or the flake's checks, and each writer of a teams file names the key before or with the crew that reads it.
+
+## Size
+
+The person lifted crew work for this unit at about +40/-5 lines with its tests. Counted by task, as a diff counts a changed line once each way, it adds about 88 lines past the +40:
+
+| Task | Code and docs | Tests |
+|---|---|---|
+| 1.1 requests take an identity | +1 -1 | +8 -2 |
+| 1.2 crew's bolt kind at any version | +1 -1 | +4 |
+| 2.1 a unit launches as `unit_kind` | +5 -2 | +12 -1 |
+| 2.2 a new unit with no kind is refused | +12 | +22 |
+| 2.3 the end-to-end teams files | | +3 -3 |
+| 3.1 the load checks `unit_kind`, README and the skill | +7 -2 | +12 |
+| 4.1 the host module writes `change` | +1 | +13 -3 |
+| 4.2 crew reads the pinned files | | +2 |
+| 5.1 the planner's brief | +1 -1 | |
+| 6.1 `crew drive set --unit-kind` | +10 -5 | +14 -3 |
+| **Total** | **+38 -12** | **+90 -12** |
+
+So about +128 -24, of which `crew drive set`'s `--unit-kind` is +24 -8. The specs gain about +90 -11 more at the archive, `drive-setup`'s +18 -3 among them.
 
 ## Task notes
 
@@ -106,3 +135,5 @@ None: every outcome is a case in crew's tiers or the flake's checks, and the hos
 **4.2** `tests/py/test_module_file.py`: `test_crew_reads_the_file_the_host_module_writes` and `test_crew_reads_the_file_of_a_mac_of_two_drives` assert each loaded drive's `unit_kind` is `change` (crew-flake "crew reads the file the host module writes").
 
 **5.1** `plugin/roles/planner.md` line 47, the paragraph **Unit, fix or chore.**, as Decision 7 has it. No `{{TOKEN}}` added or removed. `tests/run t-briefs` renders every brief and checks its pinned phrases.
+
+**6.1** `plan.py`'s parser for `crew drive set`: `i.add_argument("--unit-kind", action="append", metavar="KIND")`, and its comment names the flag. `crew.drive_given`: `unit_kind = once("--unit-kind", "the kind each of its units that is not a chore launches as, change or <source>/<name>@<version>")`, refused naming `--unit-kind` and the value where `UNIT_KIND.fullmatch` fails, and the entry gains `unit_kind`. `plugin/bin/crew`'s usage header, README's usage block and its paragraph on `crew drive set`, and `plugin/skills/crew/SKILL.md`'s row for it name `--unit-kind <kind>` among the required flags. `tests/py/test_drive_set.py`: `flags` gives `--unit-kind change`; `test_a_persons_mac`'s entry names `unit_kind` `change`; `--unit-kind` joins `test_each_required_flag_left_out_is_refused_naming_it` and `test_a_flag_given_past_its_count_is_refused_naming_it`; a case giving `boomdrive-alpha/change@1` writes it; a case refusing `Change`, `change@11` and `boomdrive-alpha/change` naming `--unit-kind` (drive-setup "The unit kind is given once, as crew's load takes it"). `tests/t-drive-set.sh` `set_pat` gives `--unit-kind change`.

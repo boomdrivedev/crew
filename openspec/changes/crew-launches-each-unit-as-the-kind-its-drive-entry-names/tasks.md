@@ -23,3 +23,7 @@
 ## 5. The planner's brief
 
 - [ ] 5.1 The planner's brief sends the planner to plugin-openspec's `change-or-fix` skill for whether work is a unit, a fix or a chore, and keeps no copy of that rule (design Decision 7; Task notes 5.1): verify `tests/run t-briefs` ends with "0 failed".
+
+## 6. `crew drive set` requires `--unit-kind`
+
+- [ ] 6.1 `crew drive set` takes `--unit-kind`, given once, required, with no default and checked as the load checks `unit_kind`, writes it into the drive's entry, and its usage, README and the crew skill name it (design Decision 8; Task notes 6.1): verify `devenv shell -- moon run tests:test-files -- tests/py/test_drive_set.py` passes and `tests/run t-drive-set` ends with "0 failed".
