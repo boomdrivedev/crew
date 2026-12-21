@@ -219,7 +219,7 @@ def request_refusal(requests, new):
     and a launch of a kit's work neither, a runner whose configuration names its repository taking it in the stream its
     host's Flume configuration maps the repository to (settled with the user 2026-11-01); a bolt's own launch, of
     bolt/<bolt>, names crew's kind crew/bolt and the base main, and no Brief or After, since its base place runs no
-    agent, and no other launch names that kind, though no rule holds a bolt's pieces after its base place in the file,
+    agent, and no other launch names that kind, at any version, though no rule holds a bolt's pieces after its base place in the file,
     since a fix on a bolt started before bolts were base places, which has no launch of its own, is launched on its
     branch still (crew-lands-each-bolt-through-flumes-base-place, Decisions 3 and 9), and a start's order is its own
     (bolt_launch, reach); a retry, drop, priority, land or confirm names by Of a launch of the same work, and a land a
@@ -290,7 +290,7 @@ def request_refusal(requests, new):
                 f"launch {n} of {work} names After {', '.join(new.all('After'))}: a bolt's base place lands after every "
                 "place on its branch, so it comes after no launch"
             )
-    if act == "launch" and not work.startswith("bolt/") and new.get("Kind") == BOLT_KIND:
+    if act == "launch" and not work.startswith("bolt/") and (new.get("Kind") or "").split("@")[0] == BOLT_KIND:
         return f"launch {n} of {work} names Kind {BOLT_KIND}, which is a bolt's base place's alone, of bolt/<bolt>"
     if act == "confirm" and not ROLE_ADDRESS.match(new.get("Recipient")):
         return (

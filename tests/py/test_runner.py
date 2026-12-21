@@ -143,6 +143,8 @@ class TestBoltRequests:
     def test_a_bolts_launch_naming_another_kind_base_a_brief_or_an_after_is_refused_naming_the_field(self):
         assert runner.request_refusal([], self.bolt(Kind="change")) == (
             "launch 1 of bolt/b names Kind change: a bolt's base place is of crew's kind crew/bolt")
+        assert runner.request_refusal([], self.bolt(Kind="crew/bolt@1")) == (
+            "launch 1 of bolt/b names Kind crew/bolt@1: a bolt's base place is of crew's kind crew/bolt")
         assert runner.request_refusal([], self.bolt(Base="bolt/b")) == (
             "launch 1 of bolt/b names Base bolt/b: a bolt's base place is cut from main")
         assert runner.request_refusal([], self.bolt(Brief="Land it.")) == (
@@ -153,8 +155,9 @@ class TestBoltRequests:
 
     def test_no_other_launch_names_crews_kind(self):
         have = held(self.bolt())
-        assert runner.request_refusal(have, rec(2, "launch", Kind="crew/bolt")) == (
-            "launch 2 of unit/a names Kind crew/bolt, which is a bolt's base place's alone, of bolt/<bolt>")
+        for kind in ("crew/bolt", "crew/bolt@1"):
+            assert runner.request_refusal(have, rec(2, "launch", Kind=kind)) == (
+                "launch 2 of unit/a names Kind crew/bolt, which is a bolt's base place's alone, of bolt/<bolt>")
 
     def test_a_kind_recfix_does_not_hold_is_named_by_recfix_not_here(self):
         """Kind is a regexp in the descriptor, since recutils' enum takes no slash, delimited by #, since recutils ends a
