@@ -12566,7 +12566,7 @@ def reviewer_up_said(label, agent, status, asking, took, written):
     )
 
 
-def review_next(label, agent, wait, start, recorded, written, up):
+def review_next(label, agent, wait, start, recorded, written, up, due=()):
     """What crew review does next with the drive's last batch, or with wait what crew review --wait does, from facts
     alone (code.7): the batch's last start on this host (its review.start entry, refused or not; None when this host
     recorded none), whether a review.batch records it, whether its summary is written to its report path since that
@@ -12578,9 +12578,10 @@ def review_next(label, agent, wait, start, recorded, written, up):
     crew review: ("start", None), the batch's reviewer started; ("afresh", words), the idle reviewer ended first; or
     ("refuse", words), for a reviewer still reviewing, at a question or not read, and for a written summary no
     review.batch records yet, which --wait records, since a batch started over it would review its changes again or,
-    numbered as a refused start's, write over it. --wait: ("recorded", None), the batch returned at once; ("record",
-    None); ("wait", None), for the summary of a batch started, or refused and taken; or ("refuse", words), for no
-    start, a reviewer idle having taken no batch, and a refused start no reviewer is up for, each naming crew review."""
+    numbered as a refused start's, write over it. --wait: ("recorded", None), the batch returned at once, or refused
+    while changes are due a batch none was started for (due, their units); ("record", None); ("wait", None), for the
+    summary of a batch started, or refused and taken; or ("refuse", words), for no start, a reviewer idle having taken no
+    batch, and a refused start no reviewer is up for, each naming crew review."""
     n = start and start.get("Batch")
     if not wait:
         if up and up[0] == "refuse":
@@ -12593,6 +12594,11 @@ def review_next(label, agent, wait, start, recorded, written, up):
         return ("afresh", up[1]) if up else ("start", None)
     if not start:
         return "refuse", f"no batch of {label} has been started: crew review {label} starts one"
+    if recorded and due:
+        return "refuse", (
+            f"batch {n} of {label} is recorded, and no batch is started for what is due since, {cards.joined(list(due))}: "
+            f"crew review {label} starts it"
+        )
     if recorded:
         return "recorded", None
     if written:
@@ -14139,13 +14145,9 @@ def reading_command(fleet, label, bolt, sha, unit, archived=False):
     )
 
 
-def review_start(fleet, a):
-    """The batch the drive's reviewer is started for: its number (N), the file it writes (FILE), its units as
-    <unit>:<bolt>@<commit> (UNITS) and by name (NAMES), and its prompt (PROMPT), naming each change, its bolt, its kit
-    and host, and how to read it at its commit. Refused when no change is due."""
-    p = crew.drive_of(fleet, a.label)
-    label = p["label"]
-    CONTEXT["label"] = label
+def batch_due_now(fleet, label):
+    """A drive's changes due a batch as its branch stands now (due_changes), with the run record and the started units'
+    changes they were reckoned from: (due, entries, crossed)."""
     repo, ref = state_of(fleet, label)
     tip = tip_of(repo, ref) or fail(f"{repo} has no {ref} yet: crew state init {label}")
     plan = read(repo, ref, tip)
@@ -14153,7 +14155,17 @@ def review_start(fleet, a):
     # A crossed unit's change is read on GitHub's bolt after a fetch, at the commit holding it archived (Decision 13).
     crossing = [b for b in plan.bolts() if started(b)]
     crossed = crossed_changes(plan, stages_for(fleet, label, plan, crossing, fetch=True)) if crossing else {}
-    due = due_changes(plan, entries, crossed)
+    return due_changes(plan, entries, crossed), entries, crossed
+
+
+def review_start(fleet, a):
+    """The batch the drive's reviewer is started for: its number (N), the file it writes (FILE), its units as
+    <unit>:<bolt>@<commit> (UNITS) and by name (NAMES), and its prompt (PROMPT), naming each change, its bolt, its kit
+    and host, and how to read it at its commit. Refused when no change is due."""
+    p = crew.drive_of(fleet, a.label)
+    label = p["label"]
+    CONTEXT["label"] = label
+    due, entries, crossed = batch_due_now(fleet, label)
     due or fail(f"no change of {label} is due for a batch: every unit's latest change has been in one")
     # A start refused for its batch not taken is no batch (review_cmd), so the next start takes its number.
     n = 1 + max(
@@ -14197,12 +14209,13 @@ def review_wait(fleet, a, agent, up):
     the batch is recorded (`review.batch`, its number and each unit at the commit its change was read at), its card
     raised with its reading session in the planner's name (raise_batch), and the file's path returned. A batch already
     recorded is returned at once, its card raised if the planner holds none on this host, so a batch's card is never
-    changed in place. Stopped with exit 3 when the timeout passes first or the session that started the wait has ended
+    changed in place, but refused while a change is due a batch none was started for (batch_due_now). Stopped with exit 3 when the timeout passes first or the session that started the wait has ended
     (session_ended), refused when the reviewer is gone with no summary written, and as review_next refuses."""
     label = crew.drive_of(fleet, a.label)["label"]
     CONTEXT["label"] = label
     s, recorded, written, f = last_batch(label)
-    how, said = review_next(label, agent, True, s, recorded, written, up)
+    due = [u for u, *_ in batch_due_now(fleet, label)[0]] if recorded else []
+    how, said = review_next(label, agent, True, s, recorded, written, up, due)
     how != "refuse" or fail(said)
     n = int(s["Batch"])
     if how == "recorded":
@@ -17040,8 +17053,10 @@ def card_refusal(fleet, name, label, tool, key, kits=(), held=True):
     )
     if crews and not old:
         verb = {"post_request": "post", "update_request": "change"}.get(tool, "close")
+        batch = re.fullmatch(r"batch/\d+", key) and kind == "planner" and tool == "ack_answer"
+        run = f"Run crew card read {key}, which gives what the user sent and closes the card. " if batch else ""
         return (
-            f"crew refuses {name}'s {verb} of the card under {key}: {CREWS[crews]}. Ask a question of your own under "
+            f"crew refuses {name}'s {verb} of the card under {key}: {CREWS[crews]}. {run}Ask a question of your own under "
             f"a key of your own, ask/{name}/<what it is about>."
         )
     return None
@@ -21188,7 +21203,8 @@ def sweep_cards(fleet, read, acts=None, answers=None, listed=None):
     branch, which records no close either (read.1). crew board sweeps nothing (state.4). Returns {done: [{label, key,
     card, by, did, words, new}], unswept: [{label, why}]}, did answered, closed, withdrawn, lost, posted or left, a
     batch's close by crew with card and new None; and, when it recorded an answer, answered: {card: {at, answer,
-    heads}}, each as record_reading would read it, for the read's open cards (swept_cards)."""
+    heads}}, each as record_reading would read it, for the read's open cards (swept_cards). The owner of a batch's card
+    answered and still open is told once to read it (answer_told), did told, or left for the next tick to tell again."""
     acts = acts or SweepActs(fleet)
     here, now = acts.host(), acts.now()
     out, judged = {"done": [], "unswept": []}, []
@@ -21417,6 +21433,12 @@ def sweep_cards(fleet, read, acts=None, answers=None, listed=None):
         for c, row in j["held"]:
             words = lost_words(c)
             if not words:
+                got = mine.get(c["card"], (None, None))[0] or {}
+                answered = got.get("status") == "answered" or not answer_due(recorded[l], c["card"])
+                if answered and re.fullmatch(r"batch/\d+", c["key"]):
+                    told = answer_told(l, c, acts)
+                    if told:
+                        did(l, c["key"], c["card"], c["by"], *told)
                 continue
             new, kind_raises = raised(l, row, c["by"])
             if new:
@@ -22171,28 +22193,49 @@ def sweep_told(fleet, label, key, acts):
     read and holding no word of the user's (roles.6), and the reading marked told, told.json beside its result, only
     once the tell went through; a tell refused, the owner not up among it, leaves it untold for the next refresh, so
     delivery is at least once. What it did, in words."""
+    text = f"The user sent {key}'s reading. Run crew card read {key} for what they sent."
+    return owner_told(label, key, acts, "the user sent its reading", text)[1]
+
+
+def answer_told(label, c, acts):
+    """The owner of a batch's card the user answered and nobody has read (c) told once to run crew card read, by the
+    rail's refresh (review-batches "The planner is told once that an answered batch card waits to be read"): None when
+    it was told of this card, or of its reading, before; else what sweep_cards says it did, (did, words)."""
+    try:
+        mark = json.loads((CARDS / label / c["key"] / "told.json").read_text())
+    except FileNotFoundError:
+        mark = None
+    except (OSError, ValueError):
+        return None
+    if isinstance(mark, dict) and mark.get("card") in (None, c["card"]):
+        return None
+    text = f"The user answered {c['key']}'s card, which stays open until you read it. Run crew card read {c['key']}."
+    told, words = owner_told(label, c["key"], acts, "the user answered it", text, c["card"])
+    return "told" if told else "left", words
+
+
+def owner_told(label, key, acts, what, text, card=None):
+    """A key's owner told text by crew's tell, and the key marked told, told.json in its folder, with the card told of,
+    only once the tell went through: whether it did, and what was done, in words, after what the user did."""
     owner = reading_owner(label, key)
     why = io.StringIO()
     try:
         with contextlib.redirect_stderr(why):
-            told = acts.tell(owner, f"The user sent {key}'s reading. Run crew card read {key} for what they sent.")
+            told = acts.tell(owner, text)
     except Refusal as e:
         told, why = False, io.StringIO(str(e))
     if not told:
-        return f"the user sent its reading, and crew could not tell {owner}: " + (
+        return False, f"{what}, and crew could not tell {owner}: " + (
             (why.getvalue().strip().splitlines() or ["the tell failed"])[-1] + "; the next refresh tells it"
         )
     d = CARDS / label / key
+    mark = {"told": owner, "at": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
     try:
-        (d / "told.json").write_text(
-            json.dumps(
-                {"told": owner, "at": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
-            )
-            + "\n"
-        )
+        d.mkdir(parents=True, exist_ok=True)
+        (d / "told.json").write_text(json.dumps(dict(mark, card=card) if card else mark) + "\n")
     except OSError as e:
-        return f"the user sent its reading, and {owner} was told, but crew could not mark it told: {e.strerror or e}"
-    return f"the user sent its reading, and {owner} was told to run crew card read {key}"
+        return True, f"{what}, and {owner} was told, but crew could not mark it told: {e.strerror or e}"
+    return True, f"{what}, and {owner} was told to run crew card read {key}"
 
 
 def sweep_wordless(fleet, label, key, acts):

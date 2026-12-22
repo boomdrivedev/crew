@@ -404,6 +404,19 @@ class TestAReviewersWrittenSummaryMovesItsBatchOn:
                  "hosts": {}}
         plan.review_cmd(fleet, argparse.Namespace(label="boomdrive", wait=wait, timeout=0))
 
+    def test_the_wait_refuses_a_recorded_batch_while_a_change_is_due_one_never_started(self, review, monkeypatch, capsys):
+        """review-batches "The due batch was never started" and "Nothing due"."""
+        review["write"]()
+        monkeypatch.setattr(plan, "local_entries", lambda label, days=30: [self.TAKEN, {"Act": "review.batch", "Batch": "152"}])
+        due = [("x1", "b1", "abc1234", "2026-12-09T08:00:00Z")]
+        monkeypatch.setattr(plan, "batch_due_now", lambda fleet, label: (due, [], {}), raising=False)
+        with pytest.raises(crew.Refusal, match="no batch is started for what is due since, x1: crew review boomdrive starts it"):
+            self.run(True)
+        assert "batch summary" not in capsys.readouterr().out and review["main"].stopped == []
+        due.clear()
+        self.run(True)
+        assert f"batch summary: {review['summary']}" in capsys.readouterr().out
+
     def test_the_wait_records_a_refused_starts_written_summary_and_raises_its_card(self, review, capsys):
         review["write"]()
         with pytest.raises(crew.Refusal, match="batch 152's summary is written: crew review boomdrive --wait records it"):

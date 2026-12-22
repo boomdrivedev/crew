@@ -110,6 +110,11 @@ class TestKeys:
             assert why.startswith(f"crew refuses {name}'s {verb} of the card under {k}: {said}"), why
             assert why.endswith(f"Ask a question of your own under a key of your own, ask/{name}/<what it is about>.")
 
+    def test_the_planners_ack_of_a_batchs_card_is_refused_naming_the_read_that_closes_it(self):
+        """review-batches "The planner acks the card itself"."""
+        assert "Run crew card read batch/3, which gives what the user sent and closes the card." in key("wldn-planner", "batch/3", "ack_answer")
+        assert "crew card read" not in key("wldn-planner", "batch/3", "post_request")
+
     @pytest.mark.parametrize("name", ["wldn-planner", "wldn-ops", "wldn-design"])
     def test_an_asker_closes_an_answered_verify_card_and_posts_changes_or_withdraws_none(self, name):
         """A card under verify/<unit>/<stamp>, a row form crew no longer raises (teams.17), was a conductor's own, and
