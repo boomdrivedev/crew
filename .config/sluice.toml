@@ -8,13 +8,13 @@
 toolchain = ["devenv", "print-dev-env"]
 runner = "moon"
 
-# crew's tests run open on the host, as they run in a worktree (the user, 2026-10-13: "On the host for now"): they write
+# crew's tests run open, on a host as they run in a worktree (the user, 2026-10-13: "On the host for now"): they write
 # the host's test slots, ~/.cache/crew/test-slots (tests.9), and moon's archives in the git common dir, both outside the
 # checkout sluice's sandbox confines writes to.
 [executor]
 kind = "open"
 
-# The one signer whose runs crew's gates count (sluice's clauses 78 and 79): deneb, where crew's sessions run and submit,
+# The signer of the hosts' runs that crew's gates count (sluice's clauses 78 and 79), beside the pool's, forge: deneb, where crew's sessions run and submit,
 # signing as sessions with its own key, as sluice's own policy names it. Naming a signer keeps every branch with a remote
 # on it, its state there beside the branch, so the host that keeps main on origin takes main's pull requests in (sluice's
 # clause 137; sluice record 0125, D22, which from v0.97.0 refuses a branch with a pull request table and no signer).
@@ -44,7 +44,7 @@ remote = "origin"
 required = ["#check-static", "#check-fast"]
 flaky = "fail"
 timeout = "20m"
-trust = ["sessions"]
+trust = ["sessions", "forge"]
 
 # main lives on GitHub (swancloud ADR 0027): every round fetches it from origin and forms on it, and a landing is a push
 # leased on where the round found it, as the host's [forge] app, the ruleset's only bypass. Ops's landing,
@@ -55,7 +55,7 @@ remote = "origin"
 required = ["#check-static", "#check-fast"]
 flaky = "fail"
 timeout = "20m"
-trust = ["sessions"]
+trust = ["sessions", "forge"]
 
 # teamless/deneb is crew without teams, which deneb runs while the box keeps crew's release (record 0047 move 5;
 # swancloud record 0044). Until the refactor is confirmed and goes back into main, crew's own work lands here alone,
@@ -65,25 +65,36 @@ remote = "origin"
 required = ["#check-static", "#check-fast"]
 flaky = "fail"
 timeout = "20m"
-trust = ["sessions"]
+trust = ["sessions", "forge"]
 
 [branches.main.pull_requests]
 reviews = 0
 checks = []
 
 # The pool's system, as `sluice init actions` names it for a policy that names none: the one system of the pool's
-# runner. deneb's signer names no system, so it claims every run, of any system.
+# runner. deneb's signer names no system, so it claims a run of any system.
 [systems]
 linux-x64 = { os = "linux", arch = "x86_64" }
 
 # crew's Actions pool, on GitHub's runners: the workflow .github/workflows/sluice.yml on main signs its runs by its own
 # identity, and each run of a pull request's head that .github/workflows/sluice-pr.yml makes
-# (`sluice-runs-in-a-workflow-by-its-own-action@e0bc9dd12448`). No branch's gate trusts forge, so no gate's run goes to
-# the pool, and deneb runs each.
+# (`sluice-runs-in-a-workflow-by-its-own-action@e0bc9dd12448`). Every branch trusts forge beside sessions, so a run goes
+# to a host first, and to the pool where no host has room for it and [place] lets its checks run there.
 [signers.forge]
 github = { workflow = ".github/workflows/sluice.yml", ref = "refs/heads/main" }
 
+# `action` is the commit that each step of sluice's action names, the run's and the signature's, in both workflows,
+# which `sluice init actions --force` writes from it. sluice reads a workflow line by line against what it writes, so
+# the version stands here, beside the hash, and not at each step. The pool's setup is devenv, and proto inside its
+# shell: check-static runs nixfmt, statix, deadnix, nix, ruff, mypy, openspec, recutils and jq, which devenv.nix gives
+# and no pin of .prototools does, and moon, Python and uv, which .prototools pins.
 [pools.forge]
-github = { workflow = ".github/workflows/sluice.yml" }
+github = { workflow = ".github/workflows/sluice.yml", action = "75d2ebbfb17e05ddce3367d74c13dc93c9114bbe" } # v2.0.0
 signer = "forge"
 runners = { linux-x64 = "ubuntu-24.04" }
+setup = ["devenv", "proto"]
+
+# check-fast stays on the hosts: its task tests:mod runs the mod's cases under the host's Claude Code (tests/mod), which
+# no setup of the pool installs. check-static, which no key names, runs on a host or in the pool.
+[place]
+"#check-fast" = ["hosts"]

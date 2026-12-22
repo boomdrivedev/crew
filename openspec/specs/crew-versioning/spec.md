@@ -50,7 +50,7 @@ On each push to `main`, `timber.yml`'s job `timber` SHALL publish the pushed com
 
 #### Scenario: The timber job
 - **WHEN** `tests/t-release.sh` reads the `timber` job
-- **THEN** its step uses `boomdrivedev/timber-action@v1`, it is granted `id-token: write` and `contents: write`, and it belongs to a concurrency group with `cancel-in-progress: false`
+- **THEN** its step uses `boomdrivedev/timber-action@80a7b3ab2dbf9746b7fea6bd0ac36c1e24b8348b`, it is granted `id-token: write` and `contents: write`, and it belongs to a concurrency group with `cancel-in-progress: false`
 - **AND** the workflow itself is granted no `id-token`
 
 #### Scenario: Each push to main is published
@@ -97,15 +97,15 @@ After git-cliff's groups, the notes SHALL hold `### Moving a host`: one line for
 - **AND** no line of the workflow writes a Docker configuration or names `DOCKER_CONFIG`
 
 ### Requirement: timber's job is one step of timber's action
-`timber.yml`'s job `timber` SHALL hold one step, `uses: boomdrivedev/timber-action@v1`, which installs timber, writes timber's settings and runs timber's publish and follows. The job SHALL hold no `run:` step and no other step, and no line of the workflow SHALL run a `timber` command (`a-tool-runs-in-a-workflow-only-as-one-step-of-its-own-action`). `timber init actions` SHALL write the file from the policy.
+`timber.yml`'s job `timber` SHALL hold one step, `uses: boomdrivedev/timber-action@80a7b3ab2dbf9746b7fea6bd0ac36c1e24b8348b`, its v1.1.0, which installs timber, writes timber's settings and runs timber's publish and follows. The job SHALL hold no `run:` step and no other step, and no line of the workflow SHALL run a `timber` command (`a-tool-runs-in-a-workflow-only-as-one-step-of-its-own-action`). `timber init actions` SHALL write the file from the policy.
 
 #### Scenario: The job's one step
 - **WHEN** `tests/t-release.sh` reads the `timber` job, its comments left out
-- **THEN** it holds one step, and that step uses `boomdrivedev/timber-action@v1`
+- **THEN** it holds one step, and that step uses `boomdrivedev/timber-action@80a7b3ab2dbf9746b7fea6bd0ac36c1e24b8348b`
 - **AND** no line of the workflow runs `timber`
 
 #### Scenario: A job with a step of its own
-- **WHEN** `tests/t-release.sh` reads a copy of the workflow with a `run:` step added to the `timber` job, with a second `uses:` step, or with the action at a ref other than `v1`
+- **WHEN** `tests/t-release.sh` reads a copy of the workflow with a `run:` step added to the `timber` job, with a second `uses:` step, or with the action at another ref, `v1` among them
 - **THEN** the case names each break
 
 ### Requirement: crew's workflows install no Nix and no setup

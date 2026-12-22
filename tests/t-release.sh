@@ -8,9 +8,9 @@
 # crew's workflows are sluice.yml and sluice-pr.yml, sluice's pool, and timber.yml, timber's one workflow, and no other
 # file, a folder with a fourth or with one of the three left out failing the case. crew's CI makes no version, tag or
 # release of its own: timber.yml's one job, timber, on each push to main and at the cloud's dispatch, uses
-# boomdrivedev/timber-action@v1, its one step, the action publishing the pushed commit and following each version it
-# named, so the job holds no other step and no run: and no line runs timber, a copy with a run: step, a second uses:
-# step, the action at @main or a line that runs timber failing the case; no line of any workflow installs Nix or a
+# boomdrivedev/timber-action at v1.1.0, by its commit's hash, its one step, the action publishing the pushed commit and
+# following each version it named, so the job holds no other step and no run: and no line runs timber, a copy with a run: step, a second uses:
+# step, the action at @main or @v1 or a line that runs timber failing the case; no line of any workflow installs Nix or a
 # setup, naming install-nix-action, cachix, nix, devenv, setup-toolchain, proto or moon, a copy with a step that uses
 # cachix/install-nix-action or moonrepo/setup-toolchain or runs proto install moon failing the case; timber judges
 # whether sluice landed the pushed commit, so no step of the job reads a Sluice-Tested trailer and neither the job nor a
@@ -93,8 +93,9 @@ ok "a folder with a fourth workflow, or with sluice.yml left out, fails the case
 
 # job <name>: the lines of timber.yml's job, from its key to the next job's, or the comment above it
 workflow="$workflows/timber.yml"
-# action: the timber job's one step
-action='      - uses: boomdrivedev/timber-action@v1'
+# action: the timber job's one step, timber's action at v1.1.0 by its commit's hash
+uses='uses: boomdrivedev/timber-action@80a7b3ab2dbf9746b7fea6bd0ac36c1e24b8348b'
+action="      - $uses"
 job() { awk -v key="  $1:" '$0 == key { on = 1; next } on && /^  [^ ]/ { exit } on' "$workflow"; }
 # jobs: the workflow's jobs, by their keys under jobs:
 jobs() { awk '/^jobs:/ { on = 1; next } on && /^[^ #]/ { exit } on && /^  [a-z][a-z0-9_-]*:$/ { sub(/^  /, ""); sub(/:$/, ""); print }' "$workflow"; }
@@ -107,7 +108,7 @@ ok "timber.yml holds the job timber and no other, and no line tags, pushes, comm
 
 # The timber job's lines, its comments left out.
 timber=$(job timber | grep -v '^ *#')
-has "$timber" "uses: boomdrivedev/timber-action@v1"
+has "$timber" "$uses"
 has "$timber" "id-token: write"
 has "$timber" "contents: write"
 has "$timber" "cancel-in-progress: false"
@@ -123,27 +124,29 @@ onestep() {
   steps=$(awk -v key="  timber:" '$0 == key { on = 1; next } on && /^  [^ ]/ { exit } on' "$workflow" | grep -v '^ *#')
   count=$(grep -c '^      - ' <<< "$steps")
   (( count == 1 )) || echo "the timber job holds $count steps"
-  grep '^      - ' <<< "$steps" | grep -v -x -F '      - uses: boomdrivedev/timber-action@v1' |
-    sed "s/^      - /the timber job has a step other than timber's action at v1: /"
+  grep '^      - ' <<< "$steps" | grep -v -x -F "$action" |
+    sed "s/^      - /the timber job has a step other than timber's action at v1.1.0: /"
   grep -E '^ +(- )?run:' <<< "$steps" | sed -E 's/^ *(- )?/the timber job runs a command: /'
   grep -v '^ *#' "$workflow" | grep -E '(^|[^[:alnum:]_/-])timber[[:space:]]+[a-z-]' | sed -E 's/^ *(- )?/the workflow runs timber: /'
   return 0
 }
 
 eq "$(onestep "$workflow")" ""
-ok "the timber job holds one step, which uses boomdrivedev/timber-action@v1, and no line of the workflow runs timber"
+ok "the timber job holds one step, which uses boomdrivedev/timber-action at v1.1.0, and no line of the workflow runs timber"
 
 { cat "$workflow"; echo '      - run: echo published'; } > "$T/run.yml"
 has "$(onestep "$T/run.yml")" "the timber job holds 2 steps"
 has "$(onestep "$T/run.yml")" "the timber job runs a command: run: echo published"
 awk -v action="$action" '$0 == action { print "      - uses: actions/checkout@v5" } { print }' "$workflow" > "$T/checkout.yml"
 has "$(onestep "$T/checkout.yml")" "the timber job holds 2 steps"
-has "$(onestep "$T/checkout.yml")" "the timber job has a step other than timber's action at v1: uses: actions/checkout@v5"
-sed 's|uses: boomdrivedev/timber-action@v1$|uses: boomdrivedev/timber-action@main|' "$workflow" > "$T/main.yml"
-eq "$(onestep "$T/main.yml")" "the timber job has a step other than timber's action at v1: uses: boomdrivedev/timber-action@main"
+has "$(onestep "$T/checkout.yml")" "the timber job has a step other than timber's action at v1.1.0: uses: actions/checkout@v5"
+for ref in main v1; do
+  sed "s|$uses\$|uses: boomdrivedev/timber-action@$ref|" "$workflow" > "$T/$ref.yml"
+  eq "$(onestep "$T/$ref.yml")" "the timber job has a step other than timber's action at v1.1.0: uses: boomdrivedev/timber-action@$ref"
+done
 { cat "$workflow"; echo '      - run: timber follow "$version"'; } > "$T/follow.yml"
 has "$(onestep "$T/follow.yml")" 'the workflow runs timber: run: timber follow "$version"'
-ok "a timber job with a run: step added, a second uses: step, the action at @main or a line that runs timber fails the case"
+ok "a timber job with a run: step added, a second uses: step, the action at @main or @v1 or a line that runs timber fails the case"
 
 # No job installs Nix or enters a shell Nix builds, since none builds a Nix package (Boom:
 # nix-is-installed-on-a-github-hosted-runner-only-to-build-nix-packages), and none installs proto, moon or another tool
@@ -195,7 +198,7 @@ ok "the workflow runs on each push to main and at the cloud's dispatch, no step 
 read_trailer='      - run: git log -1 --format="%(trailers:key=Sluice-Tested,valueonly)" "$GITHUB_SHA"'
 awk -v step="$read_trailer" -v action="$action" '$0 == action { print step } { print }' "$workflow" > "$T/trailer.yml"
 has "$(gated "$T/trailer.yml")" "the timber job reads the head's Sluice-Tested trailer"
-sed "s|^      - uses: boomdrivedev/timber-action@v1\$|      - if: steps.landed.outputs.tested != ''\\n        uses: boomdrivedev/timber-action@v1|" "$workflow" > "$T/step.yml"
+sed "s|^$action\$|      - if: steps.landed.outputs.tested != ''\\n        $uses|" "$workflow" > "$T/step.yml"
 has "$(gated "$T/step.yml")" "the timber job holds a condition: if: steps.landed.outputs.tested != ''"
 awk '{ print } $0 == "  timber:" { print "    if: github.event.head_commit.message != '"''"'" }' "$workflow" > "$T/job.yml"
 has "$(gated "$T/job.yml")" "the timber job holds a condition: if: github.event.head_commit.message != ''"
