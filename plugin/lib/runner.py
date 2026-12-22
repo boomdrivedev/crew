@@ -72,7 +72,7 @@ REQUESTS = """\
 %type: Request,Of,After,Priority int
 %type: Bound int
 %type: Act enum launch retry drop priority land preview confirm hold message
-%type: Kind regexp #^(change|chore|fix|crew/bolt)$#
+%type: Kind regexp #^(change|chore|fix|crew/bolt|[a-z0-9][a-z0-9-]*/[a-z0-9][a-z0-9-]*@[0-9]+)$#
 %type: Hold enum submission
 %type: Submission bool
 %type: Done bool
@@ -219,7 +219,7 @@ def request_refusal(requests, new):
     and a launch of a kit's work neither, a runner whose configuration names its repository taking it in the stream its
     host's Flume configuration maps the repository to (settled with the user 2026-11-01); a bolt's own launch, of
     bolt/<bolt>, names crew's kind crew/bolt and the base main, and no Brief or After, since its base place runs no
-    agent, and no other launch names that kind, though no rule holds a bolt's pieces after its base place in the file,
+    agent, and no other launch names that kind, at any version, though no rule holds a bolt's pieces after its base place in the file,
     since a fix on a bolt started before bolts were base places, which has no launch of its own, is launched on its
     branch still (crew-lands-each-bolt-through-flumes-base-place, Decisions 3 and 9), and a start's order is its own
     (bolt_launch, reach); a retry, drop, priority, land or confirm names by Of a launch of the same work, and a land a
@@ -290,7 +290,7 @@ def request_refusal(requests, new):
                 f"launch {n} of {work} names After {', '.join(new.all('After'))}: a bolt's base place lands after every "
                 "place on its branch, so it comes after no launch"
             )
-    if act == "launch" and not work.startswith("bolt/") and new.get("Kind") == BOLT_KIND:
+    if act == "launch" and not work.startswith("bolt/") and (new.get("Kind") or "").split("@")[0] == BOLT_KIND:
         return f"launch {n} of {work} names Kind {BOLT_KIND}, which is a bolt's base place's alone, of bolt/<bolt>"
     if act == "confirm" and not ROLE_ADDRESS.match(new.get("Recipient")):
         return (
@@ -1556,10 +1556,11 @@ def restart(plan, requests, reads, bolt, label):
     return drops + [bolt_launch(plan, bolt, label, priority_of(requests, bolt))], None
 
 
-def reach(plan, requests, bolt, label, again=(), priority=None):
+def reach(plan, requests, bolt, label, unit_kind, again=(), priority=None):
     """What a plan write asks of the runners for a started bolt (Decisions 5 and 7), as the requests to append in order,
     each (act, work, its fields as plan.request takes them), from facts: plan, as the write leaves it; requests,
-    requests.rec's records before them; label, the bolt's drive; again, the work (as requests name it) whose launch
+    requests.rec's records before them; label, the bolt's drive; unit_kind, the kind its drive's entry names for its
+    units, None where it names none; again, the work (as requests name it) whose launch
     is dropped and launched anew, an amendment of a unit no place of which can stand (amending's again). Each unit and chore of the bolt
     with no launch standing is launched, as a start launches them: in the file's order, each after the work its After
     names, cut from the bolt's branch, carrying the bolt's repository as the plan names it, for a runner whose
@@ -1569,7 +1570,9 @@ def reach(plan, requests, bolt, label, again=(), priority=None):
     its After work's standing launches, one of them dropped, launched anew or gone from its After, is dropped and the
     work launched again, so no place waits on a launch that will never land; and each unit's or chore's launch on the
     bolt whose work has left it is dropped, every launch on the bolt's branch, its fixes' too, once the bolt has left
-    the plan. The drops come first, numbered from the next request, then the launches."""
+    the plan. The drops come first, numbered from the next request, then the launches. A chore launches as chore and a
+    unit as unit_kind, or, where that is None, as its standing launch named, a unit with none naming no kind, which
+    unkinded refuses (design Decision 4 of crew-launches-each-unit-as-the-kind-its-drive-entry-names)."""
     base = f"bolt/{bolt}"
     on = [r for r in standing(requests) if r.get("Base") == base]
     newest = {r.get("Work"): r for r in on}
@@ -1602,13 +1605,14 @@ def reach(plan, requests, bolt, label, again=(), priority=None):
             num[u.name()] = number(newest[wk].get("Request"))
             continue
         num[u.name()], n = n, n + 1
+        kind = unit_kind or (newest[wk].get("Kind") if wk in newest else None)
         out.append(
             (
                 "launch",
                 wk,
                 {
                     "Repo": plan.bolt(bolt).get("Repo"),
-                    "Kind": "chore" if u.get("Kind") == "chore" else "change",
+                    "Kind": "chore" if u.get("Kind") == "chore" else kind,
                     "Name": u.name(),
                     "Base": base,
                     "Priority": priority,
@@ -1620,6 +1624,23 @@ def reach(plan, requests, bolt, label, again=(), priority=None):
             )
         )
     return out
+
+
+def unkinded(asked, label):
+    """Why a plan write whose asked requests (reach's answer) launch work of no kind is refused, or None: only a unit
+    with no launch standing, in a drive (label) whose entry names no unit_kind, is asked for with none, since a chore is
+    always chore and crew guesses no kind (read.1; design Decision 4 of crew-launches-each-unit-as-the-kind-its-drive-
+    entry-names). Names the work, the drive, the key and the file that gives it."""
+    none = [work for act, work, given in asked if act == "launch" and not given.get("Kind")]
+    return (
+        none
+        and (
+            f"crew can't launch {', '.join(none)}: drive {label}'s entry in ~/.config/crew/teams.json names no 'unit_kind', "
+            "the kind its units launch as, change or a kind's identity <source>/<name>@<version>: whatever writes that file "
+            "must name it; nothing was written"
+        )
+        or None
+    )
 
 
 def priorities(requests, reads, numbers):

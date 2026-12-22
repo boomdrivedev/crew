@@ -93,6 +93,7 @@ def test_crew_reads_the_file_the_host_module_writes(tmp_path, monkeypatch):
     assert all(elm["runs"][role] == "standing" for role in crew.KIND_ROLES), f"elm's roles do not all stand: {elm['runs']}"
     assert set(elm["sessions"].values()) == {"elm"}, f"elm's roles run in {elm['sessions']}"
     assert elm["accounts"] == {role: "alice-work" for role in crew.KIND_ROLES}
+    assert elm["unit_kind"] == "change"
     assert fleet["hosts"] == {MAC: {"ssh": MAC, "kind": "darwin"}}
     folder = "/Users/alice/Boomdrive"
     assert fleet["consoles"] == {"elm": folder}
@@ -117,6 +118,7 @@ def test_crew_reads_the_file_the_attached_macs_module_writes(tmp_path, monkeypat
     fleet = loaded(tmp_path, monkeypatch, FILES / "developer-cloud.json")
     assert list(fleet["drives"]) == ["elm"]
     elm = fleet["drives"]["elm"]
+    assert elm["unit_kind"] == "change"
     assert elm["repos"] == ["alice/app", "alice/notes"]
     assert elm["checkout"] == "/Users/alice/Boomdrive/alice/notes"
     r = "/Users/alice/.local/share/boomdrive/repositories"
@@ -139,6 +141,7 @@ def test_crew_reads_the_file_of_a_mac_of_two_drives(tmp_path, monkeypatch):
     fleet = loaded(tmp_path, monkeypatch, FILES / "developer-drives.json")
     assert list(fleet["drives"]) == ["elm", "oak"]
     elm, oak = fleet["drives"]["elm"], fleet["drives"]["oak"]
+    assert elm["unit_kind"] == oak["unit_kind"] == "change"
     assert elm["repos"] == ["alice/notes", "alice/app"]
     assert oak["repos"] == ["acme/api", "acme/blueprints"]
     folder = "/Users/alice/Boomdrive"

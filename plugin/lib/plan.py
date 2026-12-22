@@ -3668,13 +3668,17 @@ def reach_places(fleet, w, bolt, again=(), priority=None):
     whose configuration names it to take (the user's ruling of 2026-11-01), appended in the write's own commit
     (request), each launch at the bolt's priority, priority where the caller numbered the bolt, as a start does, else as
     its requests set it (runner.priority_of), refused naming the bolt where they set none, which no start leaves, since
-    crew launches nothing at a priority it can't read (read.1); again the work launched anew. It re-sets no priority, so a
+    crew launches nothing at a priority it can't read (read.1); a unit's launch of the kind the drive's entry names,
+    refused where it names none (runner.unkinded); again the work launched anew. It re-sets no priority, so a
     drop, a close or work added re-sets none of any bolt's (a-bolt-keeps-its-priority-until-it-is-moved, Decision 3).
     Returns each launch appended, as (its number, its work)."""
     b = w.plan.bolt(bolt)
     b is None or started(b) or fail(f"bolt {bolt} is not started, so nothing of its work is launched")
     launched = []
-    asked = runner.reach(w.plan, requests_of(w).recs("Request"), bolt, w.label, again, priority)
+    kind = crew.drive_of(fleet, w.label).get("unit_kind")
+    asked = runner.reach(w.plan, requests_of(w).recs("Request"), bolt, w.label, kind, again, priority)
+    unkinded = runner.unkinded(asked, w.label)
+    unkinded is None or fail(unkinded)
     unset = [work for act, work, given in asked if act == "launch" and given.get("Priority") is None]
     not unset or fail(
         f"crew can't launch {', '.join(unset)}: no request of bolt {bolt}'s sets its priority, which its start "
@@ -22310,6 +22314,7 @@ def parser(cls=argparse.ArgumentParser, only=None):
     i.add_argument("--accounts", action="append", nargs=2, metavar=("ROLE", "ACCOUNT"))
     i.add_argument("--runs", action="append", nargs=2, metavar=("ROLE", "STANDING_OR_ON_DEMAND"))
     i.add_argument("--review", action="append", nargs=2, metavar=("AFTER_CHANGES", "AFTER_HOURS"))
+    i.add_argument("--unit-kind", action="append", metavar="KIND")
     i.add_argument("--hosts", action="append", nargs=3, metavar=("HOST", "SSH", "KIND"))
     i.add_argument("--roles", action="append", nargs=3, metavar=("ROLE", "KEY", "VALUE"))
     i.add_argument("--console", action="append", metavar="PATH")

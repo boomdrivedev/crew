@@ -98,6 +98,9 @@ let
       after_hours = 2;
     };
   };
+  ownKind = t.developerDarwin {
+    services.crew.settings.drives.elm.unit_kind = "boomdrive-alpha/change@1";
+  };
   ownRoot = t.developerDarwin { services.boomdrive.settings.repository_root = "/Users/alice/views"; };
   rooted = teamsOf ownRoot;
 
@@ -244,6 +247,7 @@ in
           ];
         }
       ) "the drive elm does not keep alice's notes and app, in that order"
+      ++ t.expect (!(accounts.elm.drives.elm ? unit_kind)) "the runner's drive elm names a unit kind"
     );
 
   "Crew's companions on nix-darwin" =
@@ -326,6 +330,12 @@ in
         after_hours = 2;
       }
     ) "the drive elm's batch setting is not the host's 3 and 2";
+
+  "The host's unit kind" =
+    t.expect (evaluates ownKind) "the system with the host's own unit kind does not evaluate"
+    ++ t.expect (
+      (lib.head (teamsOf ownKind).drives).unit_kind == "boomdrive-alpha/change@1"
+    ) "the drive elm's unit kind is not the host's boomdrive-alpha/change@1";
 
   "The host's repository root" =
     t.expect (evaluates ownRoot) "the system with the host's own repository root does not evaluate"

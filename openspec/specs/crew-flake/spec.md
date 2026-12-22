@@ -354,11 +354,11 @@ With `services.boomdrive-crew` enabled, the module SHALL turn on the runner, and
 
 #### Scenario: The runner's account
 - **WHEN** a system enables `services.boomdrive-crew` with `drive` `elm`, `repositories` `alice/notes` and `alice/app`, and `state` `alice/crew-state`
-- **THEN** `services.boomdrive.enable` is true, and `services.boomdrive.accounts` names `elm` alone, with `control_plane` `crew`, `state_repository` `alice/crew-state`, and one drive `elm` whose repositories are `alice` with `notes` and `app`
+- **THEN** `services.boomdrive.enable` is true, and `services.boomdrive.accounts` names `elm` alone, with `control_plane` `crew`, `state_repository` `alice/crew-state`, and one drive `elm` whose repositories are `alice` with `notes` and `app` and which names no unit kind
 
 #### Scenario: The runner's account on an attached Mac
 - **WHEN** a system enables `services.boomdrive-crew` with `drive` `elm`, `cloud_id` `drv-a`, `blueprints` `alice/notes` and `state` `alice/crew-state`
-- **THEN** `services.boomdrive.accounts` names `elm` alone, with one drive `elm` whose `cloud_id` is `drv-a` and which keeps no repository
+- **THEN** `services.boomdrive.accounts` names `elm` alone, with one drive `elm` whose `cloud_id` is `drv-a` and which keeps no repository and names no unit kind
 
 #### Scenario: The runner's accounts on a Mac of two drives
 - **WHEN** the made-up developer's Mac of two drives enables `services.boomdrive-crew` with `state` `alice/crew-state`
@@ -376,19 +376,19 @@ With `services.boomdrive-crew` enabled, the system profile SHALL hold recutils a
 - **THEN** its system profile holds recutils's `recsel` and crit's `crit`, and its one crit is at the version `tests/stubs/crit` says it behaves as
 
 ### Requirement: The host module writes the drive into crew's teams file
-With `services.boomdrive-crew` enabled, the module SHALL enable crew's module and write each drive into crew's teams file: its blueprints repository the first of its `repositories`, its `repos` all of them, where it gives `repositories`; its `accounts`, its session named by its label, its folder and console the runner's repository root, every role standing and a batch setting of 5 changes or 4 hours; this host with its kind; and `link_host`.
+With `services.boomdrive-crew` enabled, the module SHALL enable crew's module and write each drive into crew's teams file: its blueprints repository the first of its `repositories`, its `repos` all of them, where it gives `repositories`; its `accounts`, its session named by its label, its folder and console the runner's repository root, every role standing, a batch setting of 5 changes or 4 hours and the unit kind `change`; this host with its kind; and `link_host`.
 
 #### Scenario: A made-up developer's Mac
 - **WHEN** a nix-darwin system whose primary user is alice, at `/Users/alice`, with `services.crew.host` `host-a`, enables `services.boomdrive-crew` with `drive` `elm`, `repositories` `alice/notes` and `alice/app`, `state` `alice/crew-state`, every role on account `alice-work`, and `link_host` `localhost`
-- **THEN** crew's teams file holds, byte for byte, `nix/tests/files/developer.json`: one drive `elm` on `host-a` in session `elm`, its folder and console `/Users/alice/Boomdrive`, the host `host-a` of kind `darwin`, each repository kept with its checkout under `/Users/alice/Boomdrive`, and `link_host` `localhost`
+- **THEN** crew's teams file holds, byte for byte, `nix/tests/files/developer.json`: one drive `elm` on `host-a` in session `elm`, its units' kind `change`, its folder and console `/Users/alice/Boomdrive`, the host `host-a` of kind `darwin`, each repository kept with its checkout under `/Users/alice/Boomdrive`, and `link_host` `localhost`
 
 #### Scenario: crew reads the file the host module writes
 - **WHEN** crew loads `nix/tests/files/developer.json` as its teams file on `host-a`, with no other file
-- **THEN** it loads the drive `elm` with its blueprints repository `alice/notes`, every role standing in session `elm` on account `alice-work`, its console on `host-a`, and the folder and checkout of `alice/notes` and `alice/app` that the file names
+- **THEN** it loads the drive `elm` with its blueprints repository `alice/notes`, its units' kind `change`, every role standing in session `elm` on account `alice-work`, its console on `host-a`, and the folder and checkout of `alice/notes` and `alice/app` that the file names
 
 #### Scenario: A made-up developer's Mac of two drives
 - **WHEN** the made-up developer's Mac enables `services.boomdrive-crew` with `drives` naming `elm`, keeping `alice/notes` and `alice/app`, and `oak`, with `cloud_id` `drv-b` and `blueprints` `acme/blueprints`, and its other settings as before
-- **THEN** crew's teams file holds, byte for byte, `nix/tests/files/developer-drives.json`: the drives `elm` and `oak` on `host-a`, each in a session of its label, each with its folder and console `/Users/alice/Boomdrive`; `alice/notes` and `alice/app` kept with their checkouts under `/Users/alice/Boomdrive`; and `oak` with `cloud_id` `drv-b`, `blueprints` `acme/blueprints`, `clones` `/Users/alice/.local/share/boomdrive/repositories`, `views` `/Users/alice/Boomdrive` and no `repos`
+- **THEN** crew's teams file holds, byte for byte, `nix/tests/files/developer-drives.json`: the drives `elm` and `oak` on `host-a`, each in a session of its label with its units' kind `change`, each with its folder and console `/Users/alice/Boomdrive`; `alice/notes` and `alice/app` kept with their checkouts under `/Users/alice/Boomdrive`; and `oak` with `cloud_id` `drv-b`, `blueprints` `acme/blueprints`, `clones` `/Users/alice/.local/share/boomdrive/repositories`, `views` `/Users/alice/Boomdrive` and no `repos`
 
 #### Scenario: crew reads the file of a Mac of two drives
 - **WHEN** crew loads `nix/tests/files/developer-drives.json` as its teams file on `host-a`, and `acct-1/host.toml` names `drv-b` and registers `acme/blueprints` and `acme/api` to it
@@ -404,6 +404,10 @@ A host that gives a key of the drive under `services.crew.settings.drives.<drive
 #### Scenario: The host's repository root
 - **WHEN** the made-up developer's Mac also gives `services.boomdrive.settings.repository_root` `/Users/alice/views`
 - **THEN** the teams file's drive `elm` has the folder and console `/Users/alice/views`, and each repository's checkout is under it
+
+#### Scenario: The host's unit kind
+- **WHEN** the made-up developer's Mac also gives `services.crew.settings.drives.elm.unit_kind` `boomdrive-alpha/change@1`
+- **THEN** evaluation succeeds and the teams file's drive `elm` has the unit kind `boomdrive-alpha/change@1`
 
 ### Requirement: Roles in one herdr session run under one account
 The module SHALL fail evaluation, naming the drive, the roles and their accounts and `services.crew.settings.drives.<drive>.roles.<role>.session`, where a drive's roles that run in one herdr session name more than one Claude account.

@@ -143,6 +143,8 @@ class TestBoltRequests:
     def test_a_bolts_launch_naming_another_kind_base_a_brief_or_an_after_is_refused_naming_the_field(self):
         assert runner.request_refusal([], self.bolt(Kind="change")) == (
             "launch 1 of bolt/b names Kind change: a bolt's base place is of crew's kind crew/bolt")
+        assert runner.request_refusal([], self.bolt(Kind="crew/bolt@1")) == (
+            "launch 1 of bolt/b names Kind crew/bolt@1: a bolt's base place is of crew's kind crew/bolt")
         assert runner.request_refusal([], self.bolt(Base="bolt/b")) == (
             "launch 1 of bolt/b names Base bolt/b: a bolt's base place is cut from main")
         assert runner.request_refusal([], self.bolt(Brief="Land it.")) == (
@@ -153,13 +155,14 @@ class TestBoltRequests:
 
     def test_no_other_launch_names_crews_kind(self):
         have = held(self.bolt())
-        assert runner.request_refusal(have, rec(2, "launch", Kind="crew/bolt")) == (
-            "launch 2 of unit/a names Kind crew/bolt, which is a bolt's base place's alone, of bolt/<bolt>")
+        for kind in ("crew/bolt", "crew/bolt@1"):
+            assert runner.request_refusal(have, rec(2, "launch", Kind=kind)) == (
+                "launch 2 of unit/a names Kind crew/bolt, which is a bolt's base place's alone, of bolt/<bolt>")
 
     def test_a_kind_recfix_does_not_hold_is_named_by_recfix_not_here(self):
         """Kind is a regexp in the descriptor, since recutils' enum takes no slash, delimited by #, since recutils ends a
         regexp at its delimiter's next occurrence, escaped or not (Decision 3; tests/contract/test_recfix.py)."""
-        assert "%type: Kind regexp #^(change|chore|fix|crew/bolt)$#" in runner.REQUESTS
+        assert "%type: Kind regexp #^(change|chore|fix|crew/bolt|[a-z0-9][a-z0-9-]*/[a-z0-9][a-z0-9-]*@[0-9]+)$#" in runner.REQUESTS
         assert "%type: Act enum launch retry drop priority land" in runner.REQUESTS
 
     def test_its_pieces_follow_it_naming_no_after_on_it(self):
@@ -1749,6 +1752,17 @@ class TestBoltLaunch:
         unread = {"deneb": runner.host_read("madswan", "deneb", TIP, {}, {})}
         asked, why = runner.restart(w.plan, self.requests(), unread, "x", "madswan")
         assert asked is None and why.startswith("bolt x is started already, and crew can't tell whether the runner refused its launch")
+
+
+class TestUnkinded:
+    """bolt-teams "A drive whose entry names no unit kind launches no new unit": the refusal's words, from what reach asks."""
+
+    def test_drops_and_launches_that_name_a_kind_pass(self):
+        assert runner.unkinded([("drop", "unit/a", {"Of": "1"}), ("launch", "unit/b", {"Kind": "change"})], "madswan") is None
+
+    def test_a_launch_of_no_kind_is_refused_naming_the_work_the_drive_and_the_key(self):
+        said = runner.unkinded([("launch", "chore/c", {"Kind": "chore"}), ("launch", "unit/a", {"Kind": None})], "madswan")
+        assert said.startswith("crew can't launch unit/a: drive madswan's entry in ~/.config/crew/teams.json names no 'unit_kind'")
 
 
 class TestLandingOf:
