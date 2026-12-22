@@ -1632,11 +1632,15 @@ def unkinded(asked, label):
     always chore and crew guesses no kind (read.1; design Decision 4 of crew-launches-each-unit-as-the-kind-its-drive-
     entry-names). Names the work, the drive, the key and the file that gives it."""
     none = [work for act, work, given in asked if act == "launch" and not given.get("Kind")]
-    return none and (
-        f"crew can't launch {', '.join(none)}: drive {label}'s entry in ~/.config/crew/teams.json names no 'unit_kind', "
-        "the kind its units launch as, change or a kind's identity <source>/<name>@<version>: whatever writes that file "
-        "must name it; nothing was written"
-    ) or None
+    return (
+        none
+        and (
+            f"crew can't launch {', '.join(none)}: drive {label}'s entry in ~/.config/crew/teams.json names no 'unit_kind', "
+            "the kind its units launch as, change or a kind's identity <source>/<name>@<version>: whatever writes that file "
+            "must name it; nothing was written"
+        )
+        or None
+    )
 
 
 def priorities(requests, reads, numbers):
