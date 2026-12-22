@@ -18,7 +18,7 @@
   inputs = {
     # Boomdrive's set at its release tag, whose module the host module
     # imports, and whose runner, `packages.<system>.boomdrive`, the runner's
-    # module runs: v0.65.6, whose runner takes each drive's cloud drive
+    # module runs: v0.66.3, whose runner takes each drive's cloud drive
     # from the repositories host.toml registers and links none by its name,
     # and passes a crew part that a change of Flume's status wakes once in
     # each 15 seconds at most, reading Flume's status once in each pass;
@@ -26,6 +26,8 @@
     # hello, not from `flume --version`, and launches nothing where that
     # answer names an older Flume than it runs with, or none, and on macOS
     # reads a line flume host wrote before it closed its end of the socket;
+    # whose `boomdrive setup` gives `crew drive set` the kind each drive's
+    # units launch as, `--unit-kind change`, which crew requires;
     # whose runner starts each of its processes through weir-resident's
     # child call, names its revision and its build and no version, and
     # builds from source with bindgen's libclang on every system; whose
@@ -77,7 +79,7 @@
     # variable, `services.flume.settings.agents.drive_variables =
     # [ "BOOM_DRIVE" ]`, so each agent runs boom against its place's drive
     # (flumes-agents-take-booms-drive-variable-where-boom-is-on); a host's
-    # own list, `[ ]` among them, replaces it. Its sluice is v0.138.10, whose
+    # own list, `[ ]` among them, replaces it. Its sluice is v0.139.1, whose
     # package names no version, given the tag's by its `withVersion`, with
     # `bin/sluice.version` beside the binaries, which sluice reads, and
     # whose `sluice --version` names its revision and its build; its
@@ -94,8 +96,16 @@
     # for submissions' runs only while they hold less than it; `sluice
     # exec` runs only the checks that may run on its host's system, saying
     # `left out: <check> runs only on <systems>` of each other, crew's
-    # policy requiring none on one system alone; and its worktrunk,
-    # v0.85.1, is the one its tree pins. It
+    # policy requiring none on one system alone; a submission of a branch
+    # to the base it follows is refused while a take of that base into the
+    # branch is open, exiting 2, naming the take and queueing nothing,
+    # unless that base's queue already holds the branch's own submission,
+    # so neither withdraws the other; a candidate lands only with a result for
+    # every check the gate in force requires; a check's toolchain, crew's
+    # devenv, is sourced by the first bash of version 4 or later on the
+    # run's PATH, one with none refused; a run's nix builds take its cores,
+    # one build at a time; and its worktrunk, v0.85.1, is the one its tree
+    # pins. It
     # keeps each worktree's claim in its store of the host, `sluice_host`,
     # and reads none in `sluice_local`; takes each landing on a base into
     # each branch it made from that base; runs the early check of each
@@ -149,8 +159,9 @@
     # the set's user's ~/.config/herdr/config.toml where they have none, so
     # a pane Flume opens runs Flume's pane shell on Linux as on macOS.
     # Its set holds no crew, so the lock holds one crew, this flake's. Its
-    # inputs stay as Boomdrive locks them.
-    boomdrive.url = "github:boomdrivedev/boomdrive/v0.65.6";
+    # inputs stay as Boomdrive locks them, `timber-publish` among them, a
+    # file Boomdrive's own publish alone runs and no host takes.
+    boomdrive.url = "github:boomdrivedev/boomdrive/v0.66.3";
     # Boomdrive's nixpkgs, so crew's package is built from the same nixpkgs
     # as the set's, whose paths the family's cache holds (Boomdrive core.47).
     nixpkgs.follows = "boomdrive/nixpkgs";
