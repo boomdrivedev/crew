@@ -1,16 +1,16 @@
 # Verify: crew-launches-each-unit-as-the-kind-its-drive-entry-names
 
-Verified at 09996fa2 on `change/crew-launches-each-unit-as-the-kind-its-drive-entry-names`, against `bolt/crew-launches-each-unit-as-its-drives-kind` at 4517de0d, on 2026-12-21.
+Verified at 0df88a4c on `change/crew-launches-each-unit-as-the-kind-its-drive-entry-names`, against `bolt/crew-launches-each-unit-as-its-drives-kind` at 4517de0d, on 2026-12-21.
 
-**Outcome: one check fails, `plugin:format`, so the change is not archived and goes back to its apply stage. OpenSpec passes, and every requirement is met by the work.**
+**Outcome: the repository's checks pass, OpenSpec passes, and every requirement is met by the work, so the change is archived.**
 
 ## The repository's checks
 
-`sluice exec bolt/crew-launches-each-unit-as-its-drives-kind`, run once, with no command after it, exited 1: "Tasks: 11 completed, 1 failed", "failed: plugin:format".
+`sluice exec bolt/crew-launches-each-unit-as-its-drives-kind`, run once, with no command after it, exited 0: "Tasks: 12 completed (4 cached)", "passed: 11 tasks (4 replayed)".
 
 | Task | Outcome |
 |---|---|
-| `plugin:format` | **failed**: "1 file would be reformatted, 21 files already formatted" |
+| `plugin:format` | passed: "22 files already formatted" |
 | `plugin:lint` | passed: "All checks passed!" |
 | `plugin:typecheck` | passed: "Success: no issues found" |
 | `nix:format`, `nix:lint` | passed |
@@ -19,27 +19,15 @@ Verified at 09996fa2 on `change/crew-launches-each-unit-as-the-kind-its-drive-en
 | `tests:t-release`, `tests:t-specs`, `tests:t-word` | passed: "1 passed, 0 failed" each |
 | `tests:venv` | passed |
 
-The failure, in its own words: "unformatted: File would be reformatted --> lib/runner.py:1635:12". It is the `return` of `runner.unkinded`, `none and (...) or None`, which the formatter wraps as:
-
-```python
-    return (
-        none
-        and (
-            f"crew can't launch {', '.join(none)}: drive {label}'s entry in ~/.config/crew/teams.json names no 'unit_kind', "
-            "the kind its units launch as, change or a kind's identity <source>/<name>@<version>: whatever writes that file "
-            "must name it; nothing was written"
-        )
-        or None
-    )
-```
-
 ## OpenSpec
 
-- `openspec instructions apply --change crew-launches-each-unit-as-the-kind-its-drive-entry-names --json`: 11 of 11 tasks done, 0 remaining.
+- `openspec instructions apply --change crew-launches-each-unit-as-the-kind-its-drive-entry-names --json`: 12 of 12 tasks done, 0 remaining.
 - `openspec validate crew-launches-each-unit-as-the-kind-its-drive-entry-names --strict`: "Change 'crew-launches-each-unit-as-the-kind-its-drive-entry-names' is valid".
 - Each MODIFIED requirement names a requirement of its spec under `openspec/specs/` by its exact header.
 
 ## The tasks' own checks outside the gate
+
+Run at 09996fa2 and not again at 0df88a4c: the only code changed between the two is the layout of `runner.unkinded`'s return in `plugin/lib/runner.py`, which parses to the same syntax tree.
 
 - `tests/contract/test_recfix.py` (task 1.1): "28 passed".
 - `tests/suite t-journey-cross t-briefs t-drive-set` (tasks 2.3, 5.1, 6.1): "3 passed (0 replayed), 0 failed".
@@ -77,7 +65,3 @@ Each requirement was read against the diff from the bolt and its cases.
 ### The prose
 
 README, the crew skill and `crew`'s usage name the key and the flag. The planner's brief points to plugin-openspec's `change-or-fix` skill and keeps no copy of its rule, which `t-briefs` holds.
-
-## For the apply stage
-
-Format `plugin/lib/runner.py` as `plugin:format` asks. Nothing else was found.
