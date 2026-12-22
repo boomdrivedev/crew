@@ -21,9 +21,9 @@ The stub plannotator waits up to five minutes for a decision, and ends early onl
 **Reading another process's environment.** `ps -wwE` on deneb (Darwin 27) printed no environment for a child of the reading shell. So a test's processes cannot be found by a marker in their environment.
 
 **The follower's tick.**
-- The follower is one process doing one thing at a time. A tick is a fetch of each partition's state branch and blueprints main (wldn's state branch first), the ask of the cards, then a refresh that ends by writing each partition's frames.
+- The follower is one process doing one thing at a time. A tick is a fetch of each partition's state branch and blueprints main (wrnl's state branch first), the ask of the cards, then a refresh that ends by writing each partition's frames.
 - In a traced run, the first refresh's last git read was `git describe` for swancloud's agents' view (`board.here_read`), written before swancloud's board and agents' frames.
-- The three runs the signal names (sluice candidates 8b7a788, a4d314f4, 276430e0) all held the version of the test before f481fbff, which waited on wldn's rail frame alone.
+- The three runs the signal names (sluice candidates 8b7a788, a4d314f4, 276430e0) all held the version of the test before f481fbff, which waited on wrnl's rail frame alone.
 
 **A brief's words and crew's path.** `t-briefs` holds each main-level brief free of the team machinery's words, `slot` among them, and judged the brief as printed. A printed brief names crew's checkout path in every command it gives. Run in this place, whose folder is `fix--a-test-ends-its-followers-and-its-slot-outlives-nothing`, the design agent's brief failed on `slot` in that path alone.
 
@@ -79,7 +79,7 @@ This is the one test process left out of the group that waits on something only 
 
 ### Decision 4: A quiet tick's reads are counted from its own first read
 
-- **Where a tick begins.** The tick's first read is the clock's fetch of wldn's state branch. At that fetch the follower's git shim writes two marks: each frame's file as the tick found it, in `tick-began`, and a `mac-studio tick` line in the calls log.
+- **Where a tick begins.** The tick's first read is the clock's fetch of wrnl's state branch. At that fetch the follower's git shim writes two marks: each frame's file as the tick found it, in `tick-began`, and a `mac-studio tick` line in the calls log.
 - **Waiting for the tick.** `tick` clears the logs, signals the follower, and waits until every frame is new since `tick-began` (`ticked`).
 - **Counting.** `tick_reads` counts the reads log from the tick's fetch on, and `only_stamps` counts both logs from the tick's marks on.
 - **Why nothing earlier is counted.** The follower does one thing at a time. A tick cannot begin while an earlier round, or a refresh that followed it, is still reading. So nothing such a round read under load reaches the count. A git read inside the tick still does, and fails the check.
@@ -117,7 +117,7 @@ None. This changes crew's test harness alone, which sluice runs on every submiss
 **1.2** `tests/lib.sh` exports `CREW_TEST_PID=$$` beside `CREW_TEST_ROOT`. In `tests/stubs/plannotator`'s wait loop, `alive(CREW_TEST_PID)` false ends it. `tests/t-slot.sh`: a test started under the slot, exporting its own shell as `CREW_TEST_PID`, starts `plannotator annotate` in a session of its own and waits until `plannotator sessions` lists it. Once the test ends, the session ends with no result file. t-slot's `# Reads:` names `tests/stubs/plannotator`, and `tests/moon.yml` is rewritten by `tests/moon-tasks`.
 
 **1.3** `tests/t-journey-board.sh`:
-- `$T/written`, a script, prints the six frames' inodes. The git shim's first line runs it into `tick-began` at a fetch of `refs/crew/wldn/main` and appends `mac-studio tick` to the calls log.
+- `$T/written`, a script, prints the six frames' inodes. The git shim's first line runs it into `tick-began` at a fetch of `refs/crew/wrnl/main` and appends `mac-studio tick` to the calls log.
 - `ticked` is `rewritten` against `tick-began`. `tick <words>` clears both logs, removes `tick-began`, sends SIGUSR1 and waits for `ticked`.
 - `tick_reads` counts from the first `mac-studio fetch` line on. `only_stamps` counts the box's reads from the fetch on and its ssh calls from the `mac-studio tick` line on.
 - The running follower's first round, its quiet tick and the tick after sluice's write use them.

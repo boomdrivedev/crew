@@ -36,11 +36,11 @@ crew SHALL ask each card in the name of the role whose row it is, with the host 
 
 #### Scenario: The first card in a kit
 - **WHEN** crew raises the first card in switchboard-kit and Pending You matches no area to its remote
-- **THEN** crew makes the area under `create-area:WilldanGroup/switchboard-kit`, named `switchboard-kit`, in the partition's group, and files the card there
+- **THEN** crew makes the area under `create-area:WrenleyGroup/switchboard-kit`, named `switchboard-kit`, in the partition's group, and files the card there
 
 #### Scenario: A landing card
 - **WHEN** crew raises bolt `y`'s landing card for swb-1's team in switchboard-kit
-- **THEN** the card is asked as `swb-1-conductor` on the team's host, sits in switchboard-kit's area in the `wldn` group, and its title asks whether to land bolt `y` on the kit's main
+- **THEN** the card is asked as `swb-1-conductor` on the team's host, sits in switchboard-kit's area in the `wrnl` group, and its title asks whether to land bolt `y` on the kit's main
 
 ### Requirement: Landing is approved only by holding the button
 A landing's card SHALL be an `approve` of risk high, not reversible, so it is approved by holding the button in the Pending You app and never with a key in Herdr's popup; it SHALL NOT carry the `highStakes` flag, which Pending You refuses on an approval.

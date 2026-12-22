@@ -8,12 +8,12 @@ A greeting crew sends, to a conductor or to any agent crew starts outside a team
 - **THEN** crew says swb-1-conductor was greeted, records one greeting, and sent it once
 
 #### Scenario: A greeting left typed
-- **WHEN** crew greets wldn-planner and the planner's transcript shows nothing received within the time, while it sits idle
+- **WHEN** crew greets wrnl-planner and the planner's transcript shows nothing received within the time, while it sits idle
 - **THEN** crew clears the planner's input, sends the greeting once more, and says it was greeted once the transcript shows it
 
 ### Requirement: A greeting not taken is reported, with nothing left typed
 When the second sending of a greeting is not taken either, crew SHALL leave nothing typed, record no greeting, and say the agent was not greeted, with the `crew tell` that would greet it. When crew cannot read whether the greeting was taken, it SHALL send nothing more and say what it could not read. A greeting that is not delivered SHALL fail nothing else the command does.
 
 #### Scenario: A greeting never taken
-- **WHEN** neither sending of wldn-design's greeting shows in its transcript within the time
-- **THEN** its input is cleared, crew says wldn-design was not greeted and gives the `crew tell wldn-design "<greeting>"` that would greet it, no greeting is recorded, and `crew main up` goes on with its other agents
+- **WHEN** neither sending of wrnl-design's greeting shows in its transcript within the time
+- **THEN** its input is cleared, crew says wrnl-design was not greeted and gives the `crew tell wrnl-design "<greeting>"` that would greet it, no greeting is recorded, and `crew main up` goes on with its other agents

@@ -21,18 +21,18 @@
 # here checks a command's wiring once.
 . "${TESTS:?run crew tests through tests/run, which puts stub herdr, ssh and claude first}/lib.sh" || exit 2
 world
-blueprints afterthought/blueprints >/dev/null; blueprints WilldanGroup/willdan-blueprints >/dev/null
-crew state init swancloud >/dev/null; crew state init wldn >/dev/null
+blueprints afterthought/blueprints >/dev/null; blueprints WrenleyGroup/wrenley-blueprints >/dev/null
+crew state init swancloud >/dev/null; crew state init wrnl >/dev/null
 box=chuck-herdr-alpha
 # The kit swancloud's deployer offers deploys of, kept on its main level's host, mac-studio, its main holding s1 to s3,
-# and the kit wldn's deployer offers on the box: each host's teams file names its kit among its `deployers`, the kits
+# and the kit wrnl's deployer offers on the box: each host's teams file names its kit among its `deployers`, the kits
 # whose deployer offers deploys there (record 0071).
 k=$(kit mac-studio madswan swancloud)
 for n in 1 2 3; do echo "$n" > "$k/release"; commit_all "$k" "feat: release $n"; eval "s$n=$(git -C "$k" rev-parse HEAD)"; done
 push "$k"
-kw=$(kit $box willdan switchboard-kit); w1=$(git -C "$kw" rev-parse HEAD)
+kw=$(kit $box wrenley switchboard-kit); w1=$(git -C "$kw" rev-parse HEAD)
 deployers() { local f; f=$(home_of "$1")/.config/crew/teams.json; jq --argjson d "$2" '.deployers = $d' "$f" > "$f.new" && mv "$f.new" "$f"; }
-deployers mac-studio '["afterthought/swancloud"]'; deployers $box '["WilldanGroup/switchboard-kit"]'
+deployers mac-studio '["afterthought/swancloud"]'; deployers $box '["WrenleyGroup/switchboard-kit"]'
 runs() { cat "$(home_of "${1:-mac-studio}")/.local/state/crew/${2:-swancloud}/runs/${1:-mac-studio}"/*.rec 2>/dev/null || true; }
 acts() { runs "$@" | grep -c "^Act: $3\$" || true; }
 dep() { crew ops "$@" --label swancloud; }
@@ -256,24 +256,24 @@ rc=0; out=$(dep quiet mac-studio 2>&1) || rc=$?
 kill "$holder"; wait "$holder" 2>/dev/null || true
 eq "$rc" "1"; has "$out" "1 of crew's tests are running on mac-studio"
 # A place of the drive's whose code is begun on mac-studio, as the runner there carries Flume's status of it.
-ws=$(remote WilldanGroup/crew-state) place=/w/places/change--map-one
+ws=$(remote WrenleyGroup/crew-state) place=/w/places/change--map-one
 runner_writes mac-studio 1 "$place" "{\"status\":{\"places\":[{\"place\":\"$place\",\"phase\":\"live\",\"current\":\"code\",\"stages\":[{\"name\":\"code\",\"state\":\"begun\"}]}]}}"
-expect_ok crew ops quiet chuck-herdr-alpha --label wldn
-rc=0; out=$(crew ops quiet mac-studio --label wldn 2>&1) || rc=$?
+expect_ok crew ops quiet chuck-herdr-alpha --label wrnl
+rc=0; out=$(crew ops quiet mac-studio --label wrnl 2>&1) || rc=$?
 eq "$rc" "1"; has "$out" "change--map-one is working"
 ok "quiet answers whether a place of the drive has a stage working on the host, as its runner there carries Flume's status, or a test running there"
 
 : > "$CREW_TEST_LOG"
-expect_ok crew ops offer "$box" --label wldn --from none --to "$w1" --notes "$T/notes.md" --steps "$T/steps.txt"
-eq "$(acts "$box" wldn ops.offer)" "1"
+expect_ok crew ops offer "$box" --label wrnl --from none --to "$w1" --notes "$T/notes.md" --steps "$T/steps.txt"
+eq "$(acts "$box" wrnl ops.offer)" "1"
 has "$(grep "ssh $box .*ops offer" "$CREW_TEST_LOG")" "--handed -"; lacks "$(grep "ssh $box" "$CREW_TEST_LOG")" "$T/notes.md"
-eq "$(cat "$(home_of "$box")/.local/state/crew/wldn/ops/$box/$w1/notes.md")" "$(cat "$T/notes.md")"
-eq "$(cat "$(home_of "$box")/.local/state/crew/wldn/ops/$box/$w1/steps.txt")" "$(cat "$T/steps.txt")"
-eq "$(acts mac-studio wldn ops.offer)" "0"
-expect_fail "no word is given for a deploy of $box" crew ops word "$box" --label wldn
-expect_ok crew ops step "$box" --label wldn --key restart-teams/1 --state handed --doer main-ops --text "$T/held.txt"
+eq "$(cat "$(home_of "$box")/.local/state/crew/wrnl/ops/$box/$w1/notes.md")" "$(cat "$T/notes.md")"
+eq "$(cat "$(home_of "$box")/.local/state/crew/wrnl/ops/$box/$w1/steps.txt")" "$(cat "$T/steps.txt")"
+eq "$(acts mac-studio wrnl ops.offer)" "0"
+expect_fail "no word is given for a deploy of $box" crew ops word "$box" --label wrnl
+expect_ok crew ops step "$box" --label wrnl --key restart-teams/1 --state handed --doer main-ops --text "$T/held.txt"
 has "$(grep "ssh $box .*ops step" "$CREW_TEST_LOG")" "--text -"; lacks "$(grep "ssh $box" "$CREW_TEST_LOG")" "$T/held.txt"
-eq "$(runs "$box" wldn | grep -c "^Text: Restart crew's teams. - why: It ends a stage mid-unit.$")" "1"
+eq "$(runs "$box" wrnl | grep -c "^Text: Restart crew's teams. - why: It ends a stage mid-unit.$")" "1"
 ok "an ops command run away from the drive's main level is run there, an offer carrying its files' text and a step its text"
 
 # A step the deploy waits on (swancloud record 0038, record 0070), handed marked before by the deployer, and recorded by

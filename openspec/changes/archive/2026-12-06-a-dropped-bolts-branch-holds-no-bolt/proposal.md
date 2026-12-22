@@ -2,7 +2,7 @@
 
 ## Why
 
-In WilldanGroup/switchboard-kit, the bolt `switchboard-deploys-as-four-boards-by-one-deployer` was held from landing as carrying another bolt's work. The other bolt was `stack-reshape`, which the plan had dropped, its branch kept as kept work. crew's kit read, `gather.kit` (crew main 9e8ad5d8, `plugin/lib/gather.py` about line 719), gave `bolt_lines` every `bolt/*` ref, local and GitHub's, a dropped bolt's among them. So a bolt holding the dropped bolt's commits read as carrying another bolt's work, and stayed held for as long as the dropped branch stood, which a drop keeps it.
+In WrenleyGroup/switchboard-kit, the bolt `switchboard-deploys-as-four-boards-by-one-deployer` was held from landing as carrying another bolt's work. The other bolt was `stack-reshape`, which the plan had dropped, its branch kept as kept work. crew's kit read, `gather.kit` (crew main 9e8ad5d8, `plugin/lib/gather.py` about line 719), gave `bolt_lines` every `bolt/*` ref, local and GitHub's, a dropped bolt's among them. So a bolt holding the dropped bolt's commits read as carrying another bolt's work, and stayed held for as long as the dropped branch stood, which a drop keeps it.
 
 The design agent ruled: crew reads a bolt line only for a bolt that its plan holds open. A dropped bolt's commits on another bolt are that bolt's own work. The drop still keeps the dropped branch as kept work, and nothing else deletes or ignores it.
 

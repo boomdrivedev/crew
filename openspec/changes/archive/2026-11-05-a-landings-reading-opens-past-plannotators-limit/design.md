@@ -65,7 +65,7 @@ Considered: cutting such a file's change at its hunks, or at line ends, into par
 
 ## After deploy
 
-None. Every behaviour here is code proven in crew's tiers. wldn's box gets it when swancloud moves its crew pin, which is swancloud's deploy and no step of this change. After that, the rail's next try of the landings card opens the bolt's reading by itself.
+None. Every behaviour here is code proven in crew's tiers. wrnl's box gets it when swancloud moves its crew pin, which is swancloud's deploy and no step of this change. After that, the rail's next try of the landings card opens the bolt's reading by itself.
 
 ## Task notes
 

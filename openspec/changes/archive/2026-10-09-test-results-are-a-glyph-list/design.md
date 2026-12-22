@@ -111,7 +111,7 @@ Place `{{RESULTS}}` where *Where each brief carries it* says, with a blank line 
 
 ### 1.3
 
-In `tests/t-briefs.sh`, one new block: for `swb-1` conductor, ops, construct, coder and verify, and `wldn` main-ops, `has` the heading `## Test, check and proof results`, each of the three glyph lines' opening (`- ✅`, `- ❌`, `- ⏳`), "before any prose" and "Never say a result only in a sentence". Then cut the section out of each brief (from its heading to the next `## ` or the end) and fail unless all six cuts are identical and each brief holds the heading exactly once. End with `ok "the six roles that report results carry one glyph-list section, the same in each"`.
+In `tests/t-briefs.sh`, one new block: for `swb-1` conductor, ops, construct, coder and verify, and `wrnl` main-ops, `has` the heading `## Test, check and proof results`, each of the three glyph lines' opening (`- ✅`, `- ❌`, `- ⏳`), "before any prose" and "Never say a result only in a sentence". Then cut the section out of each brief (from its heading to the next `## ` or the end) and fail unless all six cuts are identical and each brief holds the heading exactly once. End with `ok "the six roles that report results carry one glyph-list section, the same in each"`.
 
 ### 1.4
 

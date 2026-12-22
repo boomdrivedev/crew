@@ -132,7 +132,7 @@ class TestFlumeWaited:
         monkeypatch.setattr(crew, "flume_values", read)
         monkeypatch.setattr(crew, "nap", naps.append)
         try:
-            return crew.flume_values_waited("wldn-operator"), naps, capsys.readouterr().err
+            return crew.flume_values_waited("wrnl-operator"), naps, capsys.readouterr().err
         finally:
             assert not left, "Flume was asked again after it answered"
 
@@ -143,10 +143,10 @@ class TestFlumeWaited:
         got, naps, said = self.waited(monkeypatch, capsys, [silent, slow, values(every="E")])
         assert got == values(every="E")
         assert len(naps) == 2 and all(1 <= n <= crew.FLUME_LIMIT for n in naps)
-        assert said.splitlines() == [crew.flume_waited_said("wldn-operator", silent, naps[0]),
-                                     crew.flume_waited_said("wldn-operator", slow, naps[1])]
+        assert said.splitlines() == [crew.flume_waited_said("wrnl-operator", silent, naps[0]),
+                                     crew.flume_waited_said("wrnl-operator", slow, naps[1])]
         assert said.splitlines()[0] == (f"[crew] crew can't read this host's Flume configuration: flume status --json: "
-                                        f"{GONE}; crew asks again in {naps[0]} seconds, and starts wldn-operator once "
+                                        f"{GONE}; crew asks again in {naps[0]} seconds, and starts wrnl-operator once "
                                         "Flume answers")
 
     def test_an_answer_it_cant_read_is_refused_at_once(self, monkeypatch, capsys):

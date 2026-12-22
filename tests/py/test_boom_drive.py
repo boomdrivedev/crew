@@ -43,7 +43,7 @@ class TestBoomDrive:
     def test_no_runner_on_the_machine_carries_the_drive(self):
         """main-level "No runner on the machine carries the drive": the machine has no branch, whatever another host's
         runner reports, which the decision is never handed."""
-        assert runner.boom_drive("wldn", "chuck-herdr-alpha", None, {}, {}) == "local"
+        assert runner.boom_drive("wrnl", "chuck-herdr-alpha", None, {}, {}) == "local"
 
     @pytest.mark.parametrize("given, refused, why", [
         (files(run=RUN + RUN.replace("deneb", "deneb")), {}, "runner.rec holds 2 Runner records, and names one"),

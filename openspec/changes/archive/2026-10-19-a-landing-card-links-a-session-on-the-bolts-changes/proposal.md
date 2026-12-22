@@ -2,7 +2,7 @@
 
 ## Why
 
-The user, on the-box-works-in-wldn-prod's landing card: "add plannotator review for bolt branch use tailnet" (signal 2026-10-19-swc-2-conductor-74b9f52d/01). A landing card today names what lands but gives the user nothing to read before they approve it, and `crew card session land/<bolt>` refuses with "a landing card has nothing to read". Record 0031, as amended and accepted on 2026-10-19, rules that a landing's card links one reading of the bolt; that bolt's landing waits for it.
+The user, on the-box-works-in-wrnl-prod's landing card: "add plannotator review for bolt branch use tailnet" (signal 2026-10-19-swc-2-conductor-74b9f52d/01). A landing card today names what lands but gives the user nothing to read before they approve it, and `crew card session land/<bolt>` refuses with "a landing card has nothing to read". Record 0031, as amended and accepted on 2026-10-19, rules that a landing's card links one reading of the bolt; that bolt's landing waits for it.
 
 ## What Changes
 

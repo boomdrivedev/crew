@@ -1,6 +1,6 @@
 # crew as a source of its host's Flume (record 0057, teams.25), through the crew command on the stubs (tests.11,
 # record 0022): the host's follower, crew _follow --once, writes crew's roles file from the teams file at its read, with
-# madswan's and swancloud's ten standing entries on mac-studio and none of wldn's, the box's, makes the kinds folder
+# madswan's and swancloud's ten standing entries on mac-studio and none of wrnl's, the box's, makes the kinds folder
 # beside it holding crew's bolt kind byte for byte and nothing else, runs no flume command and leaves the teams file as it was; a second read with nothing moved writes nothing;
 # a teams file rewritten has the file renamed over, the old file left whole for a link that holds it; a teams file crew
 # refuses leaves the file as it was and is named; and a host whose main level moved away keeps no entry, making a file
@@ -37,7 +37,7 @@ for a, e in tomllib.load(open(sys.argv[1], "rb")).get("roles", {}).items():
 }
 inode() { python3 -c 'import os, sys; s = os.stat(sys.argv[1]); print(s.st_ino, s.st_mtime_ns)' "$1"; }
 
-# The follower's first read on mac-studio, the machine of madswan and swancloud: their ten entries, none of wldn's
+# The follower's first read on mac-studio, the machine of madswan and swancloud: their ten entries, none of wrnl's
 cp "$(teams_file mac-studio)" "$T/teams.before"
 : > "$CREW_TEST_LOG"
 expect_ok crew _follow --once
@@ -49,7 +49,7 @@ for r in design planner reviewer ops operator; do
 done
 has "$got" "madswan/ops|madswan-ops|madswan-1|a live system, a deploy or a landing|"
 has "$got" "swancloud/operator|swancloud-operator|swancloud-1||True"
-lacks "$got" "wldn/"
+lacks "$got" "wrnl/"
 # package <host>: the host's kinds folder holds crew's bolt kind as crew ships it, and nothing else
 package() {
   cmp -s "$CREW/plugin/flume/kinds/bolt@1/kind.toml" "$(kinds_dir "$1")/bolt@1/kind.toml" || fail "crew's bolt kind is not in $1's kinds folder as crew ships it"
@@ -88,9 +88,9 @@ eq "$(inode "$(roles_file mac-studio)")" "$was"
 cmp -s "$T/roles.before" "$(roles_file mac-studio)" || fail "a refused teams file changed the roles file"
 ok "a teams file crew refuses leaves the roles file as it was, naming the teams file"
 
-# The box: wldn's main level moved to mac-studio's wldn-5 makes a file with no entry where there was none, and the kinds
+# The box: wrnl's main level moved to mac-studio's wrnl-5 makes a file with no entry where there was none, and the kinds
 # folder with crew's bolt kind; back on the box, its five entries; moved again, a file with no entry
-moved='s/"machine": "chuck-herdr-alpha", "session": "wldn-3"/"machine": "mac-studio", "session": "wldn-5"/'
+moved='s/"machine": "chuck-herdr-alpha", "session": "wrnl-3"/"machine": "mac-studio", "session": "wrnl-5"/'
 rewrite "$(teams_file $box)" "$moved"
 HOST=$box expect_ok crew _follow --once
 [ -e "$(roles_file $box)" ] || fail "a host with no main level was given no roles file"
@@ -100,7 +100,7 @@ fixtures
 HOST=$box expect_ok crew _follow --once
 got=$(entries $box)
 eq "$(wc -l <<<"$got" | tr -d ' ')" 5
-has "$got" "wldn/planner|wldn-planner|wldn-3|the plan|"
+has "$got" "wrnl/planner|wrnl-planner|wrnl-3|the plan|"
 rewrite "$(teams_file $box)" "$moved"
 HOST=$box expect_ok crew _follow --once
 [ -e "$(roles_file $box)" ] || fail "the roles file of a host whose main level moved away was removed"
@@ -108,18 +108,18 @@ eq "$(entries $box)" ""
 lacks "$(calls)" " flume "
 ok "a host whose main level moved away keeps a roles file with no entry, made where it had none, and the kinds folder with crew's bolt kind"
 
-# A main-level start: crew main up wldn on the box, whose kinds folder is gone, leaves the bolt kind's package there
+# A main-level start: crew main up wrnl on the box, whose kinds folder is gone, leaves the bolt kind's package there
 fixtures
-blueprints WilldanGroup/willdan-blueprints >/dev/null
-clone WilldanGroup/willdan-blueprints "$(space $box willdan)/willdan-blueprints/main"
-crew state init wldn >/dev/null
+blueprints WrenleyGroup/wrenley-blueprints >/dev/null
+clone WrenleyGroup/wrenley-blueprints "$(space $box wrenley)/wrenley-blueprints/main"
+crew state init wrnl >/dev/null
 rm -rf "$(kinds_dir $box)"
-HOST=$box expect_ok crew main up wldn
+HOST=$box expect_ok crew main up wrnl
 package $box
 eq "$(calls | grep ' flume ' | cut -d' ' -f2- | sort -u)" "flume status --json"
 ok "a main-level start leaves crew's bolt kind in its host's kinds folder, running no flume but its status read"
 
-# crew _source on the box, wldn's main level moved away and no source there: the roles file with no entry and the kinds
+# crew _source on the box, wrnl's main level moved away and no source there: the roles file with no entry and the kinds
 # folder with crew's bolt kind, both named, no flume run, the teams file as it was
 rewrite "$(teams_file $box)" "$moved"
 rm -rf "$(roles_file $box)" "$(kinds_dir $box)"

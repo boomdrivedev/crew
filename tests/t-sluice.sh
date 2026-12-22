@@ -14,18 +14,18 @@
 . "${TESTS:?run crew tests through tests/run, which puts stub herdr, ssh and claude first}/lib.sh" || exit 2
 bolt_world
 box=chuck-herdr-alpha
-export CREW_LABEL=wldn
+export CREW_LABEL=wrnl
 flume_world
 crew bolt new tenant-environments "Tenants hold environments." --repo switchboard-kit >/dev/null
 for u in a b; do crew unit add $u "Unit $u." --bolt tenant-environments >/dev/null; done
-held() { git --git-dir "$(remote WilldanGroup/crew-state)" show wldn/main:plan.rec | recsel -t Bolt -e "Bolt = 'tenant-environments'" -P Path; }
+held() { git --git-dir "$(remote WrenleyGroup/crew-state)" show wrnl/main:plan.rec | recsel -t Bolt -e "Bolt = 'tenant-environments'" -P Path; }
 
 git -C "$k" rm -q .config/sluice.toml; commit_all "$k" "chore: no policy"; push "$k"
 : > "$CREW_TEST_LOG"
 expect_ok crew bolt start tenant-environments
 has "$out" "tenant-environments's base place, bolt/tenant-environments, is asked of the runner (request 1)"
 eq "$(held)" "flume"
-git --git-dir "$(remote WilldanGroup/switchboard-kit)" rev-parse --verify -q bolt/tenant-environments >/dev/null && fail "the start made the bolt's branch"
+git --git-dir "$(remote WrenleyGroup/switchboard-kit)" rev-parse --verify -q bolt/tenant-environments >/dev/null && fail "the start made the bolt's branch"
 ! grep -qE " (sluice|ssh) " "$CREW_TEST_LOG" || fail "the start read a policy or a sluice: $(grep -E " (sluice|ssh) " "$CREW_TEST_LOG")"
 ok "a bolt is started reading neither the kit's policy nor a sluice, its base place asked of the runner and no branch made"
 
@@ -44,7 +44,7 @@ fix_lands() {
   git -C "$k" worktree remove --force "$p"
   runner_writes $box "$(request_of "fix/$1/$2")" "$p" "$(landed_status "$p" "$head")"
 }
-landed() { git --git-dir "$(remote WilldanGroup/switchboard-kit)" log -1 --format='%an %s%n%(trailers:key=Sluice-Result,valueonly)' bolt/tenant-environments | grep .; }
+landed() { git --git-dir "$(remote WrenleyGroup/switchboard-kit)" log -1 --format='%an %s%n%(trailers:key=Sluice-Result,valueonly)' bolt/tenant-environments | grep .; }
 mkdir -p "$k/.config"; printf '[branches."bolt/*"]\nrequired = ["#check-full"]\nremote = "origin"\n' > "$k/.config/sluice.toml"
 commit_all "$k" "chore: a policy for bolts"; push "$k"
 base_made $box tenant-environments

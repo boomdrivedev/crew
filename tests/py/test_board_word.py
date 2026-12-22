@@ -17,7 +17,7 @@ FLEET = {**facts.FLEET, "drives": {**facts.FLEET["drives"], "swancloud": {"label
 
 
 def word(**f):
-    return json.dumps({"label": "wldn", "key": "unit:a", "to": "wldn-planner", "text": "Keep the zone check", **f})
+    return json.dumps({"label": "wrnl", "key": "unit:a", "to": "wrnl-planner", "text": "Keep the zone check", **f})
 
 
 class TestTell:
@@ -34,31 +34,31 @@ class TestTell:
         """board-page "A word on a unit"; "A word goes to the agent its item's kind names"."""
         told, _ = told
         assert crew.board_tell(FLEET, word()) is True
-        assert told == [("wldn-planner", "(on unit a) Keep the zone check", {"sender": "chuck@board"})]
-        assert len(told[0][1]) == 31 and capsys.readouterr().out == "sent to wldn-planner\n"
+        assert told == [("wrnl-planner", "(on unit a) Keep the zone check", {"sender": "chuck@board"})]
+        assert len(told[0][1]) == 31 and capsys.readouterr().out == "sent to wrnl-planner\n"
 
     def test_a_word_on_a_proposal_goes_to_the_planner_and_one_on_a_deploy_to_main_level_ops(self, told):
-        assert crew.board_word(FLEET, word(key="proposal:4", to="wldn-planner")) == ("wldn-planner", "(on proposal 4) Keep the zone check")
+        assert crew.board_word(FLEET, word(key="proposal:4", to="wrnl-planner")) == ("wrnl-planner", "(on proposal 4) Keep the zone check")
         key = "deploy:mac-studio/" + "a" * 40 + "/2026-10-12T10:06:00Z"
-        assert crew.board_word(FLEET, word(key=key, to="wldn-ops"))[1].startswith(f"(on deploy {key[7:]}) ")
-        assert crew.board_word(FLEET, word(key="signal:2026-10-01-planning/01-zones", to="wldn-design"))[0] == "wldn-design"
-        assert crew.board_word(FLEET, word(key="subscription:max-1", to="wldn-operator"))[0] == "wldn-operator"
+        assert crew.board_word(FLEET, word(key=key, to="wrnl-ops"))[1].startswith(f"(on deploy {key[7:]}) ")
+        assert crew.board_word(FLEET, word(key="signal:2026-10-01-planning/01-zones", to="wrnl-design"))[0] == "wrnl-design"
+        assert crew.board_word(FLEET, word(key="subscription:max-1", to="wrnl-operator"))[0] == "wrnl-operator"
         with pytest.raises(crew.Refusal, match="no item of the kind 'team'"):
-            crew.board_word(FLEET, word(key="team:swb-1", to="wldn-operator"))  # no team has a dock
+            crew.board_word(FLEET, word(key="team:swb-1", to="wrnl-operator"))  # no team has a dock
 
     def test_a_word_on_the_drive_goes_to_its_operator_and_the_former_kind_is_refused(self, told):
         """A word on the drive itself, `drive:<label>`, goes to the drive's operator, its door; the kind named for a
         partition is no kind of an item."""
-        assert crew.board_word(FLEET, word(key="drive:wldn", to="wldn-operator")) == ("wldn-operator", "(on drive wldn) Keep the zone check")
-        with pytest.raises(crew.Refusal, match="a word on a drive goes to wldn-operator, not wldn-planner"):
-            crew.board_word(FLEET, word(key="drive:wldn", to="wldn-planner"))
+        assert crew.board_word(FLEET, word(key="drive:wrnl", to="wrnl-operator")) == ("wrnl-operator", "(on drive wrnl) Keep the zone check")
+        with pytest.raises(crew.Refusal, match="a word on a drive goes to wrnl-operator, not wrnl-planner"):
+            crew.board_word(FLEET, word(key="drive:wrnl", to="wrnl-planner"))
         with pytest.raises(crew.Refusal, match="no item of the kind 'partition'"):
-            crew.board_word(FLEET, word(key="partition:wldn", to="wldn-operator"))
+            crew.board_word(FLEET, word(key="partition:wrnl", to="wrnl-operator"))
 
     def test_a_word_on_a_bolt_or_a_fix_goes_to_the_planner(self, told):
         """board-page "Each kind's agent": a bolt's and a fix's word goes to the planner, as a unit's does."""
-        assert crew.board_word(FLEET, word(key="bolt:tenant-environments"))[0] == "wldn-planner"
-        assert crew.board_word(FLEET, word(key="fix:tenant-environments/edge"))[0] == "wldn-planner"
+        assert crew.board_word(FLEET, word(key="bolt:tenant-environments"))[0] == "wrnl-planner"
+        assert crew.board_word(FLEET, word(key="fix:tenant-environments/edge"))[0] == "wrnl-planner"
 
     def test_a_tell_that_types_nothing_prints_nothing_and_fails(self, told, capsys):
         """board-page "An agent waiting on a question": the tell's own words are on standard error, tell's to say."""
@@ -80,16 +80,16 @@ class TestRefused:
 
     @pytest.mark.parametrize("raw, said", [
         ("not json", "a word from the board is one JSON object holding label, key, to and text"),
-        ('["wldn"]', "one JSON object holding label, key, to and text"),
-        (json.dumps({"label": "wldn", "key": "unit:a", "to": "wldn-planner"}), "one JSON object holding label, key, to and text"),
+        ('["wrnl"]', "one JSON object holding label, key, to and text"),
+        (json.dumps({"label": "wrnl", "key": "unit:a", "to": "wrnl-planner"}), "one JSON object holding label, key, to and text"),
         (word(text=7), "one JSON object holding label, key, to and text"),
-        (word(label="nosuch"), "no drive 'nosuch'. drives: wldn swancloud"),
+        (word(label="nosuch"), "no drive 'nosuch'. drives: wrnl swancloud"),
         (word(key="ledger:a"), "a word from the board is on no item of the kind 'ledger': kinds signal proposal"),
         (word(key="unit:a b"), "a word from the board is on an item's key, <kind>:<name>, not 'unit:a b'"),
-        (word(key="proposal:4", to="wldn-ops"), "a word on a proposal goes to wldn-planner, not wldn-ops"),
-        (word(key="operation:mac-studio/rotate-key", to="wldn-planner"), "a word on an operation goes to wldn-ops, not wldn-planner"),
-        (word(to="swb-1-conductor"), "a word on a unit goes to wldn-planner, not swb-1-conductor"),
-        (word(key="bolt:tenant-environments", to="wldn-operator"), "a word on a bolt goes to wldn-planner, not wldn-operator"),
+        (word(key="proposal:4", to="wrnl-ops"), "a word on a proposal goes to wrnl-planner, not wrnl-ops"),
+        (word(key="operation:mac-studio/rotate-key", to="wrnl-planner"), "a word on an operation goes to wrnl-ops, not wrnl-planner"),
+        (word(to="swb-1-conductor"), "a word on a unit goes to wrnl-planner, not swb-1-conductor"),
+        (word(key="bolt:tenant-environments", to="wrnl-operator"), "a word on a bolt goes to wrnl-planner, not wrnl-operator"),
         (word(text="  "), "a word from the board holds no text"),
         (word(text="x" * 1001), "a word from the board is at most 1000 characters, not 1001"),
         (word(text="Keep\nthe zone check"), "a word from the board is one line"),

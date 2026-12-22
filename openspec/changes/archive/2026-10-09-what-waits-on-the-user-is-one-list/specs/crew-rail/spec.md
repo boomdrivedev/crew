@@ -11,10 +11,10 @@ One list of everything that waits on the user, read from the state crew already 
 
 #### Scenario: Something waits in two groups
 - **WHEN** a proposal is open and a unit is in review, and nothing else waits
-- **THEN** `crew rail --label wldn` prints the four headings in order, one row under proposals, one under review, and `none` under verify and land
+- **THEN** `crew rail --label wrnl` prints the four headings in order, one row under proposals, one under review, and `none` under verify and land
 
 #### Scenario: Run from another host
-- **WHEN** `crew rail --label wldn` runs on a host that holds none of wldn's teams
+- **WHEN** `crew rail --label wrnl` runs on a host that holds none of wrnl's teams
 - **THEN** it prints the same rows as it does on the teams' host
 
 ### Requirement: Each row has its time, its age and the command that answers it
@@ -29,7 +29,7 @@ Each open proposal on the flywheel's branch SHALL be a row under proposals. The 
 
 #### Scenario: A proposal waiting on a conductor
 - **WHEN** proposal 3 is open and touches a bolt swb-1 holds, and swb-1-conductor has not agreed
-- **THEN** its row says it still needs swb-1-conductor's agreement and carries `crew plan proposed 3 --label wldn`, `crew plan proposed 3 --label wldn --open` and `crew plan approve 3 --label wldn`
+- **THEN** its row says it still needs swb-1-conductor's agreement and carries `crew plan proposed 3 --label wrnl`, `crew plan proposed 3 --label wrnl --open` and `crew plan approve 3 --label wrnl`
 
 #### Scenario: Approved
 - **WHEN** proposal 3 is approved
@@ -66,7 +66,7 @@ A bolt held by a team, whose units have all merged and not all landed, SHALL be 
 
 #### Scenario: The last unit merges
 - **WHEN** the last unit of bolt `b` merges into `bolt/b`
-- **THEN** `b` is a row under land, naming its team and `wldn-ops`
+- **THEN** `b` is a row under land, naming its team and `wrnl-ops`
 
 #### Scenario: It lands
 - **WHEN** the bolt is landed and closed in the plan

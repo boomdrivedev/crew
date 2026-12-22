@@ -126,7 +126,7 @@ A crew command SHALL read each kit once and fetch the state branch once on each 
 `crew fix <bolt> <name> "<words>"` SHALL request a fix place on `bolt/<bolt>`, and `crew main fix <kit> <name> "<words>"` one on the kit's main, each in the kit's repository and naming no host or stream, for a runner whose configuration names it to take, in the stream its host maps it to. Neither SHALL take a team; `--drop` SHALL drop either's launch, and `crew fix` SHALL take no `--merge`, `--wait` or `--bolt`. A fix of main where no runner answers for the drive SHALL be refused, naming it.
 
 #### Scenario: A fix on a bolt
-- **WHEN** wldn-planner runs `crew fix b zone-check "the zone check fails on tenants with no region"`
+- **WHEN** wrnl-planner runs `crew fix b zone-check "the zone check fails on tenants with no region"`
 - **THEN** a launch request of a fix on `bolt/b` names its kit's repository and the words and no host or stream, and no slot or agent of crew's is involved
 
 #### Scenario: A team's name where the bolt goes
@@ -149,8 +149,8 @@ crew SHALL read a kit by the name each of its records gives it: a `Repo` in the 
 - **THEN** it is shown on `tailrace`'s landings row, the user's send of that row posts a land with `Work: fix/main/tailrace/x` and `Of: 1`, and no land names `fix/main/timber/x`
 
 #### Scenario: A source read as written
-- **WHEN** a unit's source names `WilldanGroup/old-board:docs/adr/0017`, and the work's kit is `switchboard-kit`
-- **THEN** a proposal resting on it reads record 0017 of `WilldanGroup/old-board`, as the source names it
+- **WHEN** a unit's source names `WrenleyGroup/old-board:docs/adr/0017`, and the work's kit is `switchboard-kit`
+- **THEN** a proposal resting on it reads record 0017 of `WrenleyGroup/old-board`, as the source names it
 
 ### Requirement: A command given a kit writes it as given
 A plan command given a kit by `--repo`, `bolt new`, `unit add` and `chore add` among them, SHALL write the kit as it was given. It SHALL read the kit through no rename and say nothing of one. A unit or chore given `--repo` with `--bolt` SHALL be refused unless `--repo` names the bolt's kit as the plan writes it.
@@ -466,29 +466,29 @@ A place Flume has tidied SHALL read as the record Flume holds of it for the runn
 `crew bolt start <bolt>` SHALL mark the bolt `Path: flume` and request, in one plan write that records `bolt.start`, the launch of the bolt's base place and after it a launch of each unit and chore of it on `bolt/<bolt>`, with its `After` and priority, as bolt-teams "A bolt is a base place of crew's kind" and "A start launches the bolt's base place before its pieces" give their fields (record 0056).
 
 #### Scenario: A bolt is started
-- **WHEN** the user approves a proposal holding `crew bolt start b`, a bolt of switchboard-kit with unit `a` and chore `c`, and a runner answers for wldn
+- **WHEN** the user approves a proposal holding `crew bolt start b`, a bolt of switchboard-kit with unit `a` and chore `c`, and a runner answers for wrnl
 - **THEN** `b` is marked `Path: flume`; `requests.rec` gains, in that one commit, the launch of `bolt/b`'s base place and then the launches of `a` and `c` on `bolt/b`, each naming switchboard-kit and no host or stream; no branch is made and no agent starts; and the run record has `bolt.start` on `bolt/b`
 
 ### Requirement: A start's launches name no host or stream, and a start reads no host
 Each launch `crew bolt start <bolt>` requests SHALL be in the bolt's repository and name no host or stream, for a runner whose configuration names the repository to take. `crew bolt start` SHALL start no agent, make no branch and read no host.
 
 #### Scenario: A start reads no host
-- **WHEN** `crew bolt start console-pages` runs for wldn, where any read of a host fails the run
+- **WHEN** `crew bolt start console-pages` runs for wrnl, where any read of a host fails the run
 - **THEN** it requests the launch of `bolt/console-pages`'s base place, naming the bolt's repository, and reads no host
 
 ### Requirement: Only a proposal or the user starts a bolt
 A proposal MAY hold `crew bolt start`; the user runs it directly; no other agent SHALL.
 
 #### Scenario: An agent starts a bolt directly
-- **WHEN** `wldn-ops` runs `crew bolt start b` outside a proposal
+- **WHEN** `wrnl-ops` runs `crew bolt start b` outside a proposal
 - **THEN** it is refused, naming the planner and the user, and the plan is unchanged
 
 ### Requirement: A start is refused while no runner answers or the bolt is started already
 `crew bolt start <bolt>` SHALL be refused, with the plan unchanged and nothing requested, while no runner answers for the drive, and for a bolt started already, but one whose own launch the runner answered refused, which it launches anew as bolt-teams "A start run again launches a bolt whose launch the runner refused" has it.
 
 #### Scenario: A drive no runner answers for
-- **WHEN** `crew bolt start b` runs and wldn's state repository holds no runner's branch
-- **THEN** it is refused, naming that no runner answers for wldn, the plan is unchanged and nothing is requested
+- **WHEN** `crew bolt start b` runs and wrnl's state repository holds no runner's branch
+- **THEN** it is refused, naming that no runner answers for wrnl, the plan is unchanged and nothing is requested
 
 #### Scenario: A bolt started before bolts were base places
 - **WHEN** `b` is started, `requests.rec` holds its units' launches and no launch of `bolt/b`, and `crew bolt start b` runs
@@ -553,7 +553,7 @@ A host whose runner reports no repositories, that is not the host the file is wr
 - **THEN** `console-pages` is in the plan marked `Stays: yes`, and the run record's `bolt.new` names it
 
 #### Scenario: Started to stay
-- **WHEN** the user runs `crew bolt start console-pages --stays --label wldn`, and a runner answers for wldn
+- **WHEN** the user runs `crew bolt start console-pages --stays --label wrnl`, and a runner answers for wrnl
 - **THEN** the start's one write marks `console-pages` `Path: flume` and `Stays: yes`, and requests its launches as any start does
 
 #### Scenario: No mark later
@@ -564,12 +564,12 @@ A host whose runner reports no repositories, that is not the host the file is wr
 `crew bolt unstay <bolt>` SHALL lift a bolt's mark to stay, in one write recording `bolt.unstay`. The user SHALL run it, or approve a proposal holding it; any agent running it directly SHALL be refused, naming the planner. It SHALL be refused for a bolt not marked, naming it. Once a started bolt's mark is lifted, crew SHALL hand a raise of its kit's landings card to the main level's host, and the bolt lands on its next proof.
 
 #### Scenario: Lifted
-- **WHEN** `console-pages`, marked to stay, reads proven as a row of `land/switchboard-kit`, and the user runs `crew bolt unstay console-pages --label wldn`
+- **WHEN** `console-pages`, marked to stay, reads proven as a row of `land/switchboard-kit`, and the user runs `crew bolt unstay console-pages --label wrnl`
 - **THEN** its mark is gone from the plan, and the raise the lift hands posts its land on proof, the card no longer asking for it
 
 #### Scenario: An agent lifts it
-- **WHEN** wldn-ops runs `crew bolt unstay console-pages`
-- **THEN** it is refused, naming wldn-planner, who proposes it, and the plan is unchanged
+- **WHEN** wrnl-ops runs `crew bolt unstay console-pages`
+- **THEN** it is refused, naming wrnl-planner, who proposes it, and the plan is unchanged
 
 #### Scenario: Not marked
 - **WHEN** the user runs `crew bolt unstay apex-zones`, which is not marked to stay
@@ -579,28 +579,28 @@ A host whose runner reports no repositories, that is not the host the file is wr
 `crew plan hold "<why>" [--repo <kit>]` SHALL put a hold on the drive's landings, or one kit's, with its words, as one Hold record, a second on the same kit or drive changing its words. `crew plan go [--repo <kit>]` SHALL lift it, refused where none stands, and hand a raise of each landings card it held to the main level's host. Each SHALL be the user's, ops's hold only as main-level has it; the planner and the design agent are refused.
 
 #### Scenario: A kit held
-- **WHEN** the user runs `crew plan hold "Cutover" --repo switchboard-kit --label wldn`
+- **WHEN** the user runs `crew plan hold "Cutover" --repo switchboard-kit --label wrnl`
 - **THEN** the plan holds a Hold naming switchboard-kit with the words "Cutover", the run record holds a `plan.hold` on `kit/switchboard-kit` with none of the words, and no land of switchboard-kit's is posted while it stands
 
 #### Scenario: The drive held
-- **WHEN** the user runs `crew plan hold "Cutover" --label wldn`
-- **THEN** the plan holds a Hold naming no kit, and no land of any of wldn's kits is posted while it stands
+- **WHEN** the user runs `crew plan hold "Cutover" --label wrnl`
+- **THEN** the plan holds a Hold naming no kit, and no land of any of wrnl's kits is posted while it stands
 
 #### Scenario: Lifted
-- **WHEN** the user runs `crew plan go --repo switchboard-kit --label wldn`
-- **THEN** the Hold is gone from the plan, the run record holds a `plan.go` on `kit/switchboard-kit`, and a raise of `land/switchboard-kit` is handed to wldn's main level's host
+- **WHEN** the user runs `crew plan go --repo switchboard-kit --label wrnl`
+- **THEN** the Hold is gone from the plan, the run record holds a `plan.go` on `kit/switchboard-kit`, and a raise of `land/switchboard-kit` is handed to wrnl's main level's host
 
 #### Scenario: The drive's hold lifted
-- **WHEN** a hold on the drive wldn and one on breadboard-kit stand, atlas-kit's card holds only a fix of main, and the user runs `crew plan go --label wldn`
-- **THEN** the drive's Hold is gone from the plan, and a raise of the landings card of each of wldn's kits is handed to its main level's host, atlas-kit's among them, but breadboard-kit's, which its own hold still holds
+- **WHEN** a hold on the drive wrnl and one on breadboard-kit stand, atlas-kit's card holds only a fix of main, and the user runs `crew plan go --label wrnl`
+- **THEN** the drive's Hold is gone from the plan, and a raise of the landings card of each of wrnl's kits is handed to its main level's host, atlas-kit's among them, but breadboard-kit's, which its own hold still holds
 
 #### Scenario: Nothing to lift
-- **WHEN** the user runs `crew plan go --repo atlas-kit --label wldn` and no hold names atlas-kit
+- **WHEN** the user runs `crew plan go --repo atlas-kit --label wrnl` and no hold names atlas-kit
 - **THEN** it is refused, saying no hold names atlas-kit and naming the drive's hold where one stands, and nothing is written
 
 #### Scenario: The planner holds
-- **WHEN** wldn-planner runs `crew plan hold "Cutover" --label wldn`
-- **THEN** it is refused, naming the user and wldn-ops, and the plan is unchanged
+- **WHEN** wrnl-planner runs `crew plan hold "Cutover" --label wrnl`
+- **THEN** it is refused, naming the user and wrnl-ops, and the plan is unchanged
 
 ### Requirement: A proposal's drop of work whose place stands drops nothing until the user answers its card
 A proposal's `unit drop` or `chore drop` of a started bolt's work whose launch stands, or that crew can't read, SHALL keep it in the plan marked `Cancel: proposal/<n>`, its entry held, and drop nothing; its card SHALL ask the user to cancel its place or keep it. The user's own drop, run directly, SHALL drop at once. Work no place of which can stand SHALL be dropped as any drop is.

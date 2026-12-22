@@ -30,13 +30,13 @@ It SHALL NOT write the plan, a kit or a design itself.
 `crew operator up <label>` SHALL also open a `rail` tab in the `operator` workspace, split in two. The upper pane SHALL show `crew rail --label <label>`, printed again every 30 seconds and whenever the partition's run record gains an entry. The lower pane SHALL be a shell with crew on its path. When the tab is already there, it SHALL open nothing.
 
 #### Scenario: The tab is opened with the agent
-- **WHEN** `crew operator up wldn` starts the operator agent
-- **THEN** the `operator` workspace has a `rail` tab with wldn's rail above and a shell below in which `crew` runs
+- **WHEN** `crew operator up wrnl` starts the operator agent
+- **THEN** the `operator` workspace has a `rail` tab with wrnl's rail above and a shell below in which `crew` runs
 
 #### Scenario: A new entry refreshes the list
 - **WHEN** the user approves a unit from the shell below
 - **THEN** the list above is printed again within a few seconds, without that unit's review row
 
 #### Scenario: Run twice
-- **WHEN** `crew operator up wldn` runs again
+- **WHEN** `crew operator up wrnl` runs again
 - **THEN** no second `rail` tab is opened

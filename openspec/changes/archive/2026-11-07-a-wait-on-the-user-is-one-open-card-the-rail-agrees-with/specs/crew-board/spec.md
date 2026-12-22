@@ -53,8 +53,8 @@ Every holder of a bolt's time SHALL be read from what crew already keeps, and no
 Among the cards `board.agent_views` gives an agent's band, a card whose answer the run record holds SHALL say it was answered and how long ago, and that it is the agent's to act on, in place of how long it has been open. Main-level ops's band SHALL say on a kit's landing line that its card is answered and the landing is ops's. crew's mod SHALL draw both as the views give them.
 
 #### Scenario: The planner's answered proposal card
-- **WHEN** `proposal/57`'s card is wldn-planner's, open, and the run record holds the user's answer on it from five minutes ago
-- **THEN** wldn-planner's band shows `proposal/57` answered 5m ago, yours to act on, and not open
+- **WHEN** `proposal/57`'s card is wrnl-planner's, open, and the run record holds the user's answer on it from five minutes ago
+- **THEN** wrnl-planner's band shows `proposal/57` answered 5m ago, yours to act on, and not open
 
 #### Scenario: Ops's answered landings card
 - **WHEN** `land/sluice`'s card is agentplot-ops's and the run record holds the user's answer on it

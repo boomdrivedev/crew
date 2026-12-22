@@ -22,7 +22,7 @@ Verified 2026-11-08 on `change/a-cards-preview-is-asked-of-the-runner` at b55e1e
 ### Tasks
 
 All 17 tasks of `tasks.md` are ticked, and each check named holds on this run.
-- 3.7 is met. `previews_changed` passes over a card whose key is `None` (`plugin/lib/plan.py`, `previews_changed`), and `TestPreviews.test_a_card_posted_with_no_key_is_passed_over` pins it. t-cards' `crew rail --label wldn`, with the planner's keyless question open, passes.
+- 3.7 is met. `previews_changed` passes over a card whose key is `None` (`plugin/lib/plan.py`, `previews_changed`), and `TestPreviews.test_a_card_posted_with_no_key_is_passed_over` pins it. t-cards' `crew rail --label wrnl`, with the planner's keyless question open, passes.
 - 4.1 and 4.2 are met. t-journey-land passes with every check under it.
 
 ### drive-state

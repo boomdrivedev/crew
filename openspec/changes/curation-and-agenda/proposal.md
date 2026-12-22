@@ -2,7 +2,7 @@
 
 ## Why
 
-Nothing in crew decides what a signal means. The design agent's brief says it curates, and it never has: wldn holds 194 signals and the only two moves ever written are `route` moves the planner wrote on 2026-10-03, within a minute of the signals, because a conductor's brief told it to tell the planner directly. So a finding either skips every judgment and lands in the plan, or sits unread. There is no list of what needs the user's decision, no ritual for deciding it, and no record that ties a decision or a unit back to what was said.
+Nothing in crew decides what a signal means. The design agent's brief says it curates, and it never has: wrnl holds 194 signals and the only two moves ever written are `route` moves the planner wrote on 2026-10-03, within a minute of the signals, because a conductor's brief told it to tell the planner directly. So a finding either skips every judgment and lands in the plan, or sits unread. There is no list of what needs the user's decision, no ritual for deciding it, and no record that ties a decision or a unit back to what was said.
 
 This change adds the missing middle of the flow, and proves the flow end to end. It is step 6 of the findings-to-design work (`openspec/explorations/findings-to-design/proposal.md`, invariants 5 to 13; `roadmap.md`). It follows Flywheel Next's curation: a bounded session that gives every unmoved signal one move, never acts on its own judgment, and delivers in one commit (`flywheel-next/main/openspec/specs/signals/capture-and-curation/spec.md`; its `curator` skill and `move` and `intent-proposal` schemas).
 

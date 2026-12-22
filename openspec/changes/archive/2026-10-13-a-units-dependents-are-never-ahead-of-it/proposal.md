@@ -2,7 +2,7 @@
 
 ## Why
 
-crew's overlap note in a code stage's prompt, and the forecasts on a conductor's wait, take "ahead of it in the bolt" from the order `plan.rec` lists units in, not from `After`. In wldn on 2026-10-13 (swb-4, switchboard-kit), the-deploy-hands-a-stack-its-boundary was declared `After` the-s3-cdn-archetype-lists-what-a-site-with-its-own-api-declares but listed first, so the dependency's code was told its own dependent was "ahead of it in the bolt and not merged"; its coder merged the dependent's branch into its own "as the forecast asks" (21770f631), and the dependent's commits reached the bolt inside the dependency's merge (signal 2026-10-13-swancloud-planner-51c2c852/01). `teams.12`, as amended that day, says ahead is the bolt's merge order, `After` first and the file's order only among units neither comes after.
+crew's overlap note in a code stage's prompt, and the forecasts on a conductor's wait, take "ahead of it in the bolt" from the order `plan.rec` lists units in, not from `After`. In wrnl on 2026-10-13 (swb-4, switchboard-kit), the-deploy-hands-a-stack-its-boundary was declared `After` the-s3-cdn-archetype-lists-what-a-site-with-its-own-api-declares but listed first, so the dependency's code was told its own dependent was "ahead of it in the bolt and not merged"; its coder merged the dependent's branch into its own "as the forecast asks" (21770f631), and the dependent's commits reached the bolt inside the dependency's merge (signal 2026-10-13-swancloud-planner-51c2c852/01). `teams.12`, as amended that day, says ahead is the bolt's merge order, `After` first and the file's order only among units neither comes after.
 
 ## What Changes
 

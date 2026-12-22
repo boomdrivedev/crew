@@ -146,11 +146,11 @@ None. Every outcome is a logic or end-to-end case of this change. The change rea
 
 `tests/py/test_crew_on.py`, rewritten with its opening docstring citing this change's reading:
 
-- `crew_there` gives exactly the argv above for `("chuck-herdr-alpha", "swancloud-planner", "wldn", "deneb:s1", ["main", "status", "wldn"])`.
+- `crew_there` gives exactly the argv above for `("chuck-herdr-alpha", "swancloud-planner", "wrnl", "deneb:s1", ["main", "status", "wrnl"])`.
 - `crew_argv(KEPT, BOX, "x")`, with `this_host` deneb, `CREW_AGENT` set and `rec.session` stubbed, ends `["crew", "x"]` and names no checkout path. The same holds with a fleet whose `repos` list no crew. It reads no manifest: monkeypatch `pathlib.Path.read_text` for the manifest to fail.
 - `crew_argv` for this host is unchanged.
 - `reach(KEPT, BOX)` gives only `REMOTE_CREW`, and `shlex.split` of it equals `crew_argv(KEPT, BOX)`.
-- `read_agent` on another host runs one `on_machine` whose `sh -c` line ends with `crew _found wldn-planner`, and it does not refuse for a fleet that keeps no crew. Stub `on_machine` to record the argv.
+- `read_agent` on another host runs one `on_machine` whose `sh -c` line ends with `crew _found wrnl-planner`, and it does not refuse for a fleet that keeps no crew. Stub `on_machine` to record the argv.
 - `TestReach` stays: the ssh name, and the refusal of a host `hosts` does not name, with no ssh. Its `fan` case still monkeypatches `crew_argv`.
 - `test_crews_code_writes_its_own_address_nowhere` reads the address with `json.loads` of `plugin/.claude-plugin/plugin.json` and a regex in the test.
 - Delete `TestCrewOn`, `TestCrewAt` and `TestRepositoryNamed`.
@@ -165,7 +165,7 @@ None. Every outcome is a logic or end-to-end case of this change. The change rea
 - Add the usage header line `crew _found <agent>`, worded as the other internal lines are: "where herdr names an agent in no pane on this host, look for it in the pane crew keeps for it and give its name back; one line of JSON, as another host's crew asks it".
 - Add a `_found)` arm among the commands that exec `python3 "$here/../lib/crew.py" found "${args[@]:1}"`, placed so that `--help` reaches bash's own usage first, as the other internal commands without a parser do.
 
-`tests/t-help.sh`: add `_found wldn-planner` to the commands its loop runs with `--help` and `-h`. `plugin/skills/crew/SKILL.md`: add a row for `crew _found` beside `crew _release`'s.
+`tests/t-help.sh`: add `_found wrnl-planner` to the commands its loop runs with `--help` and `-h`. `plugin/skills/crew/SKILL.md`: add a row for `crew _found` beside `crew _release`'s.
 
 **2.2** `plugin/bin/crew`:
 
@@ -177,12 +177,12 @@ None. Every outcome is a logic or end-to-end case of this change. The change rea
 
 `tests/lib.sh` `world()`: for each host, `mkdir -p "$T/hosts/$h/bin"`, and write `$T/hosts/$h/bin/crew` as `#!/usr/bin/env bash` and `exec "$CREW/plugin/bin/crew" "$@"`, made executable. Its comment says crew is installed on each host's login path, and that crew's checkout in each space is the drives' kit.
 
-Done when the existing forwarding (`crew main status wldn` on mac-studio) and the found case pass.
+Done when the existing forwarding (`crew main status wrnl` on mac-studio) and the found case pass.
 
 **2.3** `tests/t-journey-main.sh`, after the send cases and before the board word:
 
-- Write mac-studio's teams file again with crew's repository in no drive's `repos`, through `jq` to a new file and `mv`. Then `crew main status wldn` passes and `crew send wldn "Words NOCK for the drive"` reaches wldn-operator. The calls log shows `ssh chuck-herdr-alpha` running `crew main status wldn` with no `plugin/bin/crew` in the line.
-- Restore the file. Move `$T/hosts/$box/bin/crew` aside and clear the calls log. `crew main status wldn` fails with "chuck-herdr-alpha has no crew on its login path, so crew can't run there". Nothing ran on the box: the checkout link in its space still stands, and the log holds no line from chuck-herdr-alpha, only mac-studio's ssh to it.
+- Write mac-studio's teams file again with crew's repository in no drive's `repos`, through `jq` to a new file and `mv`. Then `crew main status wrnl` passes and `crew send wrnl "Words NOCK for the drive"` reaches wrnl-operator. The calls log shows `ssh chuck-herdr-alpha` running `crew main status wrnl` with no `plugin/bin/crew` in the line.
+- Restore the file. Move `$T/hosts/$box/bin/crew` aside and clear the calls log. `crew main status wrnl` fails with "chuck-herdr-alpha has no crew on its login path, so crew can't run there". Nothing ran on the box: the checkout link in its space still stands, and the log holds no line from chuck-herdr-alpha, only mac-studio's ssh to it.
 - Move the crew back.
 - Name these cases in the opening comment. Its `# Reads:` line is unchanged.
 

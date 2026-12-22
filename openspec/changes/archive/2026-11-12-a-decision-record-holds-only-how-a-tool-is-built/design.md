@@ -170,7 +170,7 @@ None. Each rule here is a phrase `tests/t-briefs.sh` or `tests/t-docs.sh` checks
 In `tests/t-briefs.sh`, in the block headed "A decision record is settled by whose decision it is", pin these phrases of the design brief:
 - "A decision record holds only how a tool is built or how it behaves"
 - "which bolt or unit carries something, and how a one-off move, rename or carry-over is carried out are the plan's, whoever settles them, the user included"
-- "or to \`wldn-ops\` when it moves a live system, naming the signal of the user's words when they settled it"
+- "or to \`wrnl-ops\` when it moves a live system, naming the signal of the user's words when they settled it"
 - "write no record or amendment of it and raise no card for it"
 - "A unit you queue cites only records of how a tool is built or behaves"
 
@@ -217,7 +217,7 @@ Pin "A proposed record or amendment that holds only a plan matter gets no card" 
 
 In `tests/t-briefs.sh`, in the block that pins "quotes the user's words as their decision" for the design brief (the one ending "names a rule-decided choice, accepts a record only on the user's yes and queues nothing before"):
 - Replace that pin with "the record states the decision in its own words, is told to them by number and commit".
-- Pin "When the talk settles an order of work, a priority, a freeze, a schedule or a carry-over, it is the plan's", "in one line naming the signal, and write no decision record of it", "A record holds only how a tool is built or behaves, states each decision in its own words", "is no design question: tell whoever brought it that it is the plan's, \`wldn-planner\`'s or, for a live system, \`wldn-ops\`'s, and record nothing" and "decision record of how the tool is built that it comes from".
+- Pin "When the talk settles an order of work, a priority, a freeze, a schedule or a carry-over, it is the plan's", "in one line naming the signal, and write no decision record of it", "A record holds only how a tool is built or behaves, states each decision in its own words", "is no design question: tell whoever brought it that it is the plan's, \`wrnl-planner\`'s or, for a live system, \`wrnl-ops\`'s, and record nothing" and "decision record of how the tool is built that it comes from".
 - Add a `lacks` for "quotes the user's words as their decision".
 
 **2.1** `plugin/roles/planner.md`, *Proposals*:

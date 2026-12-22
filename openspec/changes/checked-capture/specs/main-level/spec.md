@@ -7,4 +7,4 @@ A signal recorded through crew SHALL live on the drive's branch of its state rep
 
 #### Scenario: A finding from a bolt
 - **WHEN** ops on swb-1 finds a defect in a shared service the bolt does not own
-- **THEN** it records a signal on wldn's branch of the state repository, quoting the output that shows the defect, and the planner decides whether to route it
+- **THEN** it records a signal on wrnl's branch of the state repository, quoting the output that shows the defect, and the planner decides whether to route it

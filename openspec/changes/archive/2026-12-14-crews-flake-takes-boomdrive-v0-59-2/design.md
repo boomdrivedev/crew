@@ -15,7 +15,7 @@ Boomdrive v0.59.2 (`801f25b7`, #103, 2026-12-15 03:19Z) is eight releases over v
 - **v0.59.1** (`1ad55134`, #100): the publish job passes the cache its service account's token. CI alone. No step.
 - **v0.59.2** (`801f25b7`, #103): the runner's package takes `rustPlatform.bindgenHook` on every system, so it builds from source in Nix again (`2b4c8356`); no release from v0.58.0 to v0.59.1 had a runner that built. No step.
 
-Its publish run 49454103928 passed: the cache built x86_64-linux, aarch64-linux and aarch64-darwin, and boot (aarch64-linux) passed, which `the-boot-starts-a-place-before-a-set-reaches-a-box` asks of a set before the Willdan box takes it. v0.59.3 (`b6f8f1a7`) changes only the publish job, so the set is v0.59.2's either way.
+Its publish run 49454103928 passed: the cache built x86_64-linux, aarch64-linux and aarch64-darwin, and boot (aarch64-linux) passed, which `the-boot-starts-a-place-before-a-set-reaches-a-box` asks of a set before the client's machine takes it. v0.59.3 (`b6f8f1a7`) changes only the publish job, so the set is v0.59.2's either way.
 
 Under Boomdrive's `nix/modules/`, `options.nix` adds `services.boomdrive.version`, and `darwin.nix` and `nixos.nix` import `set-versions.nix`, which gives `services.flume.settings.set` where Flume is on and that option holds a tag; no option crew's carried modules set moves, and the launcher and millpond's module stand as crew's comments describe them. Boomdrive's lock moves flume and sluice alone.
 
@@ -25,7 +25,7 @@ Rules this relies on: `flake.3` (the checks evaluate the locked inputs offline; 
 
 ## Goals / Non-Goals
 
-**Goals:** a crew host's runner and set run at Boomdrive v0.59.2, whose runner builds and whose boot passed, so every host and the Willdan box move to one crew release; its flume host tells the cloud the set's version and each tool's; crew's release notes name every step a host takes by hand to move there.
+**Goals:** a crew host's runner and set run at Boomdrive v0.59.2, whose runner builds and whose boot passed, so every host and the client's machine move to one crew release; its flume host tells the cloud the set's version and each tool's; crew's release notes name every step a host takes by hand to move there.
 
 **Non-Goals:** any change to the runner's options, file or service, or to any module crew carries; any tool's version but the set's own pins; acting on any host's step, which is the host's operator's.
 

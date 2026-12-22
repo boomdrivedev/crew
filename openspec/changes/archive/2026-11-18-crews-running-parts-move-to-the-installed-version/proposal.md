@@ -4,8 +4,8 @@
 
 A host installs a newer crew, and every crew process already running keeps the crew it started on. Read on deneb on 2026-11-18, with crew 0.67.1 installed:
 
-- the board tab of wldn's console ran crew 0.50.2, opened on 2026-11-11;
-- wldn's flow tab, `crew events --follow`, ran 0.50.2, and a second flow reader for wldn ran 0.61.0, started 2026-11-14;
+- the board tab of wrnl's console ran crew 0.50.2, opened on 2026-11-11;
+- wrnl's flow tab, `crew events --follow`, ran 0.50.2, and a second flow reader for wrnl ran 0.61.0, started 2026-11-14;
 - 27 Claude sessions had loaded crew's plugin from builds of 0.50.2 (9), 0.59.0 (9), 0.61.0 (7) and 0.64.1 (2), and one from 0.67.1. Their hooks and their band still run that crew's code.
 
 The user saw crew 0.61 and 0.59 still running while 0.67.1 was installed (proposal 90 on boomdrive's plan, approved 2026-11-18).

@@ -4,7 +4,7 @@
 
 This section records what was read on 2026-11-07 on deneb, so the decisions below rest on it.
 
-**The refusal.** `crew_at(fleet, host)` gave the crew command on another host as the checkout of `afterthought/crew` that the host's sessions keep (`kept_on`). Every command that runs crew on another host goes through it: `crew_argv` for each forwarded command, `reach` for bash's forwarding (`code.3`), and `read_agent` for a tell's reading of an agent on another host. The hosts file now keeps `agentplot/crew` in every space that keeps crew: chuck-herdr-alpha's wldn sessions and deneb's agentplot session. So each such command was refused on the box.
+**The refusal.** `crew_at(fleet, host)` gave the crew command on another host as the checkout of `afterthought/crew` that the host's sessions keep (`kept_on`). Every command that runs crew on another host goes through it: `crew_argv` for each forwarded command, `reach` for bash's forwarding (`code.3`), and `read_agent` for a tell's reading of an agent on another host. The hosts file now keeps `agentplot/crew` in every space that keeps crew: chuck-herdr-alpha's wrnl sessions and deneb's agentplot session. So each such command was refused on the box.
 
 **What crew's install carries.** deneb loads crew released, at the teamless pin (`plan.19`, swancloud `packages/crew/default.nix`). The store path `crew-0.41.0-unstable-2026-11-07` holds `plugin/` alone, copied whole from the commit, with no `.git`. So a released crew cannot read its own address from git. Its manifest, `plugin/.claude-plugin/plugin.json`, is in every install, because the fleet copies the `plugin` folder whole and its install check reads that very file.
 
@@ -79,6 +79,6 @@ None. The fix reaches deneb when swancloud moves its teamless pin past this land
 - the refusals for no `repository`, a non-GitHub address, an object, an address with no name, text that is no JSON, and a JSON array;
 - no file under `plugin/lib/*.py` or `plugin/bin/` naming the manifest's address.
 
-**1.2** `tests/lib.sh`: `box_repos` and `mac_madswan` keep `agentplot/crew`, so `t-journey-main`'s `crew send wldn` from mac-studio reaches the box through crew's checkout found under its current address.
+**1.2** `tests/lib.sh`: `box_repos` and `mac_madswan` keep `agentplot/crew`, so `t-journey-main`'s `crew send wrnl` from mac-studio reaches the box through crew's checkout found under its current address.
 
 **1.3** `tests/moon-tasks`: `/plugin/.claude-plugin/plugin.json` is in `CORE`. The logic tier's inputs add it and `/plugin/bin/**/*`. Regenerate `tests/moon.yml`. `CLAUDE.md`'s Tests section names the manifest in the command core.

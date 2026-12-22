@@ -2,9 +2,9 @@
 
 ## Why
 
-On wldn, the design agent ruled step by step how a takeover of an AWS boundary should work, from what it believed about CloudFormation and IAM, minutes after each question and without reading the service. Each fact the construct then met broke a step and brought a new ruling and a new proposal for the user to approve, when each was one short check against AWS. The planner had written the mechanism into each unit's intent, so every changed mechanism meant an amended intent, and it proposed each correction the minute it arrived. On swancloud the same day, a bolt went from two units to four, several amended in flight, from intents that named mechanisms.
+On wrnl, the design agent ruled step by step how a takeover of an AWS boundary should work, from what it believed about CloudFormation and IAM, minutes after each question and without reading the service. Each fact the construct then met broke a step and brought a new ruling and a new proposal for the user to approve, when each was one short check against AWS. The planner had written the mechanism into each unit's intent, so every changed mechanism meant an amended intent, and it proposed each correction the minute it arrived. On swancloud the same day, a bolt went from two units to four, several amended in flight, from intents that named mechanisms.
 
-wldn's agents wrote their fixes into switchboard-kit and their own memories. The user wants them in crew, so every partition's design agent, planner and conductor work this way from their next fresh start (`docs/adr/0004-rulings-rest-on-readings-and-intents-name-outcomes.md`).
+wrnl's agents wrote their fixes into switchboard-kit and their own memories. The user wants them in crew, so every partition's design agent, planner and conductor work this way from their next fresh start (`docs/adr/0004-rulings-rest-on-readings-and-intents-name-outcomes.md`).
 
 ## What Changes
 

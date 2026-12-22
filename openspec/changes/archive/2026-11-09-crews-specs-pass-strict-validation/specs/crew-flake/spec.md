@@ -22,7 +22,7 @@ Where the flake knows the commit it is built from, the package SHALL also hold `
 With `services.crew.enable`, the module SHALL write crew's teams file from `services.crew.settings`, each key named as the file names it: `drives`, given as an attribute set keyed by each drive's label and written as the file's list of drives in the order of their labels, each with its `label`; `hosts`; `consoles`, where the host gives the consoles it opens; `repositories`, where the host gives its kept repositories; and `version`.
 
 #### Scenario: deneb's drives
-- **WHEN** `services.crew.settings.drives` names afterthought, agentplot and madswan on deneb and wldn on chuck-herdr-alpha, with its planner in `wldn-1`, as deneb's teams file held them on 2026-11-07, each with the folder, repositories and accounts deneb's hosts file gave its sessions on 2026-11-09; `hosts` names deneb and chuck-herdr-alpha with their ssh names and kinds; and `consoles` names the four drives with deneb's folder for each
+- **WHEN** `services.crew.settings.drives` names afterthought, agentplot and madswan on deneb and wrnl on chuck-herdr-alpha, with its planner in `wrnl-1`, as deneb's teams file held them on 2026-11-07, each with the folder, repositories and accounts deneb's hosts file gave its sessions on 2026-11-09; `hosts` names deneb and chuck-herdr-alpha with their ssh names and kinds; and `consoles` names the four drives with deneb's folder for each
 - **THEN** the module's file holds, byte for byte, `nix/tests/files/deneb.json`, its drives listed under `drives` in the order of their labels, each with its `label`, `folder`, `repos` and `accounts` and none naming a `partition`, a drive that gives no `roles` having no `roles` key, and the file has `hosts` and `consoles` and no `repositories` key
 
 #### Scenario: A runner host's kept repositories
@@ -34,7 +34,7 @@ The module SHALL set `version`, which no host SHALL set, to the version `plugin/
 
 #### Scenario: crew reads the file the module writes
 - **WHEN** crew loads `nix/tests/files/deneb.json` as its teams file on deneb, with no hosts file
-- **THEN** it loads four drives, afterthought, agentplot, madswan and wldn, wldn's planner and reviewer in `wldn-1` on account ia and its other roles on willdan-alex, every role of every drive standing, and the consoles of the four drives on deneb
+- **THEN** it loads four drives, afterthought, agentplot, madswan and wrnl, wrnl's planner and reviewer in `wrnl-1` on account ia and its other roles on wrenley-alex, every role of every drive standing, and the consoles of the four drives on deneb
 
 #### Scenario: crew reads the kept repositories the module writes
 - **WHEN** crew loads `nix/tests/files/runner.json` as its teams file on deneb, with no hosts file

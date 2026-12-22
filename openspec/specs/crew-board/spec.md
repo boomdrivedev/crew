@@ -9,8 +9,8 @@ The board of a drive's flow: four lanes, Inception, Bolt plan, Construction and 
 Main-level ops (`<label>-ops`) SHALL have a view among the agents' views, drawn above its prompt by crew's mod: a head counting the deploys waiting on the user's word, those running and the operations waiting, then, environment by environment, each deploy waiting on the word with its card, each approved and not yet deployed, each running, and each operation step waiting, handed or failed with the deploy it comes after and its doer.
 
 #### Scenario: A deploy offered and a step handed
-- **WHEN** a deploy of mac-studio waits on the user's word with wldn-ops's card open, and a step after the last deploy is handed to the dispatcher
-- **THEN** wldn-ops's view counts one deploy waiting on the word and one operation, and shows the deploy with ✓ and its card, and the step as handed with the dispatcher as its doer
+- **WHEN** a deploy of mac-studio waits on the user's word with wrnl-ops's card open, and a step after the last deploy is handed to the dispatcher
+- **THEN** wrnl-ops's view counts one deploy waiting on the word and one operation, and shows the deploy with ✓ and its card, and the step as handed with the dispatcher as its doer
 
 #### Scenario: A deploy whose card was refused
 - **WHEN** a deploy of deneb waits on the user's word and Pending You refused the last post of its card
@@ -20,8 +20,8 @@ Main-level ops (`<label>-ops`) SHALL have a view among the agents' views, drawn 
 `crew board [--label L]` SHALL print, for each drive read (the one named, else the caller's, else every drive), a header naming the drive, the time it was read and the hosts that answered, then four lanes in this order: Inception, Bolt plan, Construction, Operation, then the attention line. Each object SHALL be one line. A lane with nothing in it SHALL say none.
 
 #### Scenario: Nothing in flight
-- **WHEN** `crew board --label wldn` runs on a drive whose plan holds no bolt, no queued unit and no open proposal
-- **THEN** it prints wldn's header and the four lanes in order, each saying none
+- **WHEN** `crew board --label wrnl` runs on a drive whose plan holds no bolt, no queued unit and no open proposal
+- **THEN** it prints wrnl's header and the four lanes in order, each saying none
 
 #### Scenario: Every drive
 - **WHEN** `crew board` runs with no label outside any agent
@@ -31,8 +31,8 @@ Main-level ops (`<label>-ops`) SHALL have a view among the agents' views, drawn 
 The Inception lane SHALL list every signal, on the drive's branch or on main of the drive's first blueprints repo, that has no move in `moves.rec`, grouped by who captured it, each group with how many it holds and how old its oldest is, each signal with its kind and its first words. It SHALL then list each exploration folder on main of each kit the drive's teams build, with the first line of its first file.
 
 #### Scenario: A moved signal leaves
-- **WHEN** a signal captured by wldn-planner is routed to a unit
-- **THEN** the next board no longer lists it, and wldn-planner's group counts one fewer
+- **WHEN** a signal captured by wrnl-planner is routed to a unit
+- **THEN** the next board no longer lists it, and wrnl-planner's group counts one fewer
 
 #### Scenario: An exploration
 - **WHEN** the kit's main holds `openspec/explorations/command-cost/reading.md` whose first line says it is a reading
@@ -49,8 +49,8 @@ The Bolt plan lane SHALL list each open proposal with its number, who proposed i
 The Operation lane SHALL list each bolt landed in the last seven days, newest first, from the `bolt.land` entries of the drive's run record that were not refused, with when it landed, who landed it and its units.
 
 #### Scenario: A landing
-- **WHEN** wldn-ops landed bolt apex-zones two days ago
-- **THEN** Operation lists apex-zones with that time, wldn-ops and zone-one
+- **WHEN** wrnl-ops landed bolt apex-zones two days ago
+- **THEN** Operation lists apex-zones with that time, wrnl-ops and zone-one
 
 #### Scenario: Past the window
 - **WHEN** a bolt landed eight days ago
@@ -67,14 +67,14 @@ The board SHALL print no command that answers or moves anything, and SHALL write
 `crew board --json` SHALL print the same board as JSON: for each drive, its lanes as lists of objects, each object with its drive, its team where it has one, and its markers, each marker with its rail group, its card key, when its row began to wait, its card, and, when no card is open, the words of Pending You's refusal of the last post under its key, or none, and the attention items; and the hosts that did not answer and the plans not read.
 
 #### Scenario: The page's input
-- **WHEN** `crew board --label wldn --json` runs while unit a is in review
+- **WHEN** `crew board --label wrnl --json` runs while unit a is in review
 - **THEN** the JSON's Construction lane holds tenant-environments with team swb-1, and unit a with a marker of group review and its card key
 
 ### Requirement: The host's follower runs with no tab
 `crew _follow` SHALL be the host's follower with no tab, the command a job of the host's runs: once a minute on its clock, and whenever this host's cache of a drive's state branch moves, for every drive with an operator session on the host, it SHALL make the refresh the rail tab's loop makes. crew SHALL run no service of its own for it.
 
 #### Scenario: The host's job follows
-- **WHEN** swancloud's job runs `crew _follow` on mac-studio, which holds operator sessions of wldn and swancloud, and no console tab is open
+- **WHEN** swancloud's job runs `crew _follow` on mac-studio, which holds operator sessions of wrnl and swancloud, and no console tab is open
 - **THEN** both drives' board frames, rail frames and agents' views are written each period, the card sessions of closed cards are ended, and due restarts are handed out
 
 ### Requirement: A host has one follower
@@ -85,7 +85,7 @@ Whoever follows on a host, `crew _follow` or a rail tab's loop, SHALL hold the h
 - **THEN** `crew _follow` reads nothing until the rail tab is closed, and then follows
 
 #### Scenario: The job is followed by a tab
-- **WHEN** `crew _follow` holds the lock and the user opens wldn's rail tab
+- **WHEN** `crew _follow` holds the lock and the user opens wrnl's rail tab
 - **THEN** the rail tab draws the follower's frames and reads nothing itself
 
 ### Requirement: A follower follows on the crew its host has installed
@@ -151,8 +151,8 @@ The Construction lane SHALL show each started bolt as a ledger of its units, cho
 Among the cards `board.agent_views` gives an agent's band, a card whose answer the run record holds SHALL say it was answered and how long ago, and that it is the agent's to act on, in place of how long it has been open. Main-level ops's band SHALL say on a kit's landing line that its card is answered and that crew asks the runner to land what the user ticked. crew's mod SHALL draw both as the views give them.
 
 #### Scenario: The planner's answered proposal card
-- **WHEN** `proposal/57`'s card is wldn-planner's, open, and the run record holds the user's answer on it from five minutes ago
-- **THEN** wldn-planner's band shows `proposal/57` answered 5m ago, yours to act on, and not open
+- **WHEN** `proposal/57`'s card is wrnl-planner's, open, and the run record holds the user's answer on it from five minutes ago
+- **THEN** wrnl-planner's band shows `proposal/57` answered 5m ago, yours to act on, and not open
 
 #### Scenario: Ops's answered landings card
 - **WHEN** `land/sluice`'s card is agentplot-ops's and the run record holds the user's answer on it
@@ -221,8 +221,8 @@ After the bolts landed in the last seven days, the Operation lane SHALL show eac
 A deploy waiting on the user's word and an operation waiting on the user SHALL carry their rail row's marker. All of the Operation lane's deploys and operations SHALL be read from the run record's `ops.*` entries of the main level's host and its landings, and `crew board --json` SHALL give it as each drive's `environments`.
 
 #### Scenario: A deploy done and a newer one offered
-- **WHEN** wldn-ops approved the deploy of mac-studio to a landing's commit, the deployer recorded it done, and a deploy of the next landing's commit is offered
-- **THEN** Operation shows the offer first, with ✓, waiting on the user's word and carrying the newer landing's bolt, then the deploy, done, approved by wldn-ops and carrying its bolt
+- **WHEN** wrnl-ops approved the deploy of mac-studio to a landing's commit, the deployer recorded it done, and a deploy of the next landing's commit is offered
+- **THEN** Operation shows the offer first, with ✓, waiting on the user's word and carrying the newer landing's bolt, then the deploy, done, approved by wrnl-ops and carrying its bolt
 
 ### Requirement: Each rail row is drawn as a marker on its object's line
 Every row `crew rail` would list for the drive SHALL appear on the board as a marker on the line of its object, and never as a line of its own: ✓ on a proposal's line for an open proposal, ✓ on a unit's line for a unit in review, ✎ on a unit's line for a verify report the user has not answered, and ✓ on a ledger's head line for a bolt waiting to land.
@@ -250,8 +250,8 @@ The board SHALL end with an attention line, each item marked !, naming each host
 - **THEN** the attention line names the box and why, and swb-1's ledger shows its units from the plan with their stages unknown
 
 #### Scenario: An operator host asleep
-- **WHEN** macbook-pro, which holds a wldn operator session and runs no team, does not answer
-- **THEN** the attention line does not name macbook-pro, and the landings, batches and cards read from `wldn/main` are drawn whole
+- **WHEN** macbook-pro, which holds a wrnl operator session and runs no team, does not answer
+- **THEN** the attention line does not name macbook-pro, and the landings, batches and cards read from `wrnl/main` are drawn whole
 
 ### Requirement: A landed bolt still in the plan carries ! on its head line
 A ledger whose bolt is in that state, held by a team with every unit landed but still in the plan, SHALL also carry ! on its head line.
@@ -268,8 +268,8 @@ When the host's follower refreshes, crew SHALL read the plan, the kits and the r
 - **THEN** that host's kits are read once and the state branch fetched once for both frames
 
 #### Scenario: Two drives on one host
-- **WHEN** the host's follower on mac-studio, which holds operator sessions of wldn and swancloud, makes its first refresh, and both drives' teams build kits on the box
-- **THEN** the box's kits are gathered once for both drives, and wldn's and swancloud's rail frames, board frames and agents' views are each written from that one read
+- **WHEN** the host's follower on mac-studio, which holds operator sessions of wrnl and swancloud, makes its first refresh, and both drives' teams build kits on the box
+- **THEN** the box's kits are gathered once for both drives, and wrnl's and swancloud's rail frames, board frames and agents' views are each written from that one read
 
 ### Requirement: A tab says how old its frame is, or that none was written
 When the follower has not refreshed a frame for more than three of its periods, its tab SHALL say how old it is; when none was ever written, the tab SHALL say so and that the host's follower writes it.
@@ -279,15 +279,15 @@ When the follower has not refreshed a frame for more than three of its periods, 
 - **THEN** the board tab still shows its last board, and the rail tab its last rail, each headed with how long ago it was read
 
 #### Scenario: Never written
-- **WHEN** the board tab opens on a host where no follower has written wldn's frame
-- **THEN** it says there is no board for wldn yet and that the host's follower writes it
+- **WHEN** the board tab opens on a host where no follower has written wrnl's frame
+- **THEN** it says there is no board for wrnl yet and that the host's follower writes it
 
 ### Requirement: The follower checks whether anything it acts on has moved before it reads
 Before it reads, the host's follower SHALL check whether anything the refresh acts on has moved since its last read: each drive's state branch, its runners' branches and blueprints main as this host's caches hold them; each kit's refs, worktrees, places' changes and slots files, on every host it reads; each of those hosts' card readings folder, where a reading the user sent back lands; the cards as Pending You last answered for them; crew's checkout; and the teams file.
 
 #### Scenario: A runner's report
-- **WHEN** the box's runner pushes a report of the places it runs to its branch, and wldn's own branch does not move
-- **THEN** the follower's next refresh after its clock's fetch brings it reads wldn again at its tips, and gathers no kit whose stamp did not move
+- **WHEN** the box's runner pushes a report of the places it runs to its branch, and wrnl's own branch does not move
+- **THEN** the follower's next refresh after its clock's fetch brings it reads wrnl again at its tips, and gathers no kit whose stamp did not move
 
 #### Scenario: A reading sent back
 - **WHEN** the user finishes a batch's crit review on mac-studio, and crit's ending is written into the card's readings folder there, with nothing else moved
@@ -305,7 +305,7 @@ Before it reads, the host's follower SHALL check whether anything the refresh ac
 The host's follower SHALL stamp this host's kits and readings in its own process at each refresh, starting nothing, and SHALL ask another host for its kits' and readings' stamps only when something there could have moved: when the branch of a drive with work on that host moved, when that host's runner's branch moved, when the host did not answer the last time it was asked, and otherwise once in ten minutes; a host not asked SHALL count as unmoved.
 
 #### Scenario: The box asked when something there could have moved
-- **WHEN** the box runs wldn's runner and holds a kit of wldn's, and the box's runner reports, or wldn's branch moves
+- **WHEN** the box runs wrnl's runner and holds a kit of wrnl's, and the box's runner reports, or wrnl's branch moves
 - **THEN** the follower's next refresh asks the box for its kits' and readings' stamps in one ssh, and the refresh after it, with nothing moved since, asks the box nothing
 
 #### Scenario: A drive with nothing on the box moves
@@ -325,14 +325,14 @@ When nothing has moved, the follower SHALL start no read and no process, and at 
 
 #### Scenario: An idle host
 - **WHEN** the host's follower on mac-studio ticks, every card it acts on answered at an earlier ask, and nothing it read has moved since its last refresh
-- **THEN** it fetches each repository once and starts no other process: no git besides, no gather, no ssh, no sluice, no Pending You bridge, no herdr and no portless; it asks the box nothing, and writes wldn's frames again from its last read, each saying the time of this refresh
+- **THEN** it fetches each repository once and starts no other process: no git besides, no gather, no ssh, no sluice, no Pending You bridge, no herdr and no portless; it asks the box nothing, and writes wrnl's frames again from its last read, each saying the time of this refresh
 
 ### Requirement: A moved state tip, blueprints tip or kit is read again, and the rest is kept from the last read
 When something has moved, the host's follower SHALL read again only what rests on what moved: a moved state tip, that drive's plan, proposals and run record at the new tip; a moved blueprints tip, its signals; a moved kit, that kit alone, on its host. What did not move SHALL be taken from the follower's last read, which crew SHALL never read as a fact once what it was read at has moved, and keep in the follower's process alone, writing none of it.
 
 #### Scenario: The plan moved and no kit did
-- **WHEN** the user approves a proposal on mac-studio, moving wldn's state branch there, and no kit has moved
-- **THEN** the follower's refresh fetches nothing, reads wldn's plan and run record once at the new tip, and gathers no kit
+- **WHEN** the user approves a proposal on mac-studio, moving wrnl's state branch there, and no kit has moved
+- **THEN** the follower's refresh fetches nothing, reads wrnl's plan and run record once at the new tip, and gathers no kit
 
 #### Scenario: One kit moved
 - **WHEN** a coder commits in a place of switchboard-kit on the box, and nothing else has moved
@@ -349,7 +349,7 @@ When something has moved, the host's follower SHALL read again only what rests o
 The host's follower SHALL fetch once a minute on its own clock, never faster, each repository it reads once, carrying every branch it reads of that repository in the one fetch: each drive's state branch with its runners' branches, and its blueprints main. It SHALL never fetch because an entry arrived. A branch a repository does not have yet SHALL cost that repository's fetch no more than one fetch again without it.
 
 #### Scenario: An entry from another host
-- **WHEN** a place's runner on the box reports, or an agent on the box writes an entry, and wldn's branch gains it
+- **WHEN** a place's runner on the box reports, or an agent on the box writes an entry, and wrnl's branch gains it
 - **THEN** mac-studio's follower shows it at its clock's next fetch, within a minute, and fetched nothing in between
 
 #### Scenario: Two drives in one state repository
@@ -378,7 +378,7 @@ The host's follower SHALL ask Pending You about the cards its sweep acts on, and
 The host's follower's sweeps between asks SHALL judge the cards as the last ask answered, and a card its last sweep left SHALL count the cards as moved at the next ask, not at every tick.
 
 #### Scenario: A card lost between ticks
-- **WHEN** Pending You no longer finds wldn's card for proposal 4, whose row is still on the rail, and nothing else moves
+- **WHEN** Pending You no longer finds wrnl's card for proposal 4, whose row is still on the rail, and nothing else moves
 - **THEN** the follower asks Pending You nothing until its next ask, within ten minutes, and then takes the cards as moved and its card sweep posts the card again
 
 #### Scenario: A card the sweep left
@@ -403,8 +403,8 @@ The host's follower SHALL take a change in a host's dev servers or in herdr's li
 At every refresh, whether or not anything moved, the host's follower SHALL work out from the run record's times and the time now whether a batch is due by hours, and tell the drive's planner once when one is.
 
 #### Scenario: A batch made due by the hours
-- **WHEN** wldn's last batch was delivered as many hours ago as its setting, one change is due, and nothing moves
-- **THEN** the follower's next refresh tells wldn's planner the batch is due, reading nothing to find it, and the refresh after reads the entry and tells nothing again
+- **WHEN** wrnl's last batch was delivered as many hours ago as its setting, one change is due, and nothing moves
+- **THEN** the follower's next refresh tells wrnl's planner the batch is due, reading nothing to find it, and the refresh after reads the entry and tells nothing again
 
 ### Requirement: A held bolt's head line shows its age and each holder's minutes of it
 Each held bolt's head line SHALL show, in the Construction lane, in the board's JSON and in every agent's band that draws it, the bolt's age since its newest give and the minutes of that age each holder held, leaving out a holder that held none. Minutes crew can't split between the team and the kit SHALL be shown as the team's or the kit's, with why, never added to either. No card SHALL be raised and no one told because of a bolt's age.
@@ -627,15 +627,15 @@ The planner's band SHALL draw each bolt in flight as the Construction lane's led
 In the planner's and main-level ops's bands, a started bolt marked to stay SHALL say so on its line, beside its name. While a hold stands on the drive or a kit of it, those bands SHALL open with a line for each hold: the drive or the kit it holds, its words, and that no land is posted until the user lifts it with `crew plan go` (`code.8`).
 
 #### Scenario: A bolt marked to stay
-- **WHEN** wldn's started bolt `console-pages` is marked to stay
-- **THEN** its line in wldn-planner's and wldn-ops's bands says it stays, beside its name
+- **WHEN** wrnl's started bolt `console-pages` is marked to stay
+- **THEN** its line in wrnl-planner's and wrnl-ops's bands says it stays, beside its name
 
 #### Scenario: A kit held
 - **WHEN** the user put a hold on switchboard-kit, saying "Cutover"
-- **THEN** wldn-planner's and wldn-ops's bands open with a line naming switchboard-kit, "Cutover", and that no land is posted until the user lifts it with `crew plan go`
+- **THEN** wrnl-planner's and wrnl-ops's bands open with a line naming switchboard-kit, "Cutover", and that no land is posted until the user lifts it with `crew plan go`
 
 #### Scenario: No hold and no mark
-- **WHEN** no hold stands on wldn and no bolt of it is marked to stay
+- **WHEN** no hold stands on wrnl and no bolt of it is marked to stay
 - **THEN** the bands draw neither
 
 ### Requirement: A ledger says its landing waits on the places on its branch
@@ -649,22 +649,22 @@ While a bolt's land waits on the places on its branch (bolt-teams), the Construc
 When the drive's branch and each of its runners' branches stand at the commits the host's follower last read, its refresh SHALL read no file of the state repository and check nothing, serving the plan, the run record, the runners' readings and what it worked out from them as it read them.
 
 #### Scenario: Nothing moved since the last refresh
-- **WHEN** the follower refreshes, wldn's branch and its runner's branch on deneb at the commits its last refresh read
-- **THEN** it lists no commit, reads no blob, opens no file, runs no recfix and parses no record, and serves wldn's run record and runner's reading as the last refresh gave them
+- **WHEN** the follower refreshes, wrnl's branch and its runner's branch on deneb at the commits its last refresh read
+- **THEN** it lists no commit, reads no blob, opens no file, runs no recfix and parses no record, and serves wrnl's run record and runner's reading as the last refresh gave them
 
 ### Requirement: A refresh after a change parses and checks only the records that changed
 After a runner's report or a write to the drive's branch, the host's follower SHALL read only the blobs that moved and parse only the records they add or change. It SHALL check those records alone against the text that last passed on the host, which it holds and does not read again. It SHALL work out again only what rests on what moved.
 
 #### Scenario: A runner's report changes one place
-- **WHEN** deneb's runner reports one place moved, its `places.rec` of 19 MB otherwise unchanged, and wldn's branch has not moved
-- **THEN** the follower's next refresh reads that file's new blob alone, gives recfix that place's record under the file's descriptor, parses that record and decodes its status alone, and reads wldn's run record not again
+- **WHEN** deneb's runner reports one place moved, its `places.rec` of 19 MB otherwise unchanged, and wrnl's branch has not moved
+- **THEN** the follower's next refresh reads that file's new blob alone, gives recfix that place's record under the file's descriptor, parses that record and decodes its status alone, and reads wrnl's run record not again
 
 #### Scenario: A place that fails its check
 - **WHEN** a runner's report brings a `places.rec` whose changed place fails recfix's check
 - **THEN** the runner reads as one crew can't read, naming the file, and the next report is checked against the text that last passed
 
 #### Scenario: The drive's branch gains an entry
-- **WHEN** wldn's branch moves by one entry appended to the day's run record file
+- **WHEN** wrnl's branch moves by one entry appended to the day's run record file
 - **THEN** the follower's next refresh reads that file's new blob alone, parses that entry alone, and checks no plan whose blob did not move
 
 #### Scenario: This host's own run record grows
@@ -676,11 +676,11 @@ The planner's band SHALL draw, after the open proposals, a line for each work ma
 
 #### Scenario: A unit waiting on its cancel card
 - **WHEN** unit `a` of bolt `x` is marked `Cancel: proposal/4` and its card `cancel/a` is open
-- **THEN** `wldn-planner`'s band has a line naming `x`, `unit a`, "proposal 4 drops it" and "waits on your word: cancel its place, or keep it", its card's marker in its gutter
+- **THEN** `wrnl-planner`'s band has a line naming `x`, `unit a`, "proposal 4 drops it" and "waits on your word: cancel its place, or keep it", its card's marker in its gutter
 
 ### Requirement: The planner's band names each batch whose notes wait on its answer
 `board.agent_views` SHALL give the planner's band a line for each review batch whose notes wait on the planner's answer: the batch, the bolts of the plan its changes are in, and `crew answer batch/<n>`. The line SHALL go once the planner's answer is recorded, and crew's mod SHALL draw it as any line of the band.
 
 #### Scenario: A batch sent back with a note
 - **WHEN** batch 257, holding changes of `tenant-environments`, was closed "Read; 1 note for its unit"
-- **THEN** wldn-planner's view has the line `batch 257  its notes wait on your answer, holding tenant-environments  crew answer batch/257 once you have acted on them`, and none once the planner has answered it
+- **THEN** wrnl-planner's view has the line `batch 257  its notes wait on your answer, holding tenant-environments  crew answer batch/257 once you have acted on them`, and none once the planner has answered it

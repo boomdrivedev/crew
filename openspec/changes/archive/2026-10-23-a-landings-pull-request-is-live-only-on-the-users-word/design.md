@@ -24,7 +24,7 @@ Rules relied on: `plan.16`, `roles.2`, `roles.3` (a check in crew, not words in 
 - The next `crew bolt submit` makes the pull request live again, at whatever head the bolt then has.
 
 **Non-Goals:**
-- One landings card per kit, its bolts submitted together (record 0031 as amended 2026-10-23, wldn signal 2026-10-23-wldn-ops-658ea7d1/01): that card is its own unit. This change holds whatever the card is: each bolt's pull request is drafted and readied by the same commands either way.
+- One landings card per kit, its bolts submitted together (record 0031 as amended 2026-10-23, wrnl signal 2026-10-23-wrnl-ops-658ea7d1/01): that card is its own unit. This change holds whatever the card is: each bolt's pull request is drafted and readied by the same commands either way.
 - Naming the head the user approved in `crew bolt submit`: the submit lands the head the bolt has when ops runs it, as today.
 - Changing sluice's intake rule, which is sluice's.
 
@@ -89,7 +89,7 @@ A landing that did not land ends with: "Its pull request <url> is a draft, so no
 
 ## Risks / Trade-offs
 
-- [A team's host has no `gh`, or one not signed in for the kit's repository] → every merge into that kit's bolts and every landing refuses, naming `gh`'s words, rather than going on unheld (`read.1`). Only kits whose main takes pull requests are affected: crew's today, and any wldn kit whose policy has the table, whose host, chuck-herdr-alpha, has not been read for `gh`.
+- [A team's host has no `gh`, or one not signed in for the kit's repository] → every merge into that kit's bolts and every landing refuses, naming `gh`'s words, rather than going on unheld (`read.1`). Only kits whose main takes pull requests are affected: crew's today, and any wrnl kit whose policy has the table, whose host, chuck-herdr-alpha, has not been read for `gh`.
 - [GitHub's API is down] → merges and landings in such a kit wait, refused with GitHub's words; sluice's own rounds need GitHub then too.
 - [The seconds between sluice's refusal and crew's draft] → no merge into the bolt can start in them, since its start drafts first.
 - [Someone readies a draft by hand] → the next move of the branch lands the bolt; that is the user's own act, or a broken brief, and outside what crew holds.

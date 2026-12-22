@@ -41,5 +41,5 @@ crew SHALL close each of its cards at the event that ends what it asks, with a o
 A record card's acts SHALL be recorded in the run record on `record/<kit>/<number>` with the card's key in `Key`, and closing one SHALL end no reading.
 
 #### Scenario: A record's card closed
-- **WHEN** wldn-design runs `crew record atlas-kit 21 --accepted` once the user said yes
+- **WHEN** wrnl-design runs `crew record atlas-kit 21 --accepted` once the user said yes
 - **THEN** the run record has a `card.close` entry on `record/atlas-kit/0021` with that key, and no reading is ended

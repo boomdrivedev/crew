@@ -6,8 +6,8 @@
 `crew board --json` SHALL list, for each partition, its teams in the teams file's order, each with its kit and its host. The board's text SHALL not change.
 
 #### Scenario: The page's team control
-- **WHEN** `crew board --label wldn --json` runs
-- **THEN** wldn's partition lists each of its teams with its kit and host, in the teams file's order
+- **WHEN** `crew board --label wrnl --json` runs
+- **THEN** wrnl's partition lists each of its teams with its kit and host, in the teams file's order
 
 ### Requirement: Each object in the board's JSON says whose it is
 Each object in the lanes of `crew board --json` SHALL carry the teams it belongs to: a held bolt or a landing, its team; a signal, the team whose agent captured it; a planned bolt, a queued unit or an exploration, every team building its repository; a proposal, the teams holding its bolts and those building its repositories. An object belonging to no team SHALL carry an empty list.

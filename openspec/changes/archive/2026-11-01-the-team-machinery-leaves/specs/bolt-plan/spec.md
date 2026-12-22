@@ -95,22 +95,22 @@ As main is read (plan.18), crew SHALL read a bolt on GitHub as the host last fet
 `crew bolt start <bolt>` SHALL make `bolt/<bolt>` through sluice from the kit's main, in the checkout the partition's main-level host keeps of the kit, mark the bolt `Path: flume` and request a launch of each unit and chore of it in its repository, with its `After` and priority and naming no host or stream, for a runner whose configuration names the repository to take, in one plan write, starting no agent, and record `bolt.start`. A proposal MAY hold it; the user runs it directly; no other agent SHALL. It SHALL be refused, with the plan unchanged and no branch made, while that host keeps no checkout of the kit or is held, or no runner answers for the partition.
 
 #### Scenario: A bolt is started
-- **WHEN** the user approves a proposal holding `crew bolt start b`, a bolt of switchboard-kit with two units, and a runner answers for wldn
+- **WHEN** the user approves a proposal holding `crew bolt start b`, a bolt of switchboard-kit with two units, and a runner answers for wrnl
 - **THEN** `bolt/b` is made on GitHub by sluice, `b` is marked `Path: flume`, two launch requests name switchboard-kit and no host or stream, no agent starts, and the run record has `bolt.start` on `bolt/b`
 
 #### Scenario: A partition no runner answers for
-- **WHEN** `crew bolt start b` runs and wldn's state repository holds no runner's branch
-- **THEN** it is refused, naming that no runner answers for wldn, the plan is unchanged and no branch is made
+- **WHEN** `crew bolt start b` runs and wrnl's state repository holds no runner's branch
+- **THEN** it is refused, naming that no runner answers for wrnl, the plan is unchanged and no branch is made
 
 #### Scenario: An agent starts a bolt directly
-- **WHEN** `wldn-ops` runs `crew bolt start b` outside a proposal
+- **WHEN** `wrnl-ops` runs `crew bolt start b` outside a proposal
 - **THEN** it is refused, naming the planner and the user, and the plan is unchanged
 
 ### Requirement: A fix names its bolt, and a fix of main its kit alone
 `crew fix <bolt> <name> "<words>"` SHALL request a fix place on `bolt/<bolt>`, and `crew main fix <kit> <name> "<words>"` one on the kit's main, each in the kit's repository and naming no host or stream, for a runner whose configuration names it to take, in the stream its host maps it to. Neither SHALL take a team; `--drop` SHALL drop either's launch, and `crew fix` SHALL take no `--merge`, `--wait` or `--bolt`. A fix of main where no runner answers for the partition SHALL be refused, naming it.
 
 #### Scenario: A fix on a bolt
-- **WHEN** wldn-planner runs `crew fix b zone-check "the zone check fails on tenants with no region"`
+- **WHEN** wrnl-planner runs `crew fix b zone-check "the zone check fails on tenants with no region"`
 - **THEN** a launch request of a fix on `bolt/b` names its kit's repository and the words and no host or stream, and no slot or agent of crew's is involved
 
 #### Scenario: A team's name where the bolt goes

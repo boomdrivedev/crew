@@ -2,7 +2,7 @@
 
 ## Why
 
-Record 0028, point 1. A fix is how a bolt is repaired: a bolt takes main only by a fix whose agent merges main into its place and submits it to the bolt (`plan.8`, `teams.5`). But every stage's place is made from the bolt, and readying a place refuses the stage when a step fails (`plan.17`), so a bolt whose own toolchain is broken refuses every fix before an agent starts, and main cannot reach it through crew (wldn, 2026-10-13, signal 2026-10-13-swancloud-planner-2e24fc2d/02).
+Record 0028, point 1. A fix is how a bolt is repaired: a bolt takes main only by a fix whose agent merges main into its place and submits it to the bolt (`plan.8`, `teams.5`). But every stage's place is made from the bolt, and readying a place refuses the stage when a step fails (`plan.17`), so a bolt whose own toolchain is broken refuses every fix before an agent starts, and main cannot reach it through crew (wrnl, 2026-10-13, signal 2026-10-13-swancloud-planner-2e24fc2d/02).
 
 ## What Changes
 

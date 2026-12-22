@@ -10,28 +10,28 @@
 ## MODIFIED Requirements
 
 ### Requirement: Drives are declared in the teams file
-`teams.json` SHALL list each drive with a main level, under `drives`. Beside its drives it MAY name, for the host it is written on, each repository that host keeps, and nothing else. Each drive's entry gives the drive's label (`wldn`, `madswan`, `agentplot`), which is its one name, its blueprints repos, its state repository (`state`, as `<owner>/<name>`), the machine and session its main level runs in, and `flume`, naming each of its five main-level roles, `design`, `planner`, `reviewer`, `ops` and `operator`, as `false` while it stands or as the Flume stream its runs run in on the main level's host. The first blueprints repo listed SHALL be the one the drive's signals and elaboration go to by default. A drive with no `state` or no `flume` SHALL be an error naming the field and the machine's configuration as the fix, never a default, and so SHALL a `flume` that leaves a role out, names another key, or gives a role anything but `false` or a stream's name. crew SHALL read version 6 of the file alone: a file at any other version, version 5 and its `partitions` among them, or one holding `teams`, SHALL be refused naming swancloud's `lib/crew-teams.nix` as the fix, with nothing done; crew SHALL read no `partitions` key and no entry's `partition`. A drive's `roles.<role>` MAY name a `session` for a main-level role, a session the hosts file lists on the main level's machine, where that role runs while it stands; any other session SHALL be an error naming it. crew SHALL read no session's `partition` in the hosts file: the drive names its sessions, and the fleet's configuration checks what it writes there.
+`teams.json` SHALL list each drive with a main level, under `drives`. Beside its drives it MAY name, for the host it is written on, each repository that host keeps, and nothing else. Each drive's entry gives the drive's label (`wrnl`, `madswan`, `agentplot`), which is its one name, its blueprints repos, its state repository (`state`, as `<owner>/<name>`), the machine and session its main level runs in, and `flume`, naming each of its five main-level roles, `design`, `planner`, `reviewer`, `ops` and `operator`, as `false` while it stands or as the Flume stream its runs run in on the main level's host. The first blueprints repo listed SHALL be the one the drive's signals and elaboration go to by default. A drive with no `state` or no `flume` SHALL be an error naming the field and the machine's configuration as the fix, never a default, and so SHALL a `flume` that leaves a role out, names another key, or gives a role anything but `false` or a stream's name. crew SHALL read version 6 of the file alone: a file at any other version, version 5 and its `partitions` among them, or one holding `teams`, SHALL be refused naming swancloud's `lib/crew-teams.nix` as the fix, with nothing done; crew SHALL read no `partitions` key and no entry's `partition`. A drive's `roles.<role>` MAY name a `session` for a main-level role, a session the hosts file lists on the main level's machine, where that role runs while it stands; any other session SHALL be an error naming it. crew SHALL read no session's `partition` in the hosts file: the drive names its sessions, and the fleet's configuration checks what it writes there.
 
 The host's kept repositories, where the file names them, SHALL be its `repositories`. That is an object keyed by each repository's address, `<owner>/<name>`, each giving exactly its `dir`, the folder crew names as the kit's, and its `checkout`, the working tree crew names as the kit's checkout, each an absolute path. crew SHALL check every entry when it loads the file, before any is used. A `repositories` that is no object, a key that is no `<owner>/<name>`, or an entry that lacks `dir` or `checkout`, gives another key, or gives a path that is not absolute SHALL be refused, naming the file, the repository and the machine's configuration as the fix, with nothing done. A file with no `repositories` SHALL load as before, naming no repository.
 
-#### Scenario: clients/willdan
-- **WHEN** `teams.json` lists the drive `wldn` with willdan-blueprints and `WilldanGroup/crew-state`, running on the box in `wldn-2`, a session the hosts file puts in `clients/willdan`
-- **THEN** `crew main up wldn` starts its main level in `wldn-2` on the box, and wldn's plan is read from `wldn/main` of `WilldanGroup/crew-state`
+#### Scenario: clients/wrenley
+- **WHEN** `teams.json` lists the drive `wrnl` with wrenley-blueprints and `WrenleyGroup/crew-state`, running on the box in `wrnl-2`, a session the hosts file puts in `clients/wrenley`
+- **THEN** `crew main up wrnl` starts its main level in `wrnl-2` on the box, and wrnl's plan is read from `wrnl/main` of `WrenleyGroup/crew-state`
 
 #### Scenario: A drive with no state repository
 - **WHEN** a drive's entry has no `state`
 - **THEN** crew refuses to load the teams file, naming the drive and the missing field
 
 #### Scenario: The planner in a session of its own
-- **WHEN** wldn's entry names `roles.planner.session` as `wldn-1`, a session the hosts file lists on chuck-herdr-alpha
-- **THEN** `wldn-planner` runs in `wldn-1` and its other main-level roles in the main level's session
+- **WHEN** wrnl's entry names `roles.planner.session` as `wrnl-1`, a session the hosts file lists on chuck-herdr-alpha
+- **THEN** `wrnl-planner` runs in `wrnl-1` and its other main-level roles in the main level's session
 
 #### Scenario: A session of another drive
-- **WHEN** wldn's `roles.planner.session` names `madswan`, another drive's session, which the hosts file lists on deneb and not on chuck-herdr-alpha
+- **WHEN** wrnl's `roles.planner.session` names `madswan`, another drive's session, which the hosts file lists on deneb and not on chuck-herdr-alpha
 - **THEN** crew refuses to load the teams file, naming the planner, the session and the machine
 
 #### Scenario: A session's `partition` in the hosts file
-- **WHEN** the hosts file gives wldn's session `wldn-2` a `partition` of `clients/willdan`, of `business`, or none
+- **WHEN** the hosts file gives wrnl's session `wrnl-2` a `partition` of `clients/wrenley`, of `business`, or none
 - **THEN** crew loads the teams file the same each time, reading nothing of it
 
 #### Scenario: A drive with no flume
@@ -55,7 +55,7 @@ The host's kept repositories, where the file names them, SHALL be its `repositor
 - **THEN** crew refuses to load it, naming its version, that crew reads only version 6, and swancloud's `lib/crew-teams.nix`, and does nothing
 
 #### Scenario: The box's file at version 2
-- **WHEN** `teams.json` is at version 2, its `partitions` and its `teams` as chuck-herdr-alpha's file holds them for wldn's teams
+- **WHEN** `teams.json` is at version 2, its `partitions` and its `teams` as chuck-herdr-alpha's file holds them for wrnl's teams
 - **THEN** crew refuses to load it, naming its version, that crew reads only version 6, and swancloud's `lib/crew-teams.nix`, and does nothing
 
 #### Scenario: A version-5 file that lists teams
@@ -88,8 +88,8 @@ The host's kept repositories, where the file names them, SHALL be its `repositor
 Every agent crew starts, the main level's standing roles, SHALL be greeted once it is up, exactly once per start: told to read where the drive stands and carry on with what is its role's. The greeting SHALL be marked as crew's. An agent brought back by `crew revive` or `crew main up` after the main level was taken down SHALL be greeted the same way, so none sits idle until someone tells it what to do. `crew revive` SHALL bring back no role its drive runs as its kind.
 
 #### Scenario: The main level comes up
-- **WHEN** `crew main up wldn` runs and wldn's `flume` names every role `false`
-- **THEN** `wldn-design`, `wldn-planner`, `wldn-ops` and `wldn-operator` start in the `wldn` workspace, each is greeted once it is up, and no dispatcher starts on any host
+- **WHEN** `crew main up wrnl` runs and wrnl's `flume` names every role `false`
+- **THEN** `wrnl-design`, `wrnl-planner`, `wrnl-ops` and `wrnl-operator` start in the `wrnl` workspace, each is greeted once it is up, and no dispatcher starts on any host
 
 #### Scenario: Two roles run as their kinds
 - **WHEN** madswan's `flume` names a stream for its reviewer and its planner, and `crew main up madswan` runs
@@ -104,16 +104,16 @@ Every agent crew starts, the main level's standing roles, SHALL be greeted once 
 - **THEN** each of its standing agents starts and is greeted, and picks up its role from the rail and the bolts without the user or the operator telling it to
 
 #### Scenario: Brought up again while it is up
-- **WHEN** `crew main up wldn` runs while its agents are up
+- **WHEN** `crew main up wrnl` runs while its agents are up
 - **THEN** none is started and none is greeted
 
 #### Scenario: Revived after a restart
-- **WHEN** a host restarts, `wldn-design`'s pane comes back with no agent in it, and `crew revive` runs there
-- **THEN** `wldn-design` is brought back and greeted once, and no agent that came back by itself is greeted
+- **WHEN** a host restarts, `wrnl-design`'s pane comes back with no agent in it, and `crew revive` runs there
+- **THEN** `wrnl-design` is brought back and greeted once, and no agent that came back by itself is greeted
 
 #### Scenario: An agent waiting on a question
-- **WHEN** `crew main up wldn` starts `wldn-planner` stopped on a question in its pane
-- **THEN** the design agent and ops are greeted without waiting on it, the command says `wldn-planner` waits on a question and will be greeted once it is answered, and it is greeted once, after the answer
+- **WHEN** `crew main up wrnl` starts `wrnl-planner` stopped on a question in its pane
+- **THEN** the design agent and ops are greeted without waiting on it, the command says `wrnl-planner` waits on a question and will be greeted once it is answered, and it is greeted once, after the answer
 
 #### Scenario: An agent that never settles
 - **WHEN** an agent `crew main up` started is still not ready to greet when crew stops waiting for it
@@ -149,7 +149,7 @@ Signals SHALL stay in the drive's first blueprints repo, in the signals model it
 
 #### Scenario: A finding from a bolt
 - **WHEN** ops on swb-1 finds a defect in a shared service the bolt does not own
-- **THEN** it records a signal in willdan-blueprints, and the planner decides whether to route it
+- **THEN** it records a signal in wrenley-blueprints, and the planner decides whether to route it
 
 ### Requirement: A deploy and every operation are approved and recorded through crew
 A kit's deployer SHALL ask crew for each deploy of a `manual` environment with `crew ops offer <env> --to <sha> --from <sha|none> [--notes <file>] [--steps <file>]`, the notes file the kit's release notes for the range from the environment's last deployed commit to the offered one as the kit's changelog tool writes them, the steps file the range's after-deploy steps one a line as the deployer gathers them (`step <n> <doer> <when> <environments> <why> <text>`), which SHALL raise the deploy's card in main-level ops's name, keyed `deploy/<env>`, with the notes and the steps on its face and nothing of them written by crew, change it when a newer head is offered, post it again when the commit already offered is offered again with the same files and main-level ops holds no card open under `deploy/<env>`, writing no second offer, and tell main-level ops the line that adopts it, `call get_request (requestId <id>, name <role>)`; the user's word SHALL be holding that card, recorded with `crew ops approve`. `crew ops record --act end` SHALL close the card with the deploy's outcome when that end spends the user's word, naming the deploy and the commit the user approved when the deploy is a newer one. `crew ops step` SHALL raise a step's card, keyed `op/<env>/<n>`, when the step's doer is the user or the step is marked held for the user's word, SHALL change it when the step is recorded again while it is open with other words, another doer or another hold, printing the line that adopts it whether it changed it or not, and SHALL close it when the step is recorded done or declined. `crew ops word` SHALL give the commit the word is for until the end is recorded of that deploy or of a newer deploy of the environment, one whose start is recorded after the word was given, whatever its outcome; the end of a deploy running when the word was given, or of one whose start the record lacks, SHALL leave the word standing. Every `crew ops` command SHALL run where the drive's main level runs.
@@ -248,44 +248,44 @@ A kit's deployer SHALL ask crew for each deploy of a `manual` environment with `
 A tell to a role its drive runs as its kind, `<label>-<role>`, whose standing agent is not up, SHALL NOT fail for it: it SHALL be written as an ask of the role, from the sender, `crew` for crew's own notice, carrying the text, and the command SHALL say it asked the role and type nothing. A standing agent of that role still up SHALL be told as today.
 
 #### Scenario: The planner asks the design agent
-- **WHEN** `wldn-planner` on the box runs `crew tell wldn-design "<question>"`
-- **THEN** the design agent in `wldn-2` receives the question
+- **WHEN** `wrnl-planner` on the box runs `crew tell wrnl-design "<question>"`
+- **THEN** the design agent in `wrnl-2` receives the question
 
 #### Scenario: The agent is waiting on a question
-- **WHEN** `crew tell wldn-ops "<text>"` runs while wldn-ops has a question open in its pane
-- **THEN** the command fails, says wldn-ops is waiting on a question in its pane, and nothing is typed there; the sender tells it again once the question is answered
+- **WHEN** `crew tell wrnl-ops "<text>"` runs while wrnl-ops has a question open in its pane
+- **THEN** the command fails, says wrnl-ops is waiting on a question in its pane, and nothing is typed there; the sender tells it again once the question is answered
 
 #### Scenario: A question herdr does not see
-- **WHEN** wldn-ops has a question open in its pane that herdr reports as idle, and `crew tell wldn-ops "<text>"` runs
+- **WHEN** wrnl-ops has a question open in its pane that herdr reports as idle, and `crew tell wrnl-ops "<text>"` runs
 - **THEN** the command fails the same way, and nothing is typed there
 
 #### Scenario: The question is answered
-- **WHEN** the user answers or dismisses wldn-ops' question, and `crew tell wldn-ops "<text>"` runs again
-- **THEN** wldn-ops receives the text as a prompt
+- **WHEN** the user answers or dismisses wrnl-ops' question, and `crew tell wrnl-ops "<text>"` runs again
+- **THEN** wrnl-ops receives the text as a prompt
 
 #### Scenario: crew cannot read whether a question is open
-- **WHEN** wldn-ops opened a question and crew cannot read its session to learn whether it has been answered
-- **THEN** `crew tell wldn-ops "<text>"` fails naming what it could not read, and nothing is typed there
+- **WHEN** wrnl-ops opened a question and crew cannot read its session to learn whether it has been answered
+- **THEN** `crew tell wrnl-ops "<text>"` fails naming what it could not read, and nothing is typed there
 
 #### Scenario: An agent greeted while it waits on a question
-- **WHEN** crew greets `wldn-ops` while it has a question open which herdr reports as idle
+- **WHEN** crew greets `wrnl-ops` while it has a question open which herdr reports as idle
 - **THEN** the greeting waits until the question is answered, as it does for one herdr reports blocked, and is then sent once
 
 #### Scenario: A main-level agent herdr names no session for
-- **WHEN** wldn-planner sits idle in `wldn-2` after herdr's own restore resumed its pane, herdr names no Claude session for that pane, and the design agent runs `crew tell wldn-planner "<text>"`
-- **THEN** wldn-planner receives the text as a prompt, marked with who sent it
+- **WHEN** wrnl-planner sits idle in `wrnl-2` after herdr's own restore resumed its pane, herdr names no Claude session for that pane, and the design agent runs `crew tell wrnl-planner "<text>"`
+- **THEN** wrnl-planner receives the text as a prompt, marked with who sent it
 
 #### Scenario: A question open in a pane herdr names no session for
-- **WHEN** herdr names no Claude session for wldn-planner's pane and reports it idle, crew's record names the session that last started in that pane, that session has a question open, and `crew tell wldn-planner "<text>"` runs
-- **THEN** the command fails, says wldn-planner is waiting on a question in its pane, and nothing is typed there
+- **WHEN** herdr names no Claude session for wrnl-planner's pane and reports it idle, crew's record names the session that last started in that pane, that session has a question open, and `crew tell wrnl-planner "<text>"` runs
+- **THEN** the command fails, says wrnl-planner is waiting on a question in its pane, and nothing is typed there
 
 #### Scenario: Neither herdr nor crew names a session
-- **WHEN** herdr names no Claude session for wldn-planner's pane and crew holds no record of a session of wldn-planner starting in that pane
-- **THEN** `crew tell wldn-planner "<text>"` is typed unless herdr reports the agent blocked, and herdr's own refusal of a blocked agent at the moment of typing still fails it with nothing typed
+- **WHEN** herdr names no Claude session for wrnl-planner's pane and crew holds no record of a session of wrnl-planner starting in that pane
+- **THEN** `crew tell wrnl-planner "<text>"` is typed unless herdr reports the agent blocked, and herdr's own refusal of a blocked agent at the moment of typing still fails it with nothing typed
 
 #### Scenario: A pane crew cannot find
-- **WHEN** herdr on the agent's host lists no agent named wldn-planner in its session
-- **THEN** `crew tell wldn-planner "<text>"` fails saying it is not up, and nothing is sent
+- **WHEN** herdr on the agent's host lists no agent named wrnl-planner in its session
+- **THEN** `crew tell wrnl-planner "<text>"` fails saying it is not up, and nothing is sent
 
 #### Scenario: A role that runs as its kind
 - **WHEN** madswan's planner runs as its kind, herdr lists no agent named madswan-planner, and madswan-design runs `crew tell madswan-planner "<text>"`
@@ -318,7 +318,7 @@ When herdr resumes a session without crew's environment and crew's record of it 
 Where no runner answers for the drive, its state repository holding no `<label>/runner/<host>`, `crew main fix` SHALL be refused, naming the kit and a bolt of one chore, proposed first among the planned, as the way.
 
 #### Scenario: No runner answers for the drive
-- **WHEN** wldn's state repository holds no runner's branch and ops runs `crew main fix switchboard-kit gate-word "<words>"`
+- **WHEN** wrnl's state repository holds no runner's branch and ops runs `crew main fix switchboard-kit gate-word "<words>"`
 - **THEN** it is refused, naming switchboard-kit and a bolt of one chore proposed first among the planned
 
 ### Requirement: The operator's brief names swancloud's checkout and folder as its host keeps them
@@ -333,5 +333,5 @@ The operator's brief SHALL name swancloud's checkout and folder as its main leve
 - **THEN** the operator's brief fetches in swancloud's checkout first and cuts its worktree from `origin/main`, as before
 
 #### Scenario: A box's operator
-- **WHEN** wldn's main level runs on the box, whose spaces and file keep no `afterthought/swancloud`
+- **WHEN** wrnl's main level runs on the box, whose spaces and file keep no `afterthought/swancloud`
 - **THEN** the operator's brief builds with every token filled, saying the host keeps no checkout of swancloud, and sends a change to the teams to a drive whose main level keeps one

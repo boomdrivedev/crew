@@ -8,22 +8,22 @@ When the host's follower refreshes, crew SHALL read the plan, the kits and the r
 - **THEN** that host's kits are read once and the state branch fetched once for both frames
 
 #### Scenario: Two partitions on one host
-- **WHEN** the host's follower on mac-studio, which holds operator sessions of wldn and swancloud, makes its first refresh, and both partitions' teams build kits on the box
-- **THEN** the box's kits are gathered once for both partitions, and wldn's and swancloud's rail frames, board frames and agents' views are each written from that one read
+- **WHEN** the host's follower on mac-studio, which holds operator sessions of wrnl and swancloud, makes its first refresh, and both partitions' teams build kits on the box
+- **THEN** the box's kits are gathered once for both partitions, and wrnl's and swancloud's rail frames, board frames and agents' views are each written from that one read
 
 #### Scenario: The loop has stopped
 - **WHEN** the host's follower has not run for five minutes
 - **THEN** the board tab still shows its last board, and the rail tab its last rail, each headed with how long ago it was read
 
 #### Scenario: Never written
-- **WHEN** the board tab opens on a host where no follower has written wldn's frame
-- **THEN** it says there is no board for wldn yet and that the host's follower writes it
+- **WHEN** the board tab opens on a host where no follower has written wrnl's frame
+- **THEN** it says there is no board for wrnl yet and that the host's follower writes it
 
 ### Requirement: The host's follower runs with no tab
 `crew _follow` SHALL be the host's follower with no tab, the command a job of the host's runs: once a minute on its clock, and whenever this host's cache of a partition's state branch moves, for every partition with an operator session on the host, it SHALL make the refresh the rail tab's loop makes. crew SHALL run no service of its own for it.
 
 #### Scenario: The host's job follows
-- **WHEN** swancloud's job runs `crew _follow` on mac-studio, which holds operator sessions of wldn and swancloud, and no console tab is open
+- **WHEN** swancloud's job runs `crew _follow` on mac-studio, which holds operator sessions of wrnl and swancloud, and no console tab is open
 - **THEN** both partitions' board frames, rail frames and agents' views are written each period, the card sessions of closed cards are ended, and due restarts are handed out
 
 ## ADDED Requirements
@@ -33,7 +33,7 @@ Before it reads, the host's follower SHALL check whether anything the refresh ac
 
 #### Scenario: An idle host
 - **WHEN** the host's follower on mac-studio refreshes, and nothing it read has moved since its last refresh
-- **THEN** beyond its clock's fetch and its reads of what no stamp sees, it starts no git, no gather, no sluice and no other process on mac-studio, asks the box only for its kits' check, and writes wldn's frames again from its last read, each saying the time of this refresh
+- **THEN** beyond its clock's fetch and its reads of what no stamp sees, it starts no git, no gather, no sluice and no other process on mac-studio, asks the box only for its kits' check, and writes wrnl's frames again from its last read, each saying the time of this refresh
 
 #### Scenario: What it can't check
 - **WHEN** the follower cannot read whether a kit on the box has moved, because the box does not answer
@@ -55,8 +55,8 @@ Before it reads, the host's follower SHALL check whether anything the refresh ac
 When something has moved, the host's follower SHALL read again only what rests on what moved: a moved state tip, that partition's plan, proposals and run record at the new tip; a moved blueprints tip, its signals; a moved kit, that kit alone, on its host; a kit's queue moved, that kit's rows' submissions from the overview's new line and nothing gathered; a moved readings folder, that host's card sessions swept and nothing read; cards whose answers moved, the card sweep run and nothing read. What did not move SHALL be taken from the follower's last read, which crew SHALL never read as a fact once what it was read at has moved, and keep in the follower's process alone, writing none of it.
 
 #### Scenario: The plan moved and no kit did
-- **WHEN** the user approves a proposal on mac-studio, moving wldn's state branch there, and no kit has moved
-- **THEN** the follower's refresh fetches nothing, reads wldn's plan and run record once at the new tip, and gathers no kit
+- **WHEN** the user approves a proposal on mac-studio, moving wrnl's state branch there, and no kit has moved
+- **THEN** the follower's refresh fetches nothing, reads wrnl's plan and run record once at the new tip, and gathers no kit
 
 #### Scenario: One kit moved
 - **WHEN** a coder commits in a place of switchboard-kit on the box, and nothing else has moved
@@ -66,7 +66,7 @@ When something has moved, the host's follower SHALL read again only what rests o
 The host's follower SHALL fetch each partition's state branch and blueprints main once a minute on its own clock, never faster, and SHALL never fetch because an entry arrived. Between its clock's ticks it SHALL look at this host's caches with no process, refreshing within a few seconds when a write on this host moves one; it SHALL start no `crew events --follow` to wake on.
 
 #### Scenario: An entry from another host
-- **WHEN** a conductor on the box starts a stage, and wldn's branch gains its entry
+- **WHEN** a conductor on the box starts a stage, and wrnl's branch gains its entry
 - **THEN** mac-studio's follower shows it at its clock's next fetch, within a minute, and fetched nothing in between
 
 #### Scenario: An entry written on this host
@@ -77,7 +77,7 @@ The host's follower SHALL fetch each partition's state branch and blueprints mai
 The host's follower SHALL ask Pending You about the cards its sweep acts on only at its clock's tick, in one bridge, and in none when there is no card to ask about. Its sweeps between ticks SHALL judge the cards as that tick last answered.
 
 #### Scenario: A card lost between ticks
-- **WHEN** Pending You no longer finds wldn's card for proposal 4, whose row is still on the rail, and nothing else moves
+- **WHEN** Pending You no longer finds wrnl's card for proposal 4, whose row is still on the rail, and nothing else moves
 - **THEN** the follower asks Pending You nothing until its clock's next tick, and at that tick takes the cards as moved and its card sweep posts the card again
 
 #### Scenario: No card to ask about
@@ -115,5 +115,5 @@ At each tick of its clock, the host's follower SHALL read again each host's dev 
 - **THEN** at the follower's next tick herdr's listing shows the pane empty, and the card sweep withdraws the question, naming the asker
 
 #### Scenario: A batch made due by the hours
-- **WHEN** wldn's last batch was delivered as many hours ago as its setting, one change is due, and nothing moves
-- **THEN** the follower's next refresh tells wldn's planner the batch is due, reading nothing to find it, and the refresh after reads the entry and tells nothing again
+- **WHEN** wrnl's last batch was delivered as many hours ago as its setting, one change is due, and nothing moves
+- **THEN** the follower's next refresh tells wrnl's planner the batch is due, reading nothing to find it, and the refresh after reads the entry and tells nothing again

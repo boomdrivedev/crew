@@ -14,7 +14,7 @@ Amends: record 0059, decisions 2, 3, 5 and 6 and its amendment of 2026-11-14, wh
 
 ## Context and problem statement
 
-One step of the user's, given before swancloud's Willdan cutover deploys, was named for four hosts. crew asked it four times: as a card of its own on each of three hosts (`op/mac-studio/7`, `op/macbook-pro/8`, `op/deneb/42`) and as tick boxes on chuck-herdr-alpha's deploy card, next to ops's own card about the same cutover. Each showed the step's raw text, record and rule ids and all. The user couldn't tell what any of them asked, or why a deploy card had Done boxes.
+One step of the user's, given before swancloud's cutover of a client's machine deploys, was named for four hosts. crew asked it four times: as a card of its own on each of three hosts (`op/mac-studio/7`, `op/macbook-pro/8`, `op/deneb/42`) and as tick boxes on chuck-herdr-alpha's deploy card, next to ops's own card about the same cutover. Each showed the step's raw text, record and rule ids and all. The user couldn't tell what any of them asked, or why a deploy card had Done boxes.
 
 Two choices of crew's made that. A step is keyed by its environment, so a step four hosts wait on is four steps. And a step the open deploy waits on is asked as boxes on that deploy's card (record 0059), so one go-ahead becomes a list of checkboxes.
 

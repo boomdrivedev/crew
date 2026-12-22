@@ -11,7 +11,7 @@
 
 **The read below it.** Chore b429b20c (2026-10-30) made `fetch` read a branch at `read_point`. That is the parent of the oldest of its newest `ARRIVAL` (twenty) first-parent commits whose `Crew-Entry` the tip's files lack (`decision_at`, `in_flight`, `entry_paths`, `entry_held`). `below_said`, `below_read`, `Reading.keep_below` and `record.below` then say so with the command's answer.
 
-**Where it held.** wldn-planner's signal of 2026-11-10, `crew-read-held-behind-a-write-without-run-record`, found reads held ten minutes and more three times on 11-09 and 11-10 (86faafb, 057291e, 029a85e). Each time the write's entry push had failed every retry. An entry whose writer died is recovered by nothing, so the read waits until the write passes out of the twenty commits.
+**Where it held.** wrnl-planner's signal of 2026-11-10, `crew-read-held-behind-a-write-without-run-record`, found reads held ten minutes and more three times on 11-09 and 11-10 (86faafb, 057291e, 029a85e). Each time the write's entry push had failed every retry. An entry whose writer died is recovered by nothing, so the read waits until the write passes out of the twenty commits.
 
 **Who writes the branch**, by grep of `plugin/` for `land(` and for entries naming a state repository's commit:
 - `write`, with its asks, its `also` acts, an approval's commands and a unit add's route move;
@@ -117,7 +117,7 @@ The brief accepts it: "a commit an older crew wrote in two steps is read at the 
 ### Departures
 
 - **`record.1`** has an entry appended "after the act". Where the act writes the branch, it is now with the act, in its commit. The rule's words become: "Every command that moves work appends one entry per act, done or refused: with the act, in its commit, where it writes the drive's branch, and after it otherwise; a pure read appends nothing."
-- **`read.5`'s details** read on 2026-10-30 that a decision reads the branch at the newest commit whose entry has arrived. That reading goes: an act carries its entry in its commit, so a decision reads the tip. Source: wldn-planner's signal of 2026-11-10.
+- **`read.5`'s details** read on 2026-10-30 that a decision reads the branch at the newest commit whose entry has arrived. That reading goes: an act carries its entry in its commit, so a decision reads the tip. Source: wrnl-planner's signal of 2026-11-10.
 - **`plan.2`'s details** name `decision_at`, `read_point`, `waited_on`, `below_said` and `below_read` as built. They go with this change.
 
 The design agent writes these on the pages once this lands (`docs.7`).
@@ -179,7 +179,7 @@ Cases in `tests/py/test_a_write_carries_its_entry.py`, which `tests/py/test_in_f
 - the module docstring says so.
 
 **2.5** `tests/t-journey-state.sh`:
-- the plan write's case: `wldn/main`'s tip changes `plan.rec` and `runs/mac-studio/<day>.rec`, its trailer names the `bolt.new` entry, which names no `Commit`, and the host's file holds it;
+- the plan write's case: `wrnl/main`'s tip changes `plan.rec` and `runs/mac-studio/<day>.rec`, its trailer names the `bolt.new` entry, which names no `Commit`, and the host's file holds it;
 - the refused-push case: a tell's entry is refused, the next plan write lands with its own entry, the tell's entry follows as its own commit, and nothing is pushed twice;
 - a host file holding an entry cut short does not stop a plan write, and the command names the file on standard error.
 

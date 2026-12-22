@@ -12,7 +12,7 @@ A rail read SHALL end no session whose row or card it cannot tell: none on a hos
 - **THEN** the rail ends no session for a card closed and no batch card's session, and still ends a session whose proposal's row is gone
 
 #### Scenario: The host that closed a card is asleep
-- **WHEN** a card the planner closed on macbook-pro is on `wldn/main` as closed, its session runs on mac-studio, and macbook-pro does not answer
+- **WHEN** a card the planner closed on macbook-pro is on `wrnl/main` as closed, its session runs on mac-studio, and macbook-pro does not answer
 - **THEN** the rail ends that session on mac-studio, its card read as closed
 
 #### Scenario: A session just started

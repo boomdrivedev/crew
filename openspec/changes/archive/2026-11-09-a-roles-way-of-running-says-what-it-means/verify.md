@@ -38,7 +38,7 @@ All 10 tasks in `tasks.md` are ticked. Each one's named check exists and passed 
   - "Every refusal of the file names crew's own fix": each new refusal names `WRITER`, as the cases assert.
   - The scenarios carried over unchanged keep their cases, which passed.
 - **The main level is one herdr workspace** (modified). `main_sessions`, `kinds_up` and `moved_role` ask `crew.on_demand`; a role on demand gets no tab and its record is written. "Two roles run as their kinds", "A standing planner from before": `t-journey-roles`, `t-roles`.
-- **A role that runs as its kind is not started by crew-role** (modified). `launch_shell` refuses by `on_demand`; `kinds_said` passes the label to `kind_said`. "Main status": `test_teams.py` 616 ("runs as its kind in stream madswan") and `t-journey-main` 263–274 ("in stream wldn").
+- **A role that runs as its kind is not started by crew-role** (modified). `launch_shell` refuses by `on_demand`; `kinds_said` passes the label to `kind_said`. "Main status": `test_teams.py` 616 ("runs as its kind in stream madswan") and `t-journey-main` 263–274 ("in stream wrnl").
 
 ### review-batches
 
@@ -61,7 +61,7 @@ All 10 tasks in `tasks.md` are ticked. Each one's named check exists and passed 
 
 ### flume-source
 
-- **Each standing main-level role is declared at its address as its agent** and **No entry for a drive on another host or a role that runs as its kind** (modified). `source.entries` skips a role by `on_demand`. "deneb's three drives", "wldn on deneb", "A planner that runs as its kind": `tests/py/test_source.py`, `t-flume-source`.
+- **Each standing main-level role is declared at its address as its agent** and **No entry for a drive on another host or a role that runs as its kind** (modified). `source.entries` skips a role by `on_demand`. "deneb's three drives", "wrnl on deneb", "A planner that runs as its kind": `tests/py/test_source.py`, `t-flume-source`.
 
 ### operator-agent
 

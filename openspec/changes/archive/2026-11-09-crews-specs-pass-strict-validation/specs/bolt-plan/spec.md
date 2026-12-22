@@ -135,29 +135,29 @@ A place Flume has tidied SHALL read as the record Flume holds of it for the runn
 `crew bolt start <bolt>` SHALL mark the bolt `Path: flume` and request, in one plan write that records `bolt.start`, the launch of the bolt's base place and after it a launch of each unit and chore of it on `bolt/<bolt>`, with its `After` and priority, as bolt-teams "A bolt is a base place of crew's kind" and "A start launches the bolt's base place before its pieces" give their fields (record 0056).
 
 #### Scenario: A bolt is started
-- **WHEN** the user approves a proposal holding `crew bolt start b`, a bolt of switchboard-kit with unit `a` and chore `c`, and a runner answers for wldn
+- **WHEN** the user approves a proposal holding `crew bolt start b`, a bolt of switchboard-kit with unit `a` and chore `c`, and a runner answers for wrnl
 - **THEN** `b` is marked `Path: flume`; `requests.rec` gains, in that one commit, the launch of `bolt/b`'s base place and then the launches of `a` and `c` on `bolt/b`, each naming switchboard-kit and no host or stream; no branch is made and no agent starts; and the run record has `bolt.start` on `bolt/b`
 
 ### Requirement: A start's launches name no host or stream, and a start reads no host
 Each launch `crew bolt start <bolt>` requests SHALL be in the bolt's repository and name no host or stream, for a runner whose configuration names the repository to take. `crew bolt start` SHALL start no agent, make no branch and read no host.
 
 #### Scenario: A start reads no host
-- **WHEN** `crew bolt start console-pages` runs for wldn, where any read of a host fails the run
+- **WHEN** `crew bolt start console-pages` runs for wrnl, where any read of a host fails the run
 - **THEN** it requests the launch of `bolt/console-pages`'s base place, naming the bolt's repository, and reads no host
 
 ### Requirement: Only a proposal or the user starts a bolt
 A proposal MAY hold `crew bolt start`; the user runs it directly; no other agent SHALL.
 
 #### Scenario: An agent starts a bolt directly
-- **WHEN** `wldn-ops` runs `crew bolt start b` outside a proposal
+- **WHEN** `wrnl-ops` runs `crew bolt start b` outside a proposal
 - **THEN** it is refused, naming the planner and the user, and the plan is unchanged
 
 ### Requirement: A start is refused while no runner answers or the bolt is started already
 `crew bolt start <bolt>` SHALL be refused, with the plan unchanged and nothing requested, while no runner answers for the drive, and for a bolt started already, but one whose own launch the runner answered refused, which it launches anew as bolt-teams "A start run again launches a bolt whose launch the runner refused" has it.
 
 #### Scenario: A drive no runner answers for
-- **WHEN** `crew bolt start b` runs and wldn's state repository holds no runner's branch
-- **THEN** it is refused, naming that no runner answers for wldn, the plan is unchanged and nothing is requested
+- **WHEN** `crew bolt start b` runs and wrnl's state repository holds no runner's branch
+- **THEN** it is refused, naming that no runner answers for wrnl, the plan is unchanged and nothing is requested
 
 #### Scenario: A bolt started before bolts were base places
 - **WHEN** `b` is started, `requests.rec` holds its units' launches and no launch of `bolt/b`, and `crew bolt start b` runs

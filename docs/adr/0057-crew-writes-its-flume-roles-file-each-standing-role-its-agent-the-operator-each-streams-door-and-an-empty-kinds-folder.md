@@ -29,7 +29,7 @@ Flume 0.17.0 reads every role from the roles file of a source the host declares,
 
 - **crew writes the file from its teams file (chosen).**
 - **The fleet writes it from `lib/crew-teams.nix`.** Not taken: swancloud 0042's own reason, a second list of crew's agents' names and sessions beside crew's (swancloud `lists.1`), in a file Flume gives to the source's own tool.
-- **wldn declared carried on deneb now.** Not taken: no place on deneb reaches wldn's roles, and a carried address is listed in every stage's prompt there for nothing.
+- **wrnl declared carried on deneb now.** Not taken: no place on deneb reaches wrnl's roles, and a carried address is listed in every stage's prompt there for nothing.
 - **crew's role kinds shipped as packages in this release.** Not taken: the host would lock and trust content no role runs yet.
 - **The deploy runs a crew command that writes the file.** Not taken: the fleet would run crew's write beside declaring the source, where the follower the deploy already starts again writes it.
 - **crew's session-start hook writes it.** Not taken: every Claude session on the host runs it, under every account, many at once after a restart.

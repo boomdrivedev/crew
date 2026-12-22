@@ -28,8 +28,8 @@ A batch SHALL hold the changes due across every team of a partition. A partition
 When a batch is due, crew SHALL tell the partition's planner once, and the planner SHALL start the reviewer: a main-level role, run fresh for each batch in its own tab of the main level's workspace, beside the planner, on the main level's host.
 
 #### Scenario: A batch is due
-- **WHEN** a conductor's wait finds a batch due in the wldn partition
-- **THEN** wldn-planner is told once, and starts `wldn-reviewer` in the `wldn` workspace
+- **WHEN** a conductor's wait finds a batch due in the wrnl partition
+- **THEN** wrnl-planner is told once, and starts `wrnl-reviewer` in the `wrnl` workspace
 
 ### Requirement: The reviewer summarizes a batch
 The reviewer SHALL read each due change whole and write one summary file holding, for each unit, its team, what the change does, the decisions it took, its risks, its Touches, and anything the user would likely care about. The batch SHALL end at that file, its deliverable, and the reviewer SHALL write nothing else. The run record SHALL name the batch, each unit it holds and the commit each unit's change was read at.

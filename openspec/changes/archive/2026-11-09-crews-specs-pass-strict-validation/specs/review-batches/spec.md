@@ -4,12 +4,12 @@
 When a batch is due, crew SHALL tell the drive's planner once, and the planner SHALL start the reviewer: a main-level role, run fresh for each batch in its own tab of the main level's workspace, beside the planner, on the main level's host. A standing reviewer SHALL be sent its batch taken or sent again: only once it accepts input, read back from its transcript within a short time, and sent once more when it is not there.
 
 #### Scenario: A batch is due
-- **WHEN** a conductor's wait finds a batch due in the wldn drive
-- **THEN** wldn-planner is told once, and starts `wldn-reviewer` in the `wldn` workspace
+- **WHEN** a conductor's wait finds a batch due in the wrnl drive
+- **THEN** wrnl-planner is told once, and starts `wrnl-reviewer` in the `wrnl` workspace
 
 #### Scenario: A batch taken at once
-- **WHEN** the planner runs `crew review wldn` and wldn-reviewer's transcript shows its batch received moments after crew sent it
-- **THEN** crew sent it once, records the start, and says wldn-reviewer is reviewing the batch
+- **WHEN** the planner runs `crew review wrnl` and wrnl-reviewer's transcript shows its batch received moments after crew sent it
+- **THEN** crew sent it once, records the start, and says wrnl-reviewer is reviewing the batch
 
 ### Requirement: A reviewer its drive runs as its kind gets its batch as an ask
 Where the drive runs its reviewer as its kind, `crew review <label>` SHALL instead write an ask of the reviewer carrying the batch, as the reviewer's first message carries it today, open no tab and start no agent, and `crew review <label> --wait` SHALL refuse, saying the batch's delivery reaches the planner as an ask.
@@ -26,26 +26,26 @@ Where the drive runs its reviewer as its kind, `crew review <label>` SHALL inste
 When the second sending of a standing reviewer's batch is not taken either, crew SHALL clear what was left typed in its input, record the start refused, and refuse, naming `crew review <label>` as the way on; a refused start SHALL be no batch, its number taken by the next start, and `crew review <label> --wait` after it SHALL refuse. `crew review <label> --wait` on a reviewer that took no batch SHALL refuse, naming `crew review <label>`, and end nothing.
 
 #### Scenario: A batch taken at neither sending
-- **WHEN** the planner runs `crew review wldn` and wldn-reviewer's transcript shows batch 3 received after neither sending, while it sits idle
-- **THEN** crew cleared its input after each sending, nothing is left typed, the start is recorded refused, and the command refuses, saying wldn-reviewer did not take batch 3 and that `crew review wldn` ends it and starts the batch's reviewer afresh
+- **WHEN** the planner runs `crew review wrnl` and wrnl-reviewer's transcript shows batch 3 received after neither sending, while it sits idle
+- **THEN** crew cleared its input after each sending, nothing is left typed, the start is recorded refused, and the command refuses, saying wrnl-reviewer did not take batch 3 and that `crew review wrnl` ends it and starts the batch's reviewer afresh
 
 #### Scenario: Waiting on a reviewer that took no batch
-- **WHEN** wldn-reviewer is up and idle having taken no batch and `crew review wldn --wait` runs
-- **THEN** it refuses, naming `crew review wldn`, and ends nothing
+- **WHEN** wrnl-reviewer is up and idle having taken no batch and `crew review wrnl --wait` runs
+- **THEN** it refuses, naming `crew review wrnl`, and ends nothing
 
 ### Requirement: A review ends an idle reviewer that took no batch and refuses one still reviewing
 When `crew review <label>` finds the reviewer up, idle or done with no question open, its session holding no batch and no summary written since its last start, crew SHALL end it, record the end, say so, and start the batch's reviewer afresh, ending nothing when no batch is due. A reviewer at work, at a question, or that took its batch SHALL be refused, and one whose taking crew cannot read SHALL be refused naming what it could not read.
 
 #### Scenario: An idle reviewer that took no batch
-- **WHEN** the planner runs `crew review wldn` while wldn-reviewer is up and idle, its session holding no batch and no summary written since its last start
-- **THEN** crew ends it, records the end, says so, starts wldn-reviewer afresh and sends it the batch, taken or sent again
+- **WHEN** the planner runs `crew review wrnl` while wrnl-reviewer is up and idle, its session holding no batch and no summary written since its last start
+- **THEN** crew ends it, records the end, says so, starts wrnl-reviewer afresh and sends it the batch, taken or sent again
 
 #### Scenario: A reviewer still reviewing
-- **WHEN** the planner runs `crew review wldn` while herdr reads wldn-reviewer working, or its session holds its batch, or its summary is written
-- **THEN** crew refuses, saying wldn-reviewer is still reviewing a batch and that `crew review wldn --wait` waits for its summary, and ends nothing
+- **WHEN** the planner runs `crew review wrnl` while herdr reads wrnl-reviewer working, or its session holds its batch, or its summary is written
+- **THEN** crew refuses, saying wrnl-reviewer is still reviewing a batch and that `crew review wrnl --wait` waits for its summary, and ends nothing
 
 #### Scenario: A reviewer at a question or not read
-- **WHEN** the planner runs `crew review wldn` while wldn-reviewer waits on a question in its pane, or crew cannot read whether its session holds a batch
+- **WHEN** the planner runs `crew review wrnl` while wrnl-reviewer waits on a question in its pane, or crew cannot read whether its session holds a batch
 - **THEN** crew refuses, saying which, and ends nothing
 
 ### Requirement: The reviewer writes one summary of a batch's changes in plain words
@@ -184,8 +184,8 @@ crew SHALL read a batch that waits on nothing closed from the run record at ever
 - **THEN** the sweep records no close for any batch, says the drive was not swept, and names the branch
 
 #### Scenario: A host does not answer
-- **WHEN** macbook-pro, which holds a wldn operator session, does not answer a rail read
-- **THEN** each batch is closed as far as the entries on `wldn/main` show it, as when every host answers
+- **WHEN** macbook-pro, which holds a wrnl operator session, does not answer a rail read
+- **THEN** each batch is closed as far as the entries on `wrnl/main` show it, as when every host answers
 
 ### Requirement: A pane's agent answers a batch with the user's words read from its own session
 A batch SHALL also be answered by the user's own words in the planner's pane or the operator's pane of its drive. The agent in that pane SHALL run `crew card answer batch/<n> --excerpt "<the user's words>"`. crew SHALL record the batch answered only when it finds the words in that agent's own live session transcript, on the host where the command runs, in a record the session received and that crew reads as the user's under `signals.5`.

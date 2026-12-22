@@ -132,7 +132,7 @@ A plain record, and a record whose decision a rule of the user's made between al
 └──────────────────────────────────────────────┘
 
 ┌──────────────────────────────────────────────┐
-│ wldn · design                         decide │
+│ wrnl · design                         decide │
 │                                              │
 │ Record 0032: switchboard runs GitHub's       │
 │ workflows itself, or a CodeBuild fleet as    │
@@ -410,7 +410,7 @@ Recommended: **Pending You's tools, directly**, for the question alone. The drif
 
 You did sign in on the host, and it worked: the sessions took the host's sign-in 338 times through the morning of 10-10. What you saw as hiccups on 10-08 were Pending You refusing the host's token for a moment in one session, twice at 19:00Z; Claude Code then showed that session's Pending You as needing sign-in, and you signed it in through Claude Code's own browser login. That login did not touch the host's sign-in. On 10-10 at 04:57Z Pending You refused to refresh the host's sign-in and at 09:05Z the `pendingyou` command erased its own credential file, as its code does on a second refusal; from 11:55Z every session fell back, silently, to the Claude Code login of its account folder. So your logins did not cause the break. They are why nobody saw it for two days, and why cards posted since live on different connections and read "not found" to each other.
 
-What makes it right, once: `pendingyou-signin` on mac-studio at a quiet moment (every open card is lost to its asker after it), then the same on the box when wldn's teams return; remove the Claude Code logins from the account folders so a dead host sign-in fails loudly instead of falling back; and swancloud's doctor shows the host's sign-in so a change is seen the day it happens. Those last two are swancloud's.
+What makes it right, once: `pendingyou-signin` on mac-studio at a quiet moment (every open card is lost to its asker after it), then the same on the box when wrnl's teams return; remove the Claude Code logins from the account folders so a dead host sign-in fails loudly instead of falling back; and swancloud's doctor shows the host's sign-in so a change is seen the day it happens. Those last two are swancloud's.
 
 ## 5. What to settle on this document
 

@@ -27,7 +27,7 @@ For the user's review. It answers `brief.md`, beside it, in the brief's order. T
 5. **A finding that blocks the unit it was found in** is the conductor's question to the user. A small change amends the unit. A big one becomes a signal like any other, and the unit cannot merge until what came of it has.
 6. **Every crew command that moves work adds an entry to the run record.** `crew trace <signal|unit|bolt>` prints what happened to it, in order, from those entries alone.
 
-The words are Flywheel Next's: capture, signal, kind, move (attach, challenge, join, answered, route, drop), curation, weight, proposal, run record, state repository. A **drive** here is one partition's loop, named by its label (`wldn`). Section 5 says where crew is simpler.
+The words are Flywheel Next's: capture, signal, kind, move (attach, challenge, join, answered, route, drop), curation, weight, proposal, run record, state repository. A **drive** here is one partition's loop, named by its label (`wrnl`). Section 5 says where crew is simpler.
 
 ## 1. The invariants, and what makes each true
 
@@ -144,11 +144,11 @@ Flywheel Next gives each instance, which its surfaces call a flywheel, three kin
 
 crew's interim version keeps that shape and puts several drives in one repository:
 
-- **One state repository per organisation, named `crew-state`**: `WilldanGroup/crew-state` for wldn. A partition names it in the teams file (`state`), beside its `blueprints`.
+- **One state repository per organisation, named `crew-state`**: `WrenleyGroup/crew-state` for wrnl. A partition names it in the teams file (`state`), beside its `blueprints`.
 - **One branch per drive, `<drive>/main`**: an orphan line that holds that drive's files and no one else's.
 
   ```
-  wldn/main
+  wrnl/main
     plan.rec                  bolts and units
     proposals.rec             the planner's proposals
     agenda.rec                items
@@ -204,7 +204,7 @@ excerpt: verified
 asserted_by: user
 where: team swb-2, bolt smoke-2, unit cfn-lint-treefmt
 blocks: cfn-lint-treefmt          # only with --blocks
-raw: chuck-herdr-alpha:~/.local/state/crew/wldn/raw/2026-10-05-swb-2-conductor-9f2c1a7e.jsonl
+raw: chuck-herdr-alpha:~/.local/state/crew/wrnl/raw/2026-10-05-swb-2-conductor-9f2c1a7e.jsonl
 event_date: 2026-10-05
 imported: 2026-10-05
 status: read
@@ -258,7 +258,7 @@ Repo: switchboard-kit
 Subject: How agents find out what nixpkgs and treefmt-nix offer before choosing a tool for the dev shell.
 State: open
 Opened: 2026-10-06
-By: wldn-curator
+By: wrnl-curator
 ```
 
 A design item's subject says what is unsettled, never the answer (Boomdrive's rule for an intent proposal). A plan item's subject says what was asked for, in the asserter's terms. An item's signals are not stored on it: they are the standing moves that target it. `State`, `Closed`, `Result` and `Lane` are the only fields crew rewrites; the branch's history and the run record keep what they were.
@@ -281,7 +281,7 @@ Do: unit add cfn-nag-security-check "Switchboard's CloudFormation templates get 
 Do: unit move retire-suite-cfn-lint cfn-checks
 State: open
 Opened: 2026-10-06
-By: wldn-planner
+By: wrnl-planner
 ```
 
 **Plan**: `plan.rec` as today, with two marks a unit may carry: `Amended` (its change was written again and waits for the user's review) and `Hold` (the signal that blocks its merge).
@@ -325,14 +325,14 @@ crew page <drive>
 Id: 20261006T140210Z-chuck-herdr-alpha-48213-1
 At: 2026-10-06T14:02:10Z
 Host: chuck-herdr-alpha
-By: wldn-planner
+By: wrnl-planner
 Session: chuck-herdr-alpha:7be1…
 Act: plan.propose
 On: proposal/3
 On: unit/cfn-nag-security-check
 On: bolt/cfn-checks
 From: agenda/8
-Commit: WilldanGroup/crew-state@4119bf25
+Commit: WrenleyGroup/crew-state@4119bf25
 Why: plan(proposal 3): propose a new bolt cfn-checks with 2 units
 ```
 
@@ -417,12 +417,12 @@ Nine OpenSpec changes in crew, built in this order after `bolt-teams` is archive
 5. **`checked-capture`**: `crew signal` requires the excerpt, grades it, writes the capture with its provenance on the drive's branch and banks the record.
 6. **`curation-and-agenda`**, which proves the flow: the curator, `crew curate` and its delivery, the agenda with both lanes' ends, the replacement of a move, and the briefs.
 
-   The proof is one run. A conductor captures an aside from the user and a finding from a tool's output. The user says "curate now". The curator routes one and joins the other. The planner proposes a unit from the first and where it goes, and the user approves it. The user and the design agent settle the second, and a decision record and a unit cite the item. Then `crew trace` on each signal prints the whole chain, each line naming a session and a time, with no agent asked. `--only` matters because wldn has 192 unmoved signals from meetings (194 in 15 captures, two moved); the proof should not be their first curation.
+   The proof is one run. A conductor captures an aside from the user and a finding from a tool's output. The user says "curate now". The curator routes one and joins the other. The planner proposes a unit from the first and where it goes, and the user approves it. The user and the design agent settle the second, and a decision record and a unit cite the item. Then `crew trace` on each signal prints the whole chain, each line naming a session and a time, with no agent asked. `--only` matters because wrnl has 192 unmoved signals from meetings (194 in 15 captures, two moved); the proof should not be their first curation.
 7. **`blocking-findings`**: `--blocks`, the hold, `After` checked at merge, and the conductor's brief for a finding that blocks its unit.
 8. **`lineage-page`**: `crew page`.
 9. **`daily-pass-through-crew`**: the daily pass lands its captures by crew's path, so they leave entries.
 
-Two things in the roadmap are not changes: the first full batch over wldn's 192 meeting signals, which is one `crew curate` when the user chooses; and an automatic trigger for curation, which waits for the numbers that running it by hand will show.
+Two things in the roadmap are not changes: the first full batch over wrnl's 192 meeting signals, which is one `crew curate` when the user chooses; and an automatic trigger for curation, which waits for the numbers that running it by hand will show.
 
 ## 7. Alternatives considered
 

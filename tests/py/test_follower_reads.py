@@ -14,9 +14,9 @@ import plan
 import record
 import runner
 
-REPO, LABEL, HOST, SINCE = "o/state", "wldn", "deneb", "2026-01-01"
+REPO, LABEL, HOST, SINCE = "o/state", "wrnl", "deneb", "2026-01-01"
 FLEET = {"drives": {LABEL: {"label": LABEL, "state": REPO, "machine": HOST}}, "hosts": {}, "consoles": {}}
-ENTRY = "Id: {n}\nAt: 2026-12-03T23:{m:02d}:00Z\nHost: deneb\nBy: wldn-ops\nAct: tell\nOn: agent/wldn-planner\n"
+ENTRY = "Id: {n}\nAt: 2026-12-03T23:{m:02d}:00Z\nHost: deneb\nBy: wrnl-ops\nAct: tell\nOn: agent/wrnl-planner\n"
 
 
 def day(*ns):

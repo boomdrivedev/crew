@@ -75,6 +75,6 @@ Land, then pull on every host. Conductors read the new brief at their next fresh
 
 Once the bolt has landed and every host has pulled:
 
-1. On wldn's box, when two swb teams next bring main into their bolts, `crew status swb-<n>` for each shows `fix/<its bolt>/bolt-takes-main`. `ls switchboard-kit/places` shows two `fix-<bolt>--bolt-takes-main` folders, and `git -C <each> branch --show-current` names its own bolt.
+1. On wrnl's box, when two swb teams next bring main into their bolts, `crew status swb-<n>` for each shows `fix/<its bolt>/bolt-takes-main`. `ls switchboard-kit/places` shows two `fix-<bolt>--bolt-takes-main` folders, and `git -C <each> branch --show-current` names its own bolt.
 2. `crew bolts` lists each fix under its own bolt only.
 3. If the swb-3 slot still holds the old, shared `fix/bolt-takes-main` and its place is still there, running that fix again (`crew fix swb-3 bolt-takes-main "<words>"`) is refused, because the branch tracks `bolt/install-never-instance`. The user then frees the slot by hand.

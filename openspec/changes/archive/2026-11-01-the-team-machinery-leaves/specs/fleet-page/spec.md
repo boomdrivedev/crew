@@ -8,8 +8,8 @@ A partition's block SHALL name each host the board asked for it, its main level'
 - **THEN** swancloud's block shows deneb with session swancloud, its design agent, planner and ops, account madswan, and session swancloud-3, its operator, saying no account is named for it in the hosts file
 
 #### Scenario: A runner's host
-- **WHEN** wldn's runner on chuck-herdr-alpha takes its work and its main level runs on mac-studio, which the board did not ask
-- **THEN** wldn's block shows chuck-herdr-alpha answered with no session under it, and mac-studio not asked with session wldn and its main-level agents
+- **WHEN** wrnl's runner on chuck-herdr-alpha takes its work and its main level runs on mac-studio, which the board did not ask
+- **THEN** wrnl's block shows chuck-herdr-alpha answered with no session under it, and mac-studio not asked with session wrnl and its main-level agents
 
 ### Requirement: Each partition shows the kits its plan and landings name, and their mains
 A partition's block SHALL list each of its kits, the repositories its plan and its landings name, once; the last landing on its main in the run record's window, its bolt, the commit main held after it, when and who landed it, or that none is in the window; and what is queued for that main: the bolts of that kit that wait to land, with whether their landing card is open, the bolts of it in construction, and how many bolts of it are planned and units of it are queued. No kit SHALL name a team that builds it.
@@ -27,7 +27,7 @@ Each partition's name on the fleet page SHALL link to that partition's page, and
 
 #### Scenario: Served beside the partitions' pages
 - **WHEN** `crew page --fleet --out <folder>/index.html` writes the page
-- **THEN** wldn's name links to `wldn.html`, and swancloud under the madswan subscription to swancloud's page with madswan's dock open
+- **THEN** wrnl's name links to `wrnl.html`, and swancloud under the madswan subscription to swancloud's page with madswan's dock open
 
 #### Scenario: A name that says no layout
 - **WHEN** `crew page --fleet --out <folder>/fleet.html` writes the page

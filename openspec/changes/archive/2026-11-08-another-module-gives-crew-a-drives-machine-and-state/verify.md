@@ -35,7 +35,7 @@ All 34 tasks pass and the suite exits 0. `nix:test`, `nix:typecheck` and `t-word
 
 - **The module writes crew's teams file from options named as the file names them** (modified).
   - `services.crew.settings.drives` is `types.attrsOf drive` (`nix/modules/options.nix`), and `json.nix` writes it as `builtins.attrValues`, the file's list in label order, each drive carrying its `label`.
-  - "deneb's drives": `nix/tests/settings.nix` keys deneb's four drives by label. The case renders `nix/tests/files/deneb.json` byte for byte, fails no assertion, renders no `roles` for afterthought, and lists the labels afterthought, agentplot, madswan, wldn in that order. The pinned file holds no `partition` and no `repositories`.
+  - "deneb's drives": `nix/tests/settings.nix` keys deneb's four drives by label. The case renders `nix/tests/files/deneb.json` byte for byte, fails no assertion, renders no `roles` for afterthought, and lists the labels afterthought, agentplot, madswan, wrnl in that order. The pinned file holds no `partition` and no `repositories`.
   - "A runner host's kept repositories" renders `nix/tests/files/runner.json` byte for byte.
   - "crew reads the file the module writes" and "crew reads the kept repositories the module writes": neither pinned file changed on this branch, and the logic tier that loads them passes.
   - "The version is crew's": the rendered version is crew.py's, and a host's `version` fails evaluation.

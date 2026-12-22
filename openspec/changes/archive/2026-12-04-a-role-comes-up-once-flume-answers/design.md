@@ -65,4 +65,4 @@ Nothing: the logic tier and the end-to-end tests prove every scenario.
 
 1.2: `NAMING`, `naming_left`, `Agents.start` passing its words, `Agents.give_name`. Cases in `TestNamingWaits`.
 
-1.3: the stub `flume` prints its refusal as flume 0.41.2 does and takes `status-fails-for`. `t-roles` starts the planner while Flume refuses twice and then answers, and refuses an answer with no values. `t-hold` restarts the operator for an update through the Stop hook while Flume refuses twice: it comes up named and told, its pane saying Flume's words twice. That case failed before the change with "wldn-operator did not come up".
+1.3: the stub `flume` prints its refusal as flume 0.41.2 does and takes `status-fails-for`. `t-roles` starts the planner while Flume refuses twice and then answers, and refuses an answer with no values. `t-hold` restarts the operator for an update through the Stop hook while Flume refuses twice: it comes up named and told, its pane saying Flume's words twice. That case failed before the change with "wrnl-operator did not come up".

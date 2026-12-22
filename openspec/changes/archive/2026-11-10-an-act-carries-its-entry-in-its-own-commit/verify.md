@@ -69,7 +69,7 @@ All 11 tasks of `tasks.md` are ticked and none are open. Each task's check is am
 - **Each commit names the run-record entry it describes or adds (modified).**
   - *From a commit to its entry*: 2.1's and 2.4's cases. Each `Crew-Entry` id is an `Id` the commit adds, and none names a commit.
   - *An approval's one commit*: 2.3's case.
-  - *An entry's own commit*: 2.5's tell case. Its subject is `runs(mac-studio): tell agent/wldn-planner (<agent>)`, and it changes only the day file.
+  - *An entry's own commit*: 2.5's tell case. Its subject is `runs(mac-studio): tell agent/wrnl-planner (<agent>)`, and it changes only the day file.
 - **Every plan write is an act whose entry is pushed before it returns (modified).**
   - *Once a write returns*: 2.4's and 2.5's cases. The tip is the write's commit, holding the plan's change and the entry, and the host's file holds it too.
   - *A write applied again*: 2.4's refused-write case and 2.1's replay case.

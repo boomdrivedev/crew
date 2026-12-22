@@ -111,6 +111,6 @@ None. This changes crew's test harness alone, which sluice runs on every submiss
 
 **2.2** `tests/stubs/sluice`: `pause <seconds>`, a `read -rt` on `$CREW_TEST_ROOT/.pause`, made with `mkfifo` when it is not a fifo. In the held wait: up to ten pauses of a tenth, ending when `sluice-wait-holds` is gone. The wait for another wait's landing uses `pause 0.1`. Its header says a held wait takes a second or until the hold is lifted. `tests/t-waits.sh`: a submission record written in a scratch repository's common dir, as the stub's own submit writes it; held, `sluice wait 7` exits 5 with state `testing` after at least 0.9 s; once the hold is lifted it exits 0 with state `landed`.
 
-**2.3** `tests/t-journey-main.sh`: `others_greeted`, the three `grep`s, and `answer() { until_ok others_greeted || true; as $box herdr --session wldn-3 stub status wldn-planner idle; }`.
+**2.3** `tests/t-journey-main.sh`: `others_greeted`, the three `grep`s, and `answer() { until_ok others_greeted || true; as $box herdr --session wrnl-3 stub status wrnl-planner idle; }`.
 
 **3.1** README's sentence on the test slots and CLAUDE.md's Tests bullet say how many slots a host has. CLAUDE.md also says that a test's waits start little. `tests/moon.yml` gains `t-waits`'s task from `tests/moon-tasks`.

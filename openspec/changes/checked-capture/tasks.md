@@ -27,10 +27,10 @@
 
 ## 5. Outside crew
 
-- [ ] 5.1 The blueprints repos' `signals/README.md` (willdan-blueprints first), as a reviewed commit: signals recorded through crew live on the drive's branch of the state repository, in this README's shape; the capture fields crew writes (`key`, `host`, `session`, `record`, `at`, `excerpt`, `asserted_by`, `where`, `raw`) and the three grades; the daily pass and its signals are unchanged. Verify the README's example of a crew capture matches one crew wrote.
+- [ ] 5.1 The blueprints repos' `signals/README.md` (wrenley-blueprints first), as a reviewed commit: signals recorded through crew live on the drive's branch of the state repository, in this README's shape; the capture fields crew writes (`key`, `host`, `session`, `record`, `at`, `excerpt`, `asserted_by`, `where`, `raw`) and the three grades; the daily pass and its signals are unchanged. Verify the README's example of a crew capture matches one crew wrote.
 
 ## 6. Proof on real work
 
-- [ ] 6.1 Pull on every host and restart wldn's agents. In swb-2's conductor's pane, say something about work outside its bolt. Verify the conductor records a signal whose excerpt is your words exactly; `crew signal show <id>` on mac-studio prints `verified`, `asserted_by: user`, the box, the session, the bolt it was working in and the raw path; the commit is on `wldn/main`; and willdan-blueprints' main did not move.
+- [ ] 6.1 Pull on every host and restart wrnl's agents. In swb-2's conductor's pane, say something about work outside its bolt. Verify the conductor records a signal whose excerpt is your words exactly; `crew signal show <id>` on mac-studio prints `verified`, `asserted_by: user`, the box, the session, the bolt it was working in and the raw path; the commit is on `wrnl/main`; and wrenley-blueprints' main did not move.
 - [ ] 6.2 Ask the conductor to record a finding from a command's output, then ask it to record one "in its own words". Verify the first is `verified` with a tool as its source, and the second is refused, leaves a refused entry in the run record, and writes nothing.
 - [ ] 6.3 On the box, read the raw file the first capture points at. Verify it is the one transcript record, and that `zoe <session>` (where installed) opens the session it names.

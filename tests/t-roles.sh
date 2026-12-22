@@ -17,10 +17,10 @@
 # Reads: plugin/hooks/ plugin/roles/
 . "${TESTS:?run crew tests through tests/run, which puts stub herdr, ssh and claude first}/lib.sh" || exit 2
 world
-box=$(space chuck-herdr-alpha willdan); mac=$(space mac-studio madswan); ws=$(remote WilldanGroup/crew-state)
-mkdir -p "$box"/{switchboard-kit,willdan-blueprints,breadboard-kit,atlas-kit}/main "$mac/blueprints/main"
-blueprints WilldanGroup/willdan-blueprints >/dev/null; crew state init wldn >/dev/null
-for k in atlas breadboard switchboard rocs; do crew bolt new "$k-work" "Work in $k-kit." --repo "$k-kit" --label wldn >/dev/null; done
+box=$(space chuck-herdr-alpha wrenley); mac=$(space mac-studio madswan); ws=$(remote WrenleyGroup/crew-state)
+mkdir -p "$box"/{switchboard-kit,wrenley-blueprints,breadboard-kit,atlas-kit}/main "$mac/blueprints/main"
+blueprints WrenleyGroup/wrenley-blueprints >/dev/null; crew state init wrnl >/dev/null
+for k in atlas breadboard switchboard rocs; do crew bolt new "$k-work" "Work in $k-kit." --repo "$k-kit" --label wrnl >/dev/null; done
 
 role() {  # role <host> <scope> <role> [stage]: start it with the stub claude, print and keep its launch
   : > "$CREW_TEST_CLAUDE_LOG"
@@ -42,33 +42,33 @@ compacted() {
 brief() { python3 -c 'import json, sys; a = json.loads(open(sys.argv[1]).read())["argv"]; sys.stdout.write(a[a.index("--append-system-prompt") + 1])' "$CREW_TEST_CLAUDE_LOG"; }
 
 opus='--model claude-opus-5-5[1m]'
-role chuck-herdr-alpha wldn design;         has "$launch" "$opus --effort xhigh"; has "$launch" "--name wldn-design"
+role chuck-herdr-alpha wrnl design;         has "$launch" "$opus --effort xhigh"; has "$launch" "--name wrnl-design"
 first=$(jq -r .session "$CREW_TEST_CLAUDE_LOG")
-has "$launch" "cwd $box/willdan-blueprints/main"; has "$launch" "--add-dir $box/atlas-kit/main --add-dir $box/breadboard-kit/main --add-dir $box/switchboard-kit/main"
+has "$launch" "cwd $box/wrenley-blueprints/main"; has "$launch" "--add-dir $box/atlas-kit/main --add-dir $box/breadboard-kit/main --add-dir $box/switchboard-kit/main"
 lacks "$launch" "rocs-kit"
-has "$launch" "agent wldn-design | sluice wldn-design | label wldn"
-role chuck-herdr-alpha wldn planner;        has "$launch" "$opus --effort xhigh"; has "$launch" "--name wldn-planner"
-role chuck-herdr-alpha wldn ops;            has "$launch" "$opus --effort high"; has "$launch" "--name wldn-ops"
-role chuck-herdr-alpha wldn reviewer;       has "$launch" "$opus --effort high"; has "$launch" "--name wldn-reviewer"
-has "$launch" "cwd $box/willdan-blueprints/main"
-expect_fail "no role 'dispatcher' at wldn's main level. roles: design planner ops reviewer operator" as chuck-herdr-alpha "$CREW/plugin/bin/crew-role" wldn dispatcher
-role chuck-herdr-alpha wldn operator;       has "$launch" "$opus --effort medium"; has "$launch" "--name wldn-operator"
-has "$launch" "cwd $box/willdan-blueprints/main"
+has "$launch" "agent wrnl-design | sluice wrnl-design | label wrnl"
+role chuck-herdr-alpha wrnl planner;        has "$launch" "$opus --effort xhigh"; has "$launch" "--name wrnl-planner"
+role chuck-herdr-alpha wrnl ops;            has "$launch" "$opus --effort high"; has "$launch" "--name wrnl-ops"
+role chuck-herdr-alpha wrnl reviewer;       has "$launch" "$opus --effort high"; has "$launch" "--name wrnl-reviewer"
+has "$launch" "cwd $box/wrenley-blueprints/main"
+expect_fail "no role 'dispatcher' at wrnl's main level. roles: design planner ops reviewer operator" as chuck-herdr-alpha "$CREW/plugin/bin/crew-role" wrnl dispatcher
+role chuck-herdr-alpha wrnl operator;       has "$launch" "$opus --effort medium"; has "$launch" "--name wrnl-operator"
+has "$launch" "cwd $box/wrenley-blueprints/main"
 role mac-studio madswan planner;            has "$launch" "$opus --effort xhigh"; has "$launch" "cwd $mac/blueprints/main"
 ok "every role starts on its definition's model and effort"
 
 # BOOM_DRIVE (crews-main-level-agents-read-boom-from-their-drive): the drive the box's runner reports in its drive.rec;
-# local where no runner on the box carries wldn, whatever mac-studio's reports, and where the box's reports none; and
+# local where no runner on the box carries wrnl, whatever mac-studio's reports, and where the box's reports none; and
 # no start where the box's runner.rec can't be read.
 cloud=32eaa027-ca86-8bc8-aaa8-f77481c0a7c1
 RUNNER_DRIVE=$cloud runner_writes mac-studio
-role chuck-herdr-alpha wldn operator;       has "$launch" "--name wldn-operator"; has "$launch" "| boom local |"
+role chuck-herdr-alpha wrnl operator;       has "$launch" "--name wrnl-operator"; has "$launch" "| boom local |"
 RUNNER_DRIVE=$cloud runner_writes chuck-herdr-alpha
-role chuck-herdr-alpha wldn design;         has "$launch" "agent wldn-design | sluice wldn-design | label wldn | role design | boom $cloud |"
+role chuck-herdr-alpha wrnl design;         has "$launch" "agent wrnl-design | sluice wrnl-design | label wrnl | role design | boom $cloud |"
 first=$(jq -r .session "$CREW_TEST_CLAUDE_LOG")
-role chuck-herdr-alpha wldn design resume;  has "$launch" "--name wldn-design --resume $first"; has "$launch" "| boom $cloud |"
+role chuck-herdr-alpha wrnl design resume;  has "$launch" "--name wrnl-design --resume $first"; has "$launch" "| boom $cloud |"
 runner_writes chuck-herdr-alpha
-role chuck-herdr-alpha wldn ops;            has "$launch" "--name wldn-ops"; has "$launch" "| boom local |"
+role chuck-herdr-alpha wrnl ops;            has "$launch" "--name wrnl-ops"; has "$launch" "| boom local |"
 : > "$CREW_TEST_CLAUDE_LOG"
 RUNNER_REC="$(python3 -c 'import sys; sys.path.insert(0, sys.argv[1]); import runner; print(runner.RUNNER, end="")' "$CREW/plugin/lib")
 
@@ -80,15 +80,15 @@ Host: mac-studio
 Version: 0.1.0
 Since: 2026-10-31T11:00:00Z
 " RUNNER_DRIVE=$cloud runner_writes chuck-herdr-alpha
-expect_fail "chuck-herdr-alpha's runner can't be read: wldn/runner/chuck-herdr-alpha at $(git --git-dir "$ws" rev-parse --short=7 wldn/runner/chuck-herdr-alpha): runner.rec holds 2 Runner records, and names one" \
-  as chuck-herdr-alpha "$CREW/plugin/bin/crew-role" wldn design
+expect_fail "chuck-herdr-alpha's runner can't be read: wrnl/runner/chuck-herdr-alpha at $(git --git-dir "$ws" rev-parse --short=7 wrnl/runner/chuck-herdr-alpha): runner.rec holds 2 Runner records, and names one" \
+  as chuck-herdr-alpha "$CREW/plugin/bin/crew-role" wrnl design
 eq "$(launches)" ""
 RUNNER_DRIVE=$cloud runner_writes chuck-herdr-alpha
 ok "a standing role starts with BOOM_DRIVE, the drive its host's runner reports, fresh or resumed; local where that runner reports none or only another host's runner carries the drive; and none starts where its runner.rec can't be read"
 
-role chuck-herdr-alpha wldn ops;            has "$launch" "role main-ops"
+role chuck-herdr-alpha wrnl ops;            has "$launch" "role main-ops"
 ctx=$(compacted chuck-herdr-alpha)
-has "${ctx%%$'\n\n'*}" "[crew] This is your brief as wldn-ops"
+has "${ctx%%$'\n\n'*}" "[crew] This is your brief as wrnl-ops"
 eq "${ctx#*$'\n\n'}" "$(brief)"
 ok "a session herdr resumed is given back at a compaction the brief its role was started with"
 
@@ -101,50 +101,50 @@ host_said="[crew] This host's own instructions for your role, from its Flume con
 jq -n '{status: {places: [], host: {configuration: {local: {state: "no-file"}, values: [
   {key: "kinds.crew-operator.agents.instructions", value: "\"Change the drives in the host flake, then switch.\"", layer: "managed"},
   {key: "agents.instructions", value: "\"Ask before anything public.\"", layer: "managed"}]}}}}' > "$said/status.json"
-role chuck-herdr-alpha wldn operator
+role chuck-herdr-alpha wrnl operator
 b=$(brief)
 [[ $b == *$'\n\n'"$host_said"$'\n\nChange the drives in the host flake, then switch.' ]] || fail "the operator's brief is not followed by its kind's instructions:"$'\n'"${b: -400}"
 lacks "$b" "Ask before anything public."
 ctx=$(compacted chuck-herdr-alpha)
 eq "${ctx#*$'\n\n'}" "$b"
-role chuck-herdr-alpha wldn planner
+role chuck-herdr-alpha wrnl planner
 [[ $(brief) == *$'\n\n'"$host_said"$'\n\nAsk before anything public.' ]] || fail "the planner's brief is not followed by every agent's instructions"
 lacks "$(brief)" "Change the drives"
 gone="flume host answers on no socket at /tmp/flume-501/host-0123456789.sock (No such file or directory (os error 2)); the host's service manager runs flume host"
 echo "$gone" > "$said/status-fails"; echo 2 > "$said/status-fails-for"
 : > "$CREW_TEST_CLAUDE_LOG"
-waited=$(as chuck-herdr-alpha "$CREW/plugin/bin/crew-role" wldn planner 2>&1 >/dev/null) || fail "crew-role wldn planner failed while flume host restarted:"$'\n'"$waited"
-eq "$(grep -c "^\[crew\] crew can't read this host's Flume configuration: flume status --json: $gone; crew asks again in [0-9]* seconds, and starts wldn-planner once Flume answers$" <<<"$waited")" 2
+waited=$(as chuck-herdr-alpha "$CREW/plugin/bin/crew-role" wrnl planner 2>&1 >/dev/null) || fail "crew-role wrnl planner failed while flume host restarted:"$'\n'"$waited"
+eq "$(grep -c "^\[crew\] crew can't read this host's Flume configuration: flume status --json: $gone; crew asks again in [0-9]* seconds, and starts wrnl-planner once Flume answers$" <<<"$waited")" 2
 [[ $(brief) == *$'\n\n'"$host_said"$'\n\nAsk before anything public.' ]] || fail "the planner started after Flume answered lacks every agent's instructions"
 [[ -e $said/status-fails ]] && fail "Flume was not asked again until it answered"
 echo '{"status": {"places": [], "host": {}}}' > "$said/status.json"
 : > "$CREW_TEST_CLAUDE_LOG"
 expect_fail "crew can't read this host's Flume configuration: flume status --json gives no status.host.configuration.values" \
-  as chuck-herdr-alpha "$CREW/plugin/bin/crew-role" wldn planner
+  as chuck-herdr-alpha "$CREW/plugin/bin/crew-role" wrnl planner
 eq "$(launches)" ""
 rm "$said/status.json"
 ok "a standing role's claude is given its brief and then the host's Flume instructions for its kind, its kind's over every agent's, the same again at a compaction; a start waits out a Flume that does not answer, asking again until it does, and none starts on an answer crew can't read"
 
-edit teams "$(part wldn)['roles'] = {'planner': {'effort': 'max'}, 'operator': {'model': 'claude-opus-5-5'}}"
-role chuck-herdr-alpha wldn planner;        has "$launch" "$opus --effort max"
+edit teams "$(part wrnl)['roles'] = {'planner': {'effort': 'max'}, 'operator': {'model': 'claude-opus-5-5'}}"
+role chuck-herdr-alpha wrnl planner;        has "$launch" "$opus --effort max"
 role mac-studio madswan planner;            has "$launch" "$opus --effort xhigh"
-role chuck-herdr-alpha wldn operator;       has "$launch" "--model claude-opus-5-5 --effort medium"
-role chuck-herdr-alpha wldn ops;            has "$launch" "$opus --effort high"
+role chuck-herdr-alpha wrnl operator;       has "$launch" "--model claude-opus-5-5 --effort medium"
+role chuck-herdr-alpha wrnl ops;            has "$launch" "$opus --effort high"
 ok "an override changes its role for that drive only"
 
-role chuck-herdr-alpha wldn design resume;  has "$launch" "--name wldn-design --resume $first"
+role chuck-herdr-alpha wrnl design resume;  has "$launch" "--name wrnl-design --resume $first"
 role mac-studio madswan design resume;   has "$launch" "--name madswan-design"; lacks "$launch" "--resume"
 : > "$CREW_TEST_CLAUDE_LOG"
 expect_fail "no drive 'swb-1'" as chuck-herdr-alpha "$CREW/plugin/bin/crew-role" swb-1 conductor
 expect_fail "no drive 'swb-1'" as chuck-herdr-alpha "$CREW/plugin/bin/crew-role" swb-1 unit-2 code
-expect_fail "no role 'conductor' at wldn's main level" as chuck-herdr-alpha "$CREW/plugin/bin/crew-role" wldn conductor
-expect_fail "no role 'fable' at wldn's main level" as chuck-herdr-alpha "$CREW/plugin/bin/crew-role" wldn fable
+expect_fail "no role 'conductor' at wrnl's main level" as chuck-herdr-alpha "$CREW/plugin/bin/crew-role" wrnl conductor
+expect_fail "no role 'fable' at wrnl's main level" as chuck-herdr-alpha "$CREW/plugin/bin/crew-role" wrnl fable
 eq "$(launches)" ""
 ok "a team's conductor, ops or slot, and an unknown role, are refused, and no Claude starts"
 
 : > "$CREW_TEST_CLAUDE_LOG"
-expect_fail "wldn's main level runs on chuck-herdr-alpha, not mac-studio, and crew starts wldn-planner only there" as mac-studio "$CREW/plugin/bin/crew-role" wldn planner
-expect_fail "wldn's main level runs on chuck-herdr-alpha, not mac-studio, and crew starts wldn-design only there" as mac-studio "$CREW/plugin/bin/crew-role" wldn design resume
+expect_fail "wrnl's main level runs on chuck-herdr-alpha, not mac-studio, and crew starts wrnl-planner only there" as mac-studio "$CREW/plugin/bin/crew-role" wrnl planner
+expect_fail "wrnl's main level runs on chuck-herdr-alpha, not mac-studio, and crew starts wrnl-design only there" as mac-studio "$CREW/plugin/bin/crew-role" wrnl design resume
 eq "$(launches)" ""
 ok "a main level's role, fresh or resumed, is refused off its main level's host, naming that host, and no Claude starts"
 
@@ -156,7 +156,7 @@ eq "$(launches)" ""
 role_runs madswan planner standing
 ok "a role its drive runs as its kind, fresh or resumed, is refused, naming crew role open, and no Claude starts"
 
-# replayed <source>: what crew's SessionStart hook gives, on mac-studio, the wldn planner's session copied there from the
+# replayed <source>: what crew's SessionStart hook gives, on mac-studio, the wrnl planner's session copied there from the
 # box, as herdr's session restore replays a saved pane on a host that once ran the main level: without crew's environment
 replayed() {
   : > "$T/env"; : > "$CREW_TEST_LOG"
@@ -164,12 +164,12 @@ replayed() {
     HERDR_BIN_PATH="$TESTS/stubs/herdr" python3 "$CREW/plugin/hooks/session-start" <<<"{\"session_id\":\"$sid\",\"source\":\"$1\"}" |
     jq -r '.hookSpecificOutput | select(.hookEventName == "SessionStart") | .additionalContext'
 }
-role chuck-herdr-alpha wldn planner;        has "$launch" "role planner"
+role chuck-herdr-alpha wrnl planner;        has "$launch" "role planner"
 sid=$(jq -r .session "$CREW_TEST_CLAUDE_LOG"); rec="$(home_of mac-studio)/.local/state/crew/sessions/$sid"
 mkdir -p "$(dirname "$rec")"; cp "$(home_of chuck-herdr-alpha)/.local/state/crew/sessions/$sid" "$rec"; cp "$rec" "$T/kept"
 p=$(as mac-studio herdr workspace create --cwd / --label swancloud | jq -r .result.root_pane.pane_id)
 as mac-studio herdr stub agent "$p"
-elsewhere="[crew] This session was wldn-planner, and crew gives it no identity here: wldn's main level runs on chuck-herdr-alpha, not mac-studio, and crew starts wldn-planner only there. In this session you are no agent of crew's"
+elsewhere="[crew] This session was wrnl-planner, and crew gives it no identity here: wrnl's main level runs on chuck-herdr-alpha, not mac-studio, and crew starts wrnl-planner only there. In this session you are no agent of crew's"
 ctx=$(replayed resume)
 has "$ctx" "$elsewhere"
 eq "$(cat "$T/env")" ""; lacks "$(calls)" "rename"; cmp -s "$rec" "$T/kept" || fail "the replayed session's record changed"
@@ -180,13 +180,13 @@ ok "a main level's agent herdr resumed off its host gets no identity, pane name 
 
 mv "$(home_of mac-studio)/.config/crew/teams.json" "$T/teams.json"
 ctx=$(replayed resume)
-has "$ctx" "[crew] This session was wldn-planner, and crew gives it no identity here: it can't tell where wldn's main level runs, $(home_of mac-studio)/.config/crew/teams.json is missing"
+has "$ctx" "[crew] This session was wrnl-planner, and crew gives it no identity here: it can't tell where wrnl's main level runs, $(home_of mac-studio)/.config/crew/teams.json is missing"
 has "$ctx" "In this session you are no agent of crew's"
 eq "$(cat "$T/env")" ""; cmp -s "$rec" "$T/kept" || fail "the record changed with no teams file"
 mv "$T/teams.json" "$(home_of mac-studio)/.config/crew/teams.json"
 ok "with no teams file to tell where its main level runs, it gets no identity either, and is told why"
 
 ctx=$(compacted chuck-herdr-alpha)
-has "${ctx%%$'\n\n'*}" "[crew] This is your brief as wldn-planner"
+has "${ctx%%$'\n\n'*}" "[crew] This is your brief as wrnl-planner"
 eq "${ctx#*$'\n\n'}" "$(brief)"
 ok "on its main level's host the same session is given its brief back at a compaction"

@@ -81,7 +81,7 @@ No session environment at all: whatever needs the kit's tools runs through the t
 
 - Whether Claude Code applies the start-time environment file to a subagent's Bash commands, to plugin and repository hooks (breadboard's `prek` hook), to MCP servers, and to language servers (switchboard enables `typescript-lsp`, which needs the shell's node).
 - How long a cold shell entry, or a cold `devenv print-dev-env`, takes in switchboard or breadboard on the box, where most of those kits' agents run. sluice measured about 20 s for its own on mac-studio, and plans to cache the printed toolchain per revision of `devenv.nix`, `devenv.lock`, `devenv.yaml` and `.prototools` (its piece 11).
-- Which Claude accounts on each host load crew's plugin. The box runs several accounts (`willdan-alex`, `ia`, `credits`), each with its own settings.
+- Which Claude accounts on each host load crew's plugin. The box runs several accounts (`wrenley-alex`, `ia`, `credits`), each with its own settings.
 - Whether the user wants their own sessions in a kit's shell, given the fleet turned direnv off in Claude sessions on purpose.
 - What a session started in a folder that holds several kits should get (a dispatcher's or operator's session in `/workspace` or `~/Code/github_afterthought`), and what a role that reaches other kits through `--add-dir` should get.
 - What should happen when a worktree's toolchain changes under a running agent (a rebase that bumps `.prototools`).

@@ -135,18 +135,18 @@ class TestTheCardChanges:
     """A line kept for a unit in a batch whose card waits on the user changes that card in place, and one kept after
     the user answered leaves it as it is (design, Decision 4; row_card_change's own rule)."""
     HELD = [reviewed(7, [("a", "swb-1", "aaa1")]),
-            {"Act": "card.post", "Key": "batch/7", "By": "wldn-planner", "Card": "req_b7", "On": ["batch/7"]}]
+            {"Act": "card.post", "Key": "batch/7", "By": "wrnl-planner", "Card": "req_b7", "On": ["batch/7"]}]
 
     def raise_(self, monkeypatch, tmp_path, status):
-        (tmp_path / "batch-wldn-7.md").write_text("## a (swb-1)\n\na gives each tenant its own zone.\n")
+        (tmp_path / "batch-wrnl-7.md").write_text("## a (swb-1)\n\na gives each tenant its own zone.\n")
         monkeypatch.setattr(plan, "batch_file", lambda label, n: tmp_path / f"batch-{label}-{n}.md")
         monkeypatch.setattr(plan, "plan_of", lambda fleet, label: None)
-        kit = {"name": "switchboard-kit", "repo": "WilldanGroup/switchboard-kit", "main": "/kit/main", "dir": "/kit"}
+        kit = {"name": "switchboard-kit", "repo": "WrenleyGroup/switchboard-kit", "main": "/kit/main", "dir": "/kit"}
         # a was built where the runner that took its bolt's work reported switchboard-kit (plan.batch_unit_at)
         monkeypatch.setattr(plan, "batch_unit_at", lambda fleet, label, bolt, unit: {"label": label, "machine": "chuck-herdr-alpha",
-                                                                                     "stream": "wldn", "kit": kit})
+                                                                                     "stream": "wrnl", "kit": kit})
         acts = Acts(self.HELD, status, {"made": {"a": [["code", [NOTES]]]}})
-        plan.raise_batch(FLEET, {"label": "wldn", "key": "batch/7"}, acts, note="a recorded notes")
+        plan.raise_batch(FLEET, {"label": "wrnl", "key": "batch/7"}, acts, note="a recorded notes")
         return acts
 
     def test_a_card_that_waits_is_changed_in_place_carrying_the_line(self, monkeypatch, tmp_path):

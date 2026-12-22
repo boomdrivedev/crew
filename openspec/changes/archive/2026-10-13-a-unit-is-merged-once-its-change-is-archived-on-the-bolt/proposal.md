@@ -2,7 +2,7 @@
 
 ## Why
 
-crew read a unit merged as soon as its bolt held its change folder, open or archived. In wldn on 2026-10-13 (swb-4, switchboard-kit bolt an-app-like-breadboard-installs-in-the-class), the-deploy-hands-a-stack-its-boundary reached the bolt as copies of its commits inside another unit's merge (8079b54e0); crew read it merged, removed its place and branch (8f52e4927) and never ran its merge stage, so its change stayed open on the bolt and the specs lacked its deltas (signal 2026-10-13-swancloud-planner-45f551aa/01). Record 0027 has a unit's own merge archive its change first, and `teams.17` and `plan.9`, as amended that day, say merged means the bolt holds the change archived.
+crew read a unit merged as soon as its bolt held its change folder, open or archived. In wrnl on 2026-10-13 (swb-4, switchboard-kit bolt an-app-like-breadboard-installs-in-the-class), the-deploy-hands-a-stack-its-boundary reached the bolt as copies of its commits inside another unit's merge (8079b54e0); crew read it merged, removed its place and branch (8f52e4927) and never ran its merge stage, so its change stayed open on the bolt and the specs lacked its deltas (signal 2026-10-13-swancloud-planner-45f551aa/01). Record 0027 has a unit's own merge archive its change first, and `teams.17` and `plan.9`, as amended that day, say merged means the bolt holds the change archived.
 
 ## What Changes
 

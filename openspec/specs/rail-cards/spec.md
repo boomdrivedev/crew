@@ -101,33 +101,33 @@ A card Pending You answers "not found" to the host's connection is lost: the hos
 A record's card SHALL be raised by crew through `crew record <kit> <number> --proposed`, keyed `record/<kit>/<number>`, where `<kit>` is the name of a kit one of the drive's teams builds and `<number>` the record's four digits, in the design agent's name; the design agent SHALL post none itself, and no agent SHALL post under a record key. A kit that is not the drive's SHALL be refused naming the drive's kits.
 
 #### Scenario: The design agent posts a record's card
-- **WHEN** wldn-design runs `crew record atlas-kit 21 --proposed`, and atlas-kit is built by one of wldn's teams
-- **THEN** one card keyed `record/atlas-kit/0021` is open in wldn-design's name, and the run record has a `card.post` entry on `record/atlas-kit/0021` with that key
+- **WHEN** wrnl-design runs `crew record atlas-kit 21 --proposed`, and atlas-kit is built by one of wrnl's teams
+- **THEN** one card keyed `record/atlas-kit/0021` is open in wrnl-design's name, and the run record has a `card.post` entry on `record/atlas-kit/0021` with that key
 
 #### Scenario: A kit outside the drive
-- **WHEN** wldn-design runs `crew record flywheel-next 3 --proposed`, and no team of wldn builds flywheel-next
-- **THEN** the command is refused, naming wldn's kits, and nothing is posted
+- **WHEN** wrnl-design runs `crew record flywheel-next 3 --proposed`, and no team of wrnl builds flywheel-next
+- **THEN** the command is refused, naming wrnl's kits, and nothing is posted
 
 #### Scenario: Another agent posts under a record key
-- **WHEN** wldn-planner or a conductor calls `post_request` with a key `record/atlas-kit/0021`
+- **WHEN** wrnl-planner or a conductor calls `post_request` with a key `record/atlas-kit/0021`
 - **THEN** the call is refused before it reaches Pending You, saying a record's card is crew's
 
 #### Scenario: The design agent posts under any other key
-- **WHEN** wldn-design calls `post_request` with the key `proposal/1`
+- **WHEN** wrnl-design calls `post_request` with the key `proposal/1`
 - **THEN** the call is refused, saying a proposal's card is crew's; a key of its own for a question goes through
 
 ### Requirement: A record key is checked against the teams file alone
 `crew record`'s check of the kit SHALL read nothing beyond the teams file.
 
 #### Scenario: Checked with the plan unread
-- **WHEN** wldn-design runs `crew record atlas-kit 21 --proposed` while wldn's plan can't be read
+- **WHEN** wrnl-design runs `crew record atlas-kit 21 --proposed` while wrnl's plan can't be read
 - **THEN** the card is raised on the teams file alone
 
 ### Requirement: A record card's acts are recorded on the record
 A record card's acts SHALL be recorded in the run record on `record/<kit>/<number>` with the card's key in `Key`, and closing one SHALL end no reading.
 
 #### Scenario: A record's card closed
-- **WHEN** wldn-design runs `crew record atlas-kit 21 --accepted` once the user said yes
+- **WHEN** wrnl-design runs `crew record atlas-kit 21 --accepted` once the user said yes
 - **THEN** the run record has a `card.close` entry on `record/atlas-kit/0021` with that key, and no reading is ended
 
 ### Requirement: The rail lists open record cards apart
@@ -135,7 +135,7 @@ After its groups, `crew rail` SHALL list each open record card under a heading o
 
 #### Scenario: A record waiting on the user
 - **WHEN** `record/atlas-kit/0021`'s card is open
-- **THEN** `crew rail` lists it under the record heading, in wldn-design's name, and not among the cards whose row is gone
+- **THEN** `crew rail` lists it under the record heading, in wrnl-design's name, and not among the cards whose row is gone
 
 #### Scenario: A record answered
 - **WHEN** that card has been closed
@@ -246,7 +246,7 @@ crew SHALL close each of its cards at the event that ends what it asks, with a o
 The planner's close, `cancel_request` or `ack_answer`, of a card under `batch/<n>-<k>`, which it posted itself before a batch was one card and which crew never raises, SHALL pass, and its post or change there SHALL be refused.
 
 #### Scenario: The planner closes an old batch card
-- **WHEN** wldn-planner calls `cancel_request` for `req_bat-2`, which this host's run record holds as its own post under `batch/2-1`
+- **WHEN** wrnl-planner calls `cancel_request` for `req_bat-2`, which this host's run record holds as its own post under `batch/2-1`
 - **THEN** the call goes through; a `post_request` or `update_request` of the planner's under `batch/2-1` is refused, saying a batch's card is crew's
 
 ### Requirement: A crew agent's Pending You call names only the agent itself
@@ -272,8 +272,8 @@ In a crew session, crew SHALL refuse a call to any Pending You tool that names a
 A step that is the user's whose words are one link alone SHALL be read as a deploy waiting at its gate. Its card, keyed `op/<env>/<n>` and raised by crew in main-level ops's name as every step's card is, SHALL be a `do` asking the user to approve the deploy at its gate, naming the environment and, when the step names one, the commit; its one step and its *where* SHALL be the gate's link, and it SHALL say the approval at the gate is the word to deploy.
 
 #### Scenario: swb-4's break-glass stand at dev's gate
-- **WHEN** the step `gate-38612817613` on dev, for the commit `4f2a9c1`, is recorded waiting with doer user and the text `https://github.com/WilldanGroup/switchboard-kit/actions/runs/38612817613`
-- **THEN** crew raises the card `op/dev/<n>` in wldn-ops's name, a `do` titled "Approve the deploy of 4f2a9c1 to dev at its gate", its one step and its *where* that link, its summary saying the approval at the gate is the word to deploy and nothing else asks for it, with Done, Skip and Later
+- **WHEN** the step `gate-38612817613` on dev, for the commit `4f2a9c1`, is recorded waiting with doer user and the text `https://github.com/WrenleyGroup/switchboard-kit/actions/runs/38612817613`
+- **THEN** crew raises the card `op/dev/<n>` in wrnl-ops's name, a `do` titled "Approve the deploy of 4f2a9c1 to dev at its gate", its one step and its *where* that link, its summary saying the approval at the gate is the word to deploy and nothing else asks for it, with Done, Skip and Later
 
 #### Scenario: A gate whose step names no commit
 - **WHEN** the gate's step is recorded with no commit
@@ -352,8 +352,8 @@ A proposal's card SHALL hold the proposal whole, picture, text and case, linking
 A card crew posts SHALL follow only a card the run record shows posted in the same owner's name, since Pending You takes `follows` only to a card of the asker's own. When the card its thing would follow is another owner's, it SHALL follow nothing and be posted all the same. A deploy's card SHALL never follow a landing's card; the landings it carries are named on its face.
 
 #### Scenario: A deploy of the head a landing left
-- **WHEN** swc-2-conductor's landing card for `the-box-works-in-wldn-prod` is closed, its landing left swancloud's main at `ddcf2cb`, and the deployer offers deneb `ddcf2cb`
-- **THEN** crew posts deneb's deploy card in swancloud-ops's name under `deploy/deneb`'s key, following no card, and its face names the landings it carries, the-box-works-in-wldn-prod's among them
+- **WHEN** swc-2-conductor's landing card for `the-box-works-in-wrnl-prod` is closed, its landing left swancloud's main at `ddcf2cb`, and the deployer offers deneb `ddcf2cb`
+- **THEN** crew posts deneb's deploy card in swancloud-ops's name under `deploy/deneb`'s key, following no card, and its face names the landings it carries, the-box-works-in-wrnl-prod's among them
 
 #### Scenario: Five environments offered that head
 - **WHEN** the deployer offers deneb, mac-studio, macbook-pro, chuck-herdr-alpha and swancloud-srv `ddcf2cb`, as it did from 23:54Z on 2026-10-19
@@ -562,7 +562,7 @@ A card about a revision that has landed, a deploy's card and the close of a land
 The planner, main-level ops and the design agent MAY post a card for a question of their own through Pending You's own tools in their session, under an idempotency key of their own that is no row's, shaped as they see fit. The operator agent SHALL post none, the user being in its pane.
 
 #### Scenario: The planner asks
-- **WHEN** wldn-planner calls `post_request` with the key `ask/wldn-planner/hold-the-macs` and three options
+- **WHEN** wrnl-planner calls `post_request` with the key `ask/wrnl-planner/hold-the-macs` and three options
 - **THEN** the call goes through, and the run record has a `card.post` entry on the planner with that key and the card's id
 
 #### Scenario: A question with a words answer
@@ -573,11 +573,11 @@ The planner, main-level ops and the design agent MAY post a card for a question 
 crew SHALL refuse a post, change or close from any role but the three, naming them, and a crew agent's own post, change or close under a row's key or of a row's card, naming the card as crew's; it SHALL refuse nothing else of a question's form. A post's key SHALL be judged by its form alone, with or without `:<n>` or the fill of a short key; a change's or a close's, which carries a request id, by the card this host's run record holds under that id, crew's raises and the agents' own posts alike.
 
 #### Scenario: An agent posts a landing card by hand
-- **WHEN** wldn-ops calls `post_request` with the key `land/y`
+- **WHEN** wrnl-ops calls `post_request` with the key `land/y`
 - **THEN** the call is refused, saying the landing card is crew's and is raised when the bolt reads proven
 
 #### Scenario: An agent posts under a row's key as crew sends it
-- **WHEN** wldn-ops calls `post_request` with the key `land/b1_`, or wldn-planner with `batch/7_` or `batch/7:2`
+- **WHEN** wrnl-ops calls `post_request` with the key `land/b1_`, or wrnl-planner with `batch/7_` or `batch/7:2`
 - **THEN** the call is refused, saying the card is crew's
 
 ### Requirement: A row carrying another bolt's work is held
@@ -618,31 +618,31 @@ A deploy's card closed by its end recorded failed SHALL name the step that faile
 On each rail read crew SHALL withdraw, in its owner's name, each open card of its own six posted on that host whose owner is `<label>-planner`, `<label>-ops` or `<label>-design` for a label no drive of the teams file has now, saying the owner left the fleet and how whoever holds the work now raises it again. The close SHALL be recorded, withdrawn, and the rail SHALL no longer show the card. Any other card SHALL keep the paths it has.
 
 #### Scenario: A drive's label changed under an open deploy card
-- **WHEN** the teams file labels the drive `wldn`, and its run record holds `deploy/dev`'s card posted on this host in `willdan-ops`'s name and open while the offer waits
-- **THEN** the rail's read withdraws the card in `willdan-ops`'s name with "willdan-ops left the fleet, so an answer here reaches nobody. The deploy is offered again in the name of the ops of the drive that holds dev now.", records the close withdrawn with those words, and lists it among the cards it withdrew
+- **WHEN** the teams file labels the drive `wrnl`, and its run record holds `deploy/dev`'s card posted on this host in `wrenley-ops`'s name and open while the offer waits
+- **THEN** the rail's read withdraws the card in `wrenley-ops`'s name with "wrenley-ops left the fleet, so an answer here reaches nobody. The deploy is offered again in the name of the ops of the drive that holds dev now.", records the close withdrawn with those words, and lists it among the cards it withdrew
 
 #### Scenario: The drive stays
-- **WHEN** the teams file labels the drive `wldn` and `deploy/dev`'s card is open in `wldn-ops`'s name while the offer waits
+- **WHEN** the teams file labels the drive `wrnl` and `deploy/dev`'s card is open in `wrnl-ops`'s name while the offer waits
 - **THEN** the rail's read leaves the card open and posts no other
 
 #### Scenario: A deploy whose word stands
-- **WHEN** `deploy/dev`'s card is open in `willdan-ops`'s name and the user's word on the deploy is recorded
-- **THEN** the card is withdrawn with "willdan-ops left the fleet, so an answer here reaches nobody. Your word on dev's deploy stands, and the deploy goes on."
+- **WHEN** `deploy/dev`'s card is open in `wrenley-ops`'s name and the user's word on the deploy is recorded
+- **THEN** the card is withdrawn with "wrenley-ops left the fleet, so an answer here reaches nobody. Your word on dev's deploy stands, and the deploy goes on."
 
 #### Scenario: A record's card in a former design agent's name
-- **WHEN** `record/atlas-kit/0021`'s card is open in `willdan-design`'s name
+- **WHEN** `record/atlas-kit/0021`'s card is open in `wrenley-design`'s name
 - **THEN** it is withdrawn, saying "Record 0021 of atlas-kit is carded again with crew record by the design agent of the drive that holds it now."
 
 #### Scenario: A question and a conductor's card are no drive role's
-- **WHEN** a question card is open in `willdan-planner`'s name, and `land/y`'s card in `swb-1-conductor`'s
+- **WHEN** a question card is open in `wrenley-planner`'s name, and `land/y`'s card in `swb-1-conductor`'s
 - **THEN** the sweep judges neither as a role that left the fleet: the question is judged by its asker's pane and the landing card by its row
 
 ### Requirement: A card in a former name cards no row
 A card whose owner left the fleet SHALL card no row. A row whose only open card is such a card SHALL be posted through its kind's raise in its owner's name, as a row with no card open is. crew SHALL map no former name onto a new one, carry no card across, and take no drive as another's successor.
 
 #### Scenario: The deploy row is carded in the standing ops's name
-- **WHEN** `deploy/dev`'s card is open in `willdan-ops`'s name, the offer of dev's deploy still waits, and the teams file labels the drive `wldn`
-- **THEN** the rail's read posts `deploy/dev`'s card through its raise in `wldn-ops`'s name, following no card
+- **WHEN** `deploy/dev`'s card is open in `wrenley-ops`'s name, the offer of dev's deploy still waits, and the teams file labels the drive `wrnl`
+- **THEN** the rail's read posts `deploy/dev`'s card through its raise in `wrnl-ops`'s name, following no card
 
 ### Requirement: crew records the user's answer the first time it reads it
 When an act of crew's reads a card the run record holds open answered in Pending You, it SHALL record a `card.answer` entry on the card's object, in the card owner's name, with `Card`, `Key` and `Answer` in crew's words made from names alone, and for a kit's landings card `Heads`, the bolts ticked at the heads the card showed. It SHALL record one per card. Those acts are the rail's sweep, a landings card's raise and `crew card read`.
@@ -727,7 +727,7 @@ A card whose read, change or close in the name of the owner the run record gives
 - **THEN** the card is recorded lost to madswan-planner, nobody posts it again, and the rail lists it no more among the open cards whose row is gone
 
 #### Scenario: A row's card posted under another name
-- **WHEN** `proposal/12`'s card is open in the run record in wldn-planner's name, and Pending You refuses the sweep's read of it in wldn-planner's name as swancloud-planner's card
+- **WHEN** `proposal/12`'s card is open in the run record in wrnl-planner's name, and Pending You refuses the sweep's read of it in wrnl-planner's name as swancloud-planner's card
 - **THEN** the card is recorded lost, and `proposal/12`'s card is posted again in the planner's name, saying the older copy is dead
 
 ### Requirement: The user's send on a kit's landings card posts one land for each row it lands
@@ -934,14 +934,14 @@ crew SHALL ask each card in the name of the role whose row it is, with the host 
 
 #### Scenario: A landing card
 - **WHEN** crew raises bolt `y`'s landing card for swb-1's team in switchboard-kit
-- **THEN** the card is asked as `swb-1-conductor` on the team's host, sits in switchboard-kit's area in the `wldn` group, and its title asks whether to land bolt `y` on the kit's main
+- **THEN** the card is asked as `swb-1-conductor` on the team's host, sits in switchboard-kit's area in the `wrnl` group, and its title asks whether to land bolt `y` on the kit's main
 
 ### Requirement: A card is filed in its kit's area, in its drive's group
 A card SHALL be filed in the area of its kit, found by the kit's git remote, in the group named for its drive; crew SHALL create a kit's area that does not exist with the key `create-area:<owner>/<kit>`, and an agent SHALL create one under no other key and never a group.
 
 #### Scenario: The first card in a kit
 - **WHEN** crew raises the first card in switchboard-kit and Pending You matches no area to its remote
-- **THEN** crew makes the area under `create-area:WilldanGroup/switchboard-kit`, named `switchboard-kit`, in the drive's group, and files the card there
+- **THEN** crew makes the area under `create-area:WrenleyGroup/switchboard-kit`, named `switchboard-kit`, in the drive's group, and files the card there
 
 ### Requirement: A landings card of one row is approved only by holding the button
 A kit's landings card SHALL never be landed from a key in Herdr's popup. With one row, a bolt that can land, it SHALL be an `approve` of risk high, not reversible, approved by holding the button in the Pending You app, and SHALL NOT carry the `highStakes` flag, which Pending You refuses on an approval.
@@ -983,7 +983,7 @@ Where the role runs as its kind, the host's follower SHALL write an ask of the r
 An agent crew started SHALL adopt a card crew posted by calling Pending You's `get_request` with the card's id under its own name, as the line crew prints or tells it says, from which the fleet's wake mod adopts the card and wakes the agent's session once the card is answered and the session is idle; it SHALL run no `pendingyou` command, `hold` and `watch` among them, none through `npx`, and wait on no hold.
 
 #### Scenario: A brief that asks the user forbids Pending You from npm
-- **WHEN** the planner's, main-level ops's or the design agent's brief is printed for wldn
+- **WHEN** the planner's, main-level ops's or the design agent's brief is printed for wrnl
 - **THEN** it says never to run `npx pendingyou` or `pendingyou hold`
 
 ### Requirement: An agent adopts its open cards from the rail after a fresh start
@@ -1228,12 +1228,12 @@ Every card crew posts under a row's key after a card of the owner's under that k
 - **THEN** it is posted under `land/swancloud@afterthought:122` as a new card, and asks no revision before it
 
 #### Scenario: A key whose record is behind several spent revisions
-- **WHEN** the run record's last thirty days show `land/b1`'s cards up to `land/b1@wldn:2`, the host's older record holds the cards that spent `:3` to `:5`, and Pending You gives back `req_3`, ended, for `land/b1@wldn:3`
-- **THEN** crew records that post given back with its revision, asks `land/b1@wldn:6` in the same raise, and that new card is the row's card
+- **WHEN** the run record's last thirty days show `land/b1`'s cards up to `land/b1@wrnl:2`, the host's older record holds the cards that spent `:3` to `:5`, and Pending You gives back `req_3`, ended, for `land/b1@wrnl:3`
+- **THEN** crew records that post given back with its revision, asks `land/b1@wrnl:6` in the same raise, and that new card is the row's card
 
 #### Scenario: A key with no post in the days crew reads
-- **WHEN** crew raises `land/b1`'s card after none in the last thirty days, the host's older record holding the cards that spent `land/b1@wldn` to `:3`
-- **THEN** it is posted under `land/b1@wldn:4` as a new card, with no post given back
+- **WHEN** crew raises `land/b1`'s card after none in the last thirty days, the host's older record holding the cards that spent `land/b1@wrnl` to `:3`
+- **THEN** it is posted under `land/b1@wrnl:4` as a new card, with no post given back
 
 ### Requirement: A card still open under its key keeps its key and is recorded once
 A card still open under a row's key SHALL keep its own key, so posting it again gives it back, and the run record SHALL hold one post of it: a post Pending You answers with the card this host's record already holds open under the key and owner is that card, printed with the line that adopts it and recorded no second time.
@@ -1404,7 +1404,7 @@ A decision record's card has no rail row and is raised in the design agent's nam
 
 #### Scenario: A record's card left on the host the main level left
 - **WHEN** record 21 in atlas-kit was raised from mac-studio with no alternatives, is still proposed, the main level now runs on deneb, and the rail is read on deneb
-- **THEN** crew posts record 21's card again on deneb under `record/atlas-kit/0021` in wldn-design's name, built from the record on atlas-kit's main, its summary opening with the words that say an older copy was lost, and the rail lists the new card under the decision records
+- **THEN** crew posts record 21's card again on deneb under `record/atlas-kit/0021` in wrnl-design's name, built from the record on atlas-kit's main, its summary opening with the words that say an older copy was lost, and the rail lists the new card under the decision records
 
 ### Requirement: A record's status records whether its card offered alternatives
 `crew record --proposed` SHALL record on its `record.proposed` entry whether the card it raised offered alternatives, keeping none of the file's words.
@@ -1418,10 +1418,10 @@ A stranded record card raised with alternatives SHALL NOT be posted again by the
 
 #### Scenario: A record raised with alternatives
 - **WHEN** record 32's card was raised from mac-studio with `--alternatives`, the main level now runs on deneb, and the rail is read on deneb
-- **THEN** no card is posted, and the read names `crew record switchboard-kit 32 --proposed --alternatives <file>` for wldn-design
+- **THEN** no card is posted, and the read names `crew record switchboard-kit 32 --proposed --alternatives <file>` for wrnl-design
 
 #### Scenario: The command raises it
-- **WHEN** wldn-design then runs `crew record switchboard-kit 32 --proposed --alternatives alternatives.md` on deneb
+- **WHEN** wrnl-design then runs `crew record switchboard-kit 32 --proposed --alternatives alternatives.md` on deneb
 - **THEN** the card is posted on deneb as a choice, its summary opening with the words that say an older copy was lost
 
 ### Requirement: Each landings row carries its forecast conflicts, or why none could be made
@@ -1594,8 +1594,8 @@ When crew closes one of its own cards that the user answered, it SHALL record on
 A card answered in a conversation, closed as answered there, SHALL record that it was answered in a pane.
 
 #### Scenario: A card closed as answered in its owner's pane
-- **WHEN** crew closes `land/b1`'s card, waiting on the user, as answered in wldn-ops's pane
-- **THEN** the close's entry holds the state closed and `Answer: answered in wldn-ops's pane`
+- **WHEN** crew closes `land/b1`'s card, waiting on the user, as answered in wrnl-ops's pane
+- **THEN** the close's entry holds the state closed and `Answer: answered in wrnl-ops's pane`
 
 ### Requirement: A row taking main first stays on the landings card as an unticked box
 While any row of a kit's landings card can land, each row taking main first, forecast to conflict with main or with only take-main fixes in flight, SHALL stay on the card as a box, unticked, its detail saying it takes main first and why, its consequence that ticked it lands once a fix on it has taken main in and sluice has proven it, the user's send standing through it; a row taking main first that an earlier send still lands SHALL be held with no box.
@@ -2027,7 +2027,7 @@ crew SHALL post no land, on a send or on proof, for a bolt whose base place the 
 ### Requirement: A step of the user's is one card however many environments wait on it
 The user's steps that wait under one key on several environments SHALL be one rail row and one card, keyed `op/<env>/<n>` for the environment that recorded the step first. The card SHALL name every environment it carries, and its post and each change SHALL record them. It SHALL be the open step card on each. An agent's step held for the user's word, and a gate's step, SHALL stay one environment's.
 
-#### Scenario: One step for four hosts before the Willdan cutover
+#### Scenario: One step for four hosts before a client's cutover
 - **WHEN** afterthought's step `9c1f0e2a7b3d`, the user's, "Move the Archives disk from mac-studio to deneb.", is recorded waiting on mac-studio first, then on macbook-pro and deneb, and on chuck-herdr-alpha marked `before` under its open offer
 - **THEN** one card is posted, keyed `op/mac-studio/7`, its post recording the four environments' steps, the rail shows one row for it, and no card is posted under `op/macbook-pro/8`, `op/deneb/42` or `deploy/chuck-herdr-alpha`
 
@@ -2145,12 +2145,12 @@ A bolt whose land on the user's send was stopped, held by no send that still sta
 `crew _reported <drive>`, which the runner's crew control plane runs after each report whose places changed, SHALL raise on the drive's main machine each kit holding a bolt the report reads proven, not marked to stay, not left, with no land of it posted at its head and no hold on its kit or drive, and nothing else. It SHALL read no rail and no kit to choose them, and SHALL be refused, naming each, when a raise fails or a bolt's stage can't be read.
 
 #### Scenario: Proof recorded by the runner
-- **WHEN** the runner reports `q`'s one chore landed on `q`, `q` not marked to stay, its base place live, and the runner then runs `crew _reported wldn`
+- **WHEN** the runner reports `q`'s one chore landed on `q`, `q` not marked to stay, its base place live, and the runner then runs `crew _reported wrnl`
 - **THEN** the run raises `land/switchboard-kit` on the main level's host, whose raise posts one land of `q`'s launch on proof, its entry marked `Form: proof` at `q`'s head, with no rail read
 
 #### Scenario: Run again after the land is posted
-- **WHEN** the runner runs `crew _reported wldn` again after its next report, `q`'s land standing at its head
-- **THEN** no kit is raised and no land is posted, and it says no bolt of wldn is due a land on proof
+- **WHEN** the runner runs `crew _reported wrnl` again after its next report, `q`'s land standing at its head
+- **THEN** no kit is raised and no land is posted, and it says no bolt of wrnl is due a land on proof
 
 #### Scenario: Marked to stay, left or held
 - **WHEN** the runner reports `y`'s work merged, and `y` is marked to stay, or the user left it at its head, or a hold stands on its kit or drive
@@ -2173,11 +2173,11 @@ Pending You may refuse crew's update of its own card, or the ack or withdrawal b
 
 #### Scenario: Pending You refuses the change of a card whose thread holds a question
 - **WHEN** `land/b1`'s card `req_c1` waits on the user, its head moves, and Pending You refuses the change "You asked your person something in this thread; put it on a new card with follows instead of closing this one."
-- **THEN** the run record has a `card.update` of `req_c1` refused in those words, and a `card.post` of a new card under `land/b1`, posted as `land/b1@wldn:2` following `req_c1`, and the command names `req_c1` and those words
+- **THEN** the run record has a `card.update` of `req_c1` refused in those words, and a `card.post` of a new card under `land/b1`, posted as `land/b1@wrnl:2` following `req_c1`, and the command names `req_c1` and those words
 
 #### Scenario: A replaced proposal's card and an offer after an answered deploy card
 - **WHEN** the user answered `land/b1`'s card `req_c1`, its head moved since, and Pending You refuses the ack of `req_c1` in those words, and again after crew's reply in its thread
-- **THEN** the run record has a `card.close` of `req_c1` refused in those words, and the new card follows `req_c1` under `land/b1@wldn:2`, opening with the user's answer
+- **THEN** the run record has a `card.close` of `req_c1` refused in those words, and the new card follows `req_c1` under `land/b1@wrnl:2`, opening with the user's answer
 
 ### Requirement: A card whose change was refused so stays as Pending You holds it
 A card whose change Pending You refused asking for a card with follows SHALL stay open in the run record until Pending You ends it or crew closes it. crew SHALL read it once the card that follows it is posted. It SHALL record it closed when Pending You reports it ended, and leave it open while Pending You reports it waiting or answered, for the rail's sweep to close as a card a newer card took the place of.
@@ -2308,12 +2308,12 @@ When `crew rail` reads an open record card whose kit's main, at `origin/main` as
 Each work marked `Cancel` SHALL have one card, `cancel/<name>`, raised by the rail's sweep in the planner's name: a choice of cancelling its place or keeping it. On the drive's main machine the sweep SHALL carry the user's answer by one plan write in the planner's name, judged at the tip: cancel removes the work and drops its place, keep lifts the mark, a place merged since is kept. The card SHALL then close saying which.
 
 #### Scenario: The card is raised
-- **WHEN** the rail's sweep on wldn's main machine reads unit `a` marked `Cancel: proposal/4` with no card
-- **THEN** it posts `cancel/a`'s card in `wldn-planner`'s name, titled "Cancel unit a's place?", offering cancel and keep
+- **WHEN** the rail's sweep on wrnl's main machine reads unit `a` marked `Cancel: proposal/4` with no card
+- **THEN** it posts `cancel/a`'s card in `wrnl-planner`'s name, titled "Cancel unit a's place?", offering cancel and keep
 
 #### Scenario: The user cancels
 - **WHEN** the user picks cancel on `cancel/a`'s card
-- **THEN** one plan write in `wldn-planner`'s name removes `a` and drops its launch, recording `unit.cancel`, and the card closes saying its place was dropped on their word
+- **THEN** one plan write in `wrnl-planner`'s name removes `a` and drops its launch, recording `unit.cancel`, and the card closes saying its place was dropped on their word
 
 #### Scenario: The user keeps it
 - **WHEN** the user picks keep on `cancel/a`'s card

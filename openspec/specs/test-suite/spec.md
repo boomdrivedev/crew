@@ -187,7 +187,7 @@ What a test leaves running in its process group SHALL be ended once the test end
 A test that counts what crew's follower read in one round SHALL count from that round's own first read, and SHALL wait for that round's own frames, so that a read an earlier round made late is never counted as the round's.
 
 #### Scenario: A quiet tick on a loaded host
-- **WHEN** `t-journey-board` signals the board follower's clock with nothing moved, and a read of an earlier round reaches the reads log after the log was emptied but before the tick's fetch of wldn's state branch
+- **WHEN** `t-journey-board` signals the board follower's clock with nothing moved, and a read of an earlier round reaches the reads log after the log was emptied but before the tick's fetch of wrnl's state branch
 - **THEN** the tick's count starts at its fetch and holds one fetch, no git, no gather and one stamp of the box, and the check fails only when the tick itself reads
 
 ### Requirement: The suite runs every project's checks

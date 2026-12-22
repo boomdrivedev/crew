@@ -5,18 +5,18 @@ When an entry cannot be pushed, crew SHALL say so once on standard error, naming
 
 #### Scenario: GitHub out of reach
 - **WHEN** a conductor on the box starts a stage while github.com cannot be reached
-- **THEN** the stage starts, the command says once that its entry did not reach `wldn/main` and why, and the entry is in the box's file
+- **THEN** the stage starts, the command says once that its entry did not reach `wrnl/main` and why, and the entry is in the box's file
 
 #### Scenario: A branch too busy to take the entry
 - **WHEN** the branch moves before every push of an entry, through its last replay
 - **THEN** the command says once that the entry did not reach the branch because it kept moving, the entry stays in the host's file, and the host's next push, once the branch takes it, pushes it
 
 #### Scenario: The next entry
-- **WHEN** the box's next entry of wldn is pushed once github.com answers again
-- **THEN** `wldn/main` gains the missed entry's commit, then the new entry's, and nothing is pushed twice
+- **WHEN** the box's next entry of wrnl is pushed once github.com answers again
+- **THEN** `wrnl/main` gains the missed entry's commit, then the new entry's, and nothing is pushed twice
 
 #### Scenario: By hand
-- **WHEN** `crew events --push --label wldn` runs on the box after a missed push
+- **WHEN** `crew events --push --label wrnl` runs on the box after a missed push
 - **THEN** each entry the branch lacks is pushed as its own commit, and run again it says there is nothing left to push
 
 #### Scenario: An entry that fails its check

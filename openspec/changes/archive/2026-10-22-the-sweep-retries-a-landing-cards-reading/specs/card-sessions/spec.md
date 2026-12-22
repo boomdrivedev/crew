@@ -101,5 +101,5 @@ Each try of a batch's, a long proposal's or a landing's reading that is not part
 - **THEN** a done `card.reading` entry for `land/y` is appended in swb-1-conductor's name, beside the card it holds
 
 #### Scenario: A landing's try off its team's host
-- **WHEN** the planner on mac-studio runs `crew card session land/y --label wldn`, and `y` is held by swb-1 on the box
+- **WHEN** the planner on mac-studio runs `crew card session land/y --label wrnl`, and `y` is held by swb-1 on the box
 - **THEN** it is refused as before, and no entry is appended, since no reading was tried

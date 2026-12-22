@@ -2,7 +2,7 @@
 
 ## Why
 
-When ops lands a bolt, crew cuts the landing's worktree from the host's own `bolt/<bolt>`, which for a bolt on GitHub is only sluice's copy and lags GitHub's branch, since sluice 0.36.4 never levels it. Submitting that worktree pushes the stale copy over GitHub's branch and lands it, dropping every merge the copy lacks. On 2026-10-23 wldn's `a-standing-class-takes-a-release-by-break-glass` landed on switchboard-kit's main at db8bc25 from the host's 522b714 while GitHub's branch stood at 8ec587a: main lacked the unit's change and the bolt could not close (signal 2026-10-23-crw-5-conductor-18f7ac7e/01). plan.19's reading of that signal rules it: the landing submits the bolt where it lives, GitHub's head after a fetch, and first levels the host's copy to that head by the one write sluice's guard permits.
+When ops lands a bolt, crew cuts the landing's worktree from the host's own `bolt/<bolt>`, which for a bolt on GitHub is only sluice's copy and lags GitHub's branch, since sluice 0.36.4 never levels it. Submitting that worktree pushes the stale copy over GitHub's branch and lands it, dropping every merge the copy lacks. On 2026-10-23 wrnl's `a-standing-class-takes-a-release-by-break-glass` landed on switchboard-kit's main at db8bc25 from the host's 522b714 while GitHub's branch stood at 8ec587a: main lacked the unit's change and the bolt could not close (signal 2026-10-23-crw-5-conductor-18f7ac7e/01). plan.19's reading of that signal rules it: the landing submits the bolt where it lives, GitHub's head after a fetch, and first levels the host's copy to that head by the one write sluice's guard permits.
 
 ## What Changes
 

@@ -105,14 +105,14 @@ class TestRows:
         assert ops.rows(None, "swancloud", steps + [e("ops.step", minutes=4, Key="rotate-tailnet-key", State="declined", Doer="user")])[1:] == []
 
     def test_a_gates_step_is_a_row_saying_the_deploy_waits_at_its_gate_for_the_user_with_its_link(self):
-        row, = ops.rows(None, "wldn", [gate()])
+        row, = ops.rows(None, "wrnl", [gate()])
         assert row["key"] == "op/dev/1"
-        assert row["what"] == [f"the deploy of dev to 4f2a9c1 waits at its gate (wldn), yours to approve there: {RUN}"]
-        assert row["cmds"] == [("done", f"crew ops step dev --to {SHA4} --key gate-38612817613 --state done --label wldn"),
-                               ("decline", f"crew ops step dev --to {SHA4} --key gate-38612817613 --state declined --label wldn")]
-        bare, = ops.rows(None, "wldn", [gate(Head=None)])
-        assert bare["what"] == [f"a deploy of dev waits at its gate (wldn), yours to approve there: {RUN}"]
-        assert ops.rows(None, "wldn", [gate(), gate(State="done")]) == []
+        assert row["what"] == [f"the deploy of dev to 4f2a9c1 waits at its gate (wrnl), yours to approve there: {RUN}"]
+        assert row["cmds"] == [("done", f"crew ops step dev --to {SHA4} --key gate-38612817613 --state done --label wrnl"),
+                               ("decline", f"crew ops step dev --to {SHA4} --key gate-38612817613 --state declined --label wrnl")]
+        bare, = ops.rows(None, "wrnl", [gate(Head=None)])
+        assert bare["what"] == [f"a deploy of dev waits at its gate (wrnl), yours to approve there: {RUN}"]
+        assert ops.rows(None, "wrnl", [gate(), gate(State="done")]) == []
 
     def test_a_waiting_steps_row_keeps_its_key_when_an_earlier_steps_state_changes(self):
         steps = [e("ops.step", minutes=1, Key="restart-herdr", State="waiting", Doer="user"),
@@ -258,20 +258,20 @@ class TestRefusals:
         assert ops.approve_refusal(offers, "macbook-pro", S1) == "no deploy of macbook-pro is offered"
 
     @pytest.mark.parametrize("argv, said", [
-        (["offer", "mac-studio", "--label", "wldn", "--from", "none", "--to", "nothex"], "--to nothex is no commit: a sha in hex"),
-        (["offer", "Bad_Env", "--label", "wldn", "--from", "none", "--to", S1], "Bad_Env is no environment's name: lowercase words and dashes"),
-        (["word", "mac-studio", "--label", "nolabel"], "no drive nolabel in the teams file. drives: wldn"),
-        (["step", "mac-studio", "--label", "wldn", "--key", "has space", "--state", "done"], "--key has space is no step key crew takes"),
-        (["step", "mac-studio", "--label", "wldn", "--key", "k", "--state", "waiting", "--doer", "user", "--held"],
+        (["offer", "mac-studio", "--label", "wrnl", "--from", "none", "--to", "nothex"], "--to nothex is no commit: a sha in hex"),
+        (["offer", "Bad_Env", "--label", "wrnl", "--from", "none", "--to", S1], "Bad_Env is no environment's name: lowercase words and dashes"),
+        (["word", "mac-studio", "--label", "nolabel"], "no drive nolabel in the teams file. drives: wrnl"),
+        (["step", "mac-studio", "--label", "wrnl", "--key", "has space", "--state", "done"], "--key has space is no step key crew takes"),
+        (["step", "mac-studio", "--label", "wrnl", "--key", "k", "--state", "waiting", "--doer", "user", "--held"],
          "--held marks an agent's step held for the user's word: give its --doer, main-ops"),
-        (["step", "mac-studio", "--label", "wldn", "--key", "k", "--state", "waiting", "--doer", "main-ops", "--when", "quiet", "--held"], None),
-        (["offer", "mac-studio", "--label", "wldn", "--from", "none", "--to", S1, "--notes", "n.md", "--steps", "s.txt"], None),
-        (["offer", "mac-studio", "--label", "wldn", "--from", "none", "--to", S1], None),
-        (["approve", "mac-studio", "--label", "wldn", "--to", S1], None),
-        (["settle", "op/mac-studio/7", "--label", "wldn", "--state", "done"], None),
-        (["settle", "op/Mac/7", "--label", "wldn", "--state", "done"], "op/Mac/7 is no step card's key: op/<env>/<n>, as the rail shows it"),
-        (["record", "mac-studio", "--label", "wldn", "--to", S1, "--act", "end", "--outcome", "failed", "--does", "read the log"], None),
-        (["record", "mac-studio", "--label", "wldn", "--to", S1, "--act", "step", "--step", "guests", "--outcome", "failed",
+        (["step", "mac-studio", "--label", "wrnl", "--key", "k", "--state", "waiting", "--doer", "main-ops", "--when", "quiet", "--held"], None),
+        (["offer", "mac-studio", "--label", "wrnl", "--from", "none", "--to", S1, "--notes", "n.md", "--steps", "s.txt"], None),
+        (["offer", "mac-studio", "--label", "wrnl", "--from", "none", "--to", S1], None),
+        (["approve", "mac-studio", "--label", "wrnl", "--to", S1], None),
+        (["settle", "op/mac-studio/7", "--label", "wrnl", "--state", "done"], None),
+        (["settle", "op/Mac/7", "--label", "wrnl", "--state", "done"], "op/Mac/7 is no step card's key: op/<env>/<n>, as the rail shows it"),
+        (["record", "mac-studio", "--label", "wrnl", "--to", S1, "--act", "end", "--outcome", "failed", "--does", "read the log"], None),
+        (["record", "mac-studio", "--label", "wrnl", "--to", S1, "--act", "step", "--step", "guests", "--outcome", "failed",
           "--does", "read the log"], None)])
     def test_a_commit_an_environment_a_drive_or_a_key_crew_cant_take_is_refused(self, argv, said):
         assert ops.args_refusal(FLEET, ops.parser().parse_args(argv)) == said
@@ -557,7 +557,7 @@ class TestForwarded:
         assert ops.recorded_rows(a) is None
 
     def test_a_step_run_away_from_the_main_level_carries_its_text_and_no_path(self):
-        text = "https://github.com/WilldanGroup/switchboard-kit/actions/runs/38612817613\n"
+        text = "https://github.com/WrenleyGroup/switchboard-kit/actions/runs/38612817613\n"
         for given in (["--text", "/tmp/gate.txt"], ["--text=/tmp/gate.txt"]):
             argv = ["step", "deneb", "--label", "swancloud", "--to", S2, "--key", "gate-1", *given, "--doer", "user", "--state", "waiting"]
             assert ops.forwarded(ops.parser().parse_args(argv), argv, None, None, text=text) == (
@@ -584,7 +584,7 @@ class TestForwarded:
         assert ops.carried_texts('{"notes": 1, "steps": null}')[2] == 'it is not {"notes", "steps"}, each text or null'
 
     def test_handed_text_is_given_in_place_of_the_files_never_beside_them(self):
-        a = ops.parser().parse_args([x if x != "swancloud" else "wldn" for x in self.ARGV] + ["--handed", "-"])
+        a = ops.parser().parse_args([x if x != "swancloud" else "wrnl" for x in self.ARGV] + ["--handed", "-"])
         assert ops.args_refusal(FLEET, a) == "--handed carries the text of the files --notes and --steps name, so it is given in their place"
 
 
@@ -701,7 +701,7 @@ class TestDeployCard:
         monkeypatch.setattr(ops, "emit", emit)
         monkeypatch.setattr(plan, "row_card_close", lambda fleet, label, owner, key, outcome: closed.append((key, outcome)))
         monkeypatch.setattr(ops, "raise_deploy", lambda fleet, row: closed.append(("raised", row["key"])))
-        argv = ["record", "mac-studio", "--label", "wldn", "--to", S1, "--act", "end", "--outcome", "failed", "--log", "/tmp/run.log",
+        argv = ["record", "mac-studio", "--label", "wrnl", "--to", S1, "--act", "end", "--outcome", "failed", "--log", "/tmp/run.log",
                 "--does", "read the log"]
         a = ops.parser().parse_args(argv)
         a.rows_json = None
@@ -781,7 +781,7 @@ class TestStepCard:
         assert ops.step_facts("mac-studio", 2, dict(step, Text=None), "swancloud")["text"] == "restart-teams/1"
 
 
-RUN = "https://github.com/WilldanGroup/switchboard-kit/actions/runs/38612817613"
+RUN = "https://github.com/WrenleyGroup/switchboard-kit/actions/runs/38612817613"
 SHA4 = "4f2a9c1" + "0" * 33
 
 
@@ -794,25 +794,25 @@ def gate(text=RUN + "\n", **f):
 class TestGate:
     def test_a_users_step_whose_words_are_one_link_alone_is_a_gate_its_facts_carrying_the_link_and_the_commit(self):
         assert ops.gate_of(gate()) == RUN
-        f = ops.step_facts("dev", 1, gate(), "wldn")
+        f = ops.step_facts("dev", 1, gate(), "wrnl")
         assert (f["gate"], f["to"], f["text"], f["doer"], f["why"]) == (RUN, SHA4, RUN, "user", None)
-        assert ops.step_facts("dev", 1, gate(Head=None), "wldn")["to"] is None
+        assert ops.step_facts("dev", 1, gate(Head=None), "wrnl")["to"] is None
 
     def test_a_link_with_a_why_after_it_is_a_gate_with_its_why(self):
-        f = ops.step_facts("dev", 1, gate(RUN + "\n- why: the break-glass stand, while the tenant is down.\n"), "wldn")
+        f = ops.step_facts("dev", 1, gate(RUN + "\n- why: the break-glass stand, while the tenant is down.\n"), "wrnl")
         assert (f["gate"], f["why"]) == (RUN, "the break-glass stand, while the tenant is down.")
 
     def test_words_around_a_link_or_an_agents_step_are_no_gate(self):
         assert ops.gate_of(gate("Open https://example.com and rotate the key")) is None
         assert ops.gate_of(gate(f"{RUN} {RUN}")) is None and ops.gate_of(gate("ftp://example.com/run")) is None
-        assert ops.gate_of(gate(Doer="main-ops", Agent="wldn-ops", When="held")) is None
-        assert ops.step_facts("dev", 1, gate(Text=None), "wldn")["gate"] is None
+        assert ops.gate_of(gate(Doer="main-ops", Agent="wrnl-ops", When="held")) is None
+        assert ops.step_facts("dev", 1, gate(Text=None), "wrnl")["gate"] is None
 
     def test_the_gates_card_is_the_users_do_to_approve_it_there_and_an_agents_step_held_with_a_link_is_the_choice_of_when(self):
-        c = cards.step_card(ops.step_facts("dev", 1, gate(), "wldn"))["card"]
+        c = cards.step_card(ops.step_facts("dev", 1, gate(), "wrnl"))["card"]
         assert (c["title"], c["kind"], c["action"]["steps"], c["action"]["where"]) == (
             "Approve the deploy of 4f2a9c1 to dev at its gate", "action", [{"text": RUN}], RUN)
-        held = ops.step_facts("dev", 1, gate(Doer="main-ops", Agent="wldn-ops", When="held"), "wldn", [])
+        held = ops.step_facts("dev", 1, gate(Doer="main-ops", Agent="wrnl-ops", When="held"), "wrnl", [])
         assert cards.step_card(held)["card"]["kind"] == "choice"
 
 
@@ -824,19 +824,19 @@ class TestOneStepCardAtATime:
     STEPS = [e("ops.step", minutes=1, Head=S1, Key="restart-teams/1", State="handed", Doer="dispatcher"),
              e("ops.step", minutes=2, Head=S1, Key="rotate/1", State="waiting", Doer="user"),
              e("ops.step", minutes=3, Head=S1, Key="restart-herdr/1", State="waiting", Doer="main-ops", When="held")]
-    DEPLOY = [card("card.post", "deploy/mac-studio", "req_d", 1, By="wldn-ops")]
+    DEPLOY = [card("card.post", "deploy/mac-studio", "req_d", 1, By="wrnl-ops")]
 
     def test_the_first_step_that_waits_on_the_user_is_raised_and_the_next_only_once_its_card_closes(self):
         due, open_ = ops.step_due(self.STEPS, self.DEPLOY, "mac-studio")
         assert (due["row"], due["steps"][0][1], open_) == ("op/mac-studio/2", ("mac-studio", S1, "rotate/1"), None)
-        posted = self.DEPLOY + [card("card.post", "op/mac-studio/2", "req_s2", 2, By="wldn-ops")]
+        posted = self.DEPLOY + [card("card.post", "op/mac-studio/2", "req_s2", 2, By="wrnl-ops")]
         assert ops.step_due(self.STEPS, posted, "mac-studio") == (None, "op/mac-studio/2")
         done = self.STEPS + [e("ops.step", minutes=4, Head=S1, Key="rotate/1", State="done")]
         closed = posted + [card("card.close", "op/mac-studio/2", "req_s2", 3, State="closed")]
         due, open_ = ops.step_due(done, closed, "mac-studio")
         assert (due["row"], due["steps"][0][1][2], open_) == ("op/mac-studio/3", "restart-herdr/1", None)
-        follows = cards.follows_of("step", {"env": "mac-studio", "key": "op/mac-studio/3"}, closed, "wldn-ops")
-        assert follows == "req_s2" and cards.follows_of("step", {"env": "mac-studio", "key": "op/mac-studio/2"}, self.DEPLOY, "wldn-ops") == "req_d"
+        follows = cards.follows_of("step", {"env": "mac-studio", "key": "op/mac-studio/3"}, closed, "wrnl-ops")
+        assert follows == "req_s2" and cards.follows_of("step", {"env": "mac-studio", "key": "op/mac-studio/2"}, self.DEPLOY, "wrnl-ops") == "req_d"
 
     def test_a_step_whose_card_was_raised_is_not_raised_again_and_another_environments_card_holds_none(self):
         had = self.DEPLOY + [card("card.post", "op/mac-studio/2", "req_s2", 2), card("card.close", "op/mac-studio/2", "req_s2", 3),
@@ -1409,7 +1409,7 @@ def disk(env, minutes, key=DISK, **f):
              **dict(dict(Doer="user", Text=DISK_TEXT), **f))
 
 
-# Before swancloud's Willdan cutover: one step of the user's on four hosts, chuck-herdr-alpha's under its open offer.
+# Before a client's cutover: one step of the user's on four hosts, chuck-herdr-alpha's under its open offer.
 CUTOVER = (done_before("mac-studio", 6) + done_before("macbook-pro", 7) + done_before("deneb", 41)
            + [CUTOVER_OFFER, disk("mac-studio", 2), disk("macbook-pro", 3), disk("deneb", 4), disk(CHA, 5, When="before")])
 CUTOVER_HEADS = f"mac-studio@{S1} macbook-pro@{S1} deneb@{S1} {CHA}@{S2}"
@@ -1541,5 +1541,5 @@ class TestSettle:
         assert [x["env"] for x in settled["emitted"]] == ["mac-studio", "deneb"] and settled["raised"] == []
 
     def test_a_key_not_a_step_cards_is_refused_by_its_arguments(self):
-        a = ops.parser().parse_args(["settle", "deploy/deneb", "--label", "wldn", "--state", "done"])
+        a = ops.parser().parse_args(["settle", "deploy/deneb", "--label", "wrnl", "--state", "done"])
         assert ops.args_refusal(FLEET, a) == "deploy/deneb is no step card's key: op/<env>/<n>, as the rail shows it"

@@ -74,11 +74,11 @@ Bolts whose verification is green SHALL be landed by main-level ops on the user'
 Every agent crew starts SHALL have `SLUICE_AGENT` in its environment, the same as its `CREW_AGENT`, from its start and again when herdr resumes it where crew gives it its identity back; a main level's agent herdr resumes off its main level's host SHALL have neither (`main-level`).
 
 #### Scenario: A main-level agent starts
-- **WHEN** crew starts `wldn-ops`
-- **THEN** its environment holds `CREW_AGENT=wldn-ops` and `SLUICE_AGENT=wldn-ops`
+- **WHEN** crew starts `wrnl-ops`
+- **THEN** its environment holds `CREW_AGENT=wrnl-ops` and `SLUICE_AGENT=wrnl-ops`
 
 #### Scenario: herdr resumes an agent
-- **WHEN** herdr resumes `wldn-planner`'s session on wldn's main-level host without crew's environment
+- **WHEN** herdr resumes `wrnl-planner`'s session on wrnl's main-level host without crew's environment
 - **THEN** its commands see `SLUICE_AGENT` back, the same as its `CREW_AGENT`
 
 #### Scenario: herdr resumes a main level's agent on another host

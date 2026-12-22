@@ -132,7 +132,7 @@ write that changes several files is one commit; its run-record entry follows it 
 A signal recorded through crew is on the drive's branch, under signals/; one the daily pass read from a meeting or
 a channel is in the drive's first blueprints repo. An id is looked up in that order. Every command that takes a
 signal's id takes its full id, <capture>/<NN>-<slug>, or its short one, <capture>/<NN>, such as
-2026-10-20-wldn-planner-72efd8ec/01: the one signal of that capture numbered NN, written by its full id.
+2026-10-20-wrnl-planner-72efd8ec/01: the one signal of that capture numbered NN, written by its full id.
 
 A command that names no drive reads them all, or the agent's own (CREW_LABEL); --label names one.
 """
@@ -4049,8 +4049,8 @@ def sent_back(entries):
     its land carried, the words it was refused with (runner.landing_said), and the merge queue's entry Flume named,
     None when the entry names none. It stands through every bolt.submit after it that landed nothing at its head, since
     crew posts no land at a head sent back: a refusal naming no head, and a stop naming no entry of the merge queue's
-    at that head, as an older crew recorded of a submit that submitted nothing (the Willdan box's 22:28Z stop of
-    2026-11-06, signal 2026-11-06-wldn-ops-ea539623/01). Any other entry lifts it: a land asked or submitted, a
+    at that head, as an older crew recorded of a submit that submitted nothing (a client's machine, 22:28Z on
+    2026-11-06, signal 2026-11-06-wrnl-ops-ea539623/01). Any other entry lifts it: a land asked or submitted, a
     landing, a stop naming an entry of its own, or one at another head. A decision of facts alone (code.7)."""
     out = {}
     for e in entries:
@@ -10931,7 +10931,7 @@ def raise_proposal(fleet, row, acts=None, event="sweep"):
     summary saying the older copy is dead, when Pending You no longer finds it, and when the sweep hands it the older
     copy this host can't reach as the row's dead; or, with event relink, its card changed to carry its reading's link
     (reading_again). The rail's read of the plan can be older than an approval or a drop its run record already holds
-    (wldn's proposal 538 on 2026-10-23, approved at 9b8c8c1 and its card closed, then posted again by the sweep 15 s
+    (wrnl's proposal 538 on 2026-10-23, approved at 9b8c8c1 and its card closed, then posted again by the sweep 15 s
     after on the read's tip, read that day), so the sweep's raise fetches the tip
     again, the one fetch of the state branch past a command's first (plan.12), made only for a card about to be posted:
     a chain the plan as it stands shows approved or dropped raises none, and a card the planner still holds open under

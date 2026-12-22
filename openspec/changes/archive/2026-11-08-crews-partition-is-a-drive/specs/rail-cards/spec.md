@@ -44,11 +44,11 @@ crew SHALL ask each card in the name of the role whose row it is, with the host 
 
 #### Scenario: The first card in a kit
 - **WHEN** crew raises the first card in switchboard-kit and Pending You matches no area to its remote
-- **THEN** crew makes the area under `create-area:WilldanGroup/switchboard-kit`, named `switchboard-kit`, in the drive's group, and files the card there
+- **THEN** crew makes the area under `create-area:WrenleyGroup/switchboard-kit`, named `switchboard-kit`, in the drive's group, and files the card there
 
 #### Scenario: A landing card
 - **WHEN** crew raises bolt `y`'s landing card for swb-1's team in switchboard-kit
-- **THEN** the card is asked as `swb-1-conductor` on the team's host, sits in switchboard-kit's area in the `wldn` group, and its title asks whether to land bolt `y` on the kit's main
+- **THEN** the card is asked as `swb-1-conductor` on the team's host, sits in switchboard-kit's area in the `wrnl` group, and its title asks whether to land bolt `y` on the kit's main
 
 ### Requirement: A crew agent's card acts are in the run record
 Each card crew posts, changes, withdraws or closes, each answer of the user's on one of them that crew reads, and each card a crew agent posts, changes or closes through Pending You's tools, SHALL be an entry in the drive's run record naming the row's object or the asker, the card's id in `Card` and the key in `Key`, crew's read from Pending You's own reply, an agent's from the tool's result; an agent's act whose result names no card SHALL be recorded on the agent with `State: unread`, and `crew rail` SHALL list each such act of the last 14 days with its agent, its act and its time. An entry SHALL NOT hold a card's title, summary or other text.
@@ -155,19 +155,19 @@ crew SHALL keep one landings card for each kit with a proven bolt waiting on its
 A record's card SHALL be raised by crew through `crew record <kit> <number> --proposed`, keyed `record/<kit>/<number>`, where `<kit>` is the name of a kit one of the drive's teams builds and `<number>` the record's four digits, in the design agent's name; the design agent SHALL post none itself, and no agent SHALL post under a record key. A kit that is not the drive's SHALL be refused naming the drive's kits.
 
 #### Scenario: The design agent posts a record's card
-- **WHEN** wldn-design runs `crew record atlas-kit 21 --proposed`, and atlas-kit is built by one of wldn's teams
-- **THEN** one card keyed `record/atlas-kit/0021` is open in wldn-design's name, and the run record has a `card.post` entry on `record/atlas-kit/0021` with that key
+- **WHEN** wrnl-design runs `crew record atlas-kit 21 --proposed`, and atlas-kit is built by one of wrnl's teams
+- **THEN** one card keyed `record/atlas-kit/0021` is open in wrnl-design's name, and the run record has a `card.post` entry on `record/atlas-kit/0021` with that key
 
 #### Scenario: A kit outside the drive
-- **WHEN** wldn-design runs `crew record flywheel-next 3 --proposed`, and no team of wldn builds flywheel-next
-- **THEN** the command is refused, naming wldn's kits, and nothing is posted
+- **WHEN** wrnl-design runs `crew record flywheel-next 3 --proposed`, and no team of wrnl builds flywheel-next
+- **THEN** the command is refused, naming wrnl's kits, and nothing is posted
 
 #### Scenario: Another agent posts under a record key
-- **WHEN** wldn-planner or a conductor calls `post_request` with a key `record/atlas-kit/0021`
+- **WHEN** wrnl-planner or a conductor calls `post_request` with a key `record/atlas-kit/0021`
 - **THEN** the call is refused before it reaches Pending You, saying a record's card is crew's
 
 #### Scenario: The design agent posts under any other key
-- **WHEN** wldn-design calls `post_request` with the key `proposal/1`
+- **WHEN** wrnl-design calls `post_request` with the key `proposal/1`
 - **THEN** the call is refused, saying a proposal's card is crew's; a key of its own for a question goes through
 
 ### Requirement: A row's card its owner's host can't reach is raised again there
@@ -220,28 +220,28 @@ An open landing card under `land/<bolt>`, in a conductor's name, SHALL be withdr
 On each rail read crew SHALL withdraw, in its owner's name, each open card of its own six posted on that host whose owner is `<label>-planner`, `<label>-ops` or `<label>-design` for a label no drive of the teams file has now, saying the owner left the fleet and how whoever holds the work now raises it again. The close SHALL be recorded, withdrawn, and the rail SHALL no longer show the card. Any other card SHALL keep the paths it has.
 
 #### Scenario: A drive's label changed under an open deploy card
-- **WHEN** the teams file labels the drive `wldn`, and its run record holds `deploy/dev`'s card posted on this host in `willdan-ops`'s name and open while the offer waits
-- **THEN** the rail's read withdraws the card in `willdan-ops`'s name with "willdan-ops left the fleet, so an answer here reaches nobody. The deploy is offered again in the name of the ops of the drive that holds dev now.", records the close withdrawn with those words, and lists it among the cards it withdrew
+- **WHEN** the teams file labels the drive `wrnl`, and its run record holds `deploy/dev`'s card posted on this host in `wrenley-ops`'s name and open while the offer waits
+- **THEN** the rail's read withdraws the card in `wrenley-ops`'s name with "wrenley-ops left the fleet, so an answer here reaches nobody. The deploy is offered again in the name of the ops of the drive that holds dev now.", records the close withdrawn with those words, and lists it among the cards it withdrew
 
 #### Scenario: The drive stays
-- **WHEN** the teams file labels the drive `wldn` and `deploy/dev`'s card is open in `wldn-ops`'s name while the offer waits
+- **WHEN** the teams file labels the drive `wrnl` and `deploy/dev`'s card is open in `wrnl-ops`'s name while the offer waits
 - **THEN** the rail's read leaves the card open and posts no other
 
 #### Scenario: A deploy whose word stands
-- **WHEN** `deploy/dev`'s card is open in `willdan-ops`'s name and the user's word on the deploy is recorded
-- **THEN** the card is withdrawn with "willdan-ops left the fleet, so an answer here reaches nobody. Your word on dev's deploy stands, and the deploy goes on."
+- **WHEN** `deploy/dev`'s card is open in `wrenley-ops`'s name and the user's word on the deploy is recorded
+- **THEN** the card is withdrawn with "wrenley-ops left the fleet, so an answer here reaches nobody. Your word on dev's deploy stands, and the deploy goes on."
 
 #### Scenario: A record's card in a former design agent's name
-- **WHEN** `record/atlas-kit/0021`'s card is open in `willdan-design`'s name
+- **WHEN** `record/atlas-kit/0021`'s card is open in `wrenley-design`'s name
 - **THEN** it is withdrawn, saying "Record 0021 of atlas-kit is carded again with crew record by the design agent of the drive that holds it now."
 
 #### Scenario: A question and a conductor's card are no drive role's
-- **WHEN** a question card is open in `willdan-planner`'s name, and `land/y`'s card in `swb-1-conductor`'s
+- **WHEN** a question card is open in `wrenley-planner`'s name, and `land/y`'s card in `swb-1-conductor`'s
 - **THEN** the sweep judges neither as a role that left the fleet: the question is judged by its asker's pane and the landing card by its row
 
 ### Requirement: A card in a former name cards no row
 A card whose owner left the fleet SHALL card no row. A row whose only open card is such a card SHALL be posted through its kind's raise in its owner's name, as a row with no card open is. crew SHALL map no former name onto a new one, carry no card across, and take no drive as another's successor.
 
 #### Scenario: The deploy row is carded in the standing ops's name
-- **WHEN** `deploy/dev`'s card is open in `willdan-ops`'s name, the offer of dev's deploy still waits, and the teams file labels the drive `wldn`
-- **THEN** the rail's read posts `deploy/dev`'s card through its raise in `wldn-ops`'s name, following no card
+- **WHEN** `deploy/dev`'s card is open in `wrenley-ops`'s name, the offer of dev's deploy still waits, and the teams file labels the drive `wrnl`
+- **THEN** the rail's read posts `deploy/dev`'s card through its raise in `wrnl-ops`'s name, following no card

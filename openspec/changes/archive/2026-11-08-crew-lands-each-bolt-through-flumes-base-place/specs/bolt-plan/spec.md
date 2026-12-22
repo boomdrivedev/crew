@@ -47,19 +47,19 @@ As main is read (plan.18), crew SHALL read a bolt on GitHub as the host last fet
 `crew bolt start <bolt>` SHALL mark the bolt `Path: flume` and request, in one plan write that records `bolt.start`, the launch of the bolt's base place and after it a launch of each unit and chore of it on `bolt/<bolt>`, with its `After` and priority, each in the bolt's repository and naming no host or stream, for a runner whose configuration names the repository to take, as bolt-teams "A bolt is a base place of crew's kind" and "A start launches the bolt's base place before its pieces" give their fields (record 0056). It SHALL start no agent, make no branch and read no host. A proposal MAY hold it; the user runs it directly; no other agent SHALL. It SHALL be refused, with the plan unchanged and nothing requested, while no runner answers for the partition, and for a bolt started already, but one whose own launch the runner answered refused, which it launches anew as bolt-teams "A start run again launches a bolt whose launch the runner refused" has it.
 
 #### Scenario: A bolt is started
-- **WHEN** the user approves a proposal holding `crew bolt start b`, a bolt of switchboard-kit with unit `a` and chore `c`, and a runner answers for wldn
+- **WHEN** the user approves a proposal holding `crew bolt start b`, a bolt of switchboard-kit with unit `a` and chore `c`, and a runner answers for wrnl
 - **THEN** `b` is marked `Path: flume`; `requests.rec` gains, in that one commit, the launch of `bolt/b`'s base place and then the launches of `a` and `c` on `bolt/b`, each naming switchboard-kit and no host or stream; no branch is made and no agent starts; and the run record has `bolt.start` on `bolt/b`
 
 #### Scenario: A partition no runner answers for
-- **WHEN** `crew bolt start b` runs and wldn's state repository holds no runner's branch
-- **THEN** it is refused, naming that no runner answers for wldn, the plan is unchanged and nothing is requested
+- **WHEN** `crew bolt start b` runs and wrnl's state repository holds no runner's branch
+- **THEN** it is refused, naming that no runner answers for wrnl, the plan is unchanged and nothing is requested
 
 #### Scenario: A bolt started before bolts were base places
 - **WHEN** `b` is started, `requests.rec` holds its units' launches and no launch of `bolt/b`, and `crew bolt start b` runs
 - **THEN** it is refused, saying `b` is started already, and nothing is written
 
 #### Scenario: An agent starts a bolt directly
-- **WHEN** `wldn-ops` runs `crew bolt start b` outside a proposal
+- **WHEN** `wrnl-ops` runs `crew bolt start b` outside a proposal
 - **THEN** it is refused, naming the planner and the user, and the plan is unchanged
 
 ### Requirement: crew reads each kit by the name its record gives it
@@ -78,8 +78,8 @@ crew SHALL read a kit by the name each of its records gives it: a `Repo` in the 
 - **THEN** it is shown on `tailrace`'s landings row, the user's send of that row posts a land with `Work: fix/main/tailrace/x` and `Of: 1`, and no land names `fix/main/timber/x`
 
 #### Scenario: A source read as written
-- **WHEN** a unit's source names `WilldanGroup/old-board:docs/adr/0017`, and the work's kit is `switchboard-kit`
-- **THEN** a proposal resting on it reads record 0017 of `WilldanGroup/old-board`, as the source names it
+- **WHEN** a unit's source names `WrenleyGroup/old-board:docs/adr/0017`, and the work's kit is `switchboard-kit`
+- **THEN** a proposal resting on it reads record 0017 of `WrenleyGroup/old-board`, as the source names it
 
 ## REMOVED Requirements
 

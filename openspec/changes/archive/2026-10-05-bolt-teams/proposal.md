@@ -2,7 +2,7 @@
 
 ## Why
 
-A crew team today builds whole OpenSpec changes one after another on main, with fable designing beside it. Nothing gathers the changes into a body of work that is deployed and tested before it lands, nothing plans across teams, and work found mid-build has nowhere to go but the user's head. The bolt-teams plan (swancloud `openspec/explorations/bolt-teams/plan.md`, with `tracking.md` beside it) moves the swb-1 team onto the Willdan box as the first **bolt team**, and every partition gets a main level that plans the bolts and an operator agent that works for the user. swancloud's companion change `herdr-partitions` gives these their sessions and windows; this change is crew's half.
+A crew team today builds whole OpenSpec changes one after another on main, with fable designing beside it. Nothing gathers the changes into a body of work that is deployed and tested before it lands, nothing plans across teams, and work found mid-build has nowhere to go but the user's head. The bolt-teams plan (swancloud `openspec/explorations/bolt-teams/plan.md`, with `tracking.md` beside it) moves the swb-1 team onto a client's machine as the first **bolt team**, and every partition gets a main level that plans the bolts and an operator agent that works for the user. swancloud's companion change `herdr-partitions` gives these their sessions and windows; this change is crew's half.
 
 ## What Changes
 
@@ -47,7 +47,7 @@ A crew team today builds whole OpenSpec changes one after another on main, with 
 - `plugin/skills/crew/SKILL.md`, `README.md`, `devenv.nix` (recutils)
 - The blueprints repos:
   - a `plan/<label>` branch in each;
-  - willdan-blueprints: the `route` move in `signals/moves.rec` and its README, and `signals/moves.rec merge=union` in `.gitattributes`;
+  - wrenley-blueprints: the `route` move in `signals/moves.rec` and its README, and `signals/moves.rec merge=union` in `.gitattributes`;
   - agentplot/blueprints and a new afterthought/blueprints: a `signals/` scaffold (README, `moves.rec` with `route`, the `.gitattributes` line) from flywheel-next's capture and signal model.
 - swancloud: `lib/crew-teams.nix` in the version 2 shape, and recutils on every host (its `herdr-partitions` change).
 - Running teams keep their sessions until restarted: a brief is read at launch. apk-1 takes the bolt model the next time it is rebuilt.

@@ -29,10 +29,10 @@ Before it reads, the host's follower SHALL check whether anything the refresh ac
 
 #### Scenario: An idle host
 - **WHEN** the host's follower on mac-studio ticks, every card it acts on answered at an earlier ask, and nothing it read has moved since its last refresh
-- **THEN** it fetches each repository once and starts no other process: no git besides, no gather, no ssh, no sluice, no Pending You bridge, no herdr and no portless; it asks the box nothing, and writes wldn's frames again from its last read, each saying the time of this refresh
+- **THEN** it fetches each repository once and starts no other process: no git besides, no gather, no ssh, no sluice, no Pending You bridge, no herdr and no portless; it asks the box nothing, and writes wrnl's frames again from its last read, each saying the time of this refresh
 
 #### Scenario: The box asked when something there could have moved
-- **WHEN** the box runs wldn's runner and holds a kit of wldn's, and the box's runner reports, or wldn's branch moves
+- **WHEN** the box runs wrnl's runner and holds a kit of wrnl's, and the box's runner reports, or wrnl's branch moves
 - **THEN** the follower's next refresh asks the box for its kits' and readings' stamps in one ssh, and the refresh after it, with nothing moved since, asks the box nothing
 
 #### Scenario: A partition with nothing on the box moves
@@ -48,8 +48,8 @@ Before it reads, the host's follower SHALL check whether anything the refresh ac
 - **THEN** it does not take the kit as unmoved: it reads again what rests on the box, names the box as it does today, and asks the box again at its next refresh
 
 #### Scenario: A runner's report
-- **WHEN** the box's runner pushes a report of the places it runs to its branch, and wldn's own branch does not move
-- **THEN** the follower's next refresh after its clock's fetch brings it reads wldn again at its tips, and gathers no kit whose stamp did not move
+- **WHEN** the box's runner pushes a report of the places it runs to its branch, and wrnl's own branch does not move
+- **THEN** the follower's next refresh after its clock's fetch brings it reads wrnl again at its tips, and gathers no kit whose stamp did not move
 
 #### Scenario: A reading sent back
 - **WHEN** the user sends back a batch's reading on mac-studio, and plannotator writes its result into the card's readings folder there, with nothing else moved
@@ -67,8 +67,8 @@ Before it reads, the host's follower SHALL check whether anything the refresh ac
 When something has moved, the host's follower SHALL read again only what rests on what moved: a moved state tip, that partition's plan, proposals and run record at the new tip; a moved blueprints tip, its signals; a moved kit, that kit alone, on its host; a moved runner's branch, that partition's runners' records at the new tip, each piece's stage and submission among them, and no kit gathered whose stamp did not move; a moved readings folder, that host's card sessions swept and nothing read; cards whose answers moved, the card sweep run and nothing read. What did not move SHALL be taken from the follower's last read, which crew SHALL never read as a fact once what it was read at has moved, and keep in the follower's process alone, writing none of it.
 
 #### Scenario: The plan moved and no kit did
-- **WHEN** the user approves a proposal on mac-studio, moving wldn's state branch there, and no kit has moved
-- **THEN** the follower's refresh fetches nothing, reads wldn's plan and run record once at the new tip, and gathers no kit
+- **WHEN** the user approves a proposal on mac-studio, moving wrnl's state branch there, and no kit has moved
+- **THEN** the follower's refresh fetches nothing, reads wrnl's plan and run record once at the new tip, and gathers no kit
 
 #### Scenario: One kit moved
 - **WHEN** a coder commits in a place of switchboard-kit on the box, and nothing else has moved

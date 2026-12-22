@@ -8,8 +8,8 @@ The board of a partition's flow: four lanes, Inception, Bolt plan, Construction 
 `crew board [--label L]` SHALL print, for each partition read (the one named, else the caller's, else every partition), a header naming the partition, the time it was read and the hosts that answered, then four lanes in this order: Inception, Bolt plan, Construction, Operation, then the attention line. Each object SHALL be one line. A lane with nothing in it SHALL say none.
 
 #### Scenario: Nothing in flight
-- **WHEN** `crew board --label wldn` runs on a partition whose plan holds no bolt, no queued unit and no open proposal
-- **THEN** it prints wldn's header and the four lanes in order, each saying none
+- **WHEN** `crew board --label wrnl` runs on a partition whose plan holds no bolt, no queued unit and no open proposal
+- **THEN** it prints wrnl's header and the four lanes in order, each saying none
 
 #### Scenario: Every partition
 - **WHEN** `crew board` runs with no label outside any agent
@@ -19,8 +19,8 @@ The board of a partition's flow: four lanes, Inception, Bolt plan, Construction 
 The Inception lane SHALL list every signal, on the flywheel's branch or on main of the partition's first blueprints repo, that has no move in `moves.rec`, grouped by who captured it, each group with how many it holds and how old its oldest is, each signal with its kind and its first words. It SHALL then list each exploration folder on main of each kit the partition's teams build, with the first line of its first file.
 
 #### Scenario: A moved signal leaves
-- **WHEN** a signal captured by wldn-planner is routed to a unit
-- **THEN** the next board no longer lists it, and wldn-planner's group counts one fewer
+- **WHEN** a signal captured by wrnl-planner is routed to a unit
+- **THEN** the next board no longer lists it, and wrnl-planner's group counts one fewer
 
 #### Scenario: An exploration
 - **WHEN** the kit's main holds `openspec/explorations/command-cost/reading.md` whose first line says it is a reading
@@ -48,8 +48,8 @@ The Construction lane SHALL show each bolt a team holds as a ledger: its head li
 The Operation lane SHALL list each bolt landed in the last seven days, newest first, from the `bolt.land` entries of the partition's run record that were not refused, with when it landed, who landed it and its units.
 
 #### Scenario: A landing
-- **WHEN** wldn-ops landed bolt apex-zones two days ago
-- **THEN** Operation lists apex-zones with that time, wldn-ops and zone-one
+- **WHEN** wrnl-ops landed bolt apex-zones two days ago
+- **THEN** Operation lists apex-zones with that time, wrnl-ops and zone-one
 
 #### Scenario: Past the window
 - **WHEN** a bolt landed eight days ago
@@ -88,7 +88,7 @@ The board SHALL end with an attention line, each item marked !, naming each host
 `crew board --json` SHALL print the same board as JSON: for each partition, its lanes as lists of objects, each object with its partition, its team where it has one, and its markers, each marker with its rail group, its card key, when its row began to wait and its card, and the attention items; and the hosts that did not answer and the plans not read.
 
 #### Scenario: The page's input
-- **WHEN** `crew board --label wldn --json` runs while unit a is in review
+- **WHEN** `crew board --label wrnl --json` runs while unit a is in review
 - **THEN** the JSON's Construction lane holds tenant-environments with team swb-1, and unit a with a marker of group review and its card key
 
 ### Requirement: The rail and the board come from one read

@@ -40,8 +40,8 @@ That work SHALL be done in the checkout the partition's main-level host keeps of
 - **THEN** weir is a kit deneb keeps, at the file's `checkout` and `dir`
 
 #### Scenario: Another host's kit
-- **WHEN** crew runs on deneb, its teams file names `WilldanGroup/atlas-kit`, and wldn's main level runs on chuck-herdr-alpha, whose spaces keep atlas-kit at `/workspace`
-- **THEN** wldn's atlas-kit is read in `/workspace/atlas-kit/main` on chuck-herdr-alpha, since deneb's file names deneb's repositories alone
+- **WHEN** crew runs on deneb, its teams file names `WrenleyGroup/atlas-kit`, and wrnl's main level runs on chuck-herdr-alpha, whose spaces keep atlas-kit at `/workspace`
+- **THEN** wrnl's atlas-kit is read in `/workspace/atlas-kit/main` on chuck-herdr-alpha, since deneb's file names deneb's repositories alone
 
 #### Scenario: One name, two repositories
 - **WHEN** crew runs on deneb, its teams file names `agentplot/blueprints`, and a session's space on deneb keeps `afterthought/blueprints`

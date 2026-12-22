@@ -8,5 +8,5 @@
 - **THEN** `madswan-operator-mac-studio` is running in the `operator` workspace of that session, and is greeted once
 
 #### Scenario: Run twice
-- **WHEN** `crew operator up wldn` runs while the agent is up
+- **WHEN** `crew operator up wrnl` runs while the agent is up
 - **THEN** nothing is started, nobody is greeted, and the command succeeds

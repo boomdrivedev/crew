@@ -2,7 +2,7 @@
 
 ## Why
 
-When crew forecasts that two unfinished units will conflict when they merge, it puts the later one after the earlier at once, before anyone has looked at whether the conflict is real. When the later unit's settle then finds nothing to change, the unit is finished but held behind the other's merge, and the only way out today is a proposal to lift the order: a card for the user each time. In wldn's swb-1 on 2026-10-15, two of the day's five cards for one bolt were such proposals (346 and 347), and the user, approving 347, asked: "Approved but this is like the tenth time I've seen this. Why does this keep coming back at me?"
+When crew forecasts that two unfinished units will conflict when they merge, it puts the later one after the earlier at once, before anyone has looked at whether the conflict is real. When the later unit's settle then finds nothing to change, the unit is finished but held behind the other's merge, and the only way out today is a proposal to lift the order: a card for the user each time. In wrnl's swb-1 on 2026-10-15, two of the day's five cards for one bolt were such proposals (346 and 347), and the user, approving 347, asked: "Approved but this is like the tenth time I've seen this. Why does this keep coming back at me?"
 
 Worse, a lift does not stick. After the user approved proposal 346, lifting the order crew had put on an-image-is-built-once-per-digest, the next forecast on new heads wrote the same order back, under the conductor's name, while the unit's merge ran (signal 2026-10-15-swancloud-planner-9bc1342c/01). Nothing records that the order was lifted or that the settle found the conflict empty, and the forecast asks only whether the unit already comes after the other.
 

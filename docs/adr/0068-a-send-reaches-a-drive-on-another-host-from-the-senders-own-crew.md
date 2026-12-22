@@ -14,7 +14,7 @@ Sources: afterthought/crew-state `signals/2026-11-14-afterthought-ops-a2377e97/0
 
 ## Context and problem statement
 
-wldn's agents run on chuck-herdr-alpha and send to deneb's drives. `crew send` there refuses deneb's drives, since alpha's teams file names none of them, so the agents run `ssh deneb crew send …` themselves. Each such send types its prompt into deneb's operator, but its record entry can't reach the drive's branch. macOS keeps an ssh session out of the login keychain, where gh holds deneb's GitHub token: `security: SecKeychainCopySettings …: User interaction is not allowed.` The entry stays in deneb's file and goes up with deneb's next push (`record.2`), so nothing is lost. The workaround itself breaks `briefs.10`, though, which rules out an agent working out which host a drive runs on. The path matters more once wldn's agents run on the Willdan box after its Boomdrive cutover.
+wrnl's agents run on chuck-herdr-alpha and send to deneb's drives. `crew send` there refuses deneb's drives, since alpha's teams file names none of them, so the agents run `ssh deneb crew send …` themselves. Each such send types its prompt into deneb's operator, but its record entry can't reach the drive's branch. macOS keeps an ssh session out of the login keychain, where gh holds deneb's GitHub token: `security: SecKeychainCopySettings …: User interaction is not allowed.` The entry stays in deneb's file and goes up with deneb's next push (`record.2`), so nothing is lost. The workaround itself breaks `briefs.10`, though, which rules out an agent working out which host a drive runs on. The path matters more once wrnl's agents run on the client's machine after its Boomdrive cutover.
 
 ## Considered options
 
@@ -33,6 +33,6 @@ Option 1.
 
 ### Consequences
 
-- A host's teams file grows by the drives its agents send to. afterthought's host configuration writes alpha's, and the Willdan box's after its cutover.
+- A host's teams file grows by the drives its agents send to. afterthought's host configuration writes alpha's, and that of the client's machine after its cutover.
 - The sending host's GitHub sign-in must be able to push to each receiving drive's state repository. Where it can't, sends still arrive and their entries wait in the sending host's file, said once.
 - Other commands forwarded to deneb over ssh (`code.3`) still push from an ssh session. Each meets the same keychain wall, and this record does not decide them.

@@ -10,7 +10,7 @@ A bolt team builds one bolt at a time: a standing conductor and ops, and units b
 crew SHALL read its teams from `~/.config/crew/teams.json` version 2, which the machine's configuration writes and crew never edits. Each team names its system, machine, session, its number of unit slots (`units`), and its repos: its kit and its partition's blueprints repo. A team's partition SHALL be the partition of its session in `herdr-hosts.json`. A team with data missing or inconsistent SHALL be an error, never a default.
 
 #### Scenario: A blueprints repo of another partition
-- **WHEN** a team in a `clients/willdan` session names afterthought's blueprints as its second repo
+- **WHEN** a team in a `clients/wrenley` session names afterthought's blueprints as its second repo
 - **THEN** crew refuses to load the team, naming the partition's blueprints repos
 
 #### Scenario: The first version of the file
@@ -109,5 +109,5 @@ A team SHALL have two herdr workspaces in its session:
 A session SHALL hold any number of teams.
 
 #### Scenario: Two teams in one session
-- **WHEN** swb-1 and swb-2 both run in `wldn-1`
+- **WHEN** swb-1 and swb-2 both run in `wrnl-1`
 - **THEN** the session has the workspaces `swb-1`, `swb-2`, and a units workspace for each team with work in flight

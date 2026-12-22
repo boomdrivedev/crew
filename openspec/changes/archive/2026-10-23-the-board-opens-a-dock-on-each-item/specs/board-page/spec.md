@@ -30,7 +30,7 @@ The dock SHALL be one panel over the right of the board, as the flywheel mockup'
 A dock's head SHALL take its item's form, a proposal's a sheet's, a bolt's a ledger's, a queued unit's a slip's, a landing's and a deploy's a record's, with its kind, its name and a line of what it is. Its body SHALL hold the item's facts from the page's data, its markers in the board's own words, each item it is part of or holds, and its history from the run record's entries as `crew trace` walks it, newest last. Nothing in a dock SHALL be read beyond the read the page is made from.
 
 #### Scenario: A signal's history
-- **WHEN** the user opens the dock of signal 2026-10-12-x/01, captured by wldn-planner
+- **WHEN** the user opens the dock of signal 2026-10-12-x/01, captured by wrnl-planner
 - **THEN** the dock shows its whole assertion, its kind, who captured it and when, and its entries in the order `crew trace signals/2026-10-12-x/01` prints them
 
 #### Scenario: A deploy's release notes

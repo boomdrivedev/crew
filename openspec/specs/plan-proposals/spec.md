@@ -9,11 +9,11 @@ Makes every change the planner would make to a drive's plan a proposal the user 
 A command that would write the plan, run by a drive's planner, SHALL be refused with a message naming `crew plan propose`. The planner SHALL change the plan only by writing a proposal, which changes nothing until it is approved.
 
 #### Scenario: The planner adds a unit directly
-- **WHEN** `wldn-planner` runs `crew unit add <unit> "<intent>" --repo switchboard-kit`
+- **WHEN** `wrnl-planner` runs `crew unit add <unit> "<intent>" --repo switchboard-kit`
 - **THEN** it is refused, the plan is unchanged, and the message names `crew plan propose`
 
 #### Scenario: The planner creates a bolt directly
-- **WHEN** `wldn-planner` runs `crew bolt new <bolt> "<goal>" --repo switchboard-kit`
+- **WHEN** `wrnl-planner` runs `crew bolt new <bolt> "<goal>" --repo switchboard-kit`
 - **THEN** it is refused in the same way
 
 ### Requirement: A proposal is checked when it is written
@@ -520,11 +520,11 @@ The words crew writes on a proposal's card, its title, its summary past the plan
 `crew plan proposed <n> [--label L] --open` SHALL write the proposal, exactly as `crew plan proposed <n>` prints it, to a file on the host it runs on, and open that file in crit in the caller's terminal for the user to read and comment on, refusing, with the file's path, where crit is not on the host's path. It SHALL read only the drive's branch, so it works from any host. It SHALL write nothing to the branch or the run record.
 
 #### Scenario: Opened from the rail's shell
-- **WHEN** the user runs `crew plan proposed 3 --label wldn --open` in a herdr pane
-- **THEN** crit opens a review of a file holding the same text `crew plan proposed 3 --label wldn` prints
+- **WHEN** the user runs `crew plan proposed 3 --label wrnl --open` in a herdr pane
+- **THEN** crit opens a review of a file holding the same text `crew plan proposed 3 --label wrnl` prints
 
 #### Scenario: No crit on the host
-- **WHEN** crit is not on the host's path and the user runs `crew plan proposed 3 --label wldn --open`
+- **WHEN** crit is not on the host's path and the user runs `crew plan proposed 3 --label wrnl --open`
 - **THEN** it is refused, naming crit and the file the proposal was written to
 
 ### Requirement: A proposal rests only on claims Boom holds accepted

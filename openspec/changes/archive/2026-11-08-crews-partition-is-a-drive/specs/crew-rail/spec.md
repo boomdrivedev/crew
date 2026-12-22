@@ -8,7 +8,7 @@
 - **THEN** `crew rail --label swancloud` prints the four headings in order, one row under proposals, one under operations, and `none` under batches and land
 
 #### Scenario: Run from another host
-- **WHEN** `crew rail --label wldn` runs on a host that holds none of wldn's teams
+- **WHEN** `crew rail --label wrnl` runs on a host that holds none of wrnl's teams
 - **THEN** it prints the same rows as it does on the teams' host
 
 #### Scenario: A unit in verify with its report

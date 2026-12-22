@@ -2,7 +2,7 @@
 
 ## Why
 
-On wldn's drive, switchboard-kit bolts proven overnight waited 400 to 1055 minutes for a landings card (signal `2026-11-12-agentplot-planner-237b59c7/01` on afterthought/crew-state `agentplot/main`, from the landing timings read on chuck-herdr-alpha). One cause is a stale `batch.due` silencing the planner, which the fix `a-batch-due-is-decided-at-the-records-tip` takes. This is the other: a bolt that reads proven while its kit's landings card is open is offered by nothing.
+On wrnl's drive, switchboard-kit bolts proven overnight waited 400 to 1055 minutes for a landings card (signal `2026-11-12-agentplot-planner-237b59c7/01` on afterthought/crew-state `agentplot/main`, from the landing timings read on chuck-herdr-alpha). One cause is a stale `batch.due` silencing the planner, which the fix `a-batch-due-is-decided-at-the-records-tip` takes. This is the other: a bolt that reads proven while its kit's landings card is open is offered by nothing.
 
 What a raise of the card does with such a bolt is already decided. `plan.landings_step` closes an answered card, keeping the user's send for the bolts it still lands, and posts a card following it that asks for the new bolt; on a card that waits on the user it changes the card in place. But nothing raises the card when a bolt reads proven:
 - No act of crew's is a bolt's proof. The rail reads it from the runner's report.

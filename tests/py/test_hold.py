@@ -88,29 +88,29 @@ class TestDue:
         assert crew.update_due(None, checkout(C1), "abc", True) == (False, None)
 
     def test_due_of_compares_what_a_session_loads_only_in_an_installed_checkout_in_its_own_root(self, monkeypatch):
-        fleet = {"drives": {"wldn": {"label": "wldn", "machine": "mac-studio", "runs": {r: "standing" for r in crew.KIND_ROLES}}}}
+        fleet = {"drives": {"wrnl": {"label": "wrnl", "machine": "mac-studio", "runs": {r: "standing" for r in crew.KIND_ROLES}}}}
         compared = []
         monkeypatch.setattr(crew, "launch_now", lambda fleet, label, role: "abc")
         monkeypatch.setattr(crew, "loaded_changed", lambda was, now, root=None: compared.append((was, now, root)) or True)
-        assert crew.due_of(fleet, "wldn-ops", STARTED, checkout(C2)) == (True, "crew's plugin changed", STARTED)
+        assert crew.due_of(fleet, "wrnl-ops", STARTED, checkout(C2)) == (True, "crew's plugin changed", STARTED)
         assert compared == [(C1, C2, "/workspace/crew/main")]
-        assert crew.due_of(fleet, "wldn-ops", STARTED, build(C2)) == (True, "crew's release changed", STARTED)
-        assert crew.due_of(fleet, "wldn-ops", STARTED, checkout(C1)) == (False, None, STARTED)
+        assert crew.due_of(fleet, "wrnl-ops", STARTED, build(C2)) == (True, "crew's release changed", STARTED)
+        assert crew.due_of(fleet, "wrnl-ops", STARTED, checkout(C1)) == (False, None, STARTED)
         assert len(compared) == 1
         monkeypatch.setattr(crew, "installed", lambda: build(C2, "v0.44.2"))
-        assert crew.due_of(fleet, "wldn-ops", STARTED) == (True, "crew's release changed", STARTED)
+        assert crew.due_of(fleet, "wrnl-ops", STARTED) == (True, "crew's release changed", STARTED)
 
     def test_an_agent_whose_hosts_instructions_changed_is_not_due(self, monkeypatch):
         """host-configuration, "Instructions changed": the due check digests the brief alone and reads no Flume, so a
         change of the host's instructions for crew-ops makes no standing agent due; it gets them at its next start."""
-        fleet = {"drives": {"wldn": {"label": "wldn", "machine": "mac-studio", "runs": {r: "standing" for r in crew.KIND_ROLES}}}}
-        l = {"model": "opus", "effort": "high", "dirs": [], "name": "wldn-ops", "defn": "main-ops"}
+        fleet = {"drives": {"wrnl": {"label": "wrnl", "machine": "mac-studio", "runs": {r: "standing" for r in crew.KIND_ROLES}}}}
+        l = {"model": "opus", "effort": "high", "dirs": [], "name": "wrnl-ops", "defn": "main-ops"}
         monkeypatch.setattr(crew, "launch", lambda fleet, label, role, fetch=False: l)
         monkeypatch.setattr(crew, "brief", lambda fleet, label, defn, name: "The main-ops brief.")
         monkeypatch.setattr(crew, "crew_command", lambda: "/crew/bin/crew")
         monkeypatch.setattr(crew, "flume_values", lambda: pytest.fail("the due check read the host's Flume configuration"))
         started = dict(STARTED, launch=crew.launch_digest(l, "The main-ops brief.", ["/crew/bin/crew"]))
-        assert crew.due_of(fleet, "wldn-ops", started, checkout(C1)) == (False, None, started)
+        assert crew.due_of(fleet, "wrnl-ops", started, checkout(C1)) == (False, None, started)
 
     def test_the_launch_digest_follows_the_model_effort_folders_and_brief_and_not_the_folders_order(self):
         l = {"model": "opus", "effort": "high", "dirs": ["/a", "/b"]}
@@ -224,9 +224,9 @@ class TestKindEnd:
 
 class TestStanding:
     @pytest.mark.parametrize("name, role", [
-        ("wldn-design", ("wldn", "design")), ("wldn-planner", ("wldn", "planner")), ("wldn-ops", ("wldn", "ops")),
-        ("wldn-operator", ("wldn", "operator")), ("swb-1-conductor", None), ("swb-1-ops", None),
-        ("wldn-dispatch-chuck-herdr-alpha", None), ("swb-1-unit-2", None), ("wldn-reviewer", None), ("nobody", None)])
+        ("wrnl-design", ("wrnl", "design")), ("wrnl-planner", ("wrnl", "planner")), ("wrnl-ops", ("wrnl", "ops")),
+        ("wrnl-operator", ("wrnl", "operator")), ("swb-1-conductor", None), ("swb-1-ops", None),
+        ("wrnl-dispatch-chuck-herdr-alpha", None), ("swb-1-unit-2", None), ("wrnl-reviewer", None), ("nobody", None)])
     def test_only_a_main_levels_standing_agent_is_restarted_for_an_update(self, name, role):
         assert crew.standing_role(FLEET, name) == role
 
@@ -240,32 +240,32 @@ class TestStanding:
 class TestStarts:
     def test_the_newest_session_of_each_agent_is_its_start(self, tmp_path, monkeypatch):
         monkeypatch.setattr(crew, "SESSIONS", tmp_path)
-        (tmp_path / "old").write_text("CREW_AGENT=wldn-ops\nCREW_COMMIT=" + C1 + "\n")
-        (tmp_path / "new").write_text(f"CREW_AGENT=wldn-ops\nCREW_COMMIT={C2}\nCREW_VERSION=v0.13.0\nCREW_LAUNCH=abc\n")
-        (tmp_path / "other").write_text("CREW_AGENT=wldn-design\n")
+        (tmp_path / "old").write_text("CREW_AGENT=wrnl-ops\nCREW_COMMIT=" + C1 + "\n")
+        (tmp_path / "new").write_text(f"CREW_AGENT=wrnl-ops\nCREW_COMMIT={C2}\nCREW_VERSION=v0.13.0\nCREW_LAUNCH=abc\n")
+        (tmp_path / "other").write_text("CREW_AGENT=wrnl-design\n")
         import os
         os.utime(tmp_path / "old", (1, 1))
-        assert crew.start_of("wldn-ops") == {"session": "new", "commit": C2, "version": "v0.13.0", "launch": "abc"}
-        assert crew.start_of("wldn-design") == {"session": "other", "commit": None, "version": None, "launch": None}
-        assert crew.start_of("wldn-planner") is None
+        assert crew.start_of("wrnl-ops") == {"session": "new", "commit": C2, "version": "v0.13.0", "launch": "abc"}
+        assert crew.start_of("wrnl-design") == {"session": "other", "commit": None, "version": None, "launch": None}
+        assert crew.start_of("wrnl-planner") is None
 
     def test_an_agents_start_is_read_from_the_newest_record_only_until_one_names_it(self, tmp_path, monkeypatch):
         # deneb held 4,830 records on 2026-11-19, which starts read whole in 0.56 CPU seconds for each agent's due.
         import os
         monkeypatch.setattr(crew, "SESSIONS", tmp_path)
-        for at, (sid, agent) in enumerate([("a", "wldn-ops"), ("b", "wldn-design"), ("c", "wldn-ops"), ("d", "wldn-planner")], 1):
+        for at, (sid, agent) in enumerate([("a", "wrnl-ops"), ("b", "wrnl-design"), ("c", "wrnl-ops"), ("d", "wrnl-planner")], 1):
             (tmp_path / sid).write_text(f"CREW_AGENT={agent}\n")
             os.utime(tmp_path / sid, (at, at))
         read, start_read = [], crew.start_read
         monkeypatch.setattr(crew, "start_read", lambda p: read.append(p.name) or start_read(p))
-        assert crew.start_of("wldn-ops")["session"] == "c"
+        assert crew.start_of("wrnl-ops")["session"] == "c"
         assert read == ["d", "c"]
-        assert {n: s["session"] for n, s in crew.starts().items()} == {"wldn-ops": "c", "wldn-design": "b", "wldn-planner": "d"}
+        assert {n: s["session"] for n, s in crew.starts().items()} == {"wrnl-ops": "c", "wrnl-design": "b", "wrnl-planner": "d"}
 
     def test_a_starts_mark_moves_with_a_new_record_or_its_own_rewritten(self, tmp_path, monkeypatch):
         import os
         monkeypatch.setattr(crew, "SESSIONS", tmp_path)
-        (tmp_path / "sid-1").write_text("CREW_AGENT=wldn-ops\n")
+        (tmp_path / "sid-1").write_text("CREW_AGENT=wrnl-ops\n")
         os.utime(tmp_path / "sid-1", (1, 1))
         os.utime(tmp_path, (1, 1))
         mark = crew.start_mark(STARTED)
@@ -273,7 +273,7 @@ class TestStarts:
         os.utime(tmp_path / "sid-1", (2, 2))
         assert crew.start_mark(STARTED) != mark
         mark = crew.start_mark(STARTED)
-        (tmp_path / "sid-2").write_text("CREW_AGENT=wldn-ops\n")
+        (tmp_path / "sid-2").write_text("CREW_AGENT=wrnl-ops\n")
         assert crew.start_mark(STARTED) != mark
         assert crew.start_mark(dict(STARTED, session="gone"))[1] is None
 
@@ -327,18 +327,18 @@ class TestRenew:
         monkeypatch.setattr(crew, "crew_command", lambda: "/etc/profiles/per-user/chuck/bin/crew")
         monkeypatch.setattr(hold, "RENEW", tmp_path / "renew")
         monkeypatch.setattr(hold.subprocess, "Popen", lambda argv, **kw: ran.append(argv))
-        hold.hand("wldn-ops")
-        assert ran == [["bash", "/etc/profiles/per-user/chuck/bin/crew", "_renew", "wldn-ops"]]
-        assert (tmp_path / "renew/wldn-ops.log").exists()
+        hold.hand("wrnl-ops")
+        assert ran == [["bash", "/etc/profiles/per-user/chuck/bin/crew", "_renew", "wrnl-ops"]]
+        assert (tmp_path / "renew/wrnl-ops.log").exists()
 
     def waiting(self, tmp_path, monkeypatch, marks, dues):
-        """crew _renew of wldn-ops, which herdr reads working at every look until its wait of 30 seconds is over: each
+        """crew _renew of wrnl-ops, which herdr reads working at every look until its wait of 30 seconds is over: each
         look's mark of its start's record from marks, the last standing, and each judgment of it from dues. Returns the
         judgments made and the looks."""
         clock, judged, looks = [0], [], []
         monkeypatch.setattr(hold, "RENEW", tmp_path / "renew")
         monkeypatch.setattr(hold, "time", types.SimpleNamespace(monotonic=lambda: clock[0]))
-        monkeypatch.setattr(crew, "place_of_agent", lambda fleet, name: ("mac-studio", "wldn-3"))
+        monkeypatch.setattr(crew, "place_of_agent", lambda fleet, name: ("mac-studio", "wrnl-3"))
         monkeypatch.setattr(crew, "installed", lambda: checkout(C2))
         monkeypatch.setattr(crew, "held", lambda: None)
         monkeypatch.setattr(crew, "nap", lambda seconds: clock.__setitem__(0, clock[0] + seconds))
@@ -347,7 +347,7 @@ class TestRenew:
         monkeypatch.setattr(crew, "waits_on_question", lambda fleet, name: looks.append(name) or ("working", False, None))
         monkeypatch.setattr(crew, "agent_get", lambda fleet, name: {"agent_session": {"value": "sid-1"}})
         monkeypatch.setattr(hold, "own_work", lambda info: ([], None))
-        hold.renew(FLEET, types.SimpleNamespace(agent="wldn-ops", wait=30))
+        hold.renew(FLEET, types.SimpleNamespace(agent="wrnl-ops", wait=30))
         return judged, looks
 
     def test_a_restarts_wait_judges_whether_its_agent_is_due_once_and_then_reads_only_its_readiness(self, tmp_path, monkeypatch, capsys):
@@ -355,14 +355,14 @@ class TestRenew:
         # and 22 to 24 CPU seconds in the two minutes of boomdrive-planner's and boomdrive-ops's waits.
         judged, looks = self.waiting(tmp_path, monkeypatch, [("d", "r")], [(True, crew.LAUNCH_SAID, STARTED)])
         assert judged == [checkout(C2)] and len(looks) == 7
-        assert "wldn-ops is not restarted: it is working; the end of its next turn hands it back" in capsys.readouterr().out
+        assert "wrnl-ops is not restarted: it is working; the end of its next turn hands it back" in capsys.readouterr().out
 
     def test_a_restarts_wait_judges_again_once_its_agents_start_record_moves(self, tmp_path, monkeypatch, capsys):
         started = dict(STARTED, session="sid-2", commit=C2)
         judged, looks = self.waiting(tmp_path, monkeypatch, [("d", "r"), ("d", "r"), ("d", "r"), ("d2", "r2")],
                                      [(True, crew.LAUNCH_SAID, STARTED), (False, None, started)])
         assert len(judged) == 2 and len(looks) == 3
-        assert "wldn-ops is not due a restart" in capsys.readouterr().out
+        assert "wrnl-ops is not due a restart" in capsys.readouterr().out
 
     def test_a_due_agent_is_restarted_only_once_it_is_idle_with_nothing_of_its_own_running(self):
         assert hold.renew_ready("idle", False, None, []) == (True, None)
@@ -392,19 +392,19 @@ class TestRenew:
 
     def test_a_restarts_mark_names_the_session_its_exit_was_typed_into_and_a_stale_one_goes_as_it_is_read(self, tmp_path, monkeypatch):
         monkeypatch.setattr(hold, "RENEW", tmp_path)
-        mark = tmp_path / "wldn-ops.exiting"
-        assert hold.marked_exit("wldn-ops", "sid-1") is None
+        mark = tmp_path / "wrnl-ops.exiting"
+        assert hold.marked_exit("wrnl-ops", "sid-1") is None
         mark.write_text("sid-1\n")
-        assert hold.marked_exit("wldn-ops", "sid-1") == "sid-1" and mark.exists()
-        assert hold.marked_exit("wldn-ops", "sid-2") == "sid-1" and not mark.exists()
+        assert hold.marked_exit("wrnl-ops", "sid-1") == "sid-1" and mark.exists()
+        assert hold.marked_exit("wrnl-ops", "sid-2") == "sid-1" and not mark.exists()
         assert hold.EXITING * 5 == 600
 
     def test_an_agent_taken_down_stays_down(self):
         assert hold.renew_exited(False, None, "sid-1", "sid-1", True) == (False, "it was taken down; it stays down")
 
     def test_a_pane_crew_cannot_read_starts_nothing_and_says_why(self):
-        assert hold.renew_exited(None, "herdr lists no pane w1:p2, which crew keeps for wldn-ops", "sid-1", "sid-1", False) == (
-            False, "crew can't tell whether its pane holds it: herdr lists no pane w1:p2, which crew keeps for wldn-ops")
+        assert hold.renew_exited(None, "herdr lists no pane w1:p2, which crew keeps for wrnl-ops", "sid-1", "sid-1", False) == (
+            False, "crew can't tell whether its pane holds it: herdr lists no pane w1:p2, which crew keeps for wrnl-ops")
 
     def test_a_restarted_agent_is_told_the_crew_it_started_on_the_one_it_runs_now_and_what_changed(self):
         said = hold.renew_notice("v0.12.1", "v0.13.0", ["feat(teams): a host is held", "fix(board): x"])
@@ -554,13 +554,13 @@ class TestTranscript:
         assert bg.look() == {"b1": "wt submit main"}
         assert bg.look() == {"b1": "wt submit main"}
         with open(path, "a") as f:
-            f.write(json.dumps({"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "tu2", "name": "Bash", "input": {"command": "crew review wldn --wait"}}]}}) + "\n")
+            f.write(json.dumps({"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "tu2", "name": "Bash", "input": {"command": "crew review wrnl --wait"}}]}}) + "\n")
             f.write(json.dumps({"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "tu2"}]}, "toolUseResult": {"backgroundTaskId": "b2"}}) + "\n")
-        assert bg.look() == {"b1": "wt submit main", "b2": "crew review wldn --wait"}
+        assert bg.look() == {"b1": "wt submit main", "b2": "crew review wrnl --wait"}
         assert searched == [["tu1"], ["tu2"]]
 
     def test_own_work_follows_each_session_and_says_what_it_cannot_read(self, tmp_path, monkeypatch):
-        rows = [{"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "tu1", "name": "Bash", "input": {"command": "crew review wldn --wait"}}]}},
+        rows = [{"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "tu1", "name": "Bash", "input": {"command": "crew review wrnl --wait"}}]}},
                 {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "tu1"}]}, "toolUseResult": {"backgroundTaskId": "b1"}},
                 {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "tu2", "name": "Bash", "input": {"command": "wt submit main"}}]}},
                 {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "tu2"}]}, "toolUseResult": {"backgroundTaskId": "b2"}}]
@@ -579,8 +579,8 @@ class TestTranscript:
 
 class TestBands:
     HERE = {"host": "deneb", "version": "v0.13.0", "held": None,
-            "agents": {"wldn-planner": {"version": "v0.12.1", "due": True}, "wldn-operator": {"version": "v0.13.0", "due": False},
-                       "wldn-ops": {"version": None, "due": True}}}
+            "agents": {"wrnl-planner": {"version": "v0.12.1", "due": True}, "wrnl-operator": {"version": "v0.13.0", "due": False},
+                       "wrnl-ops": {"version": None, "due": True}}}
 
     def test_each_agent_says_the_crew_it_started_on_and_the_one_it_takes_at_its_next_stop(self):
         assert board.crew_said({"version": "v0.12.1", "due": False}, "v0.13.0") == "crew v0.12.1"
@@ -589,29 +589,29 @@ class TestBands:
 
     def test_a_due_agents_band_shows_the_release_the_host_has_installed(self, monkeypatch):
         # The planner started on a build whose release names 0.44.1; the host has since installed one naming 0.44.2.
-        fleet = {"drives": {"wldn": {"label": "wldn", "machine": "mac-studio", "runs": {r: "standing" for r in crew.KIND_ROLES}}}}
+        fleet = {"drives": {"wrnl": {"label": "wrnl", "machine": "mac-studio", "runs": {r: "standing" for r in crew.KIND_ROLES}}}}
         start = dict(STARTED, version="v0.44.1")
         monkeypatch.setattr(crew, "installed", lambda: build(C2, "v0.44.2"))
-        monkeypatch.setattr(crew, "starts", lambda: {"wldn-planner": start})
-        monkeypatch.setattr(crew, "agents_here", lambda fleet, label=None: ["wldn-planner"])
+        monkeypatch.setattr(crew, "starts", lambda: {"wrnl-planner": start})
+        monkeypatch.setattr(crew, "agents_here", lambda fleet, label=None: ["wrnl-planner"])
         monkeypatch.setattr(crew, "held", lambda: None)
         monkeypatch.setattr(crew, "launch_now", lambda fleet, label, role: start["launch"])
-        here = board.here_read(fleet, "wldn")
+        here = board.here_read(fleet, "wrnl")
         assert here == {"host": "mac-studio", "version": "v0.44.2", "held": None,
-                        "agents": {"wldn-planner": {"version": "v0.44.1", "due": True}}}
-        assert board.crew_said(here["agents"]["wldn-planner"], here["version"]).endswith("crew v0.44.1 → v0.44.2 at its next stop")
+                        "agents": {"wrnl-planner": {"version": "v0.44.1", "due": True}}}
+        assert board.crew_said(here["agents"]["wrnl-planner"], here["version"]).endswith("crew v0.44.1 → v0.44.2 at its next stop")
 
     def test_a_band_ends_its_first_line_with_its_crew_and_one_with_no_recorded_start_is_drawn_as_it_is(self):
         """Each main-level role here with a recorded start (crew.agents_here); no team agent or dispatcher has a band
         (Decision 11 of the-team-machinery-leaves)."""
         from test_board import data
         v = board.agent_views(dict(data(), here=self.HERE))["views"]
-        first = "".join(s for s, _ in v["wldn-planner"][0])
+        first = "".join(s for s, _ in v["wrnl-planner"][0])
         assert first.endswith("  crew v0.12.1 → v0.13.0 at its next stop")
-        assert v["wldn-operator"][0][-1] == ("crew v0.13.0", "dim")
-        assert "".join(s for s, _ in v["wldn-ops"][0]).endswith("an older crew → v0.13.0 at its next stop")
-        assert v["wldn-design"] == board.agent_views(data())["views"]["wldn-design"]
-        assert sorted(v) == ["wldn-design", "wldn-operator", "wldn-ops", "wldn-planner"]
+        assert v["wrnl-operator"][0][-1] == ("crew v0.13.0", "dim")
+        assert "".join(s for s, _ in v["wrnl-ops"][0]).endswith("an older crew → v0.13.0 at its next stop")
+        assert v["wrnl-design"] == board.agent_views(data())["views"]["wrnl-design"]
+        assert sorted(v) == ["wrnl-design", "wrnl-operator", "wrnl-ops", "wrnl-planner"]
 
     def test_every_band_on_a_held_host_opens_with_the_hold(self):
         from test_board import data
@@ -631,7 +631,7 @@ class TestGoOpensTheConsoles:
         import record
         fleet = dict(FLEET, drives=dict(FLEET["drives"], agentplot={"label": "agentplot", "machine": "deneb"},
                                         madswan={"label": "madswan", "machine": "deneb"}),
-                     consoles={"agentplot": "/p", "wldn": "/w"})
+                     consoles={"agentplot": "/p", "wrnl": "/w"})
         opened = []
         monkeypatch.setattr(crew, "this_host", lambda: "deneb")
         monkeypatch.setattr(crew, "held", lambda: {"by": "chuck"})
@@ -643,7 +643,7 @@ class TestGoOpensTheConsoles:
         monkeypatch.setattr(hold, "update_here", lambda fleet, a: None)
         monkeypatch.setattr(plan, "console_cmd", lambda fleet, a: opened.append((a.act, a.label)))
         hold.go(fleet, argparse.Namespace())
-        assert opened == [("up", "wldn"), ("up", "agentplot")]
+        assert opened == [("up", "wrnl"), ("up", "agentplot")]
         assert "deneb is no longer held" in capsys.readouterr().out
 
 

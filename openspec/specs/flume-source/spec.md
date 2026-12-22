@@ -20,8 +20,8 @@ Each entry SHALL give `session`, the herdr session crew opens the role's agent i
 - **THEN** every `agentplot/` entry gives `session = "agentplot"`, every `madswan/` entry `session = "madswan"` and every `swancloud/` entry `session = "swancloud"`
 
 #### Scenario: A role with a session of its own
-- **WHEN** crew writes the file on chuck-herdr-alpha from a teams file whose drive wldn has that machine, the session `wldn-2`, and its planner in the session `wldn-1`
-- **THEN** `wldn/planner` and `wldn/reviewer` give `session = "wldn-1"`, and `wldn/design`, `wldn/ops` and `wldn/operator` give `session = "wldn-2"`
+- **WHEN** crew writes the file on chuck-herdr-alpha from a teams file whose drive wrnl has that machine, the session `wrnl-2`, and its planner in the session `wrnl-1`
+- **THEN** `wrnl/planner` and `wrnl/reviewer` give `session = "wrnl-1"`, and `wrnl/design`, `wrnl/ops` and `wrnl/operator` give `session = "wrnl-2"`
 
 ### Requirement: What a role answers is the words crew's briefs give for whom to ask
 The design agent's, the planner's and ops's entries SHALL give `answers`, the words crew's briefs give for whom to ask about what, from the one text the briefs' sentence is built from: the design agent `the design`, the planner `the plan`, ops `a live system, a deploy or a landing`. The operator's entry SHALL give `answerer = true` and no `answers`. The reviewer's SHALL give neither.
@@ -44,9 +44,9 @@ Each entry SHALL give only `agent`, `session`, `answers` and `answerer`, never `
 ### Requirement: No entry for a drive on another host or a role that runs as its kind
 crew SHALL write no entry for a drive whose machine is another host, carried or otherwise, and none for a role whose teams-file `runs` names it `on-demand`.
 
-#### Scenario: wldn on deneb
-- **WHEN** crew writes the file on deneb from a teams file that also lists wldn, its machine chuck-herdr-alpha
-- **THEN** no address in it begins `wldn/`
+#### Scenario: wrnl on deneb
+- **WHEN** crew writes the file on deneb from a teams file that also lists wrnl, its machine chuck-herdr-alpha
+- **THEN** no address in it begins `wrnl/`
 
 #### Scenario: A planner that runs as its kind
 - **WHEN** madswan's teams-file `runs` names its planner `on-demand` and its other roles `standing`
@@ -71,15 +71,15 @@ crew's follower SHALL write the roles file each time it reads the teams file, an
 - **THEN** the roles file holds madswan's and swancloud's ten entries, the teams file is unchanged, and no `flume` command ran
 
 #### Scenario: A main level started
-- **WHEN** `crew main up wldn` starts wldn's main level on chuck-herdr-alpha
-- **THEN** chuck-herdr-alpha's roles file holds wldn's five entries
+- **WHEN** `crew main up wrnl` starts wrnl's main level on chuck-herdr-alpha
+- **THEN** chuck-herdr-alpha's roles file holds wrnl's five entries
 
 ### Requirement: A host with no main level declares nothing
 On a host that is no drive's machine, crew SHALL keep the roles file with no entry: it SHALL write one already there with no entry, and make one with no entry where none is, so the source the host declares reads and declares no role (record 0057 as amended 2026-12-11, `teams.25`).
 
 #### Scenario: A main level moved away
-- **WHEN** the teams file moves wldn's main level from chuck-herdr-alpha to mac-studio's session `wldn-5`, and the follower runs on chuck-herdr-alpha
-- **THEN** chuck-herdr-alpha's roles file, where its follower wrote wldn's entries before, holds no entry; and where it had none, one is made that holds no entry
+- **WHEN** the teams file moves wrnl's main level from chuck-herdr-alpha to mac-studio's session `wrnl-5`, and the follower runs on chuck-herdr-alpha
+- **THEN** chuck-herdr-alpha's roles file, where its follower wrote wrnl's entries before, holds no entry; and where it had none, one is made that holds no entry
 
 #### Scenario: Read as Flume reads it with no entry
 - **WHEN** crew keeps the roles file on a host that is no drive's machine
@@ -100,7 +100,7 @@ Wherever crew keeps the roles file, with an entry or with none, it SHALL make th
 - **THEN** `~/.local/share/flume/kinds/crew/bolt@1/kind.toml` holds crew's bolt kind byte for byte, and the folder holds nothing else
 
 #### Scenario: A main level started
-- **WHEN** `crew main up wldn` starts wldn's main level on chuck-herdr-alpha
+- **WHEN** `crew main up wrnl` starts wrnl's main level on chuck-herdr-alpha
 - **THEN** chuck-herdr-alpha's kinds folder holds `bolt@1/kind.toml`
 
 #### Scenario: A host with no main level

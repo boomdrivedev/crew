@@ -9,9 +9,9 @@ Keeps each flywheel's own records (its plan, its moves, its run record, and what
 ### Requirement: A flywheel's state is one branch of its state repository
 Each partition SHALL name one state repository in the teams file, as `state`. The partition's flywheel SHALL keep its state as files on the branch `<label>/main` of that repository. The branch SHALL hold no other flywheel's files and SHALL share no history with another flywheel's branch.
 
-#### Scenario: Willdan's flywheel
-- **WHEN** the `wldn` partition names `WilldanGroup/crew-state` as its state repository
-- **THEN** its plan, moves and run record are files on the branch `wldn/main` of that repository
+#### Scenario: Wrenley's flywheel
+- **WHEN** the `wrnl` partition names `WrenleyGroup/crew-state` as its state repository
+- **THEN** its plan, moves and run record are files on the branch `wrnl/main` of that repository
 
 #### Scenario: Two flywheels of one organisation
 - **WHEN** `madswan` and `swancloud` both name `afterthought/crew-state`
@@ -36,7 +36,7 @@ Every write to a flywheel's branch SHALL be made by a crew command. It SHALL fet
 Each commit crew makes on a flywheel's branch SHALL carry, in its message, the id of the run-record entry that describes it, as a `Crew-Entry:` trailer, and that entry SHALL name the commit.
 
 #### Scenario: From a commit to its entry
-- **WHEN** a commit on `wldn/main` is read
+- **WHEN** a commit on `wrnl/main` is read
 - **THEN** its `Crew-Entry` id is the `Id` of one run-record entry, whose `Commit` is that commit
 
 ### Requirement: Flywheels in one repository never meet
@@ -47,15 +47,15 @@ crew SHALL fetch and push only the branch of the flywheel a command acts for. A 
 - **THEN** each write's first push succeeds
 
 #### Scenario: Reading one flywheel
-- **WHEN** a command reads wldn's plan
-- **THEN** crew fetches `wldn/main` and no other branch
+- **WHEN** a command reads wrnl's plan
+- **THEN** crew fetches `wrnl/main` and no other branch
 
 ### Requirement: A flywheel's branch is created, and adopts what it had
 `crew state init <label>` SHALL create `<label>/main` in the partition's state repository with an empty plan and an empty moves file. Where a blueprints repo of the partition holds `plan/<label>`, the branch SHALL start from that plan's history, and the moves in the first blueprints repo's `signals/moves.rec` SHALL be copied with the commit they were read at. Run again, it SHALL change nothing.
 
-#### Scenario: Willdan's plan is adopted
-- **WHEN** `crew state init wldn` runs while willdan-blueprints holds `plan/wldn` and two moves
-- **THEN** `wldn/main` holds the same bolts and units, its history reaches back to the plan's first commit, and `moves.rec` holds both moves
+#### Scenario: Wrenley's plan is adopted
+- **WHEN** `crew state init wrnl` runs while wrenley-blueprints holds `plan/wrnl` and two moves
+- **THEN** `wrnl/main` holds the same bolts and units, its history reaches back to the plan's first commit, and `moves.rec` holds both moves
 
 #### Scenario: A partition with two plans
 - **WHEN** `crew state init madswan` runs while afterthought/blueprints and agentplot/blueprints each hold `plan/madswan`
@@ -66,12 +66,12 @@ crew SHALL fetch and push only the branch of the flywheel a command acts for. A 
 - **THEN** init is refused, naming it, and nothing is written
 
 #### Scenario: Run twice
-- **WHEN** `crew state init wldn` runs again
+- **WHEN** `crew state init wrnl` runs again
 - **THEN** nothing is written, and it says the branch exists and at which commit
 
 ### Requirement: A flywheel's state is plain files anyone with access can read
 A clone of a flywheel's branch SHALL be recutils files that `recsel` and `recfix` read with no crew command, and each commit's subject SHALL say what the write did and who asked.
 
 #### Scenario: Reading with recutils
-- **WHEN** the user clones the branch `wldn/main` and runs `recsel -t Unit plan.rec`
+- **WHEN** the user clones the branch `wrnl/main` and runs `recsel -t Unit plan.rec`
 - **THEN** the plan's units are printed

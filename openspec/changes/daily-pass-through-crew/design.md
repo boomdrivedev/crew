@@ -4,7 +4,7 @@
 
 See proposal.md for why. What exists:
 
-- **The daily pass**, in `WilldanGroup/willdan-blueprints` (read `signals/README.md` and `.claude/skills/signal-capture/SKILL.md` there before building). `signals/bin/sweep` runs at 06:47 from launchd on a Mac and makes two headless Claude runs, because the meeting recorder (Wispr Flow) is reachable only through its MCP server. The **sweep** phase finds recorded meetings with no capture, writes `signals/<date>-<slug>/capture.md` with `status: unread` for each, and banks the transcript in `signals/.raw/<capture>.txt`, which git ignores. The **read** phase reads each unread capture's transcript and writes `NN-<slug>.md` signal files, then sets the capture's `status: read` and its `signals` count. Each phase commits what it wrote in the checkout it runs in. The README treats those commits as the job's heartbeat: "a day with no `signals(sweep)` or `signals(read)` commit is a day the job broke".
+- **The daily pass**, in `WrenleyGroup/wrenley-blueprints` (read `signals/README.md` and `.claude/skills/signal-capture/SKILL.md` there before building). `signals/bin/sweep` runs at 06:47 from launchd on a Mac and makes two headless Claude runs, because the meeting recorder (Wispr Flow) is reachable only through its MCP server. The **sweep** phase finds recorded meetings with no capture, writes `signals/<date>-<slug>/capture.md` with `status: unread` for each, and banks the transcript in `signals/.raw/<capture>.txt`, which git ignores. The **read** phase reads each unread capture's transcript and writes `NN-<slug>.md` signal files, then sets the capture's `status: read` and its `signals` count. Each phase commits what it wrote in the checkout it runs in. The README treats those commits as the job's heartbeat: "a day with no `signals(sweep)` or `signals(read)` commit is a day the job broke".
 - **The shapes.** `capture.md` has frontmatter (`capture`, `source`, `event_date`, `imported`, `status`, `signals`, and source-specific fields such as `wispr:` or `also:`). A signal file has frontmatter (`signal: <capture>/<NN-slug>`, `kind` of `constraint|ask|question|commitment|reaction`, `who`, optional `subject` and `claims`), one or two sentences of assertion, and the excerpt as a blockquote with its position.
 - **crew's path.** `plan.py`'s `land(repo, ref, path, make)` writes named paths to a branch through crew's bare cache: fetch over https, commit through a temporary index, push without force, apply again on a refused push. Before `checked-capture`, `crew signal` used it to write an agent's capture to the blueprints' main; that is the path this change reuses.
 - **Where signals live.** An agent's on the drive's branch of the state repository; a meeting's in the first blueprints repo's `signals/`. crew looks an id up in the state first.
@@ -80,7 +80,7 @@ A read that restates an earlier capture's material still cites the earlier signa
 ## Migration Plan
 
 1. Land the crew change; `crew signal land` exists and nothing calls it.
-2. In willdan-blueprints, as one reviewed commit: the `.gitignore` line, the skill's paths, the script, the README. Run the pass once by hand and check the result before the next morning's run.
+2. In wrenley-blueprints, as one reviewed commit: the `.gitignore` line, the skill's paths, the script, the README. Run the pass once by hand and check the result before the next morning's run.
 
 Rollback: revert the blueprints commit; the pass commits in its checkout again. crew's command can stay.
 

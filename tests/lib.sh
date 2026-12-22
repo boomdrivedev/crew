@@ -1,9 +1,9 @@
 # Sourced by every test, in its scratch directory $T. `world` builds the fleet the fixtures describe:
 #
 #   mac-studio (darwin)                         chuck-herdr-alpha (nixos, the box)
-#     madswan, in madswan-1, folder madswan       wldn, in wldn-3, folder willdan
+#     madswan, in madswan-1, folder madswan       wrnl, in wrnl-3, folder wrenley
 #     swancloud, in swancloud-1, folder madswan
-#     consoles: wldn (folder willdan), madswan    consoles: wldn (folder willdan)
+#     consoles: wrnl (folder wrenley), madswan    consoles: wrnl (folder wrenley)
 #     and swancloud (folder madswan)
 #
 # Each host's teams file (teams_json <host>) is the one file crew reads of its drives (record 0064): the three drives,
@@ -94,15 +94,15 @@ fixtures() {  # each host's teams file (version 6, or an older one named: teams_
 # teams_json <host>: the host's teams file, version 6, every fact crew reads of its drives and of the hosts that serve
 # them (record 0064): its drives under `drives`, each named by its label with no `partition`, with its machine and
 # session, its herdr session's `folder` there, the `repos` that folder keeps, each main-level role's account, as the
-# hosts file's sessions gave them (wldn-3 on credits, madswan-1 and swancloud-1 on madswan), and its `flume`, every role
+# hosts file's sessions gave them (wrnl-3 on credits, madswan-1 and swancloud-1 on madswan), and its `flume`, every role
 # standing, and its units launched as `change`; `hosts`, both hosts with their ssh names and kinds; the `consoles` this
 # host opens, each drive's console in the folder of the session named for its label, as the hosts file gave it; and its
 # `link_host`, the name its review links open on, its Tailscale name <host>.tail1234.ts.net (record 0071)
 teams_json() {
   local box=chuck-herdr-alpha consoles
   case ${1:?teams_json names the host its file is for} in
-    mac-studio) consoles="\"wldn\": \"$(space mac-studio willdan)\", \"madswan\": \"$(space mac-studio madswan)\", \"swancloud\": \"$(space mac-studio madswan)\"" ;;
-    "$box") consoles="\"wldn\": \"$(space $box willdan)\"" ;;
+    mac-studio) consoles="\"wrnl\": \"$(space mac-studio wrenley)\", \"madswan\": \"$(space mac-studio madswan)\", \"swancloud\": \"$(space mac-studio madswan)\"" ;;
+    "$box") consoles="\"wrnl\": \"$(space $box wrenley)\"" ;;
     *) fail "teams_json: no host $1" ;;
   esac
   cat <<EOF
@@ -111,11 +111,11 @@ teams_json() {
   "consoles": {$consoles},
   "link_host": "$1.tail1234.ts.net",
   "drives": [
-    { "label": "wldn", "blueprints": ["WilldanGroup/willdan-blueprints"],
-      "state": "WilldanGroup/crew-state", "review": {"after_changes": 5, "after_hours": 4}, "unit_kind": "change",
-      "machine": "$box", "session": "wldn-3", "folder": "$(space $box willdan)",
-      "repos": ["agentplot/crew", "WilldanGroup/atlas-kit", "WilldanGroup/breadboard-kit", "WilldanGroup/switchboard-kit",
-                "WilldanGroup/willdan-blueprints"],
+    { "label": "wrnl", "blueprints": ["WrenleyGroup/wrenley-blueprints"],
+      "state": "WrenleyGroup/crew-state", "review": {"after_changes": 5, "after_hours": 4}, "unit_kind": "change",
+      "machine": "$box", "session": "wrnl-3", "folder": "$(space $box wrenley)",
+      "repos": ["agentplot/crew", "WrenleyGroup/atlas-kit", "WrenleyGroup/breadboard-kit", "WrenleyGroup/switchboard-kit",
+                "WrenleyGroup/wrenley-blueprints"],
       "accounts": {"design": "credits", "planner": "credits", "reviewer": "credits", "ops": "credits", "operator": "credits"},
       "runs": {"design": "standing", "planner": "standing", "reviewer": "standing", "ops": "standing", "operator": "standing"} },
     { "label": "madswan", "blueprints": ["afterthought/blueprints", "agentplot/blueprints"],
@@ -137,7 +137,7 @@ EOF
 # drives under `partitions` with a team listed beside them, which crew refuses
 teams_old() {
   teams_json mac-studio | jq --argjson v "$1" '.version = $v | .partitions = .drives | del(.drives) | .teams = [{name: "swb-1", system: "Switchboard", machine: "chuck-herdr-alpha",
-    session: "wldn-1", units: 4, repos: ["switchboard-kit", "willdan-blueprints"], flume: false}]'
+    session: "wrnl-1", units: 4, repos: ["switchboard-kit", "wrenley-blueprints"], flume: false}]'
 }
 
 gitconfig() {  # every host's git: an identity, and github.com over https rewritten to the bare remotes here
@@ -181,22 +181,22 @@ world() {
     chmod +x "$T/hosts/$h/bin/crew"
   done
   fixtures
-  mkdir -p "$(space chuck-herdr-alpha willdan)/crew" "$(space mac-studio madswan)/crew"
-  ln -s "$CREW" "$(space chuck-herdr-alpha willdan)/crew/main"
+  mkdir -p "$(space chuck-herdr-alpha wrenley)/crew" "$(space mac-studio madswan)/crew"
+  ln -s "$CREW" "$(space chuck-herdr-alpha wrenley)/crew/main"
   ln -s "$CREW" "$(space mac-studio madswan)/crew/main"
-  state_repo WilldanGroup/crew-state; state_repo afterthought/crew-state
+  state_repo WrenleyGroup/crew-state; state_repo afterthought/crew-state
 }
 
 # state_repo <owner/name>: an empty bare remote, as a state repository is before crew state init
 state_repo() { local r; r=$(remote "$1"); mkdir -p "$(dirname "$r")"; [ -d "$r" ] || git init -q --bare "$r"; }
 
 commit_all() { git -C "$1" add -A && git -C "$1" commit -qm "${2:-wip}"; }
-# act_tip [<ref>] [<git dir>]: the newest commit of a state branch, wldn/main of $ws unless named, that is an act's and
+# act_tip [<ref>] [<git dir>]: the newest commit of a state branch, wrnl/main of $ws unless named, that is an act's and
 # no run-record entry's own, which follows each act on the branch as a commit of its own (read.5)
-act_tip() { git --git-dir "${2:-$ws}" log -1 --format=%H --invert-grep --grep='^runs(' "${1:-wldn/main}"; }
+act_tip() { git --git-dir "${2:-$ws}" log -1 --format=%H --invert-grep --grep='^runs(' "${1:-wrnl/main}"; }
 # acts_since <commit> [<ref>] [<git dir>]: how many acts' commits the state branch holds since the commit, its entries'
 # own commits left out
-acts_since() { git --git-dir "${3:-$ws}" rev-list --count --invert-grep --grep='^runs(' "$1..${2:-wldn/main}"; }
+acts_since() { git --git-dir "${3:-$ws}" rev-list --count --invert-grep --grep='^runs(' "$1..${2:-wrnl/main}"; }
 # rewrite <file> <sed script>: the file edited in place, alike under macOS's sed and the GNU sed devenv's shell puts first
 rewrite() { sed -e "$2" "$1" > "$1.new" && mv "$1.new" "$1"; }
 
@@ -228,10 +228,10 @@ push() { git -C "$1" push -q origin main; }
 push_state() {
   local n
   for n in 1 2 3 4 5 6 7 8 9; do
-    git -C "$1" push -q origin wldn/main 2>/dev/null && return
-    git -C "$1" pull -q --rebase origin wldn/main || return
+    git -C "$1" push -q origin wrnl/main 2>/dev/null && return
+    git -C "$1" pull -q --rebase origin wrnl/main || return
   done
-  git -C "$1" push -q origin wldn/main
+  git -C "$1" push -q origin wrnl/main
 }
 
 # blueprints <owner/name>: a bare remote with signals/moves.rec and .gitattributes on main
@@ -304,36 +304,36 @@ role_runs() {
 
 # The Flume world: every bolt's work runs in Flume places, taken by a runner whose configuration names its
 # repository (the user's ruling of 2026-11-01; Decision 1 of the-team-machinery-leaves).
-# flume_world: a runner serving wldn on each host, its own branch wldn/runner/<host> on wldn's state repository, and
-# the box's runner keeping switchboard-kit in its checkout ($k) in stream wldn where the world made one
+# flume_world: a runner serving wrnl on each host, its own branch wrnl/runner/<host> on wrnl's state repository, and
+# the box's runner keeping switchboard-kit in its checkout ($k) in stream wrnl where the world made one
 flume_world() {
   [ -n "${k:-}" ] && keeps chuck-herdr-alpha switchboard-kit "$k"
   runner_writes chuck-herdr-alpha; runner_writes mac-studio
 }
 # keeps <host> <kit> <folder> [<stream>]: the runner on <host> keeps <kit> in <folder>, as its configuration names them,
-# and the host's Flume configuration maps the kit to <stream> (wldn by default): the repository its repositories.rec
+# and the host's Flume configuration maps the kit to <stream> (wrnl by default): the repository its repositories.rec
 # names (runner_writes), and the repository and stream Flume's status of each place it takes of the kit names, which
 # runner_writes gives a status naming none
 keeps() {
   local d=$T/runner/$1; mkdir -p "$d"
   python3 -c 'import json, os, sys
 f = sys.argv[1]; kept = json.load(open(f)) if os.path.exists(f) else {}
-kept[sys.argv[2]] = [sys.argv[3], sys.argv[4]]; json.dump(kept, open(f, "w"))' "$d/keeps.json" "$2" "$3" "${4:-wldn}"
+kept[sys.argv[2]] = [sys.argv[3], sys.argv[4]]; json.dump(kept, open(f, "w"))' "$d/keeps.json" "$2" "$3" "${4:-wrnl}"
 }
-# runner_writes <host> [<request> <place> <status JSON>]...: wldn/runner/<host> on the state repository as that host's
+# runner_writes <host> [<request> <place> <status JSON>]...: wrnl/runner/<host> on the state repository as that host's
 # runner writes it, and crew never does: its runner.rec, and each request named answered launched at its place with
 # Flume's status of the place as the runner carried it, beside those an earlier call named, a status naming no
 # repository or stream given the folder the runner keeps the request's kit in and the stream its host maps it to
 # (keeps), as Flume's status names them; and its repositories.rec, as Boomdrive's runner reports what it keeps, each kit
 # kept on the host (keeps) by its forge address, <owner>/<kit>, the owner of the kit's stub remote where the test made
 # one and any owner else, since crew matches a kit by its name, with its folder (runner.REPOSITORIES; Decision 1 of
-# a-bolts-landing-on-main-reads-landed). With RUNNER_DRIVE set, its drive.rec reports that drive for wldn, as Boomdrive's
-# runner writes it (runner.DRIVE: Drive wldn, Target $RUNNER_DRIVE); with it unset the host's drive.rec is removed, a
+# a-bolts-landing-on-main-reads-landed). With RUNNER_DRIVE set, its drive.rec reports that drive for wrnl, as Boomdrive's
+# runner writes it (runner.DRIVE: Drive wrnl, Target $RUNNER_DRIVE); with it unset the host's drive.rec is removed, a
 # runner older than the report. With RUNNER_REC set, that is runner.rec's whole text.
 runner_writes() {
   local h=$1 d=$T/runner/$1 tree parent f; shift
   mkdir -p "$d"
-  git --git-dir "$ws" show wldn/main:requests.rec > "$d/requests.rec" 2>/dev/null || : > "$d/requests.rec"
+  git --git-dir "$ws" show wrnl/main:requests.rec > "$d/requests.rec" 2>/dev/null || : > "$d/requests.rec"
   python3 - "$CREW/plugin/lib" "$d" "$h" "$T/remotes" "$@" <<'EOF'
 import glob, json, os, sys
 sys.path.insert(0, sys.argv[1])
@@ -364,9 +364,9 @@ files = {"runner": os.environ.get("RUNNER_REC") or runner.RUNNER + f"\nHost: {h}
          "repositories": runner.REPOSITORIES}
 for kit, (folder, _) in sorted(keeps.items()):
     owners = sorted(os.path.basename(os.path.dirname(r)) for r in glob.glob(os.path.join(remotes, "*", f"{kit}.git")))
-    files["repositories"] += f"\nRepository: {(owners or ['WilldanGroup'])[0]}/{kit}\nFolder: {folder}\n"
+    files["repositories"] += f"\nRepository: {(owners or ['WrenleyGroup'])[0]}/{kit}\nFolder: {folder}\n"
 if os.environ.get("RUNNER_DRIVE"):
-    files["drive"] = runner.DRIVE + f"\nDrive: wldn\nTarget: {os.environ['RUNNER_DRIVE']}\n"
+    files["drive"] = runner.DRIVE + f"\nDrive: wrnl\nTarget: {os.environ['RUNNER_DRIVE']}\n"
 elif os.path.exists(os.path.join(d, "drive.rec")):
     os.remove(os.path.join(d, "drive.rec"))
 for name, text in files.items():
@@ -374,7 +374,7 @@ for name, text in files.items():
 EOF
   runner_commit "$h"
 }
-# runner_commit <host>: wldn/runner/<host> moved to a commit of the runner's files as $T/runner/<host> holds them, its
+# runner_commit <host>: wrnl/runner/<host> moved to a commit of the runner's files as $T/runner/<host> holds them, its
 # previews.rec among them once runner_previews has written one, and its drive.rec where runner_writes wrote one
 runner_commit() {
   local h=$1 d=$T/runner/$1 tree parent f
@@ -382,12 +382,12 @@ runner_commit() {
       [[ ($f != previews && $f != drive) || -e $d/$f.rec ]] || continue
       printf '100644 blob %s\t%s.rec\n' "$(git --git-dir "$ws" hash-object -w "$d/$f.rec")" "$f"
     done | git --git-dir "$ws" mktree)
-  parent=$(git --git-dir "$ws" rev-parse -q --verify "refs/heads/wldn/runner/$h") || parent=
-  git --git-dir "$ws" update-ref "refs/heads/wldn/runner/$h" "$(git --git-dir "$ws" -c user.name=runner -c user.email=runner@example.com \
+  parent=$(git --git-dir "$ws" rev-parse -q --verify "refs/heads/wrnl/runner/$h") || parent=
+  git --git-dir "$ws" update-ref "refs/heads/wrnl/runner/$h" "$(git --git-dir "$ws" -c user.name=runner -c user.email=runner@example.com \
     commit-tree "$tree" ${parent:+-p "$parent"} -m "runner: $h")"
 }
 # runner_previews <host> <request> <outcome> [<text JSON> [<status JSON> <listed>]] [<words>]: the runner on <host>
-# answering preview request <request> in its previews.rec on wldn/runner/<host>, as Boomdrive's runner writes it
+# answering preview request <request> in its previews.rec on wrnl/runner/<host>, as Boomdrive's runner writes it
 # (runner.PREVIEWS): done with sluice's answer (text) and, once it lists it, its listing (status) and whether its last
 # listing held it (listed, yes or no); held or refused with the runner's words. Each call adds the request's record or
 # replaces it, beside those an earlier call named, and moves the branch as runner_writes does (runner_commit).
@@ -415,7 +415,7 @@ open(os.path.join(d, "previews.rec"), "w").write(runner.PREVIEWS + "".join(
 EOF
   runner_commit "$h"
 }
-# runner_tidies <host> <request>...: wldn/runner/<host> rewritten as its runner writes it once Flume has tidied those
+# runner_tidies <host> <request>...: wrnl/runner/<host> rewritten as its runner writes it once Flume has tidied those
 # requests' places: each request's answer kept, launched at its place, and its place dropped from places.rec, as deneb's
 # runner on afterthought/runner/deneb answered request 88 launched and carried no place at all on 2026-11-08; a later
 # runner_writes naming one of them carries it again
@@ -434,7 +434,7 @@ landed_status() { printf '{"status":{"places":[{"place":"%s","phase":{"over":{"o
 held_status() { printf '{"status":{"places":[{"place":"%s@1794196571","phase":{"tidied":{"over":{"landed":{"commit":"%s"}},"at":1794196571,"pending_for":["boomdrive"]}},"current":"verify","stages":[]}]}}' "$1" "$2"; }
 # request_of <work>: the number of the newest launch of the work (unit/<u>, chore/<c>, fix/<bolt>/<name>, bolt/<bolt>)
 # in requests.rec
-request_of() { git --git-dir "$ws" show wldn/main:requests.rec | recsel -t Request -e "Act = 'launch' && Work = '$1'" -P Request | tail -1; }
+request_of() { git --git-dir "$ws" show wrnl/main:requests.rec | recsel -t Request -e "Act = 'launch' && Work = '$1'" -P Request | tail -1; }
 # base_status <place> <phase JSON> <submission JSON> [<waiting_on JSON>]: Flume's status of a bolt's base place, as
 # flume 0.17.0 shapes it (tests/py/flume-0.17.0/README)
 base_status() {
@@ -516,7 +516,7 @@ place() {
   echo "$kd/places/$3"
 }
 # stage <unit> [label]: the unit's stage as crew bolts reads it
-stage() { crew bolts --label "${2:-wldn}" --json | jq -r --arg u "$1" '[.drives[].plans[].bolts[].units[] | select(.unit == $u) | .stage] | first // "none"'; }
+stage() { crew bolts --label "${2:-wrnl}" --json | jq -r --arg u "$1" '[.drives[].plans[].bolts[].units[] | select(.unit == $u) | .stage] | first // "none"'; }
 
 # transcript <host> <session> [account folder]: a Claude Code transcript of that session on the host, its JSON lines
 # read from standard input, in the account's folder (~/.claude unless named); prints its path
@@ -530,12 +530,12 @@ ago() { python3 -c 'import datetime, sys; t = datetime.datetime.now(datetime.tim
 
 # herdr_state <host> <session> <jq>: what the stub herdr holds there
 herdr_state() { jq -r "$3" "$(home_of "$1")/.stub-herdr/$2.json"; }
-# bolt_world: the box's switchboard-kit and willdan-blueprints checkouts, and wldn's drive started, its plan
+# bolt_world: the box's switchboard-kit and wrenley-blueprints checkouts, and wrnl's drive started, its plan
 # empty, which a test's bolts and units fill as the planner's commands do
 bolt_world() {
   world
-  wb=$(blueprints WilldanGroup/willdan-blueprints); ws=$(remote WilldanGroup/crew-state)
-  k=$(kit chuck-herdr-alpha willdan switchboard-kit); kd=$(dirname "$k")
-  clone WilldanGroup/willdan-blueprints "$(space chuck-herdr-alpha willdan)/willdan-blueprints/main"
-  crew state init wldn >/dev/null
+  wb=$(blueprints WrenleyGroup/wrenley-blueprints); ws=$(remote WrenleyGroup/crew-state)
+  k=$(kit chuck-herdr-alpha wrenley switchboard-kit); kd=$(dirname "$k")
+  clone WrenleyGroup/wrenley-blueprints "$(space chuck-herdr-alpha wrenley)/wrenley-blueprints/main"
+  crew state init wrnl >/dev/null
 }

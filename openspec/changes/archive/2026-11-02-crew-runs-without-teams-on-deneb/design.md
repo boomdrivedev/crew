@@ -121,8 +121,8 @@ ccb5f9a9 already holds #419's Opus, the same lines #421 wrote, so `agent-models`
 
 `_open.md` keeps main's runner item, and drops what #418 drops: move 5's line, the stopgaps until move 5, and the team items under *Code against a rule*. It keeps #418's dev-server item, and gains two items:
 
-- **crew without teams on deneb alone.** The user's word above, quoted. This crew is `teamless/deneb`, a branch of main that is never landed, pinned by swancloud for deneb. Main keeps the team machinery, its rules and teams file versions 2 to 4 for chuck-herdr-alpha's wldn teams until the user's word for the box. It names `plan.19`, `code.10` and main's `roles.8` as what it stands against until then.
-- **The browser words of the stage briefs.** #435's words, on wldn's signal 2026-10-24-swb-2-conductor-1668df99/01, left with `coder.md` and `verify.md` and carried by neither crew nor a Flume place's brief, for Flume's kinds or the kits.
+- **crew without teams on deneb alone.** The user's word above, quoted. This crew is `teamless/deneb`, a branch of main that is never landed, pinned by swancloud for deneb. Main keeps the team machinery, its rules and teams file versions 2 to 4 for chuck-herdr-alpha's wrnl teams until the user's word for the box. It names `plan.19`, `code.10` and main's `roles.8` as what it stands against until then.
+- **The browser words of the stage briefs.** #435's words, on wrnl's signal 2026-10-24-swb-2-conductor-1668df99/01, left with `coder.md` and `verify.md` and carried by neither crew nor a Flume place's brief, for Flume's kinds or the kits.
 
 ### 7. The checks are the gate's, run on the branch, and the branch is pushed, not submitted
 

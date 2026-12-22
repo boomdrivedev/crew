@@ -20,32 +20,32 @@ crew bolt new next "What comes next." --repo switchboard-kit >/dev/null
 : > "$CREW_TEST_LOG"
 expect_fail "crew bolts" crew up swb-1
 grep -q "ssh $box " "$CREW_TEST_LOG" && fail "crew up of a team went to its host"
-[[ -e $(home_of $box)/.stub-herdr/wldn-1.json ]] && fail "crew up of a team opened a pane"
+[[ -e $(home_of $box)/.stub-herdr/wrnl-1.json ]] && fail "crew up of a team opened a pane"
 ok "crew up is no command: crew answers it with its usage, reaching no host and opening no pane"
 
 crew unit add a "Build a." --bolt next >/dev/null
 crew unit add b "Build b on a." --bolt next --after a >/dev/null
 crew chore add c "Bump c." --bolt next >/dev/null
 plan_at=$(act_tip)
-expect_fail "no runner answers for wldn: its state repository holds no wldn/runner/<host>, so nothing would take the bolt's work" \
+expect_fail "no runner answers for wrnl: its state repository holds no wrnl/runner/<host>, so nothing would take the bolt's work" \
   crew bolt start next
 eq "$(act_tip)" "$plan_at"
 git --git-dir "$r" rev-parse --verify -q bolt/next >/dev/null && fail "a start with no runner on the host made bolt/next on GitHub"
 ok "a start is refused while no runner answers for the drive, the plan unchanged and no branch made"
 
-# The runner on swb-1's host serves wldn: its own branch on the state repository, which crew reads and never writes.
+# The runner on swb-1's host serves wrnl: its own branch on the state repository, which crew reads and never writes.
 runner_rec=$(printf '%%rec: Runner\n%%key: Host\n%%type: Since date\n%%mandatory: Host Version Since\n%%allowed: Host Version Since\n\nHost: %s\nVersion: 0.1.0\nSince: 2026-10-31T11:00:00Z\n' "$box")
 blob=$(printf '%s\n' "$runner_rec" | git --git-dir "$ws" hash-object -w --stdin)
 tree=$(printf '100644 blob %s\trunner.rec\n' "$blob" | git --git-dir "$ws" mktree)
-git --git-dir "$ws" update-ref "refs/heads/wldn/runner/$box" \
-  "$(git --git-dir "$ws" -c user.name=runner -c user.email=runner@example.com commit-tree "$tree" -m "runner: serve wldn on $box")"
+git --git-dir "$ws" update-ref "refs/heads/wrnl/runner/$box" \
+  "$(git --git-dir "$ws" -c user.name=runner -c user.email=runner@example.com commit-tree "$tree" -m "runner: serve wrnl on $box")"
 : > "$CREW_TEST_CLAUDE_LOG"
 expect_ok crew bolt start next
 has "$out" "next's base place, bolt/next, is asked of the runner (request 1), which has sluice make its branch from main"
 has "$out" "no agent starts: unit/a (request 2), unit/b (request 3), chore/c (request 4) is launched in switchboard-kit, for a runner whose configuration names it to take, in the stream its host maps it to"
 git --git-dir "$r" rev-parse --verify -q bolt/next >/dev/null && fail "the start made bolt/next on GitHub"
-eq "$(git --git-dir "$ws" show wldn/main:plan.rec | recsel -t Bolt -e "Bolt = 'next'" -P Team,Path | tr '\n' ' ')" "flume "
-eq "$(git --git-dir "$ws" show wldn/main:requests.rec | recsel -t Request -P Act,Work,Repo,Kind,Base,Host,Stream,After | grep . | paste -sd ' ' -)" \
+eq "$(git --git-dir "$ws" show wrnl/main:plan.rec | recsel -t Bolt -e "Bolt = 'next'" -P Team,Path | tr '\n' ' ')" "flume "
+eq "$(git --git-dir "$ws" show wrnl/main:requests.rec | recsel -t Request -P Act,Work,Repo,Kind,Base,Host,Stream,After | grep . | paste -sd ' ' -)" \
   "launch bolt/next switchboard-kit crew/bolt main launch unit/a switchboard-kit change bolt/next launch unit/b switchboard-kit change bolt/next 2 launch chore/c switchboard-kit chore bolt/next"
 eq "$(launches)" ""
 eq "$(field "$HOST" bolt.start On bolt/next)" "bolt/next"
@@ -62,19 +62,19 @@ places_rec=$(printf '%%rec: Place\n%%key: Request\n%%type: Request int\n%%type: 
 tree=$(for f in runner answers places; do
   v=${f}_rec; printf '100644 blob %s\t%s.rec\n' "$(printf '%s\n' "${!v}" | git --git-dir "$ws" hash-object -w --stdin)" "$f"
 done | git --git-dir "$ws" mktree)
-git --git-dir "$ws" update-ref "refs/heads/wldn/runner/$box" "$(git --git-dir "$ws" -c user.name=runner -c user.email=runner@example.com \
-  commit-tree "$tree" -p "refs/heads/wldn/runner/$box" -m "runner: a's place stopped short")"
-expect_ok crew answer a "wldn's"
+git --git-dir "$ws" update-ref "refs/heads/wrnl/runner/$box" "$(git --git-dir "$ws" -c user.name=runner -c user.email=runner@example.com \
+  commit-tree "$tree" -p "refs/heads/wrnl/runner/$box" -m "runner: a's place stopped short")"
+expect_ok crew answer a "wrnl's"
 has "$out" "unit/a's place /flume/places/change--a is asked to run code again with the answer (request 5): the runner on $box retries it"
-eq "$(git --git-dir "$ws" show wldn/main:requests.rec | recsel -t Request -e "Request = 5" -P Act,Work,Of,Stage,Words | grep . | paste -sd ' ' -)" \
-  "retry unit/a 2 code wldn's"
+eq "$(git --git-dir "$ws" show wrnl/main:requests.rec | recsel -t Request -e "Request = 5" -P Act,Work,Of,Stage,Words | grep . | paste -sd ' ' -)" \
+  "retry unit/a 2 code wrnl's"
 eq "$(field "$HOST" stage.answer On)" "unit/a bolt/next"
 ok "crew answer of a place the runner shows stopped short asking appends the retry of its stage with the answer's words"
 
 : > "$CREW_TEST_CLAUDE_LOG"
 expect_ok crew fix next tidy "Tidy the rail's words."
 has "$out" "fix next--tidy is launched on bolt/next in switchboard-kit (request 6) for a runner whose configuration names it to take"
-eq "$(git --git-dir "$ws" show wldn/main:requests.rec | recsel -t Request -e "Request = 6" -P Act,Work,Kind,Name,Base,Brief | grep . | paste -sd ' ' -)" \
+eq "$(git --git-dir "$ws" show wrnl/main:requests.rec | recsel -t Request -e "Request = 6" -P Act,Work,Kind,Name,Base,Brief | grep . | paste -sd ' ' -)" \
   "launch fix/next/tidy fix next--tidy bolt/next Tidy the rail's words."
 eq "$(field "$HOST" fix.start On)" "fix/next/tidy bolt/next"
 eq "$(launches)" ""
@@ -88,7 +88,7 @@ crew bolt new last "The last of it." --repo switchboard-kit >/dev/null
 expect_ok crew bolt start more
 has "$out" "no agent starts: nothing, the bolt holding no unit or chore yet is launched in switchboard-kit"
 expect_ok crew bolt start last
-eq "$(git --git-dir "$ws" show wldn/main:plan.rec | recsel -t Bolt -e "Path = 'flume'" -P Bolt | grep . | paste -sd ' ' -)" "next more last"
+eq "$(git --git-dir "$ws" show wrnl/main:plan.rec | recsel -t Bolt -e "Path = 'flume'" -P Bolt | grep . | paste -sd ' ' -)" "next more last"
 eq "$(launches)" ""
 ok "bolts of a kit whose started bolt's work has not merged are started beside it all the same, starting no agent"
 
@@ -102,16 +102,16 @@ has "$out" "Flume keeps change/a while it holds work bolt/next lacks, and the na
 has "$(field "$HOST" unit.drop Note unit/a)" "Flume keeps change/a while it holds work bolt/next lacks"
 kept=$(git -C "$k" commit-tree "$(git -C "$k" rev-parse 'HEAD^{tree}')" -p HEAD -m "feat: a's work, kept by Flume")
 git -C "$k" branch change/a "$kept"
-nb=$(git --git-dir "$ws" show wldn/main:requests.rec | recsel -t Request -e "Act = 'launch' && Work = 'unit/b'" -P Request | grep . | tail -1)
+nb=$(git --git-dir "$ws" show wrnl/main:requests.rec | recsel -t Request -e "Act = 'launch' && Work = 'unit/b'" -P Request | grep . | tail -1)
 status_b='{"status":{"places":[{"place":"/flume/places/change--b","repository":"'"$k"'","phase":"live","current":"code","stages":[{"name":"code","state":"started"}],"stalled":false}]}}'
 places_rec=$(printf '%s\n\nRequest: %s\nPlace: /flume/places/change--b\nAt: 2026-10-31T12:05:00Z\nStatus: %s\n' "$places_rec" "$nb" "$status_b")
 answers_rec=$(printf '%s\n\nRequest: %s\nOutcome: launched\nPlace: /flume/places/change--b\nAt: 2026-10-31T12:04:00Z\n' "$answers_rec" "$nb")
-repositories_rec=$(printf '%%rec: Repository\n%%key: Repository\n%%mandatory: Repository Folder\n%%allowed: Repository Folder\n\nRepository: WilldanGroup/switchboard-kit\nFolder: %s\n' "$k")
+repositories_rec=$(printf '%%rec: Repository\n%%key: Repository\n%%mandatory: Repository Folder\n%%allowed: Repository Folder\n\nRepository: WrenleyGroup/switchboard-kit\nFolder: %s\n' "$k")
 tree=$(for f in runner answers places repositories; do
   v=${f}_rec; printf '100644 blob %s\t%s.rec\n' "$(printf '%s\n' "${!v}" | git --git-dir "$ws" hash-object -w --stdin)" "$f"
 done | git --git-dir "$ws" mktree)
-git --git-dir "$ws" update-ref "refs/heads/wldn/runner/$box" "$(git --git-dir "$ws" -c user.name=runner -c user.email=runner@example.com \
-  commit-tree "$tree" -p "refs/heads/wldn/runner/$box" -m "runner: b's place in the kit's repository")"
+git --git-dir "$ws" update-ref "refs/heads/wrnl/runner/$box" "$(git --git-dir "$ws" -c user.name=runner -c user.email=runner@example.com \
+  commit-tree "$tree" -p "refs/heads/wrnl/runner/$box" -m "runner: b's place in the kit's repository")"
 plan_at=$(act_tip)
 : > "$CREW_TEST_LOG"
 expect_fail "unit a can't be planned in switchboard-kit: Flume's branch change/a stands in $k on $box, at ${kept:0:7}" \
@@ -121,6 +121,6 @@ eq "$(act_tip)" "$plan_at"
 grep -q "^' crew $k refs/heads/change/a\$" "$CREW_TEST_LOG" || fail "the add did not read change/a in the kit's repository on $box"
 git -C "$k" rev-parse -q --verify change/a >/dev/null || fail "crew removed Flume's branch change/a"
 expect_ok crew unit add a-again "Build a again." --bolt next
-eq "$(git --git-dir "$ws" show wldn/main:requests.rec | recsel -t Request -e "Work = 'unit/a-again'" -P Act,Kind,Name | grep . | paste -sd ' ' -)" \
+eq "$(git --git-dir "$ws" show wrnl/main:requests.rec | recsel -t Request -e "Work = 'unit/a-again'" -P Act,Kind,Name | grep . | paste -sd ' ' -)" \
   "launch change a-again"
 ok "a unit dropped with its branch kept is refused when added again under its name, naming the branch and the ways on, and a fresh name is added"

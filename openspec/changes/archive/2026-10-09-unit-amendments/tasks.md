@@ -21,5 +21,5 @@
 
 ## 4. Proof on real work
 
-- [ ] 4.1 Pull on every host and restart wldn's planner and conductors. On a unit of a bolt in flight that is approved or in code, tell its conductor a change you want in how it is built. Verify the conductor runs construct again, `crew bolts` shows the unit in `construct` and then `review`, `crew unit run <unit> code` is refused until you approve, and after `crew unit approve` the unit carries on from its tasks.
+- [ ] 4.1 Pull on every host and restart wrnl's planner and conductors. On a unit of a bolt in flight that is approved or in code, tell its conductor a change you want in how it is built. Verify the conductor runs construct again, `crew bolts` shows the unit in `construct` and then `review`, `crew unit run <unit> code` is refused until you approve, and after `crew unit approve` the unit carries on from its tasks.
 - [ ] 4.2 Ask the planner to change what a unit in flight builds. Verify it writes a proposal with `unit amend`, its page shows both intents, the bolt's conductor agrees, and on your approval the unit reads `amended`, its conductor runs construct again unprompted by you, and the unit comes back to your review. `crew trace unit/<unit>` shows the proposal, the agreement, the approval, the amend, the construct and the second approval, in order.

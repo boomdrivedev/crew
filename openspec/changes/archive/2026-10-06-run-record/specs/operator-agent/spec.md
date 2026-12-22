@@ -6,11 +6,11 @@
 `crew operator up <label>` SHALL also open a `flow` tab in the `operator` workspace that runs `crew events --follow` for the partition. When the tab is already there it SHALL do nothing.
 
 #### Scenario: The tab is opened with the agent
-- **WHEN** `crew operator up wldn` starts the operator agent
-- **THEN** the `operator` workspace has a `flow` tab printing wldn's entries as they are written
+- **WHEN** `crew operator up wrnl` starts the operator agent
+- **THEN** the `operator` workspace has a `flow` tab printing wrnl's entries as they are written
 
 #### Scenario: Run twice
-- **WHEN** `crew operator up wldn` runs again
+- **WHEN** `crew operator up wrnl` runs again
 - **THEN** no second `flow` tab is opened
 
 ### Requirement: The operator agent answers what happened from the run record

@@ -4,12 +4,12 @@
 `crew _reported <drive>`, which the runner's crew control plane runs after each report whose places changed, SHALL raise on the drive's main machine each kit holding a bolt the report reads proven, not marked to stay, not left, with no land of it posted at its head and no hold on its kit or drive, and nothing else. It SHALL read no rail and no kit to choose them, and SHALL be refused, naming each, when a raise fails or a bolt's stage can't be read.
 
 #### Scenario: Proof recorded by the runner
-- **WHEN** the runner reports `q`'s one chore landed on `q`, `q` not marked to stay, its base place live, and the runner then runs `crew _reported wldn`
+- **WHEN** the runner reports `q`'s one chore landed on `q`, `q` not marked to stay, its base place live, and the runner then runs `crew _reported wrnl`
 - **THEN** the run raises `land/switchboard-kit` on the main level's host, whose raise posts one land of `q`'s launch on proof, its entry marked `Form: proof` at `q`'s head, with no rail read
 
 #### Scenario: Run again after the land is posted
-- **WHEN** the runner runs `crew _reported wldn` again after its next report, `q`'s land standing at its head
-- **THEN** no kit is raised and no land is posted, and it says no bolt of wldn is due a land on proof
+- **WHEN** the runner runs `crew _reported wrnl` again after its next report, `q`'s land standing at its head
+- **THEN** no kit is raised and no land is posted, and it says no bolt of wrnl is due a land on proof
 
 #### Scenario: Marked to stay, left or held
 - **WHEN** the runner reports `y`'s work merged, and `y` is marked to stay, or the user left it at its head, or a hold stands on its kit or drive

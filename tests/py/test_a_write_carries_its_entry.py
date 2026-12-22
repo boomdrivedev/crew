@@ -21,14 +21,14 @@ import record
 # ------------------------------------------------------------------------------------------- every write is an act
 
 def test_a_write_given_no_act_is_refused_before_it_reads_or_pushes_anything(monkeypatch):
-    """The reading of 2026-11-07: wldn/main's 16f19a887 named Crew-Entry 20261107T174633Z-983370-chuck-herdr-alpha-2601180-2,
+    """The reading of 2026-11-07: wrnl/main's 16f19a887 named Crew-Entry 20261107T174633Z-983370-chuck-herdr-alpha-2601180-2,
     which no run record held, since the write that cleared the mark was given no act; every decision after it read the
     branch at its parent for sixteen minutes. A write with no act now writes nothing."""
     touched = []
     monkeypatch.setattr(plan, "state_of", lambda fleet, label: touched.append("read") or (STATE, f"{label}/main"))
     monkeypatch.setattr(plan, "land", lambda *a: touched.append("pushed"))
     with pytest.raises(crew.Refusal) as e:
-        plan.write({}, "wldn", lambda w: [], "plan(b): u constructed again, its mark cleared")
+        plan.write({}, "wrnl", lambda w: [], "plan(b): u constructed again, its mark cleared")
     assert str(e.value) == ('crew does not write "plan(b): u constructed again, its mark cleared": a write names its act, whose '
                             "run-record entry its commit names and the write itself records, and this one names none (plan.2)")
     assert touched == []

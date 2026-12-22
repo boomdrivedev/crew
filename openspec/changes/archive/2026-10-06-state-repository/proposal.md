@@ -8,7 +8,7 @@ Flywheel Next keeps such records in a state repository that is the machinery's a
 
 ## What Changes
 
-- **A state repository per organisation**, named `crew-state` (`WilldanGroup/crew-state` for wldn). Each partition names its own in the teams file as `state`.
+- **A state repository per organisation**, named `crew-state` (`WrenleyGroup/crew-state` for wrnl). Each partition names its own in the teams file as `state`.
 - **A branch per flywheel.** A flywheel is one partition's loop, named by its label. Its state is the files on the branch `<label>/main` of its state repository: `plan.rec`, `moves.rec` and the run record under `runs/<host>/`. Later changes add `proposals.rec`, `agenda.rec` and `signals/` beside them.
 - **BREAKING** The plan leaves the blueprints. A flywheel has one `plan.rec`, for all its kits, on its branch of the state repository. `plan/<label>` in a blueprints repo is no longer read or written.
 - **BREAKING** Moves leave the blueprints. `crew signal move` and the `route` of `crew unit add --signal` append to `moves.rec` on the flywheel's branch. Queuing a unit from a signal becomes one commit, where it was two in two places.
@@ -35,7 +35,7 @@ Flywheel Next keeps such records in a state repository that is the machinery's a
 - `plugin/lib/plan.py`: where the plan and the moves are read and written, the write path over several files, `crew state init`. `plugin/lib/crew.py`: the teams file's `state`. `plugin/lib/record.py`: carrying and reading from the branch.
 - `plugin/bin/crew`: `state init`, `events --push`. The briefs' `{{PLANS}}` and plan paragraphs (`planner.md`, `conductor.md`, `design.md`), `README.md`, `plugin/skills/crew/SKILL.md`, `tests/`.
 - swancloud: `state` for each partition in `lib/crew-teams.nix`, published to every host with the teams file; the box's GitHub credential must reach each state repository.
-- GitHub: `WilldanGroup/crew-state` and `afterthought/crew-state` created, private and empty; afterwards the `plan/<label>` branches of the blueprints repos deleted.
+- GitHub: `WrenleyGroup/crew-state` and `afterthought/crew-state` created, private and empty; afterwards the `plan/<label>` branches of the blueprints repos deleted.
 - The blueprints repos: `signals/README.md` says moves live in the flywheel's state; `signals/moves.rec` and its `.gitattributes` line go.
 - Every host must pull crew together: a crew from before this change still writes `plan/<label>`.
 

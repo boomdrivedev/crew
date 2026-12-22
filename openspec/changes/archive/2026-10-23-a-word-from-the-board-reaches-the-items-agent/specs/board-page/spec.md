@@ -15,14 +15,14 @@ Every dock SHALL end with a one-line field for a word to the item's agent, a Sen
 The agent a dock's word goes to SHALL be decided from the item's kind: a bolt, a unit or chore, or a fix to the conductor of the team holding its bolt; a proposal or a batch to the partition's planner; a signal or a record to its design agent; a landing, a deploy or an operation to its main-level ops; and a team, a subscription, a partition, or a bolt, unit or fix no team holds, to the partition's operator.
 
 #### Scenario: Each kind's agent
-- **WHEN** the page is written for wldn with a held bolt of swb-1 with a unit and a fix, a planned bolt with no team, a proposal, a signal, a landing, a deploy, an operation, a team and a subscription
-- **THEN** the bolt, unit and fix go to swb-1-conductor, the proposal to wldn-planner, the signal to wldn-design, the landing, deploy and operation to wldn-ops, and the planned bolt, the team and the subscription to wldn-operator
+- **WHEN** the page is written for wrnl with a held bolt of swb-1 with a unit and a fix, a planned bolt with no team, a proposal, a signal, a landing, a deploy, an operation, a team and a subscription
+- **THEN** the bolt, unit and fix go to swb-1-conductor, the proposal to wrnl-planner, the signal to wrnl-design, the landing, deploy and operation to wrnl-ops, and the planned bolt, the team and the subscription to wrnl-operator
 
 ### Requirement: A word reaches its agent as the user's tell from the board, naming the item
 Sending a word SHALL post it, with the partition, the item's key and the agent, to the page's own address, whose listener hands it to `crew tell --board` on its standard input. crew SHALL check it and tell the agent `[crew tell from <user>@board] (on <kind> <name>) <text>`, `<user>` being the user the listener runs as, and record the tell with its length and never its text. On delivery it SHALL print `sent to <agent>` and exit zero.
 
 #### Scenario: A word on a unit
-- **WHEN** the listener running as chuck pipes `{"label": "wldn", "key": "unit:a", "to": "swb-1-conductor", "text": "Keep the zone check"}` to `crew tell --board`
+- **WHEN** the listener running as chuck pipes `{"label": "wrnl", "key": "unit:a", "to": "swb-1-conductor", "text": "Keep the zone check"}` to `crew tell --board`
 - **THEN** swb-1-conductor is prompted with `[crew tell from chuck@board] (on unit a) Keep the zone check`, the command prints `sent to swb-1-conductor`, and the run record holds a tell of 31 characters, the length of what was typed after the mark, and not the words
 
 #### Scenario: The agent reads it as the user's
@@ -41,7 +41,7 @@ When the tell itself is refused, its agent not up, waiting on a question in its 
 
 #### Scenario: An agent the kind does not go to
 - **WHEN** a word on `proposal:4` is posted for swb-1-conductor
-- **THEN** nothing is typed, and the command exits non-zero saying a word on a proposal goes to wldn-planner
+- **THEN** nothing is typed, and the command exits non-zero saying a word on a proposal goes to wrnl-planner
 
 #### Scenario: A word of two lines
 - **WHEN** the posted text holds a line break

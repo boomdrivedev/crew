@@ -2,9 +2,9 @@
 
 ## Why
 
-A bolt lands only on the user's send of its row on its kit's landings card (`plan.16`, record 0056 point 3). A bolt proven at night waits for the morning, though every unit's change in it has already been in a batch the user answered (`briefs.12`). On wldn's switchboard-kit, bolts proven overnight since 2026-11-06 waited 400 to 1,055 minutes for a landings card and the user's send (record 0067's sources).
+A bolt lands only on the user's send of its row on its kit's landings card (`plan.16`, record 0056 point 3). A bolt proven at night waits for the morning, though every unit's change in it has already been in a batch the user answered (`briefs.12`). On wrnl's switchboard-kit, bolts proven overnight since 2026-11-06 waited 400 to 1,055 minutes for a landings card and the user's send (record 0067's sources).
 
-The user decided, on wldn's card `req_be80263b` on 2026-11-12, that a proven bolt lands without waiting for them, and that a bolt they keep working on is marked ahead of time to stay (record 0067, accepted that day; afterthought/crew-state `signals/2026-11-12-agentplot-planner-b27b864a/01-a-proven-bolt-lands-unless-marked-to-stay.md` on `agentplot/main`; queued at `agentplot/main` aae7bb70). `plan.16`, `briefs.11` and `state.3` are amended for it. This change builds it.
+The user decided, on wrnl's card `req_be80263b` on 2026-11-12, that a proven bolt lands without waiting for them, and that a bolt they keep working on is marked ahead of time to stay (record 0067, accepted that day; afterthought/crew-state `signals/2026-11-12-agentplot-planner-b27b864a/01-a-proven-bolt-lands-unless-marked-to-stay.md` on `agentplot/main`; queued at `agentplot/main` aae7bb70). `plan.16`, `briefs.11` and `state.3` are amended for it. This change builds it.
 
 ## What Changes
 

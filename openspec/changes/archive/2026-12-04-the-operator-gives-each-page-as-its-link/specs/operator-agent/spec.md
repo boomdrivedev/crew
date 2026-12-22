@@ -26,4 +26,4 @@ On request, the operator agent SHALL make the drive's lineage page with `crew pa
 
 #### Scenario: Show me the flow
 - **WHEN** the user asks the operator agent on mac-studio to show how the week's findings flowed
-- **THEN** it runs `crew page wldn`, gives the user the file's whole `file://` URL in one line, and says as of when it is
+- **THEN** it runs `crew page wrnl`, gives the user the file's whole `file://` URL in one line, and says as of when it is

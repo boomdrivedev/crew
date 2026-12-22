@@ -12,17 +12,17 @@ import crew
 import plan
 
 BOX = "chuck-herdr-alpha"
-FLEET = {"drives": {"wldn": {"label": "wldn", "machine": BOX}}, "hosts": {"mac-studio": {"ssh": "chuck@mac-studio"}}}
+FLEET = {"drives": {"wrnl": {"label": "wrnl", "machine": BOX}}, "hosts": {"mac-studio": {"ssh": "chuck@mac-studio"}}}
 # Where each bolt's work ran, as the runner that took it reported (plan.batch_unit_at)
-AT = {"b1": {"label": "wldn", "machine": BOX, "stream": "wldn", "kit": {"name": "switchboard-kit", "main": "/kit/main", "dir": "/kit/main"}},
-      "b2": {"label": "wldn", "machine": "mac-studio", "stream": "wldn", "kit": {"name": "atlas-kit", "main": "/atlas/main", "dir": "/atlas/main"}}}
+AT = {"b1": {"label": "wrnl", "machine": BOX, "stream": "wrnl", "kit": {"name": "switchboard-kit", "main": "/kit/main", "dir": "/kit/main"}},
+      "b2": {"label": "wrnl", "machine": "mac-studio", "stream": "wrnl", "kit": {"name": "atlas-kit", "main": "/atlas/main", "dir": "/atlas/main"}}}
 
 
 def test_the_reviewer_is_sent_each_change_due_and_how_to_read_it_at_its_commit_from_the_main_levels_host(monkeypatch):
     """Each change named with its bolt, read where the runner that took its bolt's work reported its kit."""
     monkeypatch.setattr(plan, "batch_unit_at", lambda fleet, label, bolt, unit: AT[bolt])
-    said = plan.review_prompt(FLEET, "wldn", 1, "/h/reports/batch-wldn-1.md", [("x1", "b1", "abc1234", None), ("z1", "b2", "def5678", None)])
-    assert said.startswith("Review batch 1 of wldn, 2 changes, and write its summary to /h/reports/batch-wldn-1.md. ")
+    said = plan.review_prompt(FLEET, "wrnl", 1, "/h/reports/batch-wrnl-1.md", [("x1", "b1", "abc1234", None), ("z1", "b2", "def5678", None)])
+    assert said.startswith("Review batch 1 of wrnl, 2 changes, and write its summary to /h/reports/batch-wrnl-1.md. ")
     assert ("x1 (b1, switchboard-kit on chuck-herdr-alpha, at abc1234): list its files with `git -C /kit/main ls-tree -r --name-only "
             "abc1234 openspec/changes/x1/` and read each with `git -C /kit/main show abc1234:<path>`.") in said
     assert "z1 (b2, atlas-kit on mac-studio, at def5678): list its files with `ssh -o BatchMode=yes chuck@mac-studio git -C /atlas/main ls-tree" in said
@@ -30,9 +30,9 @@ def test_the_reviewer_is_sent_each_change_due_and_how_to_read_it_at_its_commit_f
 
 
 def test_the_planner_is_told_which_changes_are_due_and_why():
-    assert plan.batch_due_said("wldn", [("x1", "b1", "a", None), ("y1", "b2", "b", None)], ["2 changes are due, and a batch is due after 2"]) == (
-        "A batch of wldn's changes is due: x1 (b1), y1 (b2); 2 changes are due, and a batch is due after 2. Start its reviewer with crew "
-        "review wldn, and wait for the summary with crew review wldn --wait, which raises the batch's card and its reading "
+    assert plan.batch_due_said("wrnl", [("x1", "b1", "a", None), ("y1", "b2", "b", None)], ["2 changes are due, and a batch is due after 2"]) == (
+        "A batch of wrnl's changes is due: x1 (b1), y1 (b2); 2 changes are due, and a batch is due after 2. Start its reviewer with crew "
+        "review wrnl, and wait for the summary with crew review wrnl --wait, which raises the batch's card and its reading "
         "session in your name.")
 
 
@@ -49,15 +49,15 @@ class TestTell:
         assert crew.tell_refusal("swb-1-conductor", BOX, status, asking, unread) == said
 
     def read(self, monkeypatch, item, answers):
-        """agent_reading of wldn-planner, in wldn-2, on herdr's item and questions.py's answers by their arguments,
+        """agent_reading of wrnl-planner, in wrnl-2, on herdr's item and questions.py's answers by their arguments,
         with the arguments it asked."""
         asked = []
         monkeypatch.setattr(crew, "read_agent", lambda fleet, name: (item, None))
         monkeypatch.setattr(crew, "piped", lambda fleet, host, script, what, *args: asked.append(args) or answers[args])
-        monkeypatch.setattr(crew, "place_of_agent", lambda fleet, name: (BOX, "wldn-2"))
-        return crew.agent_reading({}, "wldn-planner"), asked
+        monkeypatch.setattr(crew, "place_of_agent", lambda fleet, name: (BOX, "wrnl-2"))
+        return crew.agent_reading({}, "wrnl-planner"), asked
 
-    PANE = ("--pane", "wldn-2", "w1:p2", "wldn-planner")
+    PANE = ("--pane", "wrnl-2", "w1:p2", "wrnl-planner")
 
     def test_an_agent_herdr_names_no_session_for_is_read_by_the_session_crew_recorded_in_its_pane(self, monkeypatch):
         got, asked = self.read(monkeypatch, {"agent_status": "idle", "pane_id": "w1:p2"},
@@ -77,7 +77,7 @@ class TestTell:
         got, _ = self.read(monkeypatch, item, {self.PANE: {"session": None, "question": None}})
         assert got == ("idle", False, None, None)
         monkeypatch.setattr(crew, "agent_reading", lambda fleet, name: got)
-        assert crew.tell_refusal("wldn-planner", BOX, *crew.waits_on_question({}, "wldn-planner")) is None
+        assert crew.tell_refusal("wrnl-planner", BOX, *crew.waits_on_question({}, "wrnl-planner")) is None
 
     @pytest.mark.parametrize("answer, unread", [
         (f"crew's reading of its questions on {BOX} failed (boom)", f"crew's reading of its questions on {BOX} failed (boom)"),
@@ -86,7 +86,7 @@ class TestTell:
     def test_a_record_crew_cannot_read_refuses_the_tell_naming_what(self, monkeypatch, answer, unread):
         got, _ = self.read(monkeypatch, {"agent_status": "idle", "pane_id": "w1:p2"}, {self.PANE: answer})
         assert got[1:] in ((False, None, unread), (False, "sid-1", unread))
-        assert crew.tell_refusal("wldn-planner", BOX, got[0], got[1], got[3]).startswith(f"could not tell wldn-planner on {BOX}: {unread}")
+        assert crew.tell_refusal("wrnl-planner", BOX, got[0], got[1], got[3]).startswith(f"could not tell wrnl-planner on {BOX}: {unread}")
 
 
 def test_a_tell_herdr_refused_to_type_says_why_in_crews_words():
@@ -96,8 +96,8 @@ def test_a_tell_herdr_refused_to_type_says_why_in_crews_words():
 
 
 def test_an_agent_crew_starts_none_by_that_name_is_refused():
-    fleet = {"drives": {"wldn": {"label": "wldn", "machine": BOX, "session": "wldn-3"}}}
-    assert crew.place_of_agent(fleet, "wldn-planner") == (BOX, "wldn-3")
+    fleet = {"drives": {"wrnl": {"label": "wrnl", "machine": BOX, "session": "wrnl-3"}}}
+    assert crew.place_of_agent(fleet, "wrnl-planner") == (BOX, "wrnl-3")
     with pytest.raises(crew.Refusal, match="no agent somebody: crew starts none by that name"):
         crew.place_of_agent(fleet, "somebody")
 
@@ -108,13 +108,13 @@ class TestAReviewerUp:
     received a batch and whether a summary was written since its last start. madswan's batch 28, 2026-10-26: a reviewer
     idle with an empty input box and crew review refusing it twice as still reviewing. That the command ends it, starts
     the batch's reviewer afresh and records the end, and that --wait refuses, is t-journey-review's."""
-    STILL = "wldn-reviewer is still reviewing a batch: crew review wldn --wait waits for its summary"
-    QUESTION = "wldn-reviewer is waiting on a question in its pane: answer it there; crew ends no reviewer at a question"
+    STILL = "wrnl-reviewer is still reviewing a batch: crew review wrnl --wait waits for its summary"
+    QUESTION = "wrnl-reviewer is waiting on a question in its pane: answer it there; crew ends no reviewer at a question"
 
     @pytest.mark.parametrize("status", ["idle", "done"])
     def test_an_idle_reviewer_that_took_no_batch_and_wrote_no_summary_is_ended_and_started_afresh(self, status):
-        assert plan.reviewer_up_said("wldn", "wldn-reviewer", status, False, False, False) == (
-            "afresh", f"wldn-reviewer sat {status} having taken no batch and written no summary: crew ends it and starts the "
+        assert plan.reviewer_up_said("wrnl", "wrnl-reviewer", status, False, False, False) == (
+            "afresh", f"wrnl-reviewer sat {status} having taken no batch and written no summary: crew ends it and starts the "
                       "batch's reviewer afresh")
 
     @pytest.mark.parametrize("status, took, written", [
@@ -122,20 +122,20 @@ class TestAReviewerUp:
         ("working", True, False), ("idle", True, False),  # it took its batch: --wait ends it at its summary
         ("idle", False, True), ("idle", "the transcript can't be read", True)])  # a summary is written: --wait records it
     def test_a_reviewer_at_work_or_that_took_its_batch_or_wrote_its_summary_is_still_reviewing(self, status, took, written):
-        assert plan.reviewer_up_said("wldn", "wldn-reviewer", status, False, took, written) == ("refuse", self.STILL)
+        assert plan.reviewer_up_said("wrnl", "wrnl-reviewer", status, False, took, written) == ("refuse", self.STILL)
 
     @pytest.mark.parametrize("status, asking", [("blocked", False), ("blocked", True), ("idle", True), ("done", True)])
     def test_a_reviewer_at_a_question_is_left_for_the_user(self, status, asking):
-        assert plan.reviewer_up_said("wldn", "wldn-reviewer", status, asking, False, False) == ("refuse", self.QUESTION)
+        assert plan.reviewer_up_said("wrnl", "wrnl-reviewer", status, asking, False, False) == ("refuse", self.QUESTION)
 
     def test_a_reviewer_crew_cannot_read_the_taking_of_is_left_as_it_is(self):
         """read.1: whether it took a batch unread is never taken as not."""
-        assert plan.reviewer_up_said("wldn", "wldn-reviewer", "idle", False, "crew found no session for it", False) == (
-            "refuse", "crew can't tell whether wldn-reviewer took a batch: crew found no session for it; it is left as it is")
+        assert plan.reviewer_up_said("wrnl", "wrnl-reviewer", "idle", False, "crew found no session for it", False) == (
+            "refuse", "crew can't tell whether wrnl-reviewer took a batch: crew found no session for it; it is left as it is")
 
     def test_what_the_reviewer_is_sent_opens_with_the_words_its_transcript_is_read_for(self, monkeypatch):
         monkeypatch.setattr(plan, "batch_unit_at", lambda fleet, label, bolt, unit: AT[bolt])
-        assert plan.review_prompt(FLEET, "wldn", 7, "/f.md", [("x1", "b1", "abc1234", None)]).startswith(f"{plan.REVIEW_OPENS} 7 of wldn, ")
+        assert plan.review_prompt(FLEET, "wrnl", 7, "/f.md", [("x1", "b1", "abc1234", None)]).startswith(f"{plan.REVIEW_OPENS} 7 of wrnl, ")
 
 
 class TestAReviewerThatRunsAsItsKind:
@@ -147,7 +147,7 @@ class TestAReviewerThatRunsAsItsKind:
     START = {"Act": "review.start", "Batch": "21", "At": "2026-10-31T10:00:00Z", "Units": "x1:swb-1@abc1234"}
 
     def fleet(self, **runs):
-        return {"drives": {"wldn": {"label": "wldn", "machine": BOX, "blueprints": ["WilldanGroup/willdan-blueprints"], "roles": {},
+        return {"drives": {"wrnl": {"label": "wrnl", "machine": BOX, "blueprints": ["WrenleyGroup/wrenley-blueprints"], "roles": {},
                                         "runs": dict(dict.fromkeys(crew.KIND_ROLES, "standing"), **runs)}},
                 "hosts": {}}
 
@@ -166,12 +166,12 @@ class TestAReviewerThatRunsAsItsKind:
     def asked(self, monkeypatch):
         got = {"asks": [], "emitted": []}
         monkeypatch.setattr(plan, "arrived", lambda fleet, machine: None)
-        monkeypatch.setattr(plan, "review_start", lambda fleet, a: dict(N=21, FILE="/h/reports/batch-wldn-21.md", UNITS="x1:swb-1@abc1234",
-                                                                        NAMES="x1", PROMPT="Review batch 21 of wldn, 1 change, ..."))
+        monkeypatch.setattr(plan, "review_start", lambda fleet, a: dict(N=21, FILE="/h/reports/batch-wrnl-21.md", UNITS="x1:swb-1@abc1234",
+                                                                        NAMES="x1", PROMPT="Review batch 21 of wrnl, 1 change, ..."))
         monkeypatch.setattr(plan, "ask_write", lambda fleet, label, role, what, frm, names=None, key=None, words=None:
                             got["asks"].append((label, role, what, frm, names, key, words)))
         monkeypatch.setattr(plan.record, "emit", lambda label, act, on=(), **f: got["emitted"].append((act, list(on), f.get("Batch"))))
-        monkeypatch.setattr(plan, "agent", lambda: "wldn-planner")
+        monkeypatch.setattr(plan, "agent", lambda: "wrnl-planner")
         monkeypatch.setattr(plan.crew, "main_holding", lambda *a: pytest.fail("a reviewer that runs as its kind is given no tab"))
         return got
 
@@ -179,31 +179,31 @@ class TestAReviewerThatRunsAsItsKind:
         """review-batches, A reviewer that runs as its kind: the ask holds the batch's changes, how to read each and the
         file to write, no tab is opened and no reviewer started by crew."""
         import argparse
-        plan.review_cmd(self.fleet(reviewer="on-demand"), argparse.Namespace(label="wldn", wait=False, timeout=0))
-        assert asked["asks"] == [("wldn", "reviewer", "batch", "wldn-planner", "batch/21", "batch/21", "Review batch 21 of wldn, 1 change, ...")]
-        assert asked["emitted"] == [("review.start", ["batch/21", "agent/wldn-reviewer", "unit/x1"], 21)]
-        assert "wldn-reviewer is asked batch 21 of wldn, into /h/reports/batch-wldn-21.md" in capsys.readouterr().out
+        plan.review_cmd(self.fleet(reviewer="on-demand"), argparse.Namespace(label="wrnl", wait=False, timeout=0))
+        assert asked["asks"] == [("wrnl", "reviewer", "batch", "wrnl-planner", "batch/21", "batch/21", "Review batch 21 of wrnl, 1 change, ...")]
+        assert asked["emitted"] == [("review.start", ["batch/21", "agent/wrnl-reviewer", "unit/x1"], 21)]
+        assert "wrnl-reviewer is asked batch 21 of wrnl, into /h/reports/batch-wrnl-21.md" in capsys.readouterr().out
 
     def test_waiting_on_a_reviewer_that_runs_as_its_kind_is_refused(self, asked):
         """review-batches, Waiting on a reviewer that runs as its kind."""
         import argparse
-        with pytest.raises(crew.Refusal, match="wldn runs its reviewer as its kind, so crew review --wait waits on nothing: the batch's "
-                                               "delivery reaches wldn-planner as an ask"):
-            plan.review_cmd(self.fleet(reviewer="on-demand"), argparse.Namespace(label="wldn", wait=True, timeout=0))
+        with pytest.raises(crew.Refusal, match="wrnl runs its reviewer as its kind, so crew review --wait waits on nothing: the batch's "
+                                               "delivery reaches wrnl-planner as an ask"):
+            plan.review_cmd(self.fleet(reviewer="on-demand"), argparse.Namespace(label="wrnl", wait=True, timeout=0))
         assert asked["asks"] == [] and asked["emitted"] == []
 
-    ASKS = ("%rec: Ask\n%key: Id\n\nId: 1\nRole: reviewer\nFrom: wldn-planner\nWhat: batch\nNames: batch/21\nKey: batch/21\nAt: 2026-10-31T10:00:00Z\n\n"
-            "Id: 2\nRole: reviewer\nFrom: wldn-planner\nWhat: batch\nNames: batch/22\nKey: batch/22\nAt: 2026-10-31T10:00:00Z\n\n"
-            "%rec: Turn\n%key: Turn\n\nTurn: 1\nRole: reviewer\nRun: wldn-reviewer\nPlace: crew-reviewer--wldn\nHost: " + BOX +
+    ASKS = ("%rec: Ask\n%key: Id\n\nId: 1\nRole: reviewer\nFrom: wrnl-planner\nWhat: batch\nNames: batch/21\nKey: batch/21\nAt: 2026-10-31T10:00:00Z\n\n"
+            "Id: 2\nRole: reviewer\nFrom: wrnl-planner\nWhat: batch\nNames: batch/22\nKey: batch/22\nAt: 2026-10-31T10:00:00Z\n\n"
+            "%rec: Turn\n%key: Turn\n\nTurn: 1\nRole: reviewer\nRun: wrnl-reviewer\nPlace: crew-reviewer--wrnl\nHost: " + BOX +
             "\nTook: ask/1\nTook: ask/2\nBegan: 2026-10-31T10:01:00Z\n")
 
     @pytest.fixture
     def run(self, monkeypatch, tmp_path):
-        """wldn's reviewer's run on its main level's host, its turn having taken batches 21 and 22, each started; the
+        """wrnl's reviewer's run on its main level's host, its turn having taken batches 21 and 22, each started; the
         delivery's acts kept."""
         import os
         got = {"asks": [], "emitted": [], "raised": [], "told": []}
-        monkeypatch.setenv("FLUME_PLACE", "/flume/places/crew-reviewer--wldn")
+        monkeypatch.setenv("FLUME_PLACE", "/flume/places/crew-reviewer--wrnl")
         monkeypatch.setattr(plan.crew, "this_host", lambda: BOX)
         monkeypatch.setattr(plan, "state_of", lambda fleet, label: ("o/state", f"{label}/main"))
         monkeypatch.setattr(plan, "tip_of", lambda repo, ref, fresh=False: "tip")
@@ -215,14 +215,14 @@ class TestAReviewerThatRunsAsItsKind:
 
         def raised(fleet, row, acts=None, note=None):  # as card_heard tells the owner the line that adopts the card
             got["raised"].append(row["key"])
-            acts.tell("wldn-planner", f"Your card {row['key']} is up for the user: call get_request (requestId req_1, name wldn-planner), "
+            acts.tell("wrnl-planner", f"Your card {row['key']} is up for the user: call get_request (requestId req_1, name wrnl-planner), "
                                       "to hear their answer.")
             return "req_1"
         monkeypatch.setattr(plan, "raise_batch", raised)
         monkeypatch.setattr(plan, "ask_write", lambda fleet, label, role, what, frm, names=None, key=None, words=None:
                             got["asks"].append((role, what, frm, names, key, words)))
         monkeypatch.setattr(plan.record, "emit", lambda label, act, on=(), **f: got["emitted"].append((act, list(on), f.get("Batch"))))
-        written = tmp_path / "batch-wldn-21.md"
+        written = tmp_path / "batch-wrnl-21.md"
         written.write_text("# Batch 21\n")
         os.utime(written, (plan.utc(self.START["At"]).timestamp() + 60,) * 2)
         return got
@@ -233,24 +233,24 @@ class TestAReviewerThatRunsAsItsKind:
 
     def test_a_batch_delivered_is_recorded_its_card_raised_and_the_planner_asked_and_one_not_written_refused(self, run, tmp_path, capsys):
         """review-batches, A batch delivered and A summary not written."""
-        with pytest.raises(crew.Refusal, match=rf"batch 22's summary {tmp_path}/batch-wldn-22.md is not written since its start, so it is not delivered"):
+        with pytest.raises(crew.Refusal, match=rf"batch 22's summary {tmp_path}/batch-wrnl-22.md is not written since its start, so it is not delivered"):
             self.delivered(self.fleet(reviewer="on-demand", planner="on-demand"))
         assert run["emitted"] == [("review.batch", ["batch/21", "unit/x1"], 21)]
         assert run["raised"] == ["batch/21"] and run["told"] == []
         (ask,) = run["asks"]
-        assert ask[:5] == ("planner", "delivered", "wldn-reviewer", "batch/21", "delivered/21")
-        assert ask[5] == (f"Batch 21 of wldn is reviewed, its summary {tmp_path}/batch-wldn-21.md. Your card batch/21 is up for the user: "
-                          "call get_request (requestId req_1, name wldn-planner), to hear their answer.")
-        assert f"batch 21 of wldn is delivered: {tmp_path}/batch-wldn-21.md" in capsys.readouterr().out
+        assert ask[:5] == ("planner", "delivered", "wrnl-reviewer", "batch/21", "delivered/21")
+        assert ask[5] == (f"Batch 21 of wrnl is reviewed, its summary {tmp_path}/batch-wrnl-21.md. Your card batch/21 is up for the user: "
+                          "call get_request (requestId req_1, name wrnl-planner), to hear their answer.")
+        assert f"batch 21 of wrnl is delivered: {tmp_path}/batch-wrnl-21.md" in capsys.readouterr().out
 
     def test_a_planner_that_stands_is_told_the_card_as_today_and_asked_nothing(self, run, tmp_path):
-        (tmp_path / "batch-wldn-22.md").write_text("# Batch 22\n")
+        (tmp_path / "batch-wrnl-22.md").write_text("# Batch 22\n")
         self.delivered(self.fleet(reviewer="on-demand"))
         assert run["raised"] == ["batch/21", "batch/22"] and run["asks"] == []
-        assert [n for n, _ in run["told"]] == ["wldn-planner", "wldn-planner"]
+        assert [n for n, _ in run["told"]] == ["wrnl-planner", "wrnl-planner"]
 
     def test_it_is_refused_anywhere_but_the_reviewers_run(self, run, monkeypatch):
-        monkeypatch.setenv("FLUME_PLACE", "/flume/places/crew-planner--wldn")
+        monkeypatch.setenv("FLUME_PLACE", "/flume/places/crew-planner--wrnl")
         with pytest.raises(crew.Refusal, match="crew review delivered runs in a run of a drive's reviewer"):
             self.delivered(self.fleet(reviewer="on-demand", planner="on-demand"))
         monkeypatch.delenv("FLUME_PLACE")
@@ -260,7 +260,7 @@ class TestAReviewerThatRunsAsItsKind:
 
     def test_a_run_with_no_open_turn_has_nothing_to_hand_back(self, run, monkeypatch):
         monkeypatch.setattr(plan, "show", lambda repo, tip, path: self.ASKS.replace("Began:", "Ended: 2026-10-31T10:30:00Z\nSaid: done\nBegan:"))
-        with pytest.raises(crew.Refusal, match="wldn-reviewer has no open turn: crew role start takes the batches asked of it first"):
+        with pytest.raises(crew.Refusal, match="wrnl-reviewer has no open turn: crew role start takes the batches asked of it first"):
             self.delivered(self.fleet(reviewer="on-demand"))
 
 

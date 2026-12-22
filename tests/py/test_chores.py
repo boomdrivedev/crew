@@ -19,7 +19,7 @@ PLANNED = [(b, r, None) for b, r, _ in BOLTS]
 @pytest.fixture(autouse=True)
 def writer(monkeypatch):
     """A write to a started bolt appends its launches, which name their writer."""
-    monkeypatch.setenv("CREW_AGENT", "wldn-planner")
+    monkeypatch.setenv("CREW_AGENT", "wrnl-planner")
 
 
 def fresh(bolts=BOLTS):
@@ -86,7 +86,7 @@ class TestCommands:
 
     def test_a_chore_has_no_split_or_amend_to_propose(self):
         with pytest.raises(plan.Refusal, match="a proposal holds only the plan's commands"):
-            plan.do_args("wldn", 'chore amend bump "x"')
+            plan.do_args("wrnl", 'chore amend bump "x"')
 
     @pytest.mark.parametrize("taken, chores, said", [
         ({"pin"}, (), "switchboard-kit's main already has a change named pin, open or archived; pick another name"),
@@ -96,8 +96,8 @@ class TestCommands:
         assert refusal(fresh(), f'unit add pin "x" --bolt {TE}', taken=taken, chores_taken=chores) == said
 
     def test_the_plan_refuses_a_name_either_kind_holds(self):
-        assert refusal(fresh(), f'unit add bump "x" --bolt {TE}') == "wldn/main already has chore bump"
-        assert refusal(fresh(), f'chore add a "x" --bolt {TE}') == "wldn/main already has unit a"
+        assert refusal(fresh(), f'unit add bump "x" --bolt {TE}') == "wrnl/main already has chore bump"
+        assert refusal(fresh(), f'chore add a "x" --bolt {TE}') == "wrnl/main already has unit a"
 
     def test_name_taken_reads_a_kit_whose_crew_reads_no_chores_as_holding_none(self):
         assert plan.name_taken(KIT, "pin", [], None) is None
@@ -110,7 +110,7 @@ class TestCommands:
     def test_a_signal_routes_to_the_chore_in_the_same_write(self, monkeypatch):
         monkeypatch.setenv("CREW_AGENT", "chuck@mac-studio")
         w = based(FactsWrite(plan_text(bolts=BOLTS, units=[]), files={"moves.rec": plan.MOVES, "signals/s/01-x.md": "---\nsignal: s/01-x\n---\n"}))
-        op = plan.op_unit_add(known(w), plan.do_args("wldn", f'chore add pin "Pin." --bolt {TE} --signal s/01-x'))
+        op = plan.op_unit_add(known(w), plan.do_args("wrnl", f'chore add pin "Pin." --bolt {TE} --signal s/01-x'))
         op.change(w)
         assert "Target: chore/pin" in w.files["moves.rec"] and op.act == "chore.add"
         assert (op.on, op.frm, op.subject) == (["chore/pin", f"bolt/{TE}"], ["signals/s/01-x"], f"plan({TE}): add chore pin")
@@ -118,7 +118,7 @@ class TestCommands:
     def test_a_signals_short_id_routes_the_signal_it_numbers_by_its_full_id(self, monkeypatch):
         monkeypatch.setenv("CREW_AGENT", "chuck@mac-studio")
         w = based(FactsWrite(plan_text(bolts=BOLTS, units=[]), files={"moves.rec": plan.MOVES, "signals/s/01-x.md": "---\nsignal: s/01-x\n---\n"}))
-        op = plan.op_unit_add(known(w), plan.do_args("wldn", f'chore add pin "Pin." --bolt {TE} --signal s/01'))
+        op = plan.op_unit_add(known(w), plan.do_args("wrnl", f'chore add pin "Pin." --bolt {TE} --signal s/01'))
         op.change(w)
         assert "Signal: s/01-x\nMove: route\nTarget: chore/pin" in w.files["moves.rec"] and "Source: signals/s/01-x" in w.plan.text()
         assert op.frm == ["signals/s/01-x"]
@@ -133,14 +133,14 @@ class TestWho:
         except plan.Refusal as e:
             return str(e)
 
-    @pytest.mark.parametrize("agent, key, bolt", [("wldn-design", ("chore", "add"), None), ("chuck@mac-studio", ("chore", "drop"), None)])
+    @pytest.mark.parametrize("agent, key, bolt", [("wrnl-design", ("chore", "add"), None), ("chuck@mac-studio", ("chore", "drop"), None)])
     def test_a_chore_is_written_by_the_hands_that_write_a_unit(self, monkeypatch, agent, key, bolt):
         assert self.may(monkeypatch, agent, key, bolt) is None
 
     @pytest.mark.parametrize("agent, key, bolt, said", [
-        ("wldn-planner", ("chore", "add"), None, "the planner changes the plan through a proposal: crew plan propose, not crew chore add"),
-        ("wldn-design", ("chore", "add"), TE, "wldn-design does not write the plan with crew chore add --bolt: tell wldn-planner, who proposes it"),
-        ("wldn-ops", ("chore", "move"), None, "wldn-ops does not write the plan with crew chore move: tell wldn-planner, who proposes it")])
+        ("wrnl-planner", ("chore", "add"), None, "the planner changes the plan through a proposal: crew plan propose, not crew chore add"),
+        ("wrnl-design", ("chore", "add"), TE, "wrnl-design does not write the plan with crew chore add --bolt: tell wrnl-planner, who proposes it"),
+        ("wrnl-ops", ("chore", "move"), None, "wrnl-ops does not write the plan with crew chore move: tell wrnl-planner, who proposes it")])
     def test_any_other_chore_write_is_refused_naming_the_planner(self, monkeypatch, agent, key, bolt, said):
         assert self.may(monkeypatch, agent, key, bolt) == said
 
@@ -178,10 +178,10 @@ class TestBolts:
     def test_a_landing_waits_for_its_chores_to_land(self):
         stage = {"a": "landed", "bump": "merged"}
         of = lambda u: {"stage": stage[u], "kind": "chore" if u == "bump" else "unit"}
-        assert plan.land_refusal(TE, ["a", "bump"], of, [], "wldn") == "chore bump has not landed on main: it is merged"
+        assert plan.land_refusal(TE, ["a", "bump"], of, [], "wrnl") == "chore bump has not landed on main: it is merged"
 
     def test_crew_bolts_marks_a_chore_and_its_queue(self):
-        data = {"drives": [{"label": "wldn", "plans": [{"repo": "r", "plan": "abcdef0", "queue": [
+        data = {"drives": [{"label": "wrnl", "plans": [{"repo": "r", "plan": "abcdef0", "queue": [
             {"unit": "tidy", "kind": "chore", "repo": KIT, "stage": "queued", "sources": []}],
             "bolts": [{"bolt": TE, "repo": KIT, "team": "swb-1", "host": "box", "state": "active", "fixes": [], "units": [
                 {"unit": "bump", "kind": "chore", "stage": "verify", "tasks": None, "worktree": "/kit/places/chore-bump"}]}]}]}], "unreachable": {}}
@@ -193,11 +193,11 @@ class TestBolts:
 def proposal_card(*dos):
     """A proposal's card as crew raises it (cards.proposal_card), on the plan at the tip and the plan its commands leave."""
     pl = plan.Plan(plan.PROPOSALS)
-    plan.open_proposal(pl, 1, "Upkeep.", list(dos), "wldn-planner", "2026-10-12")
-    p = plan.proposal(pl, 1, "wldn")
+    plan.open_proposal(pl, 1, "Upkeep.", list(dos), "wrnl-planner", "2026-10-12")
+    p = plan.proposal(pl, 1, "wrnl")
     base = lambda: FactsWrite(plan_text(bolts=[("deploys", KIT, None)], units=[("a-first", KIT, "deploys", [])]))
     return p, cards.proposal_card(dict(n=1, state="open", case="Upkeep.", before=base().plan, after=apply(base(), *dos).plan,
-                                       argvs=[plan.do_args("wldn", d) for d in dos], session=None))
+                                       argvs=[plan.do_args("wrnl", d) for d in dos], session=None))
 
 
 class TestProposals:
@@ -215,15 +215,15 @@ class TestProposals:
         assert "CHORE  bump" in "\n".join(c["artifacts"][-1]["lines"])
 
     def test_the_approval_leaves_a_cleared_chore_out(self):
-        argvs = [plan.do_args("wldn", d) for d in self.DOS]
+        argvs = [plan.do_args("wrnl", d) for d in self.DOS]
         assert [plan.do_named(a) for a in plan.kept(argvs, ["pin"], 1)] == ["bolt new upkeep", "chore add bump", "chore add tidy"]
 
     def test_it_reads_as_chores_and_names_chore_objects(self):
-        argvs = [plan.do_args("wldn", d) for d in self.DOS[:2] + ['chore move bump queue', 'chore drop bump "Not now."']]
+        argvs = [plan.do_args("wrnl", d) for d in self.DOS[:2] + ['chore move bump queue', 'chore drop bump "Not now."']]
         assert plan.summary(argvs) == "new bolt upkeep, add chore bump to upkeep, move chore bump to the queue, drop chore bump"
         assert plan.objects(argvs) == ["bolt/upkeep", "chore/bump"]
         w = FactsWrite(plan_text(bolts=[("deploys", KIT, None)], units=[]))
         p, _ = proposal_card(*self.DOS[:2])
-        d = plan.describe(FLEET, "wldn", w.plan, p, alone=True)
+        d = plan.describe(FLEET, "wrnl", w.plan, p, alone=True)
         assert d["changes"][1]["lines"] == ["**New chore `bump`** in bolt `upkeep` (new in this proposal)", "Chore: Biome follows the shell.",
                                             "Bolt's goal: Upkeep."]

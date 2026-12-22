@@ -47,7 +47,7 @@ Run once each, as the change's tasks name them.
 | A host with no main level declares nothing | A main level moved away | `source.keep` writes the roles file on every call (`plugin/lib/source.py`); `t-flume-source.sh`, the box's case; `test_source.py` `test_an_old_file_is_written_with_no_entry_and_the_package_kept` |
 | | Read as Flume reads it with no entry | `test_a_host_that_is_no_drives_machine_makes_the_file_with_no_entry_and_the_folder`, `test_a_host_that_is_no_drives_machine_declares_nothing`: the file parses as `{}` |
 | crew's kinds folder holds its bolt kind | The package beside the file | `t-flume-source.sh` on mac-studio; `test_written_once_with_an_entry_and_nothing_else_in_the_folder` |
-| | A main level started | `t-flume-source.sh`, `crew main up wldn` on the box |
+| | A main level started | `t-flume-source.sh`, `crew main up wrnl` on the box |
 | | A host with no main level | `source.keep` makes the folder on every call; `test_a_host_that_is_no_drives_machine_makes_the_file_with_no_entry_and_the_folder` checks the folder holds `bolt@1/kind.toml` alone; `t-flume-source.sh`, the box's case |
 | crew _source keeps crew's source on this host | A host with no main level and no source yet | `crew.py` `source_cmd`, dispatched by `plugin/bin/crew` before any forward (`exec python3 crew.py _source`); `t-flume-source.sh`, `crew _source` on the box: both files named, no `flume` call, teams file unchanged |
 | | A main level's host | `test_a_main_levels_host_keeps_its_drives_entries` |

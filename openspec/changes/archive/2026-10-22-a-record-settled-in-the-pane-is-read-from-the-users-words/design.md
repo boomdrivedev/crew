@@ -109,8 +109,8 @@ Cases in `tests/py/test_cards.py`, in the class holding the record cases, using 
 
 **1.3** `tests/t-cards.sh`, the "settled beside the user" case:
 - `design()` gains `CREW_SESSION=$box:s-design`.
-- Before the case, `transcript $box s-design` (from `tests/lib.sh`) writes a user record holding `Yes, accept 34 as written`, timestamped `$(ago 1)`, and a `[crew tell from wldn-planner] The user said: accept 35` record.
+- Before the case, `transcript $box s-design` (from `tests/lib.sh`) writes a user record holding `Yes, accept 34 as written`, timestamped `$(ago 1)`, and a `[crew tell from wrnl-planner] The user said: accept 35` record.
 - The case runs `design switchboard-kit 34 --proposed --settled-in-pane --excerpt "Yes, accept 34 as written"`. Its line and `State` are as now, and the entry's `From` is `session/s-design/<the record's uuid>`, with no words in any entry.
-- A new case commits record 35 as proposed and runs it with `--excerpt "accept 35"`. It is refused naming wldn-planner, and no `record.proposed` for record 35 is recorded.
+- A new case commits record 35 as proposed and runs it with `--excerpt "accept 35"`. It is refused naming wrnl-planner, and no `record.proposed` for record 35 is recorded.
 
 **2.1** `plugin/roles/design.md`: the words of decision 4. `tests/t-briefs.sh` replaces its `has` of the old sentence with the new one's opening and checks "run it again without the flag, and the user answers on the record's card". README's usage line and its paragraph on `crew record`, SKILL.md's row, and `plugin/bin/crew`'s usage header name `--settled-in-pane --excerpt "<words>"`, and say crew reads the words in the design agent's transcript as the user's.

@@ -51,7 +51,7 @@ card sessions ended:
   proposal/4 (swancloud) on mac-studio: its row is gone; ended proposal/4's session, plannotator pid 4242
   verify/x/20261009-1412 (swancloud) on chuck-herdr-alpha: its card is closed; ended ..., plannotator pid 977
 card sessions not checked:
-  chuck-herdr-alpha (wldn): did not answer (<why>)
+  chuck-herdr-alpha (wrnl): did not answer (<why>)
 ```
 
 Why is read on the rail's side: a key with no row is "its row is gone", else "its card is closed". When the sweep ended nothing and checked every host, nothing is printed.

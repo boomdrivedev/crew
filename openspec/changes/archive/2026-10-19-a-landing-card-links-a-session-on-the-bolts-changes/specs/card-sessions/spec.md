@@ -43,11 +43,11 @@ crew SHALL start no session, and SHALL say why, when the key is no row's or the 
 - **THEN** it is refused as a key with no row, and no session is started
 
 #### Scenario: A batch's session on another host
-- **WHEN** a conductor on the box runs `crew card session batch/3 --label wldn`, and the partition's main level is on mac-studio
+- **WHEN** a conductor on the box runs `crew card session batch/3 --label wrnl`, and the partition's main level is on mac-studio
 - **THEN** it is refused, naming mac-studio, and no session is started
 
 #### Scenario: A landing's session on another host
-- **WHEN** the planner on mac-studio runs `crew card session land/y --label wldn`, and `y` is held by swb-1, whose host is the box
+- **WHEN** the planner on mac-studio runs `crew card session land/y --label wrnl`, and `y` is held by swb-1, whose host is the box
 - **THEN** it is refused, naming the box as where `land/y`'s reading runs, and no session is started
 
 #### Scenario: A landing card

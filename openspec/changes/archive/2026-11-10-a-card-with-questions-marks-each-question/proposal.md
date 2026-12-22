@@ -2,7 +2,7 @@
 
 ## Why
 
-On the Willdan box, on 2026-11-10, crew 0.41.11 could not post `land/<kit>` for six proven Switchboard bolts. Pending You refused every post: "With questions, each question carries its own highStakes; leave the card's highStakes out." The six bolts waited about nine hours with no card (signals `2026-11-10-wldn-ops-6352d0d6/01` and `2026-11-10-wldn-operator-9599d7fa/01` on WilldanGroup/crew-state `wldn/main`).
+On a client's machine, on 2026-11-10, crew 0.41.11 could not post `land/<kit>` for six proven Switchboard bolts. Pending You refused every post: "With questions, each question carries its own highStakes; leave the card's highStakes out." The six bolts waited about nine hours with no card (signals `2026-11-10-wrnl-ops-6352d0d6/01` and `2026-11-10-wrnl-operator-9599d7fa/01` on WrenleyGroup/crew-state `wrnl/main`).
 
 The cause is in `plugin/lib/cards.py`. Past `BOXES`, five rows, `landings_card` asks its rows as lists, each a question, and still passes `highStakes=True` to `built`, which puts it on the card beside the questions. Rows taking main first count toward the six. `deploy_card` does the same once a deploy waits on five or more open steps, five boxes and the deploy's. `tests/py/test_cards.py` asserted a seven-row card carries both, which locked the defect in, and the stub Pending You took such a card.
 

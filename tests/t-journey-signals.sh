@@ -19,15 +19,15 @@
 read -r h today <<<"$(date -u '+%H %F')"; export TZ=NOON$(printf %+d $((10#$h - 12)))
 bolt_world
 box=chuck-herdr-alpha
-export CREW_LABEL=wldn
+export CREW_LABEL=wrnl
 blueprints_refs=$(git --git-dir "$wb" for-each-ref)
 tip() { act_tip; }
-at() { git --git-dir "$ws" show "wldn/main:$1"; }
+at() { git --git-dir "$ws" show "wrnl/main:$1"; }
 changed() { git --git-dir "$ws" diff-tree --no-commit-id --name-only -r "$(act_tip)" | grep -v '^runs/'; }
-runs() { cat "$(home_of "$1")"/.local/state/crew/wldn/runs/*/*.rec 2>/dev/null; }
+runs() { cat "$(home_of "$1")"/.local/state/crew/wrnl/runs/*/*.rec 2>/dev/null; }
 id_of() { sed -n 's/^signal \([^: ]*\)[: ].*/\1/p' <<<"$1"; }
 short() { local n=${1#*/}; echo "${1%/*}/${n:0:2}"; }  # a signal's short id, <capture>/<NN>
-planner() { HOST=$box CREW_AGENT=wldn-planner CREW_SESSION=$box:s-1 "$@"; }
+planner() { HOST=$box CREW_AGENT=wrnl-planner CREW_SESSION=$box:s-1 "$@"; }
 # laptop: a host with crew's files and nothing of any team's
 mkdir -p "$(home_of laptop)"; gitconfig "$(home_of laptop)"; cp -R "$(home_of mac-studio)/.config" "$(home_of laptop)/"
 
@@ -36,24 +36,24 @@ ts=$(ago 1); day=${ts:0:10}; hms=${ts:11:8}
 transcript $box s-1 >/dev/null <<EOF
 {"type":"user","uuid":"9f2c1a7e-5b6d-4c3e-8f00-112233445566","timestamp":"$ts","message":{"role":"user","content":"Could we get a security check on the CloudFormation templates too, beside cfn-lint's validity check?"}}
 EOF
-cap=$day-wldn-planner-9f2c1a7e; id=$cap/01-cfn-nag-templates
+cap=$day-wrnl-planner-9f2c1a7e; id=$cap/01-cfn-nag-templates
 t0=$(tip)
 planner expect_ok crew signal cfn-nag-templates "The user wants a security check on Switchboard's CloudFormation templates beside cfn-lint's." \
   --excerpt "a security check on the CloudFormation templates" --kind ask --subject "cloudformation, security"
 eq "$(tail -1 <<<"$out")" "signal $id: excerpt verified, asserted by user"
 eq "$(acts_since "$t0")" "1"
-eq "$(git --git-dir "$ws" log -1 --format=%s "$(act_tip)")" "signals($id): cfn-nag-templates (wldn-planner)"
+eq "$(git --git-dir "$ws" log -1 --format=%s "$(act_tip)")" "signals($id): cfn-nag-templates (wrnl-planner)"
 eq "$(changed)" "signals/$id.md"$'\n'"signals/$cap/capture.md"
 has "$(at "signals/$cap/capture.md")" "where: main level"
 has "$(at "signals/$id.md")" "> \"a security check on the CloudFormation templates\" — ${hms}Z"
 eq "$(git --git-dir "$wb" for-each-ref)" "$blueprints_refs"
-raw=$(home_of $box)/.local/state/crew/wldn/raw/$cap.jsonl
+raw=$(home_of $box)/.local/state/crew/wrnl/raw/$cap.jsonl
 eq "$(cat "$raw")" "$(head -1 "$(home_of $box)/.claude/projects/-work/s-1.jsonl")"
-git --git-dir "$ws" grep -q -F "validity check?" wldn/main && fail "the branch holds the rest of the source record"
+git --git-dir "$ws" grep -q -F "validity check?" wrnl/main && fail "the branch holds the rest of the source record"
 carried="Act: capture"$'\n'"On: signals/$id"$'\n'"Why: signals($id): cfn-nag-templates"  # in the write's commit, naming no commit
 has "$(git --git-dir "$ws" show "$(tip):runs/$box/$(date -u +%F).rec")" "$carried"
 has "$(runs $box)" "$carried"
-ok "an agent's verified capture and its signal are one commit on wldn/main, the source record banked on its host, and nothing in the blueprints"
+ok "an agent's verified capture and its signal are one commit on wrnl/main, the source record banked on its host, and nothing in the blueprints"
 
 planner expect_ok crew signal beside-cfn-lint "The check sits beside cfn-lint's, not in place of it." --excerpt "beside cfn-lint's validity check"
 eq "$(tail -1 <<<"$out")" "signal $cap/02-beside-cfn-lint: excerpt verified, asserted by user"
@@ -68,12 +68,12 @@ eq "$(runs $box | grep -c "^Refused: the excerpt is not in your session's transc
 [[ $(runs $box) != *ZQX* ]] || fail "the run record holds typed text"
 ok "a second signal from the record joins its capture, the same signal again writes nothing, and a paraphrase is refused with a refused entry"
 
-p=$(as $box herdr --session wldn-3 workspace create --cwd / --label wldn-planner | jq -r .result.root_pane.pane_id)
-as $box herdr --session wldn-3 stub agent "$p" wldn-planner
+p=$(as $box herdr --session wrnl-3 workspace create --cwd / --label wrnl-planner | jq -r .result.root_pane.pane_id)
+as $box herdr --session wrnl-3 stub agent "$p" wrnl-planner
 transcript $box "sid-${p//:/-}" >/dev/null <<EOF
 {"type":"user","uuid":"77aa0011-0000-4000-8000-000000000001","timestamp":"$(ago 1)","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"t1","content":"cfn-lint: 0 errors, 4 warnings"}]}}
 EOF
-HOST=$box CREW_AGENT=wldn-planner expect_ok crew signal lint-warns "cfn-lint passes the templates with warnings." --excerpt "0 errors, 4 warnings"
+HOST=$box CREW_AGENT=wrnl-planner expect_ok crew signal lint-warns "cfn-lint passes the templates with warnings." --excerpt "0 errors, 4 warnings"
 hc=$(id_of "$out"); has "$out" "excerpt verified, asserted by tool"
 has "$(at "signals/${hc%/*}/capture.md")" "session: sid-${p//:/-}"
 ok "with no session carried, the agent's session is herdr's"
@@ -87,33 +87,33 @@ ok "the user's note at a shell is its own excerpt"
 
 : > "$CREW_TEST_LOG"
 HOST=laptop expect_ok crew signal show "$id"
-has "$out" "signals/$id, on wldn/main of WilldanGroup/crew-state"
-has "$out" "  excerpt: verified"; has "$out" "No move yet in wldn."
+has "$out" "signals/$id, on wrnl/main of WrenleyGroup/crew-state"
+has "$out" "  excerpt: verified"; has "$out" "No move yet in wrnl."
 lacks "$(calls)" "laptop ssh"
 HOST=laptop expect_ok crew signal show "$cap/02"
-has "$out" "signals/$cap/02-beside-cfn-lint, on wldn/main of WilldanGroup/crew-state"
+has "$out" "signals/$cap/02-beside-cfn-lint, on wrnl/main of WrenleyGroup/crew-state"
 ok "from a host with no team, crew signal show reads a signal captured on the box from the branch alone, by its full id or its short one"
 
-CREW_AGENT=wldn-design expect_ok crew signal move "$(short "$note")" answered --target "books/switchboard-kit/src/buckets.md" --reason "the book says so"
-eq "$(git --git-dir "$ws" log -1 --format=%s "$(act_tip)")" "signals($note): answered (wldn-design)"
+CREW_AGENT=wrnl-design expect_ok crew signal move "$(short "$note")" answered --target "books/switchboard-kit/src/buckets.md" --reason "the book says so"
+eq "$(git --git-dir "$ws" log -1 --format=%s "$(act_tip)")" "signals($note): answered (wrnl-design)"
 eq "$(changed)" "moves.rec"
-CREW_AGENT=wldn-design expect_fail "already has its move: answered" crew signal move "$note" drop --reason "twice"
+CREW_AGENT=wrnl-design expect_fail "already has its move: answered" crew signal move "$note" drop --reason "twice"
 expect_ok crew unit add templates-get-a-security-check "Templates get a security check." --repo switchboard-kit --signal "$cap/01"
 has "$out" "signal $id routed to unit/templates-get-a-security-check, in the same commit"
 eq "$(changed)" $'moves.rec\nplan.rec'
 HOST=laptop CREW_LABEL= expect_ok crew signal show "$id"
-has "$out" "Its move in wldn: route unit/templates-get-a-security-check, by $me@mac-studio on $today"
+has "$out" "Its move in wrnl: route unit/templates-get-a-security-check, by $me@mac-studio on $today"
 ok "curation's move and a route are written to moves.rec on the branch, the route in its unit's commit, and a second move is refused"
 
-w=$T/bp; clone WilldanGroup/willdan-blueprints "$w"; msig=2026-09-30-standup/01-tiles-load-slowly
+w=$T/bp; clone WrenleyGroup/wrenley-blueprints "$w"; msig=2026-09-30-standup/01-tiles-load-slowly
 mkdir -p "$w/signals/${msig%/*}"
 printf -- '---\ncapture: 2026-09-30-standup\nsource: meeting\nevent_date: 2026-09-30\nstatus: read\nsignals: 1\n---\n\n# Standup\n' > "$w/signals/${msig%/*}/capture.md"
 printf -- '---\nsignal: %s\nkind: reaction\nwho: scott\n---\n\nTiles load slowly on the map.\n\n> "the map takes ages" — 00:04:12\n' "$msig" > "$w/signals/$msig.md"
 commit_all "$w" "signals: a standup"; git -C "$w" push -q origin main; blueprints_refs=$(git --git-dir "$wb" for-each-ref)
-CREW_AGENT=wldn-design crew signal move "$msig" drop --reason "fixed by the tile cache" >/dev/null
+CREW_AGENT=wrnl-design crew signal move "$msig" drop --reason "fixed by the tile cache" >/dev/null
 HOST=laptop expect_ok crew signal show "$msig"
-has "$out" "signals/$msig, on main of WilldanGroup/willdan-blueprints"
-has "$out" "Its move in wldn: drop, by wldn-design on $today: fixed by the tile cache"
+has "$out" "signals/$msig, on main of WrenleyGroup/wrenley-blueprints"
+has "$out" "Its move in wrnl: drop, by wrnl-design on $today: fixed by the tile cache"
 eq "$(git --git-dir "$wb" for-each-ref)" "$blueprints_refs"
 ok "a meeting's signal in the blueprints is moved on the drive's branch and shown as it stands"
 
@@ -131,7 +131,7 @@ ok "a proposal shows a signal's assertion and excerpt with its grade, and its ap
 
 expect_ok crew trace "signals/$cap/01"
 first=$(head -1 <<<"$out")
-has "$first" "capture"; has "$first" "wldn-planner"; has "$first" "signals/$id"; has "$first" "zoe s-1 on $box"
+has "$first" "capture"; has "$first" "wrnl-planner"; has "$first" "signals/$id"; has "$first" "zoe s-1 on $box"
 ok "crew trace of a signal, by its short id, begins with its capture, naming the capturing agent, its host and its session"
 
 # A program's capture, a deployer's failed deploy, landed from the host that ran it and banked its log there.
@@ -141,25 +141,25 @@ printf -- '---\ncapture: %s\nsource: swancloud-deployer\nevent_date: %s\ncapture
 printf -- '---\nsignal: %s/01-failed\nkind: constraint\nwho: swancloud-deployer\n---\n\nThe deploy failed at the machine.\n\n> error: the build failed\n' "$dep" > "$d/01-failed.md"
 expect_ok crew signal land --help; eq "$(head -1 <<<"$out" | cut -c1-23)" "usage: crew signal land"
 t0=$(tip)
-CREW_AGENT=swancloud-deployer expect_ok crew signal land "$d" --label wldn
-eq "$(tail -1 <<<"$out")" "landed $dep on wldn/main: $dep/01-failed"
+CREW_AGENT=swancloud-deployer expect_ok crew signal land "$d" --label wrnl
+eq "$(tail -1 <<<"$out")" "landed $dep on wrnl/main: $dep/01-failed"
 eq "$(acts_since "$t0") $(git --git-dir "$ws" log -1 --format=%s "$(act_tip)")" "1 signals($dep): land 1 signal (swancloud-deployer)"
 t1=$(tip)
 eq "$(changed)" "signals/$dep/01-failed.md"$'\n'"signals/$dep/capture.md"
 eq "$(at "signals/$dep/01-failed.md")" "$(cat "$d/01-failed.md")"
 has "$(runs mac-studio)" "By: swancloud-deployer"$'\n'"Act: capture"$'\n'"On: signals/$dep/01-failed"
-CREW_AGENT=swancloud-deployer expect_ok crew signal land "$d" --label wldn
-eq "$out $(tip)" "$dep is already landed on wldn/main; nothing was written $t1"
-HOST=$box expect_fail "$dep/capture.md's raw record is on mac-studio, and a program's capture lands from the host that banked it, not $box" crew signal land "$d" --label wldn
+CREW_AGENT=swancloud-deployer expect_ok crew signal land "$d" --label wrnl
+eq "$out $(tip)" "$dep is already landed on wrnl/main; nothing was written $t1"
+HOST=$box expect_fail "$dep/capture.md's raw record is on mac-studio, and a program's capture lands from the host that banked it, not $box" crew signal land "$d" --label wrnl
 ok "a program's capture lands from the host that banked its raw record, in one commit on the drive's branch, and once"
 
-# Once wldn's design agent runs as its kind, a capture asks it, in the capture's own commit; none did while it stood.
+# Once wrnl's design agent runs as its kind, a capture asks it, in the capture's own commit; none did while it stood.
 at asks.rec >/dev/null 2>&1 && fail "a capture asked a design agent that stands"
-role_runs wldn design on-demand
+role_runs wrnl design on-demand
 t0=$(tip)
 expect_ok crew signal tags-on-stacks "Every stack carries its owner's tags."
 sig=$(id_of "$out")
 eq "$(acts_since "$t0") $(changed | tr '\n' ' ')" "1 asks.rec roles.rec signals/$(dirname "$sig")/01-tags-on-stacks.md signals/$(dirname "$sig")/capture.md "
 eq "$(at asks.rec | recsel -t Ask -P Role,What,Names,Key | tr '\n' ' ')" "design capture signals/$sig signal/$sig "
-has "$out" "asked wldn-design: capture on signals/$sig"
+has "$out" "asked wrnl-design: capture on signals/$sig"
 ok "a capture asks a design agent that runs as its kind, keyed by its signal, in the capture's commit"

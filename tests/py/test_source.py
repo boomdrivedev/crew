@@ -24,7 +24,7 @@ AFTERTHOUGHT = ["afterthought/blueprints", "afterthought/crew"]
 
 def teams(runs=None):
     """deneb's teams file as read 2026-11-07 16:30Z: agentplot, madswan and swancloud on deneb in sessions of their
-    labels' names, wldn on the box in wldn-2 with its planner in wldn-1, every role standing, each drive's folder,
+    labels' names, wrnl on the box in wrnl-2 with its planner in wrnl-1, every role standing, each drive's folder,
     repos and accounts as deneb's hosts file gave its sessions; runs gives a drive's `runs` in its place."""
     runs = runs or {}
     def part(label, blueprints, machine, session, folder, repos, accounts, **more):
@@ -36,8 +36,8 @@ def teams(runs=None):
         part("agentplot", "agentplot/blueprints", DENEB, "agentplot", "/d/agentplot", ["agentplot/blueprints"], {"*": "madswan"}),
         part("madswan", "afterthought/blueprints", DENEB, "madswan", "/d/madswan", AFTERTHOUGHT, {"*": "madswan"}),
         part("swancloud", "afterthought/blueprints", DENEB, "swancloud", "/d/swancloud", AFTERTHOUGHT, {"*": "madswan"}),
-        part("wldn", "WilldanGroup/willdan-blueprints", BOX, "wldn-2", "/workspace", ["WilldanGroup/willdan-blueprints"],
-             {"*": "willdan-alex", "planner": "ia", "reviewer": "ia"}, roles={"planner": {"session": "wldn-1"}})]}
+        part("wrnl", "WrenleyGroup/wrenley-blueprints", BOX, "wrnl-2", "/workspace", ["WrenleyGroup/wrenley-blueprints"],
+             {"*": "wrenley-alex", "planner": "ia", "reviewer": "ia"}, roles={"planner": {"session": "wrnl-1"}})]}
 
 
 @pytest.fixture
@@ -81,7 +81,7 @@ class TestAnEntryNamesTheSessionCrewOpensItsAgentIn:
     def test_a_role_with_a_session_of_its_own_and_the_reviewer_beside_the_planner(self, fleet):
         roles = declared(fleet(), BOX)
         assert {a: e["session"] for a, e in roles.items()} == {
-            "wldn/design": "wldn-2", "wldn/planner": "wldn-1", "wldn/reviewer": "wldn-1", "wldn/ops": "wldn-2", "wldn/operator": "wldn-2"}
+            "wrnl/design": "wrnl-2", "wrnl/planner": "wrnl-1", "wrnl/reviewer": "wrnl-1", "wrnl/ops": "wrnl-2", "wrnl/operator": "wrnl-2"}
 
 
 class TestWhatARoleAnswersIsTheWordsCrewsBriefsGive:
@@ -129,8 +129,8 @@ class TestAnEntryGivesAStandingAgentsKeysAlone:
 
 
 class TestNoEntryForADriveOnAnotherHostOrARoleThatRunsAsItsKind:
-    def test_wldn_on_deneb(self, fleet):
-        assert not [a for a in declared(fleet(), DENEB) if a.startswith("wldn/")]
+    def test_wrnl_on_deneb(self, fleet):
+        assert not [a for a in declared(fleet(), DENEB) if a.startswith("wrnl/")]
 
     def test_a_planner_that_runs_as_its_kind(self, fleet):
         roles = declared(fleet({"madswan": dict(STANDING, planner="on-demand")}), DENEB)
@@ -208,7 +208,7 @@ class TestCrewsKindsFolderHoldsItsBoltKind:
     def test_an_old_file_is_written_with_no_entry_and_the_package_kept(self, tmp_path, fleet):
         roles, kinds = tmp_path / "state/roles.toml", tmp_path / "kinds/crew"
         roles.parent.mkdir(parents=True)
-        roles.write_text('# old\n[roles."wldn/ops"]\nagent = "wldn-ops"\nsession = "wldn-2"\n')
+        roles.write_text('# old\n[roles."wrnl/ops"]\nagent = "wrnl-ops"\nsession = "wrnl-2"\n')
         source.keep(fleet(), "mac-studio", crew.ASKS, roles=roles, kinds=kinds)
         assert tomllib.loads(roles.read_text()) == {}
         assert (kinds / "bolt@1/kind.toml").read_bytes() == BOLT_KIND

@@ -2,7 +2,7 @@
 
 ## Why
 
-The user's word of 2026-11-03 (Pending You req_6b236a29): "Deneb only now; the box later." Every crew team on deneb has landed its bolt and is closed, and deneb's main levels are down, so deneb can run crew without teams (record 0047 move 5). chuck-herdr-alpha, the box, still runs wldn's teams on today's crew and must not be touched.
+The user's word of 2026-11-03 (Pending You req_6b236a29): "Deneb only now; the box later." Every crew team on deneb has landed its bolt and is closed, and deneb's main levels are down, so deneb can run crew without teams (record 0047 move 5). chuck-herdr-alpha, the box, still runs wrnl's teams on today's crew and must not be touched.
 
 crew without teams has been built and landed once already. `the-team-machinery-leaves` (#416, a2aa2c9d) landed on `bolt/crew-runs-its-work-through-flume`, the bolt landed on main (#417, 9d590e9f), and then came the design agent's pages (#418, ab7f9006) and the design agent's and planner's model (#419, ccb5f9a9). A landing on main deploys crew to every host. The box's teams file is at version 2, and a crew that reads version 5 alone refused it, so #420 (68d23639) took all of it off main. Since then main has landed the Opus fix again (#421), the crossing step (#423, 09b2cf4d: teams cross to Flume as their bolts land, and roles may run as Flume kinds), the design records #425 to #428, and the bolts #430 (a quiet agent that committed is not stuck) and #435 (crew's chores of the 24th night).
 

@@ -100,7 +100,7 @@ Unit agents, team and main-level ops, dispatchers and the reviewer get no view. 
 - The alternative, each agent running `crew board` on a timer, would be about 2.35 CPU s a read: 31 sessions every 30 s is two to three cores held for the same data the rail tab reads once.
 - Tokens: none. The band is never sent to Claude.
 
-**When it cannot show.** Views more than 90 s old (three rail periods, the board tab's `STALE`) end with "read at HH:MM; the rail tab on <host> has not refreshed it since". With no views on the host, a crew agent's band says so in one dim line naming `crew operator up <label>` (read.1). An agent on a host other than its partition's rail tab finds no views: today every partition's teams and main level share its host (madswan and swancloud on mac-studio, wldn on chuck-herdr-alpha), so this bites only a partition split across hosts.
+**When it cannot show.** Views more than 90 s old (three rail periods, the board tab's `STALE`) end with "read at HH:MM; the rail tab on <host> has not refreshed it since". With no views on the host, a crew agent's band says so in one dim line naming `crew operator up <label>` (read.1). An agent on a host other than its partition's rail tab finds no views: today every partition's teams and main level share its host (madswan and swancloud on mac-studio, wrnl on chuck-herdr-alpha), so this bites only a partition split across hosts.
 
 **Keeping it true.** A change to what crew models (bolts, units, stages, proposals, explorations and elaborations, cards, rail rows) updates `board.agent_views` and `status.js` in the same change, with their cases (`code.8`, on the user's word). CLAUDE.md's Crew section says so where a team building crew reads it, both files say so at their head, and a logic case reads `status.js` for every key it takes from the views file and fails when the views' shape and the mod part.
 
@@ -126,6 +126,6 @@ The user saw it on a real screen on 2026-10-12 ("That looks great") and asked th
 ## For the user
 
 1. Land it as a bolt? It changes the plugin every session on mac-studio loads, so it reaches every running agent the moment it lands, and each landing that touches `plugin/` afterwards puts one dim reload line in each session's transcript. Recommendation: yes, as a small bolt of its own for a crew team, these two commits as its one unit.
-2. After it lands, bring each partition's operator workspace up again (`crew operator up swancloud`, `crew operator up madswan`, and wldn's on the box), so the rail tab runs the loop that writes the frames: today none does. Recommendation: yes, by main-level ops on the landing.
+2. After it lands, bring each partition's operator workspace up again (`crew operator up swancloud`, `crew operator up madswan`, and wrnl's on the box), so the rail tab runs the loop that writes the frames: today none does. Recommendation: yes, by main-level ops on the landing.
 3. Is the pip form right? ○ ◔ ◑ ◕ ● read as a stage at a glance, but they are not ASCII. Recommendation: keep them; the board's own markers are ✓ ✎ already.
 4. Anything for unit agents or ops? Recommendation: not yet; add a `/board` pane only if the band proves too small.

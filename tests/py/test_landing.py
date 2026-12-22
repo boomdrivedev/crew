@@ -51,7 +51,7 @@ class TestTheStops:
 
     def test_a_stop_that_submitted_nothing_leaves_a_sent_back_landing_the_bolts_fix(self):
         """bolt-teams "No land is posted again until a fix moves the head sent back": a stop an older crew recorded at the head
-        sent back, of a submit that submitted nothing (the Willdan box's 22:28Z stop of 2026-11-06), leaves the refusal
+        sent back, of a submit that submitted nothing (a client's machine, 22:28Z on 2026-11-06), leaves the refusal
         standing and says no stop; a refusal naming no head leaves it too; a stop at another head, or anything queued,
         lifts it. The landing's state reads rejected through it (landing_phase)."""
         refused = submitted("b", Refused="#1474 failed: tests:logic on 1234567", Submission="1474")
@@ -100,7 +100,7 @@ class TestARefusedClose:
         assert not plan.close_refused_new([self.LANDED, self.refused(self.WORDS), self.refused("x", bolt="z")], "b", self.WORDS)
 
     def test_other_words_are(self):
-        assert plan.close_refused_new([self.LANDED, self.refused(self.WORDS)], "b", "wldn/main could not be read")
+        assert plan.close_refused_new([self.LANDED, self.refused(self.WORDS)], "b", "wrnl/main could not be read")
         assert plan.close_refused_new([self.LANDED, self.refused("other"), self.refused("x"), ], "b", "other")
 
 
@@ -162,10 +162,10 @@ class TestTheLandingsPoint:
         assert self.unready(fixes=[]) is None
 
     def test_its_facts_wait_for_every_units_latest_change_to_have_been_in_a_batch(self):
-        pr = plan.pull_of("swb-1-unit-2 (pull/23)", "WilldanGroup/switchboard-kit")
+        pr = plan.pull_of("swb-1-unit-2 (pull/23)", "WrenleyGroup/switchboard-kit")
         facts = plan.landing_facts("y", "switchboard-kit", self.WORK, "abc1234", "2026-10-17T10:00:00Z", set(), {}, {"a": 4, "b": 5}, 2, pr)
         assert facts == dict(bolt="y", kit="switchboard-kit", units=["a", "b"], chores=["c"], batches={"a": 4, "b": 5}, head="abc1234",
-                             at="2026-10-17T10:00:00Z", moved=2, pr={"number": 23, "url": "https://github.com/WilldanGroup/switchboard-kit/pull/23"})
+                             at="2026-10-17T10:00:00Z", moved=2, pr={"number": 23, "url": "https://github.com/WrenleyGroup/switchboard-kit/pull/23"})
         assert plan.landing_facts("y", "switchboard-kit", self.WORK, "abc1234", None, {"b"}, {}, {"a": 4}, 0, None) is None
 
     def test_its_facts_wait_for_the_users_answer_on_each_batch_card_that_holds_a_units_latest_change(self):

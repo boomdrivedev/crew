@@ -17,8 +17,8 @@ When a host cannot be reached, `crew sites` SHALL list its bolts from the plan w
 
 #### Scenario: A started bolt's work shows no server
 - **WHEN** `an-installs-apex-is-its-own-zone` is a unit of started bolt `apex-zones`, and a dev server runs through portless in a worktree of its kit on the box
-- **THEN** `crew sites wldn` lists `apex-zones` under the box saying its work runs in Flume's places, whose servers crew does not show yet, with no URL, and crew ran no `devurl`
+- **THEN** `crew sites wrnl` lists `apex-zones` under the box saying its work runs in Flume's places, whose servers crew does not show yet, with no URL, and crew ran no `devurl`
 
 #### Scenario: A host that does not answer
 - **WHEN** the box does not answer
-- **THEN** `crew sites wldn` names the box as not answering, with `apex-zones` from the plan, and lists every other host's bolts
+- **THEN** `crew sites wrnl` names the box as not answering, with `apex-zones` from the plan, and lists every other host's bolts

@@ -14,7 +14,7 @@ A standing agent in each operator session that works for the user. It says where
 - **THEN** `madswan-operator-mac-studio` is running in the `operator` workspace of that session
 
 #### Scenario: Run twice
-- **WHEN** `crew operator up wldn` runs while the agent is up
+- **WHEN** `crew operator up wrnl` runs while the agent is up
 - **THEN** nothing is started and the command succeeds
 
 ### Requirement: The operator agent works for the user

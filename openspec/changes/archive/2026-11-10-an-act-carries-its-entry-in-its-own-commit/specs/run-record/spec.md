@@ -35,15 +35,15 @@ An entry of an act that writes the drive's branch SHALL reach the branch in that
 
 #### Scenario: A tell
 - **WHEN** an agent on the box tells another agent
-- **THEN** before the command returns, `wldn/main` has a commit from the box adding the tell's entry to `runs/chuck-herdr-alpha/<day>.rec`, and no other file
+- **THEN** before the command returns, `wrnl/main` has a commit from the box adding the tell's entry to `runs/chuck-herdr-alpha/<day>.rec`, and no other file
 
 #### Scenario: A plan write
 - **WHEN** the planner adds a unit to the queue on mac-studio
 - **THEN** the write's one commit changes the plan and adds its `unit.add` entry to `runs/mac-studio/<day>.rec`, and no commit follows it for that entry
 
 #### Scenario: Two hosts at once
-- **WHEN** mac-studio and the box each push an entry of wldn at the same moment
-- **THEN** both entries are on `wldn/main`, each in its host's file, the one whose push was refused replayed on the new tip
+- **WHEN** mac-studio and the box each push an entry of wrnl at the same moment
+- **THEN** both entries are on `wrnl/main`, each in its host's file, the one whose push was refused replayed on the new tip
 
 #### Scenario: A host is rebuilt
 - **WHEN** a host loses its local run record
@@ -54,22 +54,22 @@ When an entry can't be pushed, crew SHALL say so once on standard error, naming 
 
 #### Scenario: GitHub out of reach
 - **WHEN** a conductor on the box starts a stage while github.com cannot be reached
-- **THEN** the stage starts, the command says once that its entry did not reach `wldn/main` and why, and the entry is in the box's file
+- **THEN** the stage starts, the command says once that its entry did not reach `wrnl/main` and why, and the entry is in the box's file
 
 #### Scenario: A branch too busy to take the entry
 - **WHEN** the branch moves before every push of an entry, through its last replay
 - **THEN** the command says once that the entry did not reach the branch because it kept moving, the entry stays in the host's file, and the host's next push, once the branch takes it, pushes it
 
 #### Scenario: The next entry
-- **WHEN** the box's next entry of wldn is pushed once github.com answers again
-- **THEN** `wldn/main` gains the missed entry's commit, then the new entry's, and nothing is pushed twice
+- **WHEN** the box's next entry of wrnl is pushed once github.com answers again
+- **THEN** `wrnl/main` gains the missed entry's commit, then the new entry's, and nothing is pushed twice
 
 #### Scenario: The next write
-- **WHEN** mac-studio writes the plan after a tell whose entry did not reach `wldn/main`
+- **WHEN** mac-studio writes the plan after a tell whose entry did not reach `wrnl/main`
 - **THEN** the write's commit adds the write's entry and not the tell's, the tell's entry follows as a commit of its own, and nothing is pushed twice
 
 #### Scenario: By hand
-- **WHEN** `crew events --push --label wldn` runs on the box after a missed push
+- **WHEN** `crew events --push --label wrnl` runs on the box after a missed push
 - **THEN** each entry the branch lacks is pushed as its own commit, and run again it says there is nothing left to push
 
 #### Scenario: An entry that fails its check

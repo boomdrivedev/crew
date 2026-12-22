@@ -10,7 +10,7 @@ Draws a drive's signals, agenda items, proposals, units and bolts with the links
 `crew page <label> [--out <file>] [--since <time>]` SHALL write a single HTML file holding its own data, style and script, which opens from disk with no network and no server. By default it SHALL be written under `~/.local/state/crew/<label>/` on the host where the command runs, and the command SHALL print its path. The page SHALL never be written to a repository.
 
 #### Scenario: Made on a Mac
-- **WHEN** `crew page wldn` runs on mac-studio
+- **WHEN** `crew page wrnl` runs on mac-studio
 - **THEN** it prints the path of an HTML file there, which opens in a browser with the network off
 
 #### Scenario: Nothing recorded yet

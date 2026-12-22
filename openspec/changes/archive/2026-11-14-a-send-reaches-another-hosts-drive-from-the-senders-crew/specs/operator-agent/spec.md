@@ -4,8 +4,8 @@
 `crew send <drive>` SHALL run on the host it is invoked on, never forwarded, for every drive that host's teams file names, whichever machine runs it. Where the drive's operator runs on another machine, crew SHALL type the send there through `ssh -o BatchMode=yes` and herdr, and SHALL run no crew command there while herdr lists the operator by its name.
 
 #### Scenario: A send from a box to a Mac's drive
-- **WHEN** chuck-herdr-alpha's teams file names swancloud, whose main level runs on mac-studio, with no console for it, and `wldn-planner` runs `crew send swancloud "<text>"` on chuck-herdr-alpha
-- **THEN** `swancloud-operator` on mac-studio is prompted with `[crew tell from wldn-planner] (sent to swancloud) <text>` through ssh from chuck-herdr-alpha and herdr on mac-studio, and no crew command runs on mac-studio
+- **WHEN** chuck-herdr-alpha's teams file names swancloud, whose main level runs on mac-studio, with no console for it, and `wrnl-planner` runs `crew send swancloud "<text>"` on chuck-herdr-alpha
+- **THEN** `swancloud-operator` on mac-studio is prompted with `[crew tell from wrnl-planner] (sent to swancloud) <text>` through ssh from chuck-herdr-alpha and herdr on mac-studio, and no crew command runs on mac-studio
 
 ## MODIFIED Requirements
 
@@ -13,7 +13,7 @@
 Every brief SHALL say in one line, beside its roster, that anything for another drive is sent with `crew send <drive> "<text>"`, run on the agent's own host and never over ssh, which reaches that drive's operator wherever it runs, and that it is sent nowhere else. A main level's brief SHALL count every drive but its own. No brief SHALL tell an agent to tell another drive's operator by name.
 
 #### Scenario: The planner's brief
-- **WHEN** `crew brief wldn planner` prints
+- **WHEN** `crew brief wrnl planner` prints
 - **THEN** it says beside the roster that anything for another drive goes with `crew send`, run on its own host and never over ssh, and names no team
 
 #### Scenario: The operator's brief on a box
@@ -28,9 +28,9 @@ A name that is no drive's label in the host's teams file SHALL be refused by `cr
 - **THEN** nothing is sent, and crew says it sends to a drive by its label, naming each
 
 #### Scenario: A drive the host's teams file does not name
-- **WHEN** chuck-herdr-alpha's teams file names wldn alone, and `wldn-planner` runs `crew send afterthought "<text>"` there
-- **THEN** nothing is sent, and crew names wldn, the teams file on chuck-herdr-alpha, and that a drive another host runs is sent to once that file names it, never by `crew send` run on that host over ssh
+- **WHEN** chuck-herdr-alpha's teams file names wrnl alone, and `wrnl-planner` runs `crew send afterthought "<text>"` there
+- **THEN** nothing is sent, and crew names wrnl, the teams file on chuck-herdr-alpha, and that a drive another host runs is sent to once that file names it, never by `crew send` run on that host over ssh
 
 #### Scenario: The door sends to itself
-- **WHEN** `wldn-operator` runs `crew send wldn "<text>"`
-- **THEN** nothing is sent, and crew says it is wldn's door and carries with `crew tell`
+- **WHEN** `wrnl-operator` runs `crew send wrnl "<text>"`
+- **THEN** nothing is sent, and crew says it is wrnl's door and carries with `crew tell`

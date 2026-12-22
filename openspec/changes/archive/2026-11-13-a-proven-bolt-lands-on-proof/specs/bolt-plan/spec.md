@@ -65,7 +65,7 @@ In its one commit, `crew kit rename <old> <new>` SHALL rename `<old>` to `<new>`
 - **THEN** `console-pages` is in the plan marked `Stays: yes`, and the run record's `bolt.new` names it
 
 #### Scenario: Started to stay
-- **WHEN** the user runs `crew bolt start console-pages --stays --label wldn`, and a runner answers for wldn
+- **WHEN** the user runs `crew bolt start console-pages --stays --label wrnl`, and a runner answers for wrnl
 - **THEN** the start's one write marks `console-pages` `Path: flume` and `Stays: yes`, and requests its launches as any start does
 
 #### Scenario: No mark later
@@ -76,12 +76,12 @@ In its one commit, `crew kit rename <old> <new>` SHALL rename `<old>` to `<new>`
 `crew bolt unstay <bolt>` SHALL lift a bolt's mark to stay, in one write recording `bolt.unstay`. The user SHALL run it, or approve a proposal holding it; any agent running it directly SHALL be refused, naming the planner. It SHALL be refused for a bolt not marked, naming it. Once a started bolt's mark is lifted, crew SHALL hand a raise of its kit's landings card to the main level's host, and the bolt lands on its next proof.
 
 #### Scenario: Lifted
-- **WHEN** `console-pages`, marked to stay, reads proven as a row of `land/switchboard-kit`, and the user runs `crew bolt unstay console-pages --label wldn`
+- **WHEN** `console-pages`, marked to stay, reads proven as a row of `land/switchboard-kit`, and the user runs `crew bolt unstay console-pages --label wrnl`
 - **THEN** its mark is gone from the plan, and the raise the lift hands posts its land on proof, the card no longer asking for it
 
 #### Scenario: An agent lifts it
-- **WHEN** wldn-ops runs `crew bolt unstay console-pages`
-- **THEN** it is refused, naming wldn-planner, who proposes it, and the plan is unchanged
+- **WHEN** wrnl-ops runs `crew bolt unstay console-pages`
+- **THEN** it is refused, naming wrnl-planner, who proposes it, and the plan is unchanged
 
 #### Scenario: Not marked
 - **WHEN** the user runs `crew bolt unstay apex-zones`, which is not marked to stay
@@ -91,25 +91,25 @@ In its one commit, `crew kit rename <old> <new>` SHALL rename `<old>` to `<new>`
 `crew plan hold "<why>" [--repo <kit>]` SHALL put a hold on the drive's landings, or one kit's, with its words, as one Hold record, a second on the same kit or drive changing its words. `crew plan go [--repo <kit>]` SHALL lift it, refused where none stands, and hand a raise of each landings card it held to the main level's host. Each SHALL be the user's, ops's hold only as main-level has it; the planner and the design agent are refused.
 
 #### Scenario: A kit held
-- **WHEN** the user runs `crew plan hold "Cutover" --repo switchboard-kit --label wldn`
+- **WHEN** the user runs `crew plan hold "Cutover" --repo switchboard-kit --label wrnl`
 - **THEN** the plan holds a Hold naming switchboard-kit with the words "Cutover", the run record holds a `plan.hold` on `kit/switchboard-kit` with none of the words, and no land of switchboard-kit's is posted while it stands
 
 #### Scenario: The drive held
-- **WHEN** the user runs `crew plan hold "Cutover" --label wldn`
-- **THEN** the plan holds a Hold naming no kit, and no land of any of wldn's kits is posted while it stands
+- **WHEN** the user runs `crew plan hold "Cutover" --label wrnl`
+- **THEN** the plan holds a Hold naming no kit, and no land of any of wrnl's kits is posted while it stands
 
 #### Scenario: Lifted
-- **WHEN** the user runs `crew plan go --repo switchboard-kit --label wldn`
-- **THEN** the Hold is gone from the plan, the run record holds a `plan.go` on `kit/switchboard-kit`, and a raise of `land/switchboard-kit` is handed to wldn's main level's host
+- **WHEN** the user runs `crew plan go --repo switchboard-kit --label wrnl`
+- **THEN** the Hold is gone from the plan, the run record holds a `plan.go` on `kit/switchboard-kit`, and a raise of `land/switchboard-kit` is handed to wrnl's main level's host
 
 #### Scenario: The drive's hold lifted
-- **WHEN** a hold on the drive wldn and one on breadboard-kit stand, atlas-kit's card holds only a fix of main, and the user runs `crew plan go --label wldn`
-- **THEN** the drive's Hold is gone from the plan, and a raise of the landings card of each of wldn's kits is handed to its main level's host, atlas-kit's among them, but breadboard-kit's, which its own hold still holds
+- **WHEN** a hold on the drive wrnl and one on breadboard-kit stand, atlas-kit's card holds only a fix of main, and the user runs `crew plan go --label wrnl`
+- **THEN** the drive's Hold is gone from the plan, and a raise of the landings card of each of wrnl's kits is handed to its main level's host, atlas-kit's among them, but breadboard-kit's, which its own hold still holds
 
 #### Scenario: Nothing to lift
-- **WHEN** the user runs `crew plan go --repo atlas-kit --label wldn` and no hold names atlas-kit
+- **WHEN** the user runs `crew plan go --repo atlas-kit --label wrnl` and no hold names atlas-kit
 - **THEN** it is refused, saying no hold names atlas-kit and naming the drive's hold where one stands, and nothing is written
 
 #### Scenario: The planner holds
-- **WHEN** wldn-planner runs `crew plan hold "Cutover" --label wldn`
-- **THEN** it is refused, naming the user and wldn-ops, and the plan is unchanged
+- **WHEN** wrnl-planner runs `crew plan hold "Cutover" --label wrnl`
+- **THEN** it is refused, naming the user and wrnl-ops, and the plan is unchanged

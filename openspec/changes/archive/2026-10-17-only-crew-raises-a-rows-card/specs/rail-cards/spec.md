@@ -99,7 +99,7 @@ crew SHALL refuse a post, change or close from any role but the four, naming the
 The planner's close, `cancel_request` or `ack_answer`, of a card under `batch/<n>-<k>`, which it posted itself before a batch was one card and which crew never raises, SHALL pass, and its post or change there SHALL be refused.
 
 #### Scenario: The planner closes an old batch card
-- **WHEN** wldn-planner calls `cancel_request` for `req_bat-2`, which this host's run record holds as its own post under `batch/2-1`
+- **WHEN** wrnl-planner calls `cancel_request` for `req_bat-2`, which this host's run record holds as its own post under `batch/2-1`
 - **THEN** the call goes through; a `post_request` or `update_request` of the planner's under `batch/2-1` is refused, saying a batch's card is crew's
 
 ### Requirement: A crew agent's Pending You call names only the agent itself
@@ -211,19 +211,19 @@ crew's hook SHALL run only in a session with `CREW_AGENT` set, and SHALL refuse 
 A record's card SHALL be raised by crew through `crew record <kit> <number> --proposed`, keyed `record/<kit>/<number>`, where `<kit>` is the name of a kit one of the partition's teams builds and `<number>` the record's four digits, in the design agent's name; the design agent SHALL post none itself, and no agent SHALL post under a record key. A kit that is not the partition's SHALL be refused naming the partition's kits.
 
 #### Scenario: The design agent posts a record's card
-- **WHEN** wldn-design runs `crew record atlas-kit 21 --proposed`, and atlas-kit is built by one of wldn's teams
-- **THEN** one card keyed `record/atlas-kit/0021` is open in wldn-design's name, and the run record has a `card.post` entry on `record/atlas-kit/0021` with that key
+- **WHEN** wrnl-design runs `crew record atlas-kit 21 --proposed`, and atlas-kit is built by one of wrnl's teams
+- **THEN** one card keyed `record/atlas-kit/0021` is open in wrnl-design's name, and the run record has a `card.post` entry on `record/atlas-kit/0021` with that key
 
 #### Scenario: A kit outside the partition
-- **WHEN** wldn-design runs `crew record flywheel-next 3 --proposed`, and no team of wldn builds flywheel-next
-- **THEN** the command is refused, naming wldn's kits, and nothing is posted
+- **WHEN** wrnl-design runs `crew record flywheel-next 3 --proposed`, and no team of wrnl builds flywheel-next
+- **THEN** the command is refused, naming wrnl's kits, and nothing is posted
 
 #### Scenario: Another agent posts under a record key
-- **WHEN** wldn-planner or a conductor calls `post_request` with a key `record/atlas-kit/0021`
+- **WHEN** wrnl-planner or a conductor calls `post_request` with a key `record/atlas-kit/0021`
 - **THEN** the call is refused before it reaches Pending You, saying a record's card is crew's
 
 #### Scenario: The design agent posts under any other key
-- **WHEN** wldn-design calls `post_request` with the key `proposal/1`
+- **WHEN** wrnl-design calls `post_request` with the key `proposal/1`
 - **THEN** the call is refused, saying a proposal's card is crew's; a key of its own for a question goes through
 
 ### Requirement: A proposal's card carries its change as text

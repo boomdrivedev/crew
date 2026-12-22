@@ -54,7 +54,7 @@ Each rail row SHALL have one card key, derived from the row's state: `proposal/<
 When crew records a change that ends a row, it SHALL name that row's card to its owner: in the command's output when the owner made the change, and by a notice when anyone else did. That covers a proposal approved, dropped or replaced; a unit approved, built again, merged, moved off its team or dropped; and an amended intent. A bolt landed or dropped tells its conductor so, and names no card: crew closes the bolt's landing card itself.
 
 #### Scenario: The user approves a unit from the rail's shell
-- **WHEN** the user runs `crew unit approve x --label wldn`
+- **WHEN** the user runs `crew unit approve x --label wrnl`
 - **THEN** swb-1-conductor is told that unit `x` was approved and to close its card for `review/x`
 
 #### Scenario: The conductor builds a unit again
@@ -123,7 +123,7 @@ Before a Pending You card is posted from a session crew started, crew SHALL refu
 - **THEN** the call is refused, naming the keys that are brd-2-conductor's
 
 #### Scenario: The planner posts a proposal's card
-- **WHEN** wldn-planner posts a card keyed `proposal/4` while proposal 4 of `wldn` is open
+- **WHEN** wrnl-planner posts a card keyed `proposal/4` while proposal 4 of `wrnl` is open
 - **THEN** the call goes through, and the card is recorded as before
 
 #### Scenario: A conductor posts a verify report's card

@@ -8,9 +8,9 @@ Keeps each drive's own records (its plan, its moves, its run record, and what la
 ### Requirement: A drive's state is one branch of its state repository
 Each drive SHALL name one state repository in the teams file, as `state`. The drive SHALL keep its state as files on the branch `<label>/main` of that repository. The branch SHALL hold no other drive's files and SHALL share no history with another drive's branch.
 
-#### Scenario: Willdan's drive
-- **WHEN** the `wldn` drive names `WilldanGroup/crew-state` as its state repository
-- **THEN** its plan, moves and run record are files on the branch `wldn/main` of that repository
+#### Scenario: Wrenley's drive
+- **WHEN** the `wrnl` drive names `WrenleyGroup/crew-state` as its state repository
+- **THEN** its plan, moves and run record are files on the branch `wrnl/main` of that repository
 
 #### Scenario: Two drives of one organisation
 - **WHEN** `madswan` and `swancloud` both name `afterthought/crew-state`
@@ -59,15 +59,15 @@ crew SHALL fetch and push only the branch of the drive a command acts for. A wri
 - **THEN** each write's first push succeeds
 
 #### Scenario: Reading one drive
-- **WHEN** a command reads wldn's plan
-- **THEN** crew fetches `wldn/main` and no other branch
+- **WHEN** a command reads wrnl's plan
+- **THEN** crew fetches `wrnl/main` and no other branch
 
 ### Requirement: A drive's branch is created, and adopts what it had
 `crew state init <label>` SHALL create `<label>/main` in the drive's state repository with an empty plan and an empty moves file. Where a blueprints repo of the drive holds `plan/<label>`, the branch SHALL start from that plan's history, and the moves in the first blueprints repo's `signals/moves.rec` SHALL be copied with the commit they were read at. Run again, it SHALL change nothing.
 
-#### Scenario: Willdan's plan is adopted
-- **WHEN** `crew state init wldn` runs while willdan-blueprints holds `plan/wldn` and two moves
-- **THEN** `wldn/main` holds the same bolts and units, its history reaches back to the plan's first commit, and `moves.rec` holds both moves
+#### Scenario: Wrenley's plan is adopted
+- **WHEN** `crew state init wrnl` runs while wrenley-blueprints holds `plan/wrnl` and two moves
+- **THEN** `wrnl/main` holds the same bolts and units, its history reaches back to the plan's first commit, and `moves.rec` holds both moves
 
 #### Scenario: A drive with two plans
 - **WHEN** `crew state init madswan` runs while afterthought/blueprints and agentplot/blueprints each hold `plan/madswan`
@@ -78,14 +78,14 @@ crew SHALL fetch and push only the branch of the drive a command acts for. A wri
 - **THEN** init is refused, naming it, and nothing is written
 
 #### Scenario: Run twice
-- **WHEN** `crew state init wldn` runs again
+- **WHEN** `crew state init wrnl` runs again
 - **THEN** nothing is written, and it says the branch exists and at which commit
 
 ### Requirement: A drive's state is plain files anyone with access can read
 A clone of a drive's branch SHALL be recutils files that `recsel` and `recfix` read with no crew command, and each commit's subject SHALL say what the write did and who asked.
 
 #### Scenario: Reading with recutils
-- **WHEN** the user clones the branch `wldn/main` and runs `recsel -t Unit plan.rec`
+- **WHEN** the user clones the branch `wrnl/main` and runs `recsel -t Unit plan.rec`
 - **THEN** the plan's units are printed
 
 ### Requirement: A runner's branch that can't be read hides only the work no runner crew read has taken
@@ -154,22 +154,22 @@ crew SHALL read a preview request's answer from the runner on the host it names 
 Each commit crew makes on a drive's branch SHALL name, in a `Crew-Entry:` trailer, each run-record entry it adds to `runs/<host>/<day>.rec`. An act's commit, such as a plan write, SHALL add the entry of that act and of each act it holds, and no other entry. A commit holding an entry alone, for an act that wrote no commit on the branch, SHALL add that entry and change no other file.
 
 #### Scenario: From a commit to its entry
-- **WHEN** a plan write's commit on `wldn/main` is read
-- **THEN** each of its `Crew-Entry` ids is the `Id` of an entry that commit adds to its host's `runs/<host>/<day>.rec`, the write's own entry among them, and none of those entries names a commit of `wldn/main`
+- **WHEN** a plan write's commit on `wrnl/main` is read
+- **THEN** each of its `Crew-Entry` ids is the `Id` of an entry that commit adds to its host's `runs/<host>/<day>.rec`, the write's own entry among them, and none of those entries names a commit of `wrnl/main`
 
 #### Scenario: An approval's one commit
 - **WHEN** `crew plan approve` applies a proposal that adds a unit to the queue
 - **THEN** its one commit adds the `plan.approve` entry and the `unit.add` entry, and names both in its `Crew-Entry` trailers
 
 #### Scenario: An entry's own commit
-- **WHEN** the commit that adds a tell's entry on `wldn/main` is read
+- **WHEN** the commit that adds a tell's entry on `wrnl/main` is read
 - **THEN** its `Crew-Entry` id is the `Id` of the entry it adds to `runs/<host>/<day>.rec`, its subject ends with ` (<agent>)`, and it changes no other file
 
 ### Requirement: Every plan write is an act whose entry is pushed before it returns
 Every plan write SHALL be an act. Its entry SHALL be in the write's own commit, added to its host's `runs/<host>/<day>.rec` beside the plan's change and made again on each replay. Once its push is accepted, the write SHALL append the entry to the host's own file. crew SHALL refuse a write that names no act before it reads or pushes anything, since its commit would name an entry nothing writes.
 
 #### Scenario: Once a write returns
-- **WHEN** a plan write on `wldn/main` returns, its push accepted
+- **WHEN** a plan write on `wrnl/main` returns, its push accepted
 - **THEN** the branch's tip is the write's commit, which holds the plan's change and the write's entry in `runs/<host>/<day>.rec`, and the host's own file holds the same entry
 
 #### Scenario: A write applied again
@@ -390,8 +390,8 @@ Where the main-level host is the host crew runs on and its teams file names the 
 - **THEN** weir is a kit deneb keeps, at the file's `checkout` and `dir`
 
 #### Scenario: Another host's kit
-- **WHEN** crew runs on deneb, its teams file names `WilldanGroup/atlas-kit` in `repositories`, and wldn's main level runs on chuck-herdr-alpha, wldn's folder being `/workspace` and its `repos` listing atlas-kit
-- **THEN** wldn's atlas-kit is read in `/workspace/atlas-kit/main` on chuck-herdr-alpha, since deneb's file names deneb's repositories alone
+- **WHEN** crew runs on deneb, its teams file names `WrenleyGroup/atlas-kit` in `repositories`, and wrnl's main level runs on chuck-herdr-alpha, wrnl's folder being `/workspace` and its `repos` listing atlas-kit
+- **THEN** wrnl's atlas-kit is read in `/workspace/atlas-kit/main` on chuck-herdr-alpha, since deneb's file names deneb's repositories alone
 
 ### Requirement: Work on a kit the main-level host keeps none or two of is refused
 What comes before a runner takes a kit's work SHALL be refused, naming the host and the kit, where the main-level host keeps none or keeps two repositories by the kit's name, counting those its teams file names with those its drives' `repos` list. A refusal for a kit the host keeps none of SHALL also name `crew kit rename <kit> <new>` as the way on for a kit renamed on its host.
@@ -423,12 +423,12 @@ A bolt's start SHALL be none of what comes before a runner takes a kit's work: i
 A decision SHALL read a drive's branch at its tip, whatever entries the commits there name, and no command SHALL say it read the branch below its tip. An older crew wrote a commit in two steps: the act's commit names an entry, and the next commit adds it. Such a commit SHALL be read at the tip like any other. Its entry SHALL join the run record when it reaches the branch.
 
 #### Scenario: A write whose entry has not arrived
-- **WHEN** `wldn/main` holds a write by `swb-1-conductor`, made by an older crew, whose entry the branch lacks, and the planner's proposal 6 was written after it
+- **WHEN** `wrnl/main` holds a write by `swb-1-conductor`, made by an older crew, whose entry the branch lacks, and the planner's proposal 6 was written after it
 - **THEN** `crew plan proposed 6` prints proposal 6, and nothing it prints says the branch was read below its tip
 
 #### Scenario: The entry arrives later
 - **WHEN** that write's entry reaches the branch as its own commit
-- **THEN** `crew events --label wldn` prints it in time order with the rest
+- **THEN** `crew events --label wrnl` prints it in time order with the rest
 
 ### Requirement: A stopped fetch of a drive's branch fails the read
 A fetch of a drive's branch that is stopped at its limit SHALL refuse the read at once. The refusal SHALL name the branch, the repository and the stopped try. The fetch SHALL not be tried again for a lock, and SHALL not be read as a branch the repository lacks, whatever git wrote before it was stopped.

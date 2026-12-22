@@ -45,15 +45,15 @@ One HTML file: a `<script type="application/json">` block with nodes, edges, his
 Layout:
 
 ```
- as of 2026-10-09 14:02Z · wldn/main 4119bf2 · mac-studio did not answer
+ as of 2026-10-09 14:02Z · wrnl/main 4119bf2 · mac-studio did not answer
  ┌ Signals ──┐ ┌ Agenda ───┐ ┌ Proposals ┐ ┌ Units ────┐ ┌ Bolts ────┐
  │ ▪ …       │─│ 8 plan    │─│ 3 approved│─│ cfn-nag…  │─│ cfn-checks│
  │ ▪ …       │─│ 7 design  │ │           │ │ devenv-…  │ │ smoke-2   │
  └───────────┘ └───────────┘ └───────────┘ └───────────┘ └───────────┘
  timeline ▁▂▁▁▅▂▁▁▁▃▁
  ┌ selected: unit cfn-nag-security-check ─────────────────────────────┐
- │ 10-06 14:02  plan.propose  wldn-planner  chuck-herdr-alpha  4119bf2 │
- │ 10-06 14:10  plan.approve  wldn-planner  …   zoe 7be1…              │
+ │ 10-06 14:02  plan.propose  wrnl-planner  chuck-herdr-alpha  4119bf2 │
+ │ 10-06 14:10  plan.approve  wrnl-planner  …   zoe 7be1…              │
  └─────────────────────────────────────────────────────────────────────┘
 ```
 

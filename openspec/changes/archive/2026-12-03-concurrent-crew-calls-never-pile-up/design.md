@@ -8,13 +8,13 @@ Every state write goes through `plan.land`. It makes the commit or chain (`make(
 
 | File | Size | Records | Whole | In parts of 200 |
 |---|---|---|---|---|
-| wldn day 2026-11-13 | 1.6 MB | 3,676 | 2.7 s | 2.2 s |
+| wrnl day 2026-11-13 | 1.6 MB | 3,676 | 2.7 s | 2.2 s |
 | agentplot `requests.rec` | 700 KB | 2,897 | 55 s | 1.3 s |
 | boomdrive runner `places.rec` | 19 MB | | 6.5 s | |
 
 recfix is linear on a day's file. It is not linear on `requests.rec`: 200 requests take 0.12 s, 1,000 take 5.6 s and 2,897 take 55 s. A record's check needs only its record set's descriptor, except `%key`, whose value must be unique across the set.
 
-wldn-design's reading of chuck-herdr-alpha the same day: a `crew tell` whose message had arrived ran one recfix child after another for 4 to 92 minutes. `record.reach` hands `land` a chain of every entry the host kept, one commit each, and `land` checked each commit's whole day file and made the chain again on each refused push.
+wrnl-design's reading of chuck-herdr-alpha the same day: a `crew tell` whose message had arrived ran one recfix child after another for 4 to 92 minutes. `record.reach` hands `land` a chain of every entry the host kept, one commit each, and `land` checked each commit's whole day file and made the chain again on each refused push.
 
 The brief: concurrent writes to one drive's state are taken one at a time, each write checks only the records it changes, a read never waits behind a write, and no call runs unbounded.
 
@@ -57,7 +57,7 @@ For every record the write touched, the verdict is the one the whole file gives.
 
 ### 4. A read checks each blob once per host, whoever reads it first
 
-afterthought-design's reading of chuck-herdr-alpha the same day: about 37 recfix at once, load near 100, wldn's branch moving 43 times in two hours. `plan.read` checked `plan.rec` whole at every read, every write's make among them, wherever the host's follower had not kept that blob as passing. `plan.runners` checked each runner's files whole at every read. Every write moved the tip, so the follower missed, and its refresh did not finish under load, so every call checked the files itself.
+afterthought-design's reading of chuck-herdr-alpha the same day: about 37 recfix at once, load near 100, wrnl's branch moving 43 times in two hours. `plan.read` checked `plan.rec` whole at every read, every write's make among them, wherever the host's follower had not kept that blob as passing. `plan.runners` checked each runner's files whole at every read. Every write moved the tip, so the follower missed, and its refresh did not finish under load, so every call checked the files itself.
 
 `read_checked(repo, ref, path, text)` computes the text's git blob id in Python, with no process, and looks for its mark under `~/.cache/crew/passed/<repo>/`. A blob some command of the host found passing is never checked again, by any read, at any tip. The first command to read a new blob takes that blob's lock (`first_reader`). It checks the blob through `file_check` against the text of the newest blob of the same branch's path that passed here (`<ref>--<path>.last`), which crew's cache holds, so only the records changed since are given to recfix. Then it writes the mark and the newest pointer. Any other command reading the same blob meanwhile waits for the lock, `FIRST_WAIT` (30 s) at most, then finds the mark. One that waited the whole time checks the blob itself rather than wait on a check that does not end. Where no blob of that path passed, or its text is gone from the cache, the blob is checked whole in parts. `passed_swept` removes marks older than `PASSED_DAYS` (2) once a day. A tip that old is read again by the records changed since the newest that passed.
 

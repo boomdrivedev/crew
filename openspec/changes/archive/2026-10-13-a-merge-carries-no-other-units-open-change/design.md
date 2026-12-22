@@ -2,7 +2,7 @@
 
 ## Context
 
-A unit's or chore's merge submits its branch to its bolt through sluice (`teams.5`), and its merge stage archives a unit's own change first (`teams.17`, record 0006). A branch can hold another unit's work: a dependent's place takes its `After` units' heads (`plan.13`), a later unit merges an earlier one's branch to settle a forecast (`teams.13`), and, as wldn's dependency did on 2026-10-13, a unit can merge one it should not. Nothing checked what a merge carried, so a unit's change reached the bolt open inside another's merge, and its own merge never ran. `teams.17`, amended that day, refuses such a merge before its submission.
+A unit's or chore's merge submits its branch to its bolt through sluice (`teams.5`), and its merge stage archives a unit's own change first (`teams.17`, record 0006). A branch can hold another unit's work: a dependent's place takes its `After` units' heads (`plan.13`), a later unit merges an earlier one's branch to settle a forecast (`teams.13`), and, as wrnl's dependency did on 2026-10-13, a unit can merge one it should not. Nothing checked what a merge carried, so a unit's change reached the bolt open inside another's merge, and its own merge never ran. `teams.17`, amended that day, refuses such a merge before its submission.
 
 The rules this rests on: `teams.5`, `teams.13`, `teams.17`, `plan.11`, `plan.13`, `read.1`, `code.7`, `tests.4`, `tests.11`. Pages whose area this touches: `plan.md`, `teams.md`, `briefs.md`, `docs.md`.
 

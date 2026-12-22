@@ -22,52 +22,52 @@ def post(key, by, card, at="2026-10-12T10:00:00Z", **more):
     return dict(Act="card.post", Key=key, By=by, Card=card, At=at, **more)
 
 
-def close(card, by="wldn-ops", **more):
+def close(card, by="wrnl-ops", **more):
     return dict(Act="card.close", Card=card, By=by, **more)
 
 
 # --------------------------------------------------------------------------------------- the card a key names
 
 def test_the_card_a_key_names_is_the_agents_newest_post_under_it():
-    entries = [post("land/b1/abc1234", "wldn-ops", "req_a"),
-               post("land/b1/abc1234", "wldn-ops", "req_b")]
-    assert cards.card_under(entries, "land/b1/abc1234", "wldn-ops") == "req_b"
+    entries = [post("land/b1/abc1234", "wrnl-ops", "req_a"),
+               post("land/b1/abc1234", "wrnl-ops", "req_b")]
+    assert cards.card_under(entries, "land/b1/abc1234", "wrnl-ops") == "req_b"
 
 
 def test_a_closed_card_is_no_longer_held():
-    entries = [post("land/b1/abc1234", "wldn-ops", "req_a"), close("req_a")]
-    assert cards.card_under(entries, "land/b1/abc1234", "wldn-ops") is None
+    entries = [post("land/b1/abc1234", "wrnl-ops", "req_a"), close("req_a")]
+    assert cards.card_under(entries, "land/b1/abc1234", "wrnl-ops") is None
 
 
 def test_another_agents_card_under_the_same_key_is_not_this_ones():
-    entries = [post("land/b1/abc1234", "wldn-planner", "req_a")]
-    assert cards.card_under(entries, "land/b1/abc1234", "wldn-ops") is None
+    entries = [post("land/b1/abc1234", "wrnl-planner", "req_a")]
+    assert cards.card_under(entries, "land/b1/abc1234", "wrnl-ops") is None
 
 
 def test_a_refused_post_or_close_holds_nothing_and_closes_nothing():
-    entries = [post("land/b1/abc1234", "wldn-ops", "req_a"),
-               post("land/b1/abc1234", "wldn-ops", None, Refused="Pending You refused post_request: x"),
+    entries = [post("land/b1/abc1234", "wrnl-ops", "req_a"),
+               post("land/b1/abc1234", "wrnl-ops", None, Refused="Pending You refused post_request: x"),
                close("req_a", Refused="Pending You refused cancel_request: y")]
-    assert cards.card_under(entries, "land/b1/abc1234", "wldn-ops") == "req_a"
+    assert cards.card_under(entries, "land/b1/abc1234", "wrnl-ops") == "req_a"
 
 
 def test_a_close_of_an_older_card_leaves_the_newer_held():
-    entries = [post("land/b1/abc1234", "wldn-ops", "req_a"), post("land/b1/abc1234", "wldn-ops", "req_b"),
+    entries = [post("land/b1/abc1234", "wrnl-ops", "req_a"), post("land/b1/abc1234", "wrnl-ops", "req_b"),
                close("req_a")]
-    assert cards.card_under(entries, "land/b1/abc1234", "wldn-ops") == "req_b"
+    assert cards.card_under(entries, "land/b1/abc1234", "wrnl-ops") == "req_b"
 
 
 def test_crew_sets_the_key_the_session_and_the_area():
     card = {"kind": "choice", "title": "Which fix for v1?", "options": [{"id": "a", "label": "A"}, {"id": "b", "label": "B"}]}
-    got = cards.post_args(card, "land/b1/abc1234", "wldn-ops", "chuck-herdr-alpha", "/w/places/v1", "prj_kit")
+    got = cards.post_args(card, "land/b1/abc1234", "wrnl-ops", "chuck-herdr-alpha", "/w/places/v1", "prj_kit")
     assert got == dict(card, idempotencyKey="land/b1/abc1234", areaId="prj_kit",
-                       session={"label": "wldn-ops", "machine": "chuck-herdr-alpha", "cwd": "/w/places/v1"})
+                       session={"label": "wrnl-ops", "machine": "chuck-herdr-alpha", "cwd": "/w/places/v1"})
 
 
 # -------------------------------------------------------------------------------------------- where it goes
 
 @pytest.mark.parametrize("url, remote", [
-    ("https://github.com/WilldanGroup/switchboard-kit.git", "github.com/WilldanGroup/switchboard-kit"),
+    ("https://github.com/WrenleyGroup/switchboard-kit.git", "github.com/WrenleyGroup/switchboard-kit"),
     ("git@github.com:afterthought/crew.git", "github.com/afterthought/crew"),
     ("ssh://git@github.com:22/afterthought/crew", "github.com/afterthought/crew"),
     ("https://github.com/afterthought/crew/", "github.com/afterthought/crew"),
@@ -93,14 +93,14 @@ def test_no_area_is_taken_when_match_area_says_create_or_names_none(matched):
 
 
 def test_the_kits_area_is_made_under_its_key_in_the_drives_group():
-    got = cards.create_area_args("github.com/WilldanGroup/switchboard-kit", "wldn", {"proposedTint": "sage"})
-    assert got == {"idempotencyKey": "create-area:WilldanGroup/switchboard-kit", "name": "switchboard-kit",
-                   "description": "What crew's agents ask about switchboard-kit.", "tint": "sage", "group": "wldn",
-                   "repo": {"remote": "github.com/WilldanGroup/switchboard-kit"}}
+    got = cards.create_area_args("github.com/WrenleyGroup/switchboard-kit", "wrnl", {"proposedTint": "sage"})
+    assert got == {"idempotencyKey": "create-area:WrenleyGroup/switchboard-kit", "name": "switchboard-kit",
+                   "description": "What crew's agents ask about switchboard-kit.", "tint": "sage", "group": "wrnl",
+                   "repo": {"remote": "github.com/WrenleyGroup/switchboard-kit"}}
 
 
 def test_an_unknown_tint_is_sky():
-    assert cards.create_area_args("github.com/a/b", "wldn", {"proposedTint": "teal"})["tint"] == "sky"
+    assert cards.create_area_args("github.com/a/b", "wrnl", {"proposedTint": "teal"})["tint"] == "sky"
 
 
 # --------------------------------------------------------------------------------------- reading a reply
@@ -171,7 +171,7 @@ def test_a_lost_card_is_posted_again_under_its_key_by_the_rails_next_read():
     assert said.startswith("card req_old under land/b1 is lost to its owner (Pending You: \"Not found: request:req_old.\")")
     assert said.endswith("the rail's next read posts it again under its key, its summary saying an older copy is dead and "
                          "to dismiss it in the app")
-    assert cards.lost_said("ask/wldn-ops/hold", "req_q", "Not found.").endswith(
+    assert cards.lost_said("ask/wrnl-ops/hold", "req_q", "Not found.").endswith(
         "Ask it again if it still matters, saying in it that an older copy is dead and to dismiss it in the app")
 
 
@@ -217,11 +217,11 @@ import plan  # noqa: E402
 def kits(monkeypatch):
     """Each drive's kits as its plan and landings name them (plan.kits_read), with no branch read; and the rail's
     sweep reading no landing here (plan.reap_judged, the landing tests')."""
-    monkeypatch.setattr(plan, "kits_read", lambda fleet, label: {"swancloud": ["crew"], "wldn": ["switchboard-kit"]}.get(label, []))
+    monkeypatch.setattr(plan, "kits_read", lambda fleet, label: {"swancloud": ["crew"], "wrnl": ["switchboard-kit"]}.get(label, []))
     monkeypatch.setattr(plan, "reap_judged", lambda fleet, label, landings: None)
 
 
-WHERE = ("/kit/main", "github.com/WilldanGroup/switchboard-kit")
+WHERE = ("/kit/main", "github.com/WrenleyGroup/switchboard-kit")
 FACTS = dict(bolt="b1", kit="switchboard-kit", units=["v1"], chores=[], batches={"v1": 3}, head="abc1234", at=None, moved=0, pr=None)
 
 
@@ -257,7 +257,7 @@ class Py:
 
 
 class Acts:
-    def __init__(self, answers=None, entries=(), caller="wldn-ops", opening=None, put=None, whole=None):
+    def __init__(self, answers=None, entries=(), caller="wrnl-ops", opening=None, put=None, whole=None):
         self.answers, self.held, self.who, self.opening, self.put_said = dict(answers or {}), list(entries), caller, opening, put
         self.whole = None if whole is None else list(whole)  # the host's whole record, past the days entries holds
         self.calls, self.emitted, self.told, self.puts, self.names, self.read_whole = [], [], [], [], [], 0
@@ -310,31 +310,31 @@ POSTED = {"requestId": "req_c1", "url": "https://www.pendingyou.com/app/r/req_c1
 
 
 def act_post(acts):
-    return plan.row_card_post(None, "wldn", "wldn-ops", cards.landing_card, FACTS, WHERE, acts)
+    return plan.row_card_post(None, "wrnl", "wrnl-ops", cards.landing_card, FACTS, WHERE, acts)
 
 
 def test_a_card_is_posted_in_its_owners_name_under_its_rows_key_filed_in_its_kit_and_recorded_on_its_row(capsys):
     acts = Acts({"match_area": (MATCHED, None), "post_request": (POSTED, None)})
     assert act_post(acts) == "req_c1"
-    assert acts.names == ["wldn-ops"]
+    assert acts.names == ["wrnl-ops"]
     assert [t for t, _ in acts.calls] == ["match_area", "post_request"]
     sent = acts.calls[1][1]
     assert (sent["idempotencyKey"], sent["areaId"], sent["session"]) == (
-        "land/b1@wldn", "prj_kit", {"label": "wldn-ops", "machine": "chuck-herdr-alpha", "cwd": "/kit/main"})
+        "land/b1@wrnl", "prj_kit", {"label": "wrnl-ops", "machine": "chuck-herdr-alpha", "cwd": "/kit/main"})
     assert sent["approve"]["risk"] == "high"
-    assert acts.emitted == [dict(Act="card.post", On=["bolt/b1"], by="wldn-ops", Card="req_c1", Key="land/b1", Head="abc1234",
-                                 Revision=1, label="wldn")]
+    assert acts.emitted == [dict(Act="card.post", On=["bolt/b1"], by="wrnl-ops", Card="req_c1", Key="land/b1", Head="abc1234",
+                                 Revision=1, label="wrnl")]
     assert capsys.readouterr().out == ("card land/b1: req_c1 https://www.pendingyou.com/app/r/req_c1\n"
-                                       "call get_request (requestId req_c1, name wldn-ops)\n")
+                                       "call get_request (requestId req_c1, name wrnl-ops)\n")
     assert acts.told == []
 
 
 def test_a_card_raised_outside_its_owners_turn_is_told_to_its_owner_with_the_line_that_adopts_it(capsys):
     acts = Acts({"match_area": (MATCHED, None), "post_request": (POSTED, None)}, caller="chuck@chuck-herdr-alpha")
     act_post(acts)
-    assert acts.told == [("wldn-ops", "Your card land/b1 is up for the user: call get_request (requestId req_c1, "
-                                             "name wldn-ops), to hear their answer.")]
-    assert "told wldn-ops: call get_request (requestId req_c1, name wldn-ops)" in capsys.readouterr().out
+    assert acts.told == [("wrnl-ops", "Your card land/b1 is up for the user: call get_request (requestId req_c1, "
+                                             "name wrnl-ops), to hear their answer.")]
+    assert "told wrnl-ops: call get_request (requestId req_c1, name wrnl-ops)" in capsys.readouterr().out
 
 
 def test_the_first_card_in_a_kit_makes_its_area_under_the_kits_key_in_the_drives_group():
@@ -342,14 +342,14 @@ def test_the_first_card_in_a_kit_makes_its_area_under_the_kits_key_in_the_drives
                  "create_area": ({"areaId": "prj_new"}, None), "post_request": (POSTED, None)})
     act_post(acts)
     made = acts.calls[1]
-    assert made[0] == "create_area" and (made[1]["idempotencyKey"], made[1]["group"]) == ("create-area:WilldanGroup/switchboard-kit", "wldn")
+    assert made[0] == "create_area" and (made[1]["idempotencyKey"], made[1]["group"]) == ("create-area:WrenleyGroup/switchboard-kit", "wrnl")
     assert acts.calls[2][1]["areaId"] == "prj_new"
 
 
 def test_pending_you_refusing_the_card_is_said_in_its_words_recorded_and_refuses_nothing_of_the_event(capsys):
     acts = Acts({"match_area": (MATCHED, None), "post_request": (None, "Approve requests give their risk in approve.risk.")})
     assert act_post(acts) is None
-    assert acts.emitted == [dict(Act="card.post", On=["bolt/b1"], by="wldn-ops", Key="land/b1", label="wldn",
+    assert acts.emitted == [dict(Act="card.post", On=["bolt/b1"], by="wrnl-ops", Key="land/b1", label="wrnl",
                                  refused="Pending You refused post_request: Approve requests give their risk in approve.risk.")]
     assert "card land/b1 not posted: Pending You refused post_request: Approve requests give their risk in approve.risk." in capsys.readouterr().err
 
@@ -371,38 +371,38 @@ def test_a_reply_naming_no_card_is_recorded_as_unread_never_taken_as_empty():
 def test_a_cards_picture_is_put_to_the_upload_url_its_post_returned_with_its_content_type(capsys):
     case = "One more unit."
     facts = dict(n=4, state="open", case=case, before=plan.Plan(PLAN), after=plan.Plan(PLAN_AFTER),
-                 argvs=[plan.do_args("wldn", 'unit add g-one "One unit." --repo switchboard-kit')])
+                 argvs=[plan.do_args("wrnl", 'unit add g-one "One unit." --repo switchboard-kit')])
     up = dict(POSTED, uploads=[{"title": "The change, once approved", "uploadUrl": "https://up.example/p", "expiresAt": "x"}])
-    acts = Acts({"match_area": (MATCHED, None), "post_request": (up, None)}, caller="wldn-planner")
-    plan.row_card_post(None, "wldn", "wldn-planner", cards.proposal_card, facts, WHERE, acts)
+    acts = Acts({"match_area": (MATCHED, None), "post_request": (up, None)}, caller="wrnl-planner")
+    plan.row_card_post(None, "wrnl", "wrnl-planner", cards.proposal_card, facts, WHERE, acts)
     assert acts.puts and acts.puts[0][0] == "https://up.example/p" and acts.puts[0][2] == "image/png" and acts.puts[0][1] > 1000
-    acts = Acts({"match_area": (MATCHED, None), "post_request": (POSTED, None)}, caller="wldn-planner")
-    plan.row_card_post(None, "wldn", "wldn-planner", cards.proposal_card, facts, WHERE, acts)
+    acts = Acts({"match_area": (MATCHED, None), "post_request": (POSTED, None)}, caller="wrnl-planner")
+    plan.row_card_post(None, "wrnl", "wrnl-planner", cards.proposal_card, facts, WHERE, acts)
     assert "its picture did not reach the card: Pending You gave no upload URL for it" in capsys.readouterr().err
 
 
-HELD = [dict(Act="card.post", Key="land/b1", By="wldn-ops", Card="req_c1")]
+HELD = [dict(Act="card.post", Key="land/b1", By="wrnl-ops", Card="req_c1")]
 
 
 def test_a_change_goes_to_the_owners_card_at_the_version_pending_you_reports_with_its_note(capsys):
     acts = Acts({"get_request": ({"status": "pending", "version": 3}, None), "update_request": ({"version": 4}, None)}, entries=HELD)
-    assert plan.row_card_change(None, "wldn", "wldn-ops", cards.landing_card, FACTS, "Head is now abc1234", WHERE, acts) == "req_c1"
+    assert plan.row_card_change(None, "wrnl", "wrnl-ops", cards.landing_card, FACTS, "Head is now abc1234", WHERE, acts) == "req_c1"
     tool, sent = acts.calls[1]
     assert tool == "update_request" and (sent["requestId"], sent["name"], sent["expectedVersion"], sent["changeNote"]) == (
-        "req_c1", "wldn-ops", 3, "Head is now abc1234")
+        "req_c1", "wrnl-ops", 3, "Head is now abc1234")
     assert "kind" not in sent and "idempotencyKey" not in sent
-    assert acts.emitted == [dict(Act="card.update", On=["bolt/b1"], by="wldn-ops", Card="req_c1", Key="land/b1", Head="abc1234",
-                                 label="wldn")]
+    assert acts.emitted == [dict(Act="card.update", On=["bolt/b1"], by="wrnl-ops", Card="req_c1", Key="land/b1", Head="abc1234",
+                                 label="wrnl")]
     assert capsys.readouterr().out == "card land/b1: req_c1 changed, now version 4\n"
 
 
 def test_a_change_that_finds_its_card_not_found_posts_it_again_saying_the_older_copy_is_dead():
     acts = Acts({"get_request": (None, "Not found: request:req_c1."), "match_area": (MATCHED, None),
                  "post_request": (dict(POSTED, requestId="req_c2"), None)}, entries=HELD)
-    assert plan.row_card_change(None, "wldn", "wldn-ops", cards.landing_card, FACTS, "x note", WHERE, acts) == "req_c2"
+    assert plan.row_card_change(None, "wrnl", "wrnl-ops", cards.landing_card, FACTS, "x note", WHERE, acts) == "req_c2"
     assert [(e["Act"], e.get("State"), e.get("Card")) for e in acts.emitted] == [("card.close", "lost", "req_c1"), ("card.post", None, "req_c2")]
     assert acts.calls[-1][1]["summary"].startswith(cards.DEAD)
-    assert (acts.calls[-1][1]["idempotencyKey"], acts.emitted[-1]["Key"]) == ("land/b1@wldn:2", "land/b1")
+    assert (acts.calls[-1][1]["idempotencyKey"], acts.emitted[-1]["Key"]) == ("land/b1@wrnl:2", "land/b1")
 
 
 ANSWERED = {"status": "answered", "turn": "agent", "version": 3}
@@ -412,12 +412,12 @@ MOVED = {"approved": "0123abc" + "0" * 33}  # the head the user approved, before
 def test_a_change_to_a_card_the_user_answered_asking_anew_acks_it_with_the_note_and_posts_the_new_version_following_it(capsys):
     acts = Acts({"get_request": (ANSWERED, None), "ack_answer": ({"version": 4}, None),
                  "match_area": (MATCHED, None), "post_request": (dict(POSTED, requestId="req_c2"), None)}, entries=HELD)
-    assert plan.row_card_change(None, "wldn", "wldn-ops", cards.landing_card, FACTS, "Head is now abc1234", WHERE, acts,
+    assert plan.row_card_change(None, "wrnl", "wrnl-ops", cards.landing_card, FACTS, "Head is now abc1234", WHERE, acts,
                                 anew=MOVED) == "req_c2"
     assert [t for t, _ in acts.calls] == ["get_request", "ack_answer", "match_area", "post_request"]
-    assert acts.calls[1][1] == {"requestId": "req_c1", "name": "wldn-ops", "expectedVersion": 3, "outcome": "Head is now abc1234"}
+    assert acts.calls[1][1] == {"requestId": "req_c1", "name": "wrnl-ops", "expectedVersion": 3, "outcome": "Head is now abc1234"}
     sent = acts.calls[3][1]
-    assert (sent["idempotencyKey"], sent["follows"], sent["kind"]) == ("land/b1@wldn:2", "req_c1", "approve")
+    assert (sent["idempotencyKey"], sent["follows"], sent["kind"]) == ("land/b1@wrnl:2", "req_c1", "approve")
     opening, _, rest = sent["summary"].partition("\n\n")
     assert re.fullmatch(r"You answered the card before this one, by [0-9-]+ [0-9:]+ UTC: crew holds no record of what you "
                         r"answered\. Since then: head is now abc1234\.", opening)
@@ -426,17 +426,17 @@ def test_a_change_to_a_card_the_user_answered_asking_anew_acks_it_with_the_note_
         ("card.close", "req_c1", "land/b1", "closed", plan.REVISED, None), ("card.post", "req_c2", "land/b1", None, None, "abc1234")]
     out = capsys.readouterr().out
     assert out.startswith("card land/b1: req_c1 closed, the user having answered it, and its new version follows it\n"
-                          "card land/b1: req_c2 https://") and "call get_request (requestId req_c2, name wldn-ops)" in out
-    after = HELD + [dict(Act="card.close", Card="req_c1", Key="land/b1", By="wldn-ops", State="closed"),
-                    dict(Act="card.post", Key="land/b1", By="wldn-ops", Card="req_c2")]
-    assert cards.card_under(after, "land/b1", "wldn-ops") == "req_c2"
+                          "card land/b1: req_c2 https://") and "call get_request (requestId req_c2, name wrnl-ops)" in out
+    after = HELD + [dict(Act="card.close", Card="req_c1", Key="land/b1", By="wrnl-ops", State="closed"),
+                    dict(Act="card.post", Key="land/b1", By="wrnl-ops", Card="req_c2")]
+    assert cards.card_under(after, "land/b1", "wrnl-ops") == "req_c2"
 
 
 def test_a_close_refused_in_other_words_on_a_card_the_user_answered_posts_nothing_and_names_the_card_and_pending_yous_words(capsys):
     """rail-cards "A refusal in other words is an error naming the card": the card stays open, and the event stands."""
     words = "This request changed since you last read it (it’s at version 4 now). Call get_request, then try again."
     acts = Acts({"get_request": ({"status": "answered", "version": 3}, None), "ack_answer": (None, words)}, entries=HELD)
-    assert plan.row_card_change(None, "wldn", "wldn-ops", cards.landing_card, FACTS, "x note", WHERE, acts, anew=MOVED) is None
+    assert plan.row_card_change(None, "wrnl", "wrnl-ops", cards.landing_card, FACTS, "x note", WHERE, acts, anew=MOVED) is None
     assert [t for t, _ in acts.calls] == ["get_request", "ack_answer"]
     said = f"Pending You refused the close of the card the user answered: {words}"
     assert [(e["Act"], e["Card"], e["Key"], e["refused"]) for e in acts.emitted] == [("card.update", "req_c1", "land/b1", said)]
@@ -462,18 +462,18 @@ def test_an_update_pending_you_refuses_for_a_question_in_its_thread_posts_a_card
     card it follows stays open in the run record as Pending You still holds it, waiting on the user."""
     acts = Acts({"get_request": ({"status": "pending", "version": 3}, None), "update_request": (None, ASKED),
                  "match_area": (MATCHED, None), "post_request": (dict(POSTED, requestId="req_c2"), None)}, entries=HELD)
-    assert plan.row_card_change(None, "wldn", "wldn-ops", cards.landing_card, FACTS, "Head is now abc1234", WHERE, acts) == "req_c2"
+    assert plan.row_card_change(None, "wrnl", "wrnl-ops", cards.landing_card, FACTS, "Head is now abc1234", WHERE, acts) == "req_c2"
     assert [t for t, _ in acts.calls] == ["get_request", "update_request", "match_area", "post_request", "get_request"]
     sent = acts.calls[3][1]
-    assert (sent["idempotencyKey"], sent["follows"], sent["kind"]) == ("land/b1@wldn:2", "req_c1", "approve")
-    assert acts.calls[4][1] == {"requestId": "req_c1", "name": "wldn-ops"}  # the card it follows, read once it is posted
+    assert (sent["idempotencyKey"], sent["follows"], sent["kind"]) == ("land/b1@wrnl:2", "req_c1", "approve")
+    assert acts.calls[4][1] == {"requestId": "req_c1", "name": "wrnl-ops"}  # the card it follows, read once it is posted
     said = f"Pending You refused the change: {ASKED}"
     assert [(e["Act"], e["Card"], e["Key"], e.get("refused")) for e in acts.emitted] == [
         ("card.update", "req_c1", "land/b1", said), ("card.post", "req_c2", "land/b1", None)]
     assert capsys.readouterr().out.startswith(f"card land/b1: req_c1 stays open, and its new version follows it: {said}\n"
                                               "card land/b1: req_c2 https://")
     after = held_after(HELD, acts)
-    assert cards.card_under(after, "land/b1", "wldn-ops") == "req_c2"
+    assert cards.card_under(after, "land/b1", "wrnl-ops") == "req_c2"
     assert [(c["card"], c["state"]) for c in cards.posted_cards(after)] == [("req_c1", None), ("req_c2", None)]
 
 
@@ -483,19 +483,19 @@ def test_a_close_pending_you_refuses_for_a_question_in_its_thread_posts_the_new_
     nothing; the follow-on is posted all the same, opening with their answer."""
     acts = Acts({"get_request": (ANSWERED, None), "ack_answer": (None, ASKED),
                  "match_area": (MATCHED, None), "post_request": (dict(POSTED, requestId="req_c2"), None)}, entries=HELD)
-    assert plan.row_card_change(None, "wldn", "wldn-ops", cards.landing_card, FACTS, "Head is now abc1234", WHERE, acts,
+    assert plan.row_card_change(None, "wrnl", "wrnl-ops", cards.landing_card, FACTS, "Head is now abc1234", WHERE, acts,
                                 anew=MOVED) == "req_c2"
     assert [t for t, _ in acts.calls] == ["get_request", "ack_answer", "reply_in_thread", "get_request", "ack_answer",
                                           "match_area", "post_request", "get_request"]
-    assert acts.calls[2][1] == {"requestId": "req_c1", "name": "wldn-ops", "body": cards.ASKS_NOTHING}
+    assert acts.calls[2][1] == {"requestId": "req_c1", "name": "wrnl-ops", "body": cards.ASKS_NOTHING}
     sent = acts.calls[6][1]
-    assert (sent["idempotencyKey"], sent["follows"]) == ("land/b1@wldn:2", "req_c1")
+    assert (sent["idempotencyKey"], sent["follows"]) == ("land/b1@wrnl:2", "req_c1")
     assert sent["summary"].startswith("You answered the card before this one, by ")
     assert "Its head moved since your approval, from 0123abc to abc1234" in sent["summary"]
     said = f"Pending You refused the close of the card the user answered: {ASKED}"
     assert [(e["Act"], e["Card"], e.get("State"), e.get("refused")) for e in acts.emitted] == [
         ("card.close", "req_c1", None, said), ("card.post", "req_c2", None, None)]
-    assert cards.card_under(held_after(HELD, acts), "land/b1", "wldn-ops") == "req_c2"
+    assert cards.card_under(held_after(HELD, acts), "land/b1", "wrnl-ops") == "req_c2"
 
 
 def test_a_close_refused_for_a_question_goes_through_once_crew_replies_in_words_that_ask_nothing(capsys):
@@ -517,11 +517,11 @@ def test_a_close_refused_for_a_question_goes_through_once_crew_replies_in_words_
         return {"ok": True}, None
     acts = Acts({"get_request": read, "ack_answer": ack, "reply_in_thread": reply,
                  "match_area": (MATCHED, None), "post_request": (dict(POSTED, requestId="req_c2"), None)}, entries=HELD)
-    assert plan.row_card_change(None, "wldn", "wldn-ops", cards.landing_card, FACTS, "Head is now abc1234", WHERE, acts,
+    assert plan.row_card_change(None, "wrnl", "wrnl-ops", cards.landing_card, FACTS, "Head is now abc1234", WHERE, acts,
                                 anew=MOVED) == "req_c2"
     assert [t for t, _ in acts.calls] == ["get_request", "ack_answer", "reply_in_thread", "get_request", "ack_answer",
                                           "match_area", "post_request"]
-    assert acts.calls[4][1] == {"requestId": "req_c1", "name": "wldn-ops", "expectedVersion": 5, "outcome": "Head is now abc1234"}
+    assert acts.calls[4][1] == {"requestId": "req_c1", "name": "wrnl-ops", "expectedVersion": 5, "outcome": "Head is now abc1234"}
     assert [(e["Act"], e["Card"], e.get("State"), e.get("Outcome"), "refused" in e) for e in acts.emitted] == [
         ("card.close", "req_c1", "closed", plan.REVISED, False), ("card.post", "req_c2", None, None, False)]
     assert [(c["card"], c["state"]) for c in cards.posted_cards(held_after(HELD, acts))] == [("req_c1", "closed"), ("req_c2", None)]
@@ -533,7 +533,7 @@ def test_a_close_refused_after_crews_reply_is_not_replied_to_again():
     got = dict(ANSWERED, messages=[{"author": "agent", "body": "Will you approve it?"}, {"author": "user", "body": "ok"},
                                    {"author": "agent", "body": cards.ASKS_NOTHING}])
     acts = Acts({"get_request": (got, None), "ack_answer": (None, ASKED)}, entries=HELD)
-    assert plan.card_closed(acts, "wldn", "wldn-ops", "land/b1", "Landed", None) is False
+    assert plan.card_closed(acts, "wrnl", "wrnl-ops", "land/b1", "Landed", None) is False
     assert [t for t, _ in acts.calls] == ["get_request", "ack_answer"]
     assert [(e["Act"], e["Card"], e["refused"]) for e in acts.emitted] == [
         ("card.close", "req_c1", f"Pending You refused the close: {ASKED}")]
@@ -563,7 +563,7 @@ def test_a_refused_card_pending_you_resolves_once_its_follow_on_is_posted_is_rec
         return dict(POSTED, requestId="req_c2"), None
     acts = Acts({"get_request": read, "ack_answer": (None, ASKED), "match_area": (MATCHED, None), "post_request": post_it},
                 entries=HELD)
-    assert plan.row_card_change(None, "wldn", "wldn-ops", cards.landing_card, FACTS, "Head is now abc1234", WHERE, acts,
+    assert plan.row_card_change(None, "wrnl", "wrnl-ops", cards.landing_card, FACTS, "Head is now abc1234", WHERE, acts,
                                 anew=MOVED) == "req_c2"
     assert [(e["Act"], e["Card"], e.get("State"), e.get("Outcome"), e.get("Answer"), "refused" in e) for e in acts.emitted] == [
         ("card.close", "req_c1", None, None, None, True), ("card.post", "req_c2", None, None, None, False),
@@ -571,7 +571,7 @@ def test_a_refused_card_pending_you_resolves_once_its_follow_on_is_posted_is_rec
     assert "card land/b1: req_c1 picked up in Pending You by req_c2, which follows it" in capsys.readouterr().out
 
 
-REFUSED_CLOSE = HELD + [dict(Act="card.close", Card="req_c1", Key="land/b1", By="wldn-ops",
+REFUSED_CLOSE = HELD + [dict(Act="card.close", Card="req_c1", Key="land/b1", By="wrnl-ops",
                              Refused=f"Pending You refused the close: {ASKED}")]
 
 
@@ -581,17 +581,17 @@ def test_a_card_built_to_follow_the_card_whose_close_was_refused_for_a_question_
     acts = Acts({"get_request": (ANSWERED, None), "match_area": (MATCHED, None),
                  "post_request": (dict(POSTED, requestId="req_c2"), None)}, entries=REFUSED_CLOSE)
     facts = dict(FACTS, follows="req_c1")
-    assert plan.row_card_change(None, "wldn", "wldn-ops", cards.landing_card, facts, "Landed", WHERE, acts, since=["Landed."]) == "req_c2"
+    assert plan.row_card_change(None, "wrnl", "wrnl-ops", cards.landing_card, facts, "Landed", WHERE, acts, since=["Landed."]) == "req_c2"
     assert [t for t, _ in acts.calls] == ["get_request", "match_area", "post_request", "get_request"]
-    assert (acts.calls[2][1]["idempotencyKey"], acts.calls[2][1]["follows"]) == ("land/b1@wldn:2", "req_c1")
+    assert (acts.calls[2][1]["idempotencyKey"], acts.calls[2][1]["follows"]) == ("land/b1@wrnl:2", "req_c1")
     assert [(e["Act"], e["Card"]) for e in acts.emitted] == [("card.post", "req_c2")]
-    assert plan.follow_owed(acts, "wldn", "wldn-ops", "land/b1") == "req_c1"
+    assert plan.follow_owed(acts, "wrnl", "wrnl-ops", "land/b1") == "req_c1"
 
 
 @pytest.mark.parametrize("entries", [HELD, HELD + [dict(REFUSED_CLOSE[-1], Refused="Pending You refused the close: Too many requests.")]])
 def test_a_card_whose_close_went_through_or_was_refused_in_other_words_is_followed_by_nothing_owed(entries):
     acts = Acts(entries=entries)
-    assert plan.follow_owed(acts, "wldn", "wldn-ops", "land/b1") is None
+    assert plan.follow_owed(acts, "wrnl", "wrnl-ops", "land/b1") is None
 
 
 @pytest.mark.parametrize("words, asked", [
@@ -635,7 +635,7 @@ def test_a_change_to_a_card_the_user_answered_that_asks_nothing_anew_leaves_it_a
     preview's end and a reading's new link change what it offers, not what it asked, so it is neither acked, closed nor
     followed, nothing is recorded, and the approval goes on to ops (plan.16)."""
     acts = Acts({"get_request": (dict(ANSWERED, status=status), None)}, entries=HELD)
-    assert plan.row_card_change(None, "wldn", "wldn-ops", cards.landing_card, FACTS, note, WHERE, acts) == "req_c1"
+    assert plan.row_card_change(None, "wrnl", "wrnl-ops", cards.landing_card, FACTS, note, WHERE, acts) == "req_c1"
     assert [t for t, _ in acts.calls] == ["get_request"] and acts.emitted == [] and acts.told == []
     assert capsys.readouterr().out == "card land/b1: req_c1 is left as it is: the user has answered it\n"
 
@@ -645,7 +645,7 @@ def test_a_card_pending_you_ended_after_the_users_answer_asking_anew_is_recorded
     the head: the card is recorded closed as Pending You ended it, and the new card follows it, saying so."""
     acts = Acts({"get_request": (dict(ANSWERED, status="resolved"), None), "match_area": (MATCHED, None),
                  "post_request": (dict(POSTED, requestId="req_c2"), None)}, entries=HELD)
-    assert plan.row_card_change(None, "wldn", "wldn-ops", cards.landing_card, FACTS, "Its head is now abc1234", WHERE, acts,
+    assert plan.row_card_change(None, "wrnl", "wrnl-ops", cards.landing_card, FACTS, "Its head is now abc1234", WHERE, acts,
                                 anew={"approved": ""}) == "req_c2"
     assert [t for t, _ in acts.calls] == ["get_request", "match_area", "post_request"]
     sent = acts.calls[2][1]
@@ -658,21 +658,21 @@ def test_a_card_pending_you_ended_after_the_users_answer_asking_anew_is_recorded
 
 @pytest.mark.parametrize("entries, head, anew", [
     ([], "abc1234", None),
-    ([post("land/b1", "wldn-ops", "req_c1", Head="abc1234")], "abc1234", None),
-    ([post("land/b1", "wldn-ops", "req_c1", Head="0123abc")], "abc1234", {"approved": "0123abc"}),
-    ([post("land/b1", "wldn-ops", "req_c1")], "abc1234", {"approved": ""}),
-    ([post("land/b1", "wldn-ops", "req_c1", Head="0123abc"), dict(Act="card.update", Card="req_c1", Key="land/b1", Head="abc1234")],
+    ([post("land/b1", "wrnl-ops", "req_c1", Head="abc1234")], "abc1234", None),
+    ([post("land/b1", "wrnl-ops", "req_c1", Head="0123abc")], "abc1234", {"approved": "0123abc"}),
+    ([post("land/b1", "wrnl-ops", "req_c1")], "abc1234", {"approved": ""}),
+    ([post("land/b1", "wrnl-ops", "req_c1", Head="0123abc"), dict(Act="card.update", Card="req_c1", Key="land/b1", Head="abc1234")],
      "abc1234", None),
-    ([post("land/b1", "wldn-ops", "req_c1", Head="0123abc"),
+    ([post("land/b1", "wrnl-ops", "req_c1", Head="0123abc"),
       dict(Act="card.update", Card="req_c1", Key="land/b1", Head="abc1234", Refused="Pending You refused update_request: x")],
      "abc1234", {"approved": "0123abc"}),
-    ([post("land/b1", "wldn-ops", "req_c0", Head="abc1234"), post("land/b1", "wldn-ops", "req_c1", Head="0123abc")],
+    ([post("land/b1", "wrnl-ops", "req_c0", Head="abc1234"), post("land/b1", "wrnl-ops", "req_c1", Head="0123abc")],
      "abc1234", {"approved": "0123abc"})])
 def test_a_card_asks_anew_only_once_the_head_moved_since_the_head_its_last_post_or_change_recorded(entries, head, anew):
     """The head a landing's or a deploy's card asks about is the one its last post or change done recorded, a refused
     change showing the user nothing; a card with none recorded, posted before crew recorded heads, asks anew, since
     crew can't tell which head the user approved (read.1)."""
-    held = cards.card_under(entries, "land/b1", "wldn-ops")
+    held = cards.card_under(entries, "land/b1", "wrnl-ops")
     assert cards.head_anew(entries, held, head) == anew
 
 
@@ -704,15 +704,15 @@ def test_a_post_pending_you_answers_with_the_card_the_record_already_holds_open_
     run record held two posts of it, at 15:24:51Z and 15:24:52Z. Here the other read's post is recorded while this
     one's is asked: this host's record holds nothing under the key until post_request is answered, then that post."""
     acts = Acts({"match_area": (MATCHED, None), "post_request": (POSTED, None)}, caller="chuck@chuck-herdr-alpha")
-    acts.entries = lambda label: [post("land/b1", "wldn-ops", "req_c1")] if any(t == "post_request" for t, _ in acts.calls) else []
+    acts.entries = lambda label: [post("land/b1", "wrnl-ops", "req_c1")] if any(t == "post_request" for t, _ in acts.calls) else []
     assert act_post(acts) == "req_c1"
     assert acts.emitted == [] and acts.told == []
     assert capsys.readouterr().out == ("card land/b1: req_c1 https://www.pendingyou.com/app/r/req_c1, its post recorded already\n"
-                                       "call get_request (requestId req_c1, name wldn-ops)\n")
+                                       "call get_request (requestId req_c1, name wrnl-ops)\n")
 
 
 class TestAStepCardsHeads:
-    """rail-cards "One step for four hosts before the Willdan cutover": a shared step card's post and each change record
+    """rail-cards "One step for four hosts before a client's cutover": a shared step card's post and each change record
     the steps it names, so crew ops settle settles what the user was shown (record 0070, Decision 3)."""
     TO, CHA = "a" * 40, "b" * 40
     HEADS = f"mac-studio@{TO} macbook-pro@{TO} deneb@{TO} chuck-herdr-alpha@{CHA}"
@@ -782,7 +782,7 @@ def test_a_post_whose_read_of_the_card_it_follows_fails_stands_and_says_so(capsy
 @pytest.mark.parametrize("entries, follows", [
     (DEPLOY_HELD, None),
     (DEPLOY_HELD + [dict(Act="card.close", Card="req_d1", Key="deploy/srv", By="swancloud-ops", State="closed")], "req_d1"),
-    ([post("deploy/srv", "wldn-ops", "req_d1")], "req_d1")])
+    ([post("deploy/srv", "wrnl-ops", "req_d1")], "req_d1")])
 def test_a_post_following_nothing_or_a_card_the_record_holds_closed_reads_nothing(entries, follows):
     acts, card = act_follow(({"status": "resolved", "version": 4}, None), entries, follows, ["The deploy ended, and this is its step 1"])
     assert card == "req_s1" and [t for t, _ in acts.calls] == ["match_area", "post_request"]
@@ -818,7 +818,7 @@ MARKED_WORDS = "With questions, each question carries its own highStakes; leave 
 
 
 def marked_post(args):
-    """Pending You's post_request as the Willdan box and deneb met it (2026-11-10, 2026-11-11): a card of questions
+    """Pending You's post_request as a client's machine and deneb met it (2026-11-10, 2026-11-11): a card of questions
     carrying highStakes, on the card or on any question, refused in its words, any other posted."""
     questions = args.get("questions") or []
     if questions and ("highStakes" in args or any("highStakes" in q for q in questions)):
@@ -866,39 +866,39 @@ def test_a_steps_card_pending_you_still_refuses_is_recorded_refused_in_its_words
     assert plan.last_refusal(refused, "op/deneb/20") == f"Pending You refused post_request: {STEP_WORDS}"
 
 
-POST, CLOSE = (lambda card, by="wldn-ops", key="land/b1": dict(Act="card.post", Key=key, By=by, Card=card),
+POST, CLOSE = (lambda card, by="wrnl-ops", key="land/b1": dict(Act="card.post", Key=key, By=by, Card=card),
                lambda card, state="closed": dict(Act="card.close", Card=card, State=state))
 
 
 @pytest.mark.parametrize("entries, asked", [
-    ([], "land/b1@wldn"),
-    ([POST("req_1")], "land/b1@wldn"),
-    ([POST("req_1"), POST("req_1")], "land/b1@wldn"),
-    ([POST("req_1"), CLOSE("req_1", "declined")], "land/b1@wldn:2"),
-    ([POST("req_1"), CLOSE("req_1"), POST("req_2")], "land/b1@wldn:2"),
-    ([POST("req_1"), CLOSE("req_1"), POST("req_2"), CLOSE("req_2", "lost")], "land/b1@wldn:3"),
-    ([POST("req_1", by="wldn-planner"), CLOSE("req_1")], "land/b1@wldn"),
-    ([POST("req_1", key="land/b2"), CLOSE("req_1")], "land/b1@wldn"),
-    ([dict(POST("req_1"), Refused="x"), CLOSE("req_1")], "land/b1@wldn"),
+    ([], "land/b1@wrnl"),
+    ([POST("req_1")], "land/b1@wrnl"),
+    ([POST("req_1"), POST("req_1")], "land/b1@wrnl"),
+    ([POST("req_1"), CLOSE("req_1", "declined")], "land/b1@wrnl:2"),
+    ([POST("req_1"), CLOSE("req_1"), POST("req_2")], "land/b1@wrnl:2"),
+    ([POST("req_1"), CLOSE("req_1"), POST("req_2"), CLOSE("req_2", "lost")], "land/b1@wrnl:3"),
+    ([POST("req_1", by="wrnl-planner"), CLOSE("req_1")], "land/b1@wrnl"),
+    ([POST("req_1", key="land/b2"), CLOSE("req_1")], "land/b1@wrnl"),
+    ([dict(POST("req_1"), Refused="x"), CLOSE("req_1")], "land/b1@wrnl"),
     # req_1's close refused asking for a card that follows it: req_2 follows it under :2, req_1 open in the record
-    ([POST("req_1"), dict(CLOSE("req_1"), Refused=ASKED), POST("req_2")], "land/b1@wldn:2"),
-    ([POST("req_1"), dict(CLOSE("req_1"), Refused=ASKED), POST("req_2"), CLOSE("req_2")], "land/b1@wldn:3"),
+    ([POST("req_1"), dict(CLOSE("req_1"), Refused=ASKED), POST("req_2")], "land/b1@wrnl:2"),
+    ([POST("req_1"), dict(CLOSE("req_1"), Refused=ASKED), POST("req_2"), CLOSE("req_2")], "land/b1@wrnl:3"),
     # a revision Pending You answered with no new card is spent, the card it gave back an earlier one or not
-    ([POST("req_1"), CLOSE("req_1"), dict(POST("req_1"), Refused="x", State=cards.GIVEN)], "land/b1@wldn:3"),
-    ([POST("req_1"), CLOSE("req_1"), dict(POST("req_0"), Refused="x", State=cards.GIVEN)], "land/b1@wldn:3"),
+    ([POST("req_1"), CLOSE("req_1"), dict(POST("req_1"), Refused="x", State=cards.GIVEN)], "land/b1@wrnl:3"),
+    ([POST("req_1"), CLOSE("req_1"), dict(POST("req_0"), Refused="x", State=cards.GIVEN)], "land/b1@wrnl:3"),
     # each post keeps the revision it asked, so the newest carries the key's revision past the cards gone from the days
-    ([dict(POST("req_9"), Revision="9"), CLOSE("req_9")], "land/b1@wldn:10"),
-    ([dict(POST("req_9"), Revision="9")], "land/b1@wldn:9"),
-    ([dict(POST("req_9"), Revision="9"), CLOSE("req_9"), dict(POST("req_8"), Refused="x", State=cards.GIVEN, Revision="12")], "land/b1@wldn:13"),
+    ([dict(POST("req_9"), Revision="9"), CLOSE("req_9")], "land/b1@wrnl:10"),
+    ([dict(POST("req_9"), Revision="9")], "land/b1@wrnl:9"),
+    ([dict(POST("req_9"), Revision="9"), CLOSE("req_9"), dict(POST("req_8"), Refused="x", State=cards.GIVEN, Revision="12")], "land/b1@wrnl:13"),
     # a given back recorded before posts kept their revision: the revision its words name is spent
-    ([dict(POST("req_7"), State=cards.GIVEN, Refused="Pending You gave back req_7, ended already, for land/b1@wldn:7: it is no new card, "
-       "so crew asks under the key's next revision")], "land/b1@wldn:8"),
-    ([dict(POST("req_1"), State=cards.GIVEN, Refused="Pending You gave back req_1, ended already, for land/b1@wldn: it is no new card, "
-       "so crew asks under the key's next revision")], "land/b1@wldn:2"),
-    ([dict(POST("req_7"), State=cards.GIVEN, Refused="Pending You gave back req_7, ended already, for land/b10@wldn:7: it is no new card, "
-       "so crew asks under the key's next revision")], "land/b1@wldn:2")])
+    ([dict(POST("req_7"), State=cards.GIVEN, Refused="Pending You gave back req_7, ended already, for land/b1@wrnl:7: it is no new card, "
+       "so crew asks under the key's next revision")], "land/b1@wrnl:8"),
+    ([dict(POST("req_1"), State=cards.GIVEN, Refused="Pending You gave back req_1, ended already, for land/b1@wrnl: it is no new card, "
+       "so crew asks under the key's next revision")], "land/b1@wrnl:2"),
+    ([dict(POST("req_7"), State=cards.GIVEN, Refused="Pending You gave back req_7, ended already, for land/b10@wrnl:7: it is no new card, "
+       "so crew asks under the key's next revision")], "land/b1@wrnl:2")])
 def test_a_card_is_posted_under_its_rows_key_and_after_a_closed_one_under_the_key_with_its_revision(entries, asked):
-    assert cards.post_key(entries, "land/b1", "wldn-ops", "wldn") == asked
+    assert cards.post_key(entries, "land/b1", "wrnl-ops", "wrnl") == asked
 
 
 def keyed(given):
@@ -920,16 +920,16 @@ def test_a_post_pending_you_answers_with_an_ended_card_is_never_the_rows_card_an
     back, and asked again under the next revision, which gives a new card, the row's."""
     entries = [POST("req_1"), CLOSE("req_1"), POST("req_2"), CLOSE("req_2")]
     # :3 is a revision Pending You still keeps for req_0, a card this host's record no longer holds
-    given = {"land/b1@wldn:3": ("req_0", "resolved")}
+    given = {"land/b1@wrnl:3": ("req_0", "resolved")}
     acts = Acts({"match_area": (MATCHED, None), "post_request": keyed(given)}, entries=entries)
     assert act_post(acts) == "req_new2"
     asked = [a["idempotencyKey"] for t, a in acts.calls if t == "post_request"]
-    assert asked == ["land/b1@wldn:3", "land/b1@wldn:4"]
-    said = "Pending You gave back req_0, ended already, for land/b1@wldn:3: it is no new card, so crew asks past every revision of the key it knows spent"
+    assert asked == ["land/b1@wrnl:3", "land/b1@wrnl:4"]
+    said = "Pending You gave back req_0, ended already, for land/b1@wrnl:3: it is no new card, so crew asks past every revision of the key it knows spent"
     assert [(e["Act"], e["Card"], e.get("State"), e.get("refused"), e["Revision"]) for e in acts.emitted] == [
         ("card.post", "req_0", cards.GIVEN, said, 3), ("card.post", "req_new2", None, None, 4)]
     after = held_after(entries, acts)
-    assert cards.card_under(after, "land/b1", "wldn-ops") == "req_new2" and cards.post_key(after, "land/b1", "wldn-ops", "wldn") == "land/b1@wldn:4"
+    assert cards.card_under(after, "land/b1", "wrnl-ops") == "req_new2" and cards.post_key(after, "land/b1", "wrnl-ops", "wrnl") == "land/b1@wrnl:4"
     assert said in capsys.readouterr().err
 
 
@@ -939,12 +939,12 @@ def test_a_post_given_back_an_earlier_card_of_its_key_for_every_revision_it_asks
     entries = [POST("req_1"), CLOSE("req_1")]
     acts = Acts({"match_area": (MATCHED, None), "post_request": (dict(POSTED, requestId="req_1", status="pending"), None)}, entries=entries)
     assert act_post(acts) is None
-    assert [a["idempotencyKey"] for t, a in acts.calls if t == "post_request"] == ["land/b1@wldn:2", "land/b1@wldn:3", "land/b1@wldn:4"]
+    assert [a["idempotencyKey"] for t, a in acts.calls if t == "post_request"] == ["land/b1@wrnl:2", "land/b1@wrnl:3", "land/b1@wrnl:4"]
     assert [(e["Act"], e["Card"], e["State"]) for e in acts.emitted] == [("card.post", "req_1", cards.GIVEN)] * plan.GIVEN_BACK
     after = held_after(entries, acts)
-    assert cards.card_under(after, "land/b1", "wldn-ops") is None
-    assert plan.last_refusal(after, "land/b1").startswith("Pending You gave back req_1, an earlier card of its key, for land/b1@wldn:4")
-    assert cards.post_key(after, "land/b1", "wldn-ops", "wldn") == "land/b1@wldn:5"
+    assert cards.card_under(after, "land/b1", "wrnl-ops") is None
+    assert plan.last_refusal(after, "land/b1").startswith("Pending You gave back req_1, an earlier card of its key, for land/b1@wrnl:4")
+    assert cards.post_key(after, "land/b1", "wrnl-ops", "wrnl") == "land/b1@wrnl:5"
 
 
 def closed_cards(cards_):
@@ -963,28 +963,28 @@ def test_a_key_whose_stored_revision_is_behind_several_spent_ones_lands_a_new_ca
     req_3, ended, and crew records :3 spent and asks past every revision the host's whole record of the key shows
     spent, :6, in one step, which gives the new card, the row's."""
     whole = closed_cards(["req_1", "req_2", "req_3", "req_4", "req_5"])
-    given = {cards.post_key(closed_cards([f"req_{m}" for m in range(1, n)]), "land/b1", "wldn-ops", "wldn"): (f"req_{n}", "resolved")
+    given = {cards.post_key(closed_cards([f"req_{m}" for m in range(1, n)]), "land/b1", "wrnl-ops", "wrnl"): (f"req_{n}", "resolved")
              for n in range(1, 6)}
     acts = Acts({"match_area": (MATCHED, None), "post_request": keyed(given)}, entries=whole[6:], whole=whole)
     assert act_post(acts) == "req_new6"
-    assert [a["idempotencyKey"] for t, a in acts.calls if t == "post_request"] == ["land/b1@wldn:3", "land/b1@wldn:6"]
-    said = "Pending You gave back req_3, ended already, for land/b1@wldn:3: it is no new card, so crew asks past every revision of the key it knows spent"
+    assert [a["idempotencyKey"] for t, a in acts.calls if t == "post_request"] == ["land/b1@wrnl:3", "land/b1@wrnl:6"]
+    said = "Pending You gave back req_3, ended already, for land/b1@wrnl:3: it is no new card, so crew asks past every revision of the key it knows spent"
     assert [(e["Act"], e["Card"], e.get("State"), e.get("refused"), e["Revision"]) for e in acts.emitted] == [
         ("card.post", "req_3", cards.GIVEN, said, 3), ("card.post", "req_new6", None, None, 6)]
     assert acts.read_whole == 1 and said in capsys.readouterr().err
     after = held_after(whole[6:], acts)  # the days the reader keeps, which the new post's revision carries forward
-    assert cards.post_key(after, "land/b1", "wldn-ops", "wldn") == "land/b1@wldn:6"
-    assert cards.post_key(after + [CLOSE("req_new6")], "land/b1", "wldn-ops", "wldn") == "land/b1@wldn:7"
+    assert cards.post_key(after, "land/b1", "wrnl-ops", "wrnl") == "land/b1@wrnl:6"
+    assert cards.post_key(after + [CLOSE("req_new6")], "land/b1", "wrnl-ops", "wrnl") == "land/b1@wrnl:7"
 
 
 def test_a_key_none_of_whose_posts_the_days_hold_is_asked_past_its_whole_record_with_no_refusal():
     """A key idle past the days a card's reader keeps (cards.DAYS), or new, has its whole record on the host read
     before its first ask, so its cards gone from the days are never asked again."""
     whole = closed_cards(["req_1", "req_2", "req_3"])
-    given = {"land/b1@wldn": ("req_1", "resolved"), "land/b1@wldn:2": ("req_2", "resolved"), "land/b1@wldn:3": ("req_3", "resolved")}
+    given = {"land/b1@wrnl": ("req_1", "resolved"), "land/b1@wrnl:2": ("req_2", "resolved"), "land/b1@wrnl:3": ("req_3", "resolved")}
     acts = Acts({"match_area": (MATCHED, None), "post_request": keyed(given)}, entries=[], whole=whole)
     assert act_post(acts) == "req_new4"
-    assert [a["idempotencyKey"] for t, a in acts.calls if t == "post_request"] == ["land/b1@wldn:4"]
+    assert [a["idempotencyKey"] for t, a in acts.calls if t == "post_request"] == ["land/b1@wrnl:4"]
     assert [(e["Card"], e["Revision"]) for e in acts.emitted] == [("req_new4", 4)] and acts.read_whole == 1
 
 
@@ -1010,15 +1010,15 @@ def test_each_drive_sends_its_rows_key_qualified_by_its_label_and_counts_its_rev
 
 
 @pytest.mark.parametrize("key, label, first, revised", [
-    ("batch/7", "wldn", "batch/7@wldn", "batch/7@wldn:2"), ("land/a", "a", "land/a@a", "land/a@a:2"),
-    ("x/1", "a", "x/1@a___", "x/1@a:2_"), ("deploy/dev", "wldn", "deploy/dev@wldn", "deploy/dev@wldn:2")])
+    ("batch/7", "wrnl", "batch/7@wrnl", "batch/7@wrnl:2"), ("land/a", "a", "land/a@a", "land/a@a:2"),
+    ("x/1", "a", "x/1@a___", "x/1@a:2_"), ("deploy/dev", "wrnl", "deploy/dev@wrnl", "deploy/dev@wrnl:2")])
 def test_a_key_shorter_than_pending_you_takes_is_filled_out_to_eight_characters_the_same_on_every_post(key, label, first, revised):
     """rail-cards: a row's key shorter than Pending You takes. Read on mac-studio on 2026-10-19 (test D): crew could not
     post batch 7's card, the rail saying "card: batch/7, none open; its last post was refused: Pending You refused
     post_request: Some fields need fixing. idempotencyKey: Too small: expected string to have >=8 characters.", since
     batch/<n> under ten is seven characters. The drive's label makes every row's key long enough; a shorter one
     is still filled out at its end, the same on a retry and while its card is open."""
-    by = "wldn-planner"
+    by = "wrnl-planner"
     held, closed = [POST("req_1", by=by, key=key)], [POST("req_1", by=by, key=key), CLOSE("req_1")]
     sent = [cards.post_key(e, key, by, label) for e in ([], [], held, closed)]
     assert sent == [first, first, first, revised] and all(len(k) >= cards.KEY_LEAST for k in sent)
@@ -1026,19 +1026,19 @@ def test_a_key_shorter_than_pending_you_takes_is_filled_out_to_eight_characters_
 
 def test_a_change_with_no_card_held_posts_it():
     acts = Acts({"match_area": (MATCHED, None), "post_request": (POSTED, None)})
-    assert plan.row_card_change(None, "wldn", "wldn-ops", cards.landing_card, FACTS, "x note", WHERE, acts) == "req_c1"
+    assert plan.row_card_change(None, "wrnl", "wrnl-ops", cards.landing_card, FACTS, "x note", WHERE, acts) == "req_c1"
     assert [t for t, _ in acts.calls] == ["match_area", "post_request"]
 
 
 def test_a_close_acks_an_answered_card_with_its_outcome_and_withdraws_a_waiting_one_with_its_reason(capsys):
     acts = Acts({"get_request": ({"status": "answered", "version": 3}, None)}, entries=HELD)
-    assert plan.row_card_close(None, "wldn", "wldn-ops", "land/b1", outcome="Landed as #24 at 14:02", acts=acts) == "req_c1"
-    assert acts.calls[1] == ("ack_answer", {"requestId": "req_c1", "name": "wldn-ops", "expectedVersion": 3, "outcome": "Landed as #24 at 14:02"})
-    assert acts.emitted[0] == dict(Act="card.close", On=["bolt/b1"], by="wldn-ops", Card="req_c1", Key="land/b1", State="closed",
-                                   Outcome="Landed as #24 at 14:02", label="wldn")
+    assert plan.row_card_close(None, "wrnl", "wrnl-ops", "land/b1", outcome="Landed as #24 at 14:02", acts=acts) == "req_c1"
+    assert acts.calls[1] == ("ack_answer", {"requestId": "req_c1", "name": "wrnl-ops", "expectedVersion": 3, "outcome": "Landed as #24 at 14:02"})
+    assert acts.emitted[0] == dict(Act="card.close", On=["bolt/b1"], by="wrnl-ops", Card="req_c1", Key="land/b1", State="closed",
+                                   Outcome="Landed as #24 at 14:02", label="wrnl")
     acts = Acts({"get_request": ({"status": "pending", "version": 1}, None)}, entries=HELD)
-    plan.row_card_close(None, "wldn", "wldn-ops", "land/b1", reason="Held for a fix: the log is empty", acts=acts)
-    assert acts.calls[1] == ("cancel_request", {"requestId": "req_c1", "name": "wldn-ops", "reason": "Held for a fix: the log is empty"})
+    plan.row_card_close(None, "wrnl", "wrnl-ops", "land/b1", reason="Held for a fix: the log is empty", acts=acts)
+    assert acts.calls[1] == ("cancel_request", {"requestId": "req_c1", "name": "wrnl-ops", "reason": "Held for a fix: the log is empty"})
     assert acts.emitted[0]["State"] == "withdrawn"
     assert capsys.readouterr().out.splitlines()[-1] == "card land/b1: req_c1 withdrawn"
 
@@ -1048,17 +1048,17 @@ def test_a_landing_on_the_users_words_sends_them_answered_here_and_records_the_o
     in the conversation, Pending You sent the user's words, the run record the outcome alone (record.3); one the user
     also tapped is acked with the words."""
     landed = plan.landed_words("c" * 40, "24")
-    outcome, said = f"Landed on the user's word in wldn-ops's pane; {landed}", f'Landed on the user\'s word in wldn-ops\'s pane, "Land swb-1\'s bolt"; {landed}'
+    outcome, said = f"Landed on the user's word in wrnl-ops's pane; {landed}", f'Landed on the user\'s word in wrnl-ops\'s pane, "Land swb-1\'s bolt"; {landed}'
     acts = Acts({"get_request": ({"status": "pending", "version": 1}, None)}, entries=HELD)
-    assert plan.row_card_close(None, "wldn", "wldn-ops", "land/b1", outcome=outcome, acts=acts, said=said, here=True) == "req_c1"
-    assert acts.calls[1] == ("cancel_request", {"requestId": "req_c1", "name": "wldn-ops", "reason": cards.cut(said, cards.OUTCOME),
+    assert plan.row_card_close(None, "wrnl", "wrnl-ops", "land/b1", outcome=outcome, acts=acts, said=said, here=True) == "req_c1"
+    assert acts.calls[1] == ("cancel_request", {"requestId": "req_c1", "name": "wrnl-ops", "reason": cards.cut(said, cards.OUTCOME),
                                                 "answeredHere": True})
-    assert acts.calls[1][1]["reason"].startswith('Landed on the user\'s word in wldn-ops\'s pane, "Land swb-1\'s bolt"; landed on')
+    assert acts.calls[1][1]["reason"].startswith('Landed on the user\'s word in wrnl-ops\'s pane, "Land swb-1\'s bolt"; landed on')
     assert (acts.emitted[0]["State"], acts.emitted[0]["Outcome"]) == ("closed", outcome)
     assert "Land swb-1's bolt" not in repr(acts.emitted)
     assert capsys.readouterr().out.splitlines()[0] == "card land/b1: req_c1 closed"
     acts = Acts({"get_request": ({"status": "answered", "version": 3}, None)}, entries=HELD)
-    plan.row_card_close(None, "wldn", "wldn-ops", "land/b1", outcome=outcome, acts=acts, said=said, here=True)
+    plan.row_card_close(None, "wrnl", "wrnl-ops", "land/b1", outcome=outcome, acts=acts, said=said, here=True)
     assert acts.calls[1][0] == "ack_answer" and "answeredHere" not in acts.calls[1][1]
     assert (acts.emitted[0]["State"], acts.emitted[0]["Outcome"]) == ("closed", outcome)
 
@@ -1073,19 +1073,19 @@ def test_a_close_cuts_its_outcome_and_its_reason_to_pending_yous_two_hundred_cha
     string to have <=200 characters.", the card left open. Pending You takes an outcome or a reason of 200 characters
     at most (cards.OUTCOME)."""
     assert len(LONG) > cards.OUTCOME
-    held = [post("proposal/139", "wldn-planner", "req_p1")]
-    acts = Acts({"get_request": ({"status": "answered", "turn": "agent", "version": 3}, None)}, entries=held, caller="wldn-planner")
+    held = [post("proposal/139", "wrnl-planner", "req_p1")]
+    acts = Acts({"get_request": ({"status": "answered", "turn": "agent", "version": 3}, None)}, entries=held, caller="wrnl-planner")
     acts.end = lambda label, key: None  # a proposal's reading session, which this one has none of
-    assert plan.row_card_close(None, "wldn", "wldn-planner", "proposal/139", outcome=LONG, acts=acts) == "req_p1"
+    assert plan.row_card_close(None, "wrnl", "wrnl-planner", "proposal/139", outcome=LONG, acts=acts) == "req_p1"
     tool, sent = acts.calls[1]
     assert (tool, len(sent["outcome"]), sent["outcome"][-1]) == ("ack_answer", cards.OUTCOME, "…")
     assert LONG.startswith(sent["outcome"][:-1]) and acts.emitted[0]["Outcome"] == LONG
-    acts = Acts({"get_request": ({"status": "pending", "version": 1}, None)}, entries=held, caller="wldn-planner")
+    acts = Acts({"get_request": ({"status": "pending", "version": 1}, None)}, entries=held, caller="wrnl-planner")
     acts.end = lambda label, key: None
-    plan.row_card_close(None, "wldn", "wldn-planner", "proposal/139", reason=LONG, acts=acts)
+    plan.row_card_close(None, "wrnl", "wrnl-planner", "proposal/139", reason=LONG, acts=acts)
     tool, sent = acts.calls[1]
     assert (tool, len(sent["reason"]), acts.emitted[0]["Outcome"]) == ("cancel_request", cards.OUTCOME, LONG)
-    short = cards.close_call({"status": "pending"}, "req_p1", "wldn-planner", reason="Dropped: not now")
+    short = cards.close_call({"status": "pending"}, "req_p1", "wrnl-planner", reason="Dropped: not now")
     assert short[1]["reason"] == "Dropped: not now"
 
 
@@ -1104,16 +1104,16 @@ def test_the_close_of_a_card_the_user_answered_records_what_they_answered_in_cre
     plan.row_card_close(None, "swancloud", "swancloud-ops", "deploy/srv", outcome="Declined", acts=acts)
     assert acts.emitted[0]["Answer"] == "declined, with a note" and "tonight" not in repr(acts.emitted)
     acts = Acts({"get_request": ({"status": "pending", "turn": "you", "version": 1}, None)}, entries=HELD)
-    plan.row_card_close(None, "wldn", "wldn-ops", "land/b1", reason="Held for a fix", acts=acts)
+    plan.row_card_close(None, "wrnl", "wrnl-ops", "land/b1", reason="Held for a fix", acts=acts)
     assert acts.emitted[0]["State"] == "withdrawn" and "Answer" not in acts.emitted[0]
 
 
 def test_a_card_closed_as_answered_in_its_owners_pane_records_the_pane_as_its_answer():
     landed = plan.landed_words("c" * 40, "24")
-    outcome, said = f"Landed on the user's word in wldn-ops's pane; {landed}", f'Landed on the user\'s word in wldn-ops\'s pane, "Land swb-1\'s bolt"; {landed}'
+    outcome, said = f"Landed on the user's word in wrnl-ops's pane; {landed}", f'Landed on the user\'s word in wrnl-ops\'s pane, "Land swb-1\'s bolt"; {landed}'
     acts = Acts({"get_request": ({"status": "pending", "turn": "you", "version": 1}, None)}, entries=HELD)
-    plan.row_card_close(None, "wldn", "wldn-ops", "land/b1", outcome=outcome, acts=acts, said=said, here=True)
-    assert (acts.emitted[0]["State"], acts.emitted[0]["Answer"]) == ("closed", "answered in wldn-ops's pane")
+    plan.row_card_close(None, "wrnl", "wrnl-ops", "land/b1", outcome=outcome, acts=acts, said=said, here=True)
+    assert (acts.emitted[0]["State"], acts.emitted[0]["Answer"]) == ("closed", "answered in wrnl-ops's pane")
 
 
 def test_a_card_followed_once_answered_records_the_answer_on_its_close_and_on_the_entries_its_new_card_follows(monkeypatch):
@@ -1121,7 +1121,7 @@ def test_a_card_followed_once_answered_records_the_answer_on_its_close_and_on_th
                  "match_area": (MATCHED, None), "post_request": (dict(POSTED, requestId="req_c2"), None)}, entries=HELD)
     seen, posted = [], plan.card_posted
     monkeypatch.setattr(plan, "card_posted", lambda *a, **kw: seen.append(a[5]) or posted(*a, **kw))
-    plan.row_card_change(None, "wldn", "wldn-ops", cards.landing_card, FACTS, "Head is now abc1234", WHERE, acts, anew=MOVED)
+    plan.row_card_change(None, "wrnl", "wrnl-ops", cards.landing_card, FACTS, "Head is now abc1234", WHERE, acts, anew=MOVED)
     close = acts.emitted[0]
     assert (close["Act"], close["State"], close["Answer"]) == ("card.close", "closed", "approved")
     (entries,) = seen
@@ -1136,36 +1136,36 @@ class TestAnswerSeen:
     APPROVED = {"status": "answered", "turn": "agent", "version": 3, "answer": {"approved": True}}
 
     def test_the_users_answer_is_recorded_once_on_the_rows_object_in_its_owners_name(self, capsys):
-        held = [post("proposal/57", "wldn-planner", "req_57")]
-        acts = Acts(entries=held, caller="wldn-planner")
-        got = plan.answer_seen(acts, "wldn", "wldn-planner", "proposal/57", "req_57", self.APPROVED, held)
+        held = [post("proposal/57", "wrnl-planner", "req_57")]
+        acts = Acts(entries=held, caller="wrnl-planner")
+        got = plan.answer_seen(acts, "wrnl", "wrnl-planner", "proposal/57", "req_57", self.APPROVED, held)
         (e,) = acts.emitted
         assert {k: e[k] for k in ("Act", "On", "by", "Card", "Key", "Answer")} == {
-            "Act": "card.answer", "On": ["proposal/57"], "by": "wldn-planner", "Card": "req_57", "Key": "proposal/57", "Answer": "approved"}
+            "Act": "card.answer", "On": ["proposal/57"], "by": "wrnl-planner", "Card": "req_57", "Key": "proposal/57", "Answer": "approved"}
         assert got == {"Card": "req_57", "Key": "proposal/57", "Answer": "approved"} and "Heads" not in e
         assert "req_57 was answered, approved" in capsys.readouterr().err
-        again = Acts(entries=held + [dict(e, Act="card.answer")], caller="wldn-planner")
-        assert plan.answer_seen(again, "wldn", "wldn-planner", "proposal/57", "req_57", self.APPROVED, again.held) is None
+        again = Acts(entries=held + [dict(e, Act="card.answer")], caller="wrnl-planner")
+        assert plan.answer_seen(again, "wrnl", "wrnl-planner", "proposal/57", "req_57", self.APPROVED, again.held) is None
         assert again.emitted == []
 
     def test_a_refused_answer_entry_records_it_again_and_a_card_still_waiting_records_nothing(self):
-        held = [post("proposal/57", "wldn-planner", "req_57"), dict(Act="card.answer", Card="req_57", Refused="x")]
+        held = [post("proposal/57", "wrnl-planner", "req_57"), dict(Act="card.answer", Card="req_57", Refused="x")]
         assert plan.answer_due(held, "req_57") and not plan.answer_due(held + [dict(Act="card.answer", Card="req_57")], "req_57")
-        acts = Acts(entries=held, caller="wldn-planner")
+        acts = Acts(entries=held, caller="wrnl-planner")
         waiting = {"status": "pending", "turn": "you", "version": 1}
-        assert plan.answer_seen(acts, "wldn", "wldn-planner", "proposal/57", "req_57", waiting, held) is None and acts.emitted == []
+        assert plan.answer_seen(acts, "wrnl", "wrnl-planner", "proposal/57", "req_57", waiting, held) is None and acts.emitted == []
 
     def test_a_landings_cards_heads_are_the_bolts_ticked_at_the_heads_the_card_showed(self):
-        held = [post("land/switchboard-kit", "wldn-ops", "req_e9", Heads="a@1111111 b@2222222")]
+        held = [post("land/switchboard-kit", "wrnl-ops", "req_e9", Heads="a@1111111 b@2222222")]
         got = {"status": "answered", "turn": "agent", "version": 2, "answer": {"choiceIds": ["land:a"]}}
         acts = Acts(entries=held)
-        plan.answer_seen(acts, "wldn", "wldn-ops", "land/switchboard-kit", "req_e9", got, held,
+        plan.answer_seen(acts, "wrnl", "wrnl-ops", "land/switchboard-kit", "req_e9", got, held,
                          heads=plan.card_heads("a@1111111 b@2222222"), offered=["land:a", "land:b"])
         (e,) = acts.emitted
         assert (e["On"], e["Answer"], e["Heads"]) == (["kit/switchboard-kit"], "ticked a, left b", "a@1111111")
         none = {"status": "answered", "turn": "agent", "version": 2, "answer": {"choiceIds": []}}
         acts = Acts(entries=held)
-        plan.answer_seen(acts, "wldn", "wldn-ops", "land/switchboard-kit", "req_e9", none, held,
+        plan.answer_seen(acts, "wrnl", "wrnl-ops", "land/switchboard-kit", "req_e9", none, held,
                          heads=plan.card_heads("a@1111111 b@2222222"), offered=["land:a", "land:b"])
         assert acts.emitted[0]["Answer"] == "ticked none, left a and b" and "Heads" not in acts.emitted[0]
 
@@ -1173,15 +1173,15 @@ class TestAnswerSeen:
         held = [post("ask/agentplot-design/sluice-who-claims", "agentplot-design", "req_q2")]
         acts = Acts(entries=held, caller="agentplot-design")
         got = {"status": "answered", "turn": "agent", "version": 2, "answer": {"choiceIds": ["a"]}}
-        plan.answer_seen(acts, "wldn", "agentplot-design", "ask/agentplot-design/sluice-who-claims", "req_q2", got, held)
+        plan.answer_seen(acts, "wrnl", "agentplot-design", "ask/agentplot-design/sluice-who-claims", "req_q2", got, held)
         (e,) = acts.emitted
         assert (e["On"], e["Card"], e["Key"], e["Answer"]) == (["agent/agentplot-design"], "req_q2", "ask/agentplot-design/sluice-who-claims", "picked a")
 
     def test_a_note_is_said_with_a_note_and_never_its_words(self):
-        held = [post("proposal/57", "wldn-planner", "req_57")]
-        acts = Acts(entries=held, caller="wldn-planner")
+        held = [post("proposal/57", "wrnl-planner", "req_57")]
+        acts = Acts(entries=held, caller="wrnl-planner")
         got = dict(self.APPROVED, answer={"approved": True, "note": "but drop the third unit"})
-        plan.answer_seen(acts, "wldn", "wldn-planner", "proposal/57", "req_57", got, held)
+        plan.answer_seen(acts, "wrnl", "wrnl-planner", "proposal/57", "req_57", got, held)
         assert acts.emitted[0]["Answer"] == "approved, with a note" and "third unit" not in repr(acts.emitted)
 
 
@@ -1280,18 +1280,18 @@ def test_a_card_following_one_the_user_answered_that_pending_you_no_longer_finds
 
 def test_a_close_pending_you_does_not_find_is_recorded_lost_and_a_refused_one_recorded_refused():
     acts = Acts({"get_request": (None, "Not found: request:req_c1.")}, entries=HELD)
-    assert plan.row_card_close(None, "wldn", "wldn-ops", "land/b1", outcome="x", acts=acts) is None
+    assert plan.row_card_close(None, "wrnl", "wrnl-ops", "land/b1", outcome="x", acts=acts) is None
     assert [(e["Act"], e["State"]) for e in acts.emitted] == [("card.close", "lost")]
     acts = Acts({"get_request": ({"status": "pending", "version": 1}, None), "cancel_request": (None, "Too many requests.")}, entries=HELD)
-    assert plan.row_card_close(None, "wldn", "wldn-ops", "land/b1", reason="x", acts=acts) is None
+    assert plan.row_card_close(None, "wrnl", "wrnl-ops", "land/b1", reason="x", acts=acts) is None
     assert acts.emitted[0]["refused"] == "Pending You refused the close: Too many requests."
 
 
 def test_a_close_with_no_card_held_closes_nothing_and_says_so(capsys):
     acts = Acts()
-    assert plan.row_card_close(None, "wldn", "wldn-ops", "land/b1", outcome="x", acts=acts) is None
+    assert plan.row_card_close(None, "wrnl", "wrnl-ops", "land/b1", outcome="x", acts=acts) is None
     assert acts.calls == [] and acts.emitted == []
-    assert capsys.readouterr().out == "card land/b1: wldn-ops holds none open on this host, so none is closed\n"
+    assert capsys.readouterr().out == "card land/b1: wrnl-ops holds none open on this host, so none is closed\n"
 
 
 PLAN = "%rec: Bolt\n%key: Bolt\n\n%rec: Unit\n%key: Unit\n"
@@ -1360,10 +1360,10 @@ class TestSessionEnd:
     def recorded(self, monkeypatch, tmp_path, key):
         """The key's reading recorded under the drive's cards folder, and another end sweeping its folder and ending its
         processes while this one goes to end them, so it finds none still running."""
-        d = tmp_path / "wldn" / key
+        d = tmp_path / "wrnl" / key
         d.mkdir(parents=True)
         (d / "session.json").write_text(json.dumps(dict(self.S, folder=str(d))))
-        (tmp_path / "wldn" / "proposal").mkdir()  # another key's folder, so the drive's stays
+        (tmp_path / "wrnl" / "proposal").mkdir()  # another key's folder, so the drive's stays
 
         def other_end(s):
             for f in d.iterdir():
@@ -1377,9 +1377,9 @@ class TestSessionEnd:
 
     def test_a_folder_swept_by_another_end_meanwhile_is_swept_as_empty_and_its_end_said(self, monkeypatch, tmp_path):
         d = self.recorded(monkeypatch, tmp_path, "batch/3")
-        assert plan.end_session("wldn", "batch/3") == (
+        assert plan.end_session("wrnl", "batch/3") == (
             "no process crew recorded for batch/3's reading still runs (crit pid 42): crew ended nothing, and batch/3 is forgotten", False)
-        assert not d.parent.exists() and (tmp_path / "wldn" / "proposal").is_dir()
+        assert not d.parent.exists() and (tmp_path / "wrnl" / "proposal").is_dir()
 
     def test_a_review_left_serving_after_its_card_is_ended_by_the_pid_crew_recorded(self, monkeypatch, tmp_path):
         """card-sessions "A review never outlives its card" (boomdrive-design, 2026-12-04, on deneb: Plannotator's
@@ -1387,7 +1387,7 @@ class TestSessionEnd:
         user finished batch 3 with comments, so crit's command ended and its review, 42, serves on; the card's close
         ends that review by the pid crew recorded, its process group sent SIGTERM and, still there after the grace,
         SIGKILL, whatever crit lists or cannot list, the command, gone, signalled not at all; and nothing is left."""
-        d = tmp_path / "wldn" / "batch/3"
+        d = tmp_path / "wrnl" / "batch/3"
         d.mkdir(parents=True)
         (d / "session.json").write_text(json.dumps(dict(self.S, folder=str(d))))
         (d / "err").write_text("Started crit daemon at http://x:19432 (session 03bf009f5fae, PID 42)\napproved: false\n")
@@ -1399,27 +1399,27 @@ class TestSessionEnd:
         monkeypatch.setattr(plan.os, "killpg", lambda pgid, sig: signalled.append((pgid, sig)))
         monkeypatch.setattr(plan.time, "monotonic", lambda: next(clock))
         monkeypatch.setattr(plan.time, "sleep", lambda s: None)
-        assert plan.end_session("wldn", "batch/3") == ("ended batch/3's reading, crit pid 42 on port 19432", True)
+        assert plan.end_session("wrnl", "batch/3") == ("ended batch/3's reading, crit pid 42 on port 19432", True)
         assert signalled == [(42, plan.SIGTERM), (42, 9)] and not d.exists()
 
     def test_a_key_with_no_folder_ends_nothing_and_makes_none(self, monkeypatch, tmp_path):
         monkeypatch.setattr(plan, "CARDS", tmp_path)
-        assert plan.end_session("wldn", "proposal/9") == ("no session was running for proposal/9", False)
-        assert not (tmp_path / "wldn").exists()
+        assert plan.end_session("wrnl", "proposal/9") == ("no session was running for proposal/9", False)
+        assert not (tmp_path / "wrnl").exists()
 
     def test_a_batchs_read_closes_its_card_and_returns_though_another_end_swept_its_folder(self, monkeypatch, tmp_path, capsys):
         d = self.recorded(monkeypatch, tmp_path, "batch/3")
         sent = {"status": "answered", "turn": "agent", "version": 2, "answer": {"note": {"text": "Read."}}}
-        acts = Acts({"get_request": (sent, None)}, [post("batch/3", "wldn-planner", "req_b3", On=["batch/3"])])
+        acts = Acts({"get_request": (sent, None)}, [post("batch/3", "wrnl-planner", "req_b3", On=["batch/3"])])
         acts.end = lambda label, key: plan.end_session(label, key)[0]
-        fleet = {"drives": {"wldn": {"label": "wldn", "machine": "chuck-herdr-alpha"}}, "hosts": {}}
-        plan.batch_card_read(fleet, "wldn", "batch/3", "wldn-planner", acts=acts)
+        fleet = {"drives": {"wrnl": {"label": "wrnl", "machine": "chuck-herdr-alpha"}}, "hosts": {}}
+        plan.batch_card_read(fleet, "wrnl", "batch/3", "wrnl-planner", acts=acts)
         assert [e["Act"] for e in acts.emitted] == ["card.close"]
         assert capsys.readouterr().out.splitlines() == [
             "batch/3: sent back on its card, with a note:", "Read.", "card batch/3: req_b3 closed",
             "no process crew recorded for batch/3's reading still runs (crit pid 42): crew ended nothing, and batch/3 is forgotten",
             "batch/3: its notes hold the landing of every bolt its changes are in, on proof or on a send, until you answer them: "
-            'act on them, then run crew answer batch/3 "<what you did with them>" --label wldn']
+            'act on them, then run crew answer batch/3 "<what you did with them>" --label wrnl']
         assert not d.parent.exists()
 
 
@@ -1436,7 +1436,7 @@ class TestCardWaitGone:
         monkeypatch.setattr(plan.subprocess, "Popen", lambda *a, **k: pytest.fail("crew card wait started a process"))
         with pytest.raises(crew.Refusal, match=f"^crew card wait is gone: crew keeps no process waiting on a card or its "
                                                f"reading. Run crew card read {re.escape(key)} when"):
-            plan.card_wait(None, argparse.Namespace(key=key, unit=None, label="wldn", sub="wait"))
+            plan.card_wait(None, argparse.Namespace(key=key, unit=None, label="wrnl", sub="wait"))
         assert list(tmp_path.iterdir()) == []
 
     def test_the_wait_its_wait_constants_and_the_readings_it_started_are_gone(self):
@@ -1507,33 +1507,33 @@ def test_a_told_mark_goes_with_the_reading_it_marked_so_the_next_one_is_told_of_
 
 
 class TestSweptReading:
-    FLEET = {"drives": {"wldn": {"label": "wldn", "machine": "chuck-herdr-alpha"}}, "hosts": {}}
+    FLEET = {"drives": {"wrnl": {"label": "wrnl", "machine": "chuck-herdr-alpha"}}, "hosts": {}}
     # Where the bolt's work runs, as the runner that took it reported (plan.land_held).
-    AT = {"label": "wldn", "machine": "chuck-herdr-alpha", "stream": "wldn"}
+    AT = {"label": "wrnl", "machine": "chuck-herdr-alpha", "stream": "wrnl"}
 
     def sweep(self, monkeypatch, tmp_path, acts, key, ended, live=None):
         import argparse
         import io
-        d = reading(tmp_path / "wldn" / key, ended)
+        d = reading(tmp_path / "wrnl" / key, ended)
         monkeypatch.setattr(plan, "CARDS", tmp_path)
         monkeypatch.setattr(plan, "young", lambda started, now: True)  # each reading just started, so the sweep ends none
         monkeypatch.setattr(plan, "land_held", lambda fleet, label, bolt: (None, plan.Rec("Bolt", [("Bolt", bolt)]), self.AT))
         monkeypatch.setattr(plan.sys, "stdin", io.StringIO(json.dumps({"live": live or [key], "blind": []})))
-        plan.card_sweep(self.FLEET, argparse.Namespace(key=None, unit=None, label="wldn"), acts)
+        plan.card_sweep(self.FLEET, argparse.Namespace(key=None, unit=None, label="wrnl"), acts)
         return d
 
     def test_a_landings_reading_sent_is_told_to_main_level_ops_once_with_none_of_the_users_words(self, monkeypatch, tmp_path, capsys):
         """card-sessions "A landing's reading sent"."""
         acts = Acts()
         d = self.sweep(monkeypatch, tmp_path, acts, "land/y", "approved: false")
-        assert acts.told == [("wldn-ops", "The user sent land/y's reading. Run crew card read land/y for what they sent.")]
+        assert acts.told == [("wrnl-ops", "The user sent land/y's reading. Run crew card read land/y for what they sent.")]
         assert json.loads(capsys.readouterr().out) == [dict(key="land/y", unit=None, ended=False, sent=True,
-                                                            said="the user sent its reading, and wldn-ops was told to run crew card read land/y")]
-        assert json.loads((d / "told.json").read_text())["told"] == "wldn-ops"
+                                                            said="the user sent its reading, and wrnl-ops was told to run crew card read land/y")]
+        assert json.loads((d / "told.json").read_text())["told"] == "wrnl-ops"
         import argparse
         import io
         monkeypatch.setattr(plan.sys, "stdin", io.StringIO(json.dumps({"live": ["land/y"], "blind": []})))
-        plan.card_sweep(self.FLEET, argparse.Namespace(key=None, unit=None, label="wldn"), acts)
+        plan.card_sweep(self.FLEET, argparse.Namespace(key=None, unit=None, label="wrnl"), acts)
         assert len(acts.told) == 1 and json.loads(capsys.readouterr().out) == []
 
     def test_a_tell_that_fails_leaves_the_reading_untold_for_the_next_refresh(self, monkeypatch, tmp_path, capsys):
@@ -1546,7 +1546,7 @@ class TestSweptReading:
         acts.tell = down
         d = self.sweep(monkeypatch, tmp_path, acts, "batch/3", "approved: false")
         assert json.loads(capsys.readouterr().out)[0]["said"] == (
-            "the user sent its reading, and crew could not tell wldn-planner: could not tell wldn-planner on chuck-herdr-alpha: "
+            "the user sent its reading, and crew could not tell wrnl-planner: could not tell wrnl-planner on chuck-herdr-alpha: "
             "it is not up; the next refresh tells it")
         assert not (d / "told.json").exists() and acts.emitted == []
 
@@ -1564,7 +1564,7 @@ class TestSweptReading:
     def test_a_batch_approved_with_no_words_is_recorded_read_and_its_card_closed_read_no_notes(self, monkeypatch, tmp_path, capsys):
         """review-batches "The session approved", and "Sent with no card on the main level's host"."""
         acts = Acts({"get_request": ({"status": "pending", "turn": "you", "version": 1}, None)},
-                    [post("batch/3", "wldn-planner", "req_b3", On=["batch/3"])])
+                    [post("batch/3", "wrnl-planner", "req_b3", On=["batch/3"])])
         self.sweep(monkeypatch, tmp_path, acts, "batch/3", "approved: true")
         assert [(e["Act"], e.get("Outcome")) for e in acts.emitted] == [("card.close", "Read; no notes")]
         assert acts.told == []
@@ -1572,13 +1572,13 @@ class TestSweptReading:
             "the user approved its reading with no notes, so crew recorded it read, Read; no notes: card batch/3: req_b3 withdrawn")
         acts = Acts()
         self.sweep(monkeypatch, tmp_path / "none", acts, "batch/3", "approved: true")
-        assert [(e["Act"], e.get("Outcome"), e.get("by")) for e in acts.emitted] == [("batch.close", "Read; no notes", "wldn-planner")]
+        assert [(e["Act"], e.get("Outcome"), e.get("by")) for e in acts.emitted] == [("batch.close", "Read; no notes", "wrnl-planner")]
 
     def test_a_batch_approved_with_no_words_whose_card_holds_a_note_is_told_to_the_planner(self, monkeypatch, tmp_path, capsys):
         tapped = {"status": "answered", "turn": "agent", "version": 2, "answer": {"note": {"text": "x1: name the host."}}}
-        acts = Acts({"get_request": (tapped, None)}, [post("batch/3", "wldn-planner", "req_b3", On=["batch/3"])])
+        acts = Acts({"get_request": (tapped, None)}, [post("batch/3", "wrnl-planner", "req_b3", On=["batch/3"])])
         self.sweep(monkeypatch, tmp_path, acts, "batch/3", "approved: true")
-        assert acts.emitted == [] and [n for n, _ in acts.told] == ["wldn-planner"]
+        assert acts.emitted == [] and [n for n, _ in acts.told] == ["wrnl-planner"]
 
 
 # ------------------------------------------------------------------------- crew card read of a kit's landings card
@@ -1622,10 +1622,10 @@ def test_a_land_posted_on_an_earlier_send_is_named_with_its_request():
 def test_a_lone_row_approved_lands_it_and_a_send_ticking_none_lands_nothing():
     one = plan.card_heads("y@abc1234")
     approved = {"status": "answered", "turn": "agent", "answer": {"approved": True}}
-    assert plan.landing_lines("wldn", approved, one)[-1] == "  y: no land is posted for it yet: crew's next raise of the card posts it"
+    assert plan.landing_lines("wrnl", approved, one)[-1] == "  y: no land is posted for it yet: crew's next raise of the card posts it"
     none = {"status": "answered", "turn": "agent", "answer": {"choiceIds": []}}
-    assert plan.landing_lines("wldn", none, one) == ["  no bolt ticked: nothing lands"]
-    assert plan.landing_lines("wldn", {"status": "pending", "turn": "you"}, one) == []
+    assert plan.landing_lines("wrnl", none, one) == ["  no bolt ticked: nothing lands"]
+    assert plan.landing_lines("wrnl", {"status": "pending", "turn": "you"}, one) == []
 
 
 def test_a_bolt_ticked_that_the_record_holds_taking_main_first_is_left_out_of_the_submit_its_send_standing():
@@ -1888,16 +1888,16 @@ def test_reading_a_sent_landings_card_records_the_users_answer_once_before_its_r
 
 
 def test_reading_an_answered_proposal_card_records_its_answer(monkeypatch, tmp_path, capsys):
-    entries = [post("proposal/57", "wldn-planner", "req_57")]
+    entries = [post("proposal/57", "wrnl-planner", "req_57")]
     got = {"status": "answered", "turn": "agent", "version": 3, "answer": {"approved": True}}
-    acts = Acts(entries=entries, caller="wldn-planner")
+    acts = Acts(entries=entries, caller="wrnl-planner")
 
     class Bridge(Py):
         def __init__(self, name, later, held=None):
             Py.__init__(self, acts, {"get_request": (got, None)})
     monkeypatch.setattr(cards, "Bridge", Bridge)
     monkeypatch.setattr(cards, "host_entries", lambda record, label, host: list(entries))
-    monkeypatch.setattr(plan, "card_asker", lambda fleet, a: ("wldn", "wldn-planner"))
+    monkeypatch.setattr(plan, "card_asker", lambda fleet, a: ("wrnl", "wrnl-planner"))
     monkeypatch.setattr(crew, "this_host", lambda: "chuck-herdr-alpha")
     monkeypatch.setattr(plan, "CARDS", tmp_path)
     plan.card_read({}, argparse.Namespace(key="proposal/57", label=None, json=False, sub="read"), acts)
@@ -2117,7 +2117,7 @@ import board  # noqa: E402
 
 STANDS = {r: "standing" for r in crew.KIND_ROLES}
 KFLEET = {"drives": {"madswan": {"label": "madswan", "machine": "deneb", "runs": dict(STANDS, planner="on-demand", ops="on-demand")},
-                         "wldn": {"label": "wldn", "machine": "chuck-herdr-alpha", "runs": STANDS}}}
+                         "wrnl": {"label": "wrnl", "machine": "chuck-herdr-alpha", "runs": STANDS}}}
 
 
 def test_a_change_on_a_runs_card_asks_its_role_by_the_cards_request_and_version():
@@ -2135,7 +2135,7 @@ def test_a_later_change_on_the_card_is_keyed_apart_and_says_what_came():
     assert plan.card_ask(KFLEET, "madswan-planner", "req_1", "5", "")["words"] == "Pending You's notice named it with no event"
 
 
-@pytest.mark.parametrize("name", ["wldn-planner", "madswan-design", "crw-1-conductor", "chuck@deneb", "madswan", "", None])
+@pytest.mark.parametrize("name", ["wrnl-planner", "madswan-design", "crw-1-conductor", "chuck@deneb", "madswan", "", None])
 def test_a_card_in_any_other_name_asks_nothing(name):
     """role-runs "A standing agent's card": a standing role's, a team's agent's and the user's own stay the wake mod's."""
     assert plan.card_ask(KFLEET, name, "req_1", "3", "answer_ready") is None
