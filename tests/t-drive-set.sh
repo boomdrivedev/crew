@@ -25,7 +25,7 @@ set_pat() {
   crew drive set pat --state "$state" --blueprints pat/blueprints --machine mac-studio --session pat --folder "$folder" \
     --repos pat/blueprints --accounts design pat --accounts planner pat --accounts reviewer pat --accounts ops pat \
     --accounts operator pat --runs design standing --runs planner standing --runs reviewer standing --runs ops standing \
-    --runs operator standing --review 5 4 --hosts mac-studio mac-studio darwin --console "$folder" "$@"
+    --runs operator standing --review 5 4 --unit-kind change --hosts mac-studio mac-studio darwin --console "$folder" "$@"
 }
 
 : > "$CREW_TEST_LOG"

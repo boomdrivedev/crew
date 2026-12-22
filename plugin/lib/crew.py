@@ -857,6 +857,16 @@ def drive_given(a, here):
         "after_changes": int(changes),
         "after_hours": int(float(hours)) if float(hours).is_integer() else float(hours),
     }
+    unit_kind = once(
+        "--unit-kind",
+        "the kind each of its units that is not a chore launches as, change or a kind's identity "
+        "<source>/<name>@<version>",
+    )
+    UNIT_KIND.fullmatch(unit_kind) or no(
+        "--unit-kind",
+        f"is {json.dumps(unit_kind)}, and the kind a drive's units launch as is change or a kind's identity "
+        "<source>/<name>@<version>",
+    )
     hosts = {}
     for host, ssh, kind in some("--hosts", "each host the drive needs, by its name, with its ssh name and its kind"):
         NAME.match(host) or no("--hosts", f"names {json.dumps(host)}, which is no host's name crew accepts")
@@ -915,6 +925,7 @@ def drive_given(a, here):
         "accounts": accounts,
         "runs": runs_,
         "review": review,
+        "unit_kind": unit_kind,
     }
     drive.update({"cloud_id": cloud_id, "clones": clones, "views": views} if cloud else {"repos": repos})
     if roles:

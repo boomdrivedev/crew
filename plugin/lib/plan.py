@@ -22314,6 +22314,7 @@ def parser(cls=argparse.ArgumentParser, only=None):
     i.add_argument("--accounts", action="append", nargs=2, metavar=("ROLE", "ACCOUNT"))
     i.add_argument("--runs", action="append", nargs=2, metavar=("ROLE", "STANDING_OR_ON_DEMAND"))
     i.add_argument("--review", action="append", nargs=2, metavar=("AFTER_CHANGES", "AFTER_HOURS"))
+    i.add_argument("--unit-kind", action="append", metavar="KIND")
     i.add_argument("--hosts", action="append", nargs=3, metavar=("HOST", "SSH", "KIND"))
     i.add_argument("--roles", action="append", nargs=3, metavar=("ROLE", "KEY", "VALUE"))
     i.add_argument("--console", action="append", metavar="PATH")
