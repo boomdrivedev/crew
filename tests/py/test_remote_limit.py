@@ -163,15 +163,15 @@ class TestAStoppedFetch:
     def test_a_stopped_fetch_of_several_branches_reads_none_absent(self, monkeypatch, tmp_path):
         import pytest
         from crew import Refusal
-        plan, calls = self.faked(monkeypatch, tmp_path, f"fatal: couldn't find remote ref refs/heads/wldn/main; {STOPPED_FETCH}")
+        plan, calls = self.faked(monkeypatch, tmp_path, f"fatal: couldn't find remote ref refs/heads/wrnl/main; {STOPPED_FETCH}")
         alone = []
         monkeypatch.setattr(plan, "tip_of", lambda *a, **k: alone.append(a))
         with pytest.raises(Refusal) as e:
-            plan.tips_of(self.REPO, ["madswan/main", "wldn/main"])
-        assert str(e.value) == (f"could not fetch madswan/main, wldn/main of {self.REPO} over https: fatal: couldn't find "
-                                f"remote ref refs/heads/wldn/main; {STOPPED_FETCH}")
+            plan.tips_of(self.REPO, ["madswan/main", "wrnl/main"])
+        assert str(e.value) == (f"could not fetch madswan/main, wrnl/main of {self.REPO} over https: fatal: couldn't find "
+                                f"remote ref refs/heads/wrnl/main; {STOPPED_FETCH}")
         assert len(calls) == 1 and alone == []
-        assert plan.READ.tip(self.REPO, "madswan/main") is None and plan.READ.tip(self.REPO, "wldn/main") is None
+        assert plan.READ.tip(self.REPO, "madswan/main") is None and plan.READ.tip(self.REPO, "wrnl/main") is None
 
 
 STOPPED_PUSH = ("git push with https://github.com/afterthought/crew-state.git was still going after 30s, the most a try "

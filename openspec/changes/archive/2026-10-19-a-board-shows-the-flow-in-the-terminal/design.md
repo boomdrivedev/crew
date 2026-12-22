@@ -162,7 +162,7 @@ Once the bolt has landed and every host has pulled:
 
 ### 3.3
 
-`tests/t-board.sh`: `crew _views wldn` prints what `crew rail --label wldn` prints, past its as-of line, and writes a frame equal to `crew board --label wldn --json` past `read_at`; with the shims of `tests/t-reads-once.sh`, one `_views` fetches the state branch once and gathers once on each host; `crew _board wldn --once` with no frame, a fresh frame, and a frame whose `read_at` is 5 minutes old. `tests/t-record-team.sh`: `operator up` opens one `board` tab after `rail` running `crew _board wldn`, and a second `operator up` opens none. README's paragraph gains the `board` tab, drawn from the rail tab's read; `docs/architecture/_open.md`, in record 0010's line, "nothing draws lanes today" becomes "`crew board` draws them as text". Run `tests/moon-tasks` again if the test's reads changed.
+`tests/t-board.sh`: `crew _views wrnl` prints what `crew rail --label wrnl` prints, past its as-of line, and writes a frame equal to `crew board --label wrnl --json` past `read_at`; with the shims of `tests/t-reads-once.sh`, one `_views` fetches the state branch once and gathers once on each host; `crew _board wrnl --once` with no frame, a fresh frame, and a frame whose `read_at` is 5 minutes old. `tests/t-record-team.sh`: `operator up` opens one `board` tab after `rail` running `crew _board wrnl`, and a second `operator up` opens none. README's paragraph gains the `board` tab, drawn from the rail tab's read; `docs/architecture/_open.md`, in record 0010's line, "nothing draws lanes today" becomes "`crew board` draws them as text". Run `tests/moon-tasks` again if the test's reads changed.
 
 ### 3.4
 

@@ -42,7 +42,7 @@ Pages of `docs/architecture/` whose areas this change touches:
 - No card is closed in another agent's name. A copy Pending You holds under a name crew does not own is named and left to the user (`briefs.17`).
 - Pending You's notice, `pendingyou watch -- crew _answered`, runs only while a role runs as its kind. This change does not make it record answers. When the main-level roles become Flume kinds (record 0049, move 6), it can record `card.answer` through the same helper, and nothing here stands in its way.
 - No rule page or record changes. `docs/architecture/` and `docs/adr/` are the design agent's (`docs.7`). Decision 8 reads `plan.20`'s "the user, a card of the bolt's open" as a card waiting on the user, and the design agent may word the rule so.
-- Not built here, found while reading: the host's follower appends what its shared read printed to every partition's rail frame. On 2026-11-07, agentplot's "card land/weir: req_afb5fd7… is left as it is" ended afterthought's, madswan's and wldn's rails too (`board.py` `Follower.write`, `last["said"]`). That is work owed as a change of its own (record 0053), and is said to this stage's caller.
+- Not built here, found while reading: the host's follower appends what its shared read printed to every partition's rail frame. On 2026-11-07, agentplot's "card land/weir: req_afb5fd7… is left as it is" ended afterthought's, madswan's and wrnl's rails too (`board.py` `Follower.write`, `last["said"]`). That is work owed as a change of its own (record 0053), and is said to this stage's caller.
 
 ## Decisions
 
@@ -270,7 +270,7 @@ Cases in `tests/py/test_rail.py` (`TestText`): each kind's line; an answered que
 
 Cases in `tests/py/test_rail.py`, one per scenario of crew-rail "Each bolt's land line says whether its card carries, holds or follows it".
 
-**4.3** `tests/t-cards.sh`, one case for the sweep's wiring (`tests.12`): a proposal card's answer is steered (`$stub/answered/<id>.json`) and `crew rail` runs. Its sweep records one `card.answer`, its row's card line says answered and that it waits on wldn-planner to apply it, and the stub's log shows one `list_pending` in wldn-planner's name. Then update:
+**4.3** `tests/t-cards.sh`, one case for the sweep's wiring (`tests.12`): a proposal card's answer is steered (`$stub/answered/<id>.json`) and `crew rail` runs. Its sweep records one `card.answer`, its row's card line says answered and that it waits on wrnl-planner to apply it, and the stub's log shows one `list_pending` in wrnl-planner's name. Then update:
 - the expectations this case and the call sequences of the rail's reads in `t-cards.sh` now carry;
 - the opening comment's "crew card read … recording nothing", since `crew card read` of an answered card now records its answer.
 

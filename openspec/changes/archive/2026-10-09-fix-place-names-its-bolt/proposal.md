@@ -2,7 +2,7 @@
 
 ## Why
 
-Two teams that build bolts in the same kit checkout can end up working on one fix. On wldn's box, swb-2 (bolt `install-never-instance`) started a fix named `bolt-takes-main` at 17:29:23Z on 2026-10-06, and swb-3 (bolt `the-local-world-finishes-the-real-deploy`) started its own fix of the same name 28 seconds later. Both slots then held `fix/bolt-takes-main`, there was one `places/fix-bolt-takes-main`, and swb-3's code agent was started in swb-2's worktree, on a branch made from swb-2's bolt. Merged from there, swb-3's fix would have carried swb-2's bolt into swb-3's (signal `2026-10-06-swancloud-planner-dc4c1137/01-fix-places-collide-across-bolts`).
+Two teams that build bolts in the same kit checkout can end up working on one fix. On wrnl's box, swb-2 (bolt `install-never-instance`) started a fix named `bolt-takes-main` at 17:29:23Z on 2026-10-06, and swb-3 (bolt `the-local-world-finishes-the-real-deploy`) started its own fix of the same name 28 seconds later. Both slots then held `fix/bolt-takes-main`, there was one `places/fix-bolt-takes-main`, and swb-3's code agent was started in swb-2's worktree, on a branch made from swb-2's bolt. Merged from there, swb-3's fix would have carried swb-2's bolt into swb-3's (signal `2026-10-06-swancloud-planner-dc4c1137/01-fix-places-collide-across-bolts`).
 
 Two things together make this happen:
 

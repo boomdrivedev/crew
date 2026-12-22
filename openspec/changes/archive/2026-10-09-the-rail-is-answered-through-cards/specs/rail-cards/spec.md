@@ -29,11 +29,11 @@ A card SHALL be asked in the agent's crew name, with its host as the session's m
 
 #### Scenario: A review card
 - **WHEN** swb-1-conductor posts the card for unit `x` of bolt `y` in switchboard-kit
-- **THEN** the card is asked by `swb-1-conductor` on its host, sits in switchboard-kit's area in the `wldn` group, and its title names unit `x` and bolt `y`
+- **THEN** the card is asked by `swb-1-conductor` on its host, sits in switchboard-kit's area in the `wrnl` group, and its title names unit `x` and bolt `y`
 
 #### Scenario: The first card in a kit
-- **WHEN** no area matches the kit `WilldanGroup/switchboard-kit`
-- **THEN** the agent creates it once, with the key `create-area:WilldanGroup/switchboard-kit`, so two agents posting at the same time make one area
+- **WHEN** no area matches the kit `WrenleyGroup/switchboard-kit`
+- **THEN** the agent creates it once, with the key `create-area:WrenleyGroup/switchboard-kit`, so two agents posting at the same time make one area
 
 ### Requirement: A card carries what the user would read and the row's answers
 A proposal's card SHALL carry the proposal's page as `crew plan proposed <n>` prints it; a review card the path of the unit's change folder on its host; a verify card the report. Each card's options SHALL be the row's answers: approve or ask for changes for a proposal or a review, what to fix or merge for a verify report, and approve for a landing.
@@ -75,7 +75,7 @@ An agent crew started SHALL hear answers only by being woken in its session, and
 When crew records a change that ends a row, it SHALL name that row's card to its owner: in the command's output when the owner made the change, and by a notice when anyone else did. That covers a proposal approved, dropped or replaced; a unit approved, built again, merged, moved off its team or dropped; an amended intent; and a bolt landed or dropped.
 
 #### Scenario: The user approves a unit from the rail's shell
-- **WHEN** the user runs `crew unit approve x --label wldn`
+- **WHEN** the user runs `crew unit approve x --label wrnl`
 - **THEN** swb-1-conductor is told that unit `x` was approved and to close its card for `review/x`
 
 #### Scenario: The conductor builds a unit again

@@ -29,19 +29,19 @@ def runs(tmp_path, monkeypatch):
     monkeypatch.setattr(record, "ROOT", tmp_path / "crew")
     monkeypatch.setattr(crew, "this_host", lambda: "mac-studio")
     monkeypatch.setenv("CREW_AGENT", "swb-1-conductor")
-    d = tmp_path / "crew" / "wldn" / "runs" / "mac-studio"
+    d = tmp_path / "crew" / "wrnl" / "runs" / "mac-studio"
     d.mkdir(parents=True)
     return d
 
 
 def test_an_older_days_file_takes_a_cards_fields_and_is_pushed_under_the_descriptor_that_allows_them(runs, tmp_path):
-    day = record.path_for("wldn", "mac-studio", datetime.datetime.now(datetime.timezone.utc).date().isoformat())
+    day = record.path_for("wrnl", "mac-studio", datetime.datetime.now(datetime.timezone.utc).date().isoformat())
     day.write_text(re.sub(r" Card Key[^\n]*\n", "\n", record.DESCRIPTOR))
     assert "Card" not in day.read_text()
-    assert record.emit("wldn", "card.post", ["unit/x"], Card="req_old-1", Key="verify/x/20261007-1400")
+    assert record.emit("wrnl", "card.post", ["unit/x"], Card="req_old-1", Key="verify/x/20261007-1400")
     got = subprocess.run(["recsel", "-t", "Entry", "-e", "Act = 'card.post'", "-P", "Card,Key", str(day)], capture_output=True, text=True)
     assert got.stdout.split() == ["req_old-1", "verify/x/20261007-1400"]
-    (*_, text), = record.unpushed("wldn", lambda path: None)[0]
+    (*_, text), = record.unpushed("wrnl", lambda path: None)[0]
     f = tmp_path / "pushed.rec"
     f.write_text(text)
     assert subprocess.run(["recfix", "--check", str(f)], capture_output=True).returncode == 0
@@ -53,13 +53,13 @@ def test_an_older_days_file_takes_a_lands_request_and_is_pushed_under_the_descri
     host's day file began under a descriptor allowing no Request, and crew records an asked bolt.submit with Request 57
     in it, which recsel reads, and the day pushed carries the descriptor that allows it and passes recfix --check
     (record.emit, record.unpushed, plan.lands_change)."""
-    day = record.path_for("wldn", "mac-studio", datetime.datetime.now(datetime.timezone.utc).date().isoformat())
+    day = record.path_for("wrnl", "mac-studio", datetime.datetime.now(datetime.timezone.utc).date().isoformat())
     day.write_text(record.DESCRIPTOR.replace(" Request", ""))
     assert "Request" not in day.read_text()
-    assert record.emit("wldn", "bolt.submit", ["bolt/y"], Card="req_k1", Head="abc1234", Request="57", Outcome="asked")
+    assert record.emit("wrnl", "bolt.submit", ["bolt/y"], Card="req_k1", Head="abc1234", Request="57", Outcome="asked")
     got = subprocess.run(["recsel", "-t", "Entry", "-e", "Act = 'bolt.submit'", "-P", "Request", str(day)], capture_output=True, text=True)
     assert got.stdout.strip() == "57"
-    (*_, text), = record.unpushed("wldn", lambda path: None)[0]
+    (*_, text), = record.unpushed("wrnl", lambda path: None)[0]
     f = tmp_path / "pushed.rec"
     f.write_text(text)
     assert re.search(r"^%allowed:.* Request\b", text, re.M)
@@ -73,13 +73,13 @@ def test_an_older_days_file_takes_a_card_posts_revision_and_is_pushed_under_the_
     as deneb's of 2026-12-11 did, and crew records a card.post with Revision 122 in it, which recsel reads, and the day
     pushed carries the descriptor that allows it and passes recfix --check (record.emit, record.unpushed,
     plan.card_posted)."""
-    day = record.path_for("wldn", "mac-studio", datetime.datetime.now(datetime.timezone.utc).date().isoformat())
+    day = record.path_for("wrnl", "mac-studio", datetime.datetime.now(datetime.timezone.utc).date().isoformat())
     day.write_text(record.DESCRIPTOR.replace(" Revision", ""))
     assert "Revision" not in day.read_text()
-    assert record.emit("wldn", "card.post", ["kit/swancloud"], Card="req_695ad17170294667acc2", Key="land/swancloud", Revision=122)
+    assert record.emit("wrnl", "card.post", ["kit/swancloud"], Card="req_695ad17170294667acc2", Key="land/swancloud", Revision=122)
     got = subprocess.run(["recsel", "-t", "Entry", "-e", "Act = 'card.post'", "-P", "Revision", str(day)], capture_output=True, text=True)
     assert got.stdout.strip() == "122"
-    (*_, text), = record.unpushed("wldn", lambda path: None)[0]
+    (*_, text), = record.unpushed("wrnl", lambda path: None)[0]
     f = tmp_path / "pushed.rec"
     f.write_text(text)
     assert re.search(r"^%allowed:.* Revision\b", text, re.M)
@@ -88,7 +88,7 @@ def test_an_older_days_file_takes_a_card_posts_revision_and_is_pushed_under_the_
 
 
 def test_a_days_file_begun_now_allows_them(runs):
-    assert record.emit("wldn", "card.post", ["unit/y"], Card="req_new-1", Key="verify/y/20261007-1500")
+    assert record.emit("wrnl", "card.post", ["unit/y"], Card="req_new-1", Key="verify/y/20261007-1500")
     day, = runs.glob("*.rec")
     assert subprocess.run(["recfix", "--check", str(day)], capture_output=True).returncode == 0
 
@@ -102,10 +102,10 @@ def test_two_entries_written_at_once_by_two_processes_are_both_whole_and_the_fil
     lib = pathlib.Path(record.__file__).parent
     env = dict(os.environ, CREW_SESSION="")
     env.pop("CREW_AGENT", None)
-    ps = [subprocess.Popen([sys.executable, str(lib / "record.py"), "emit", "--label", "wldn", "--act", f"test.{n}", "--on", f"unit/{n}"], env=env)
+    ps = [subprocess.Popen([sys.executable, str(lib / "record.py"), "emit", "--label", "wrnl", "--act", f"test.{n}", "--on", f"unit/{n}"], env=env)
           for n in ("one", "two")]
     assert [p.wait() for p in ps] == [0, 0]
-    f, = pathlib.Path(os.environ["HOME"]).glob(".local/state/crew/wldn/runs/*/*.rec")
+    f, = pathlib.Path(os.environ["HOME"]).glob(".local/state/crew/wrnl/runs/*/*.rec")
     assert subprocess.run(["recfix", "--check", str(f)], capture_output=True).returncode == 0
     got = subprocess.run(["recsel", "-t", "Entry", "-C", "-P", "Act", str(f)], capture_output=True, text=True).stdout.split()
     assert sorted(got) == ["test.one", "test.two"]
@@ -119,7 +119,7 @@ def git(where, *args, input=None):
 
 @pytest.fixture
 def github(tmp_path, monkeypatch, runs):
-    """A bare repository standing for WilldanGroup/crew-state on GitHub, its wldn/main holding a plan, and crew's cache
+    """A bare repository standing for WrenleyGroup/crew-state on GitHub, its wrnl/main holding a plan, and crew's cache
     and this command's reading of the branch in scratch."""
     bare = tmp_path / "crew-state.git"
     git(tmp_path, "init", "-q", "--bare", str(bare))
@@ -128,7 +128,7 @@ def github(tmp_path, monkeypatch, runs):
     (w / "plan.rec").write_text(plan.HEADER)
     git(w, "add", "plan.rec")
     git(w, "commit", "-q", "-m", "plan: start (chuck@mac-studio)")
-    git(w, "push", "-q", str(bare), "HEAD:refs/heads/wldn/main")
+    git(w, "push", "-q", str(bare), "HEAD:refs/heads/wrnl/main")
     monkeypatch.setattr(plan, "url", lambda repo: str(bare))
     monkeypatch.setattr(plan, "CACHE", tmp_path / "cache")
     monkeypatch.setattr(plan, "READ", plan.Reading())
@@ -141,27 +141,27 @@ DAY = "2026-10-12"
 def two_entries(runs):
     (runs / f"{DAY}.rec").write_text(record.DESCRIPTOR + "".join(
         f"\nId: 20261012T10000{n}Z-000000-mac-studio-1-{n}\nAt: {DAY}T10:00:0{n}Z\nHost: mac-studio\nBy: swb-1-conductor\nAct: tell\n"
-        f"On: agent/wldn-planner\nChars: {n}\n" for n in (1, 2)))
+        f"On: agent/wrnl-planner\nChars: {n}\n" for n in (1, 2)))
 
 
 def chain_at(tip):
     """What record.reach hands plan.land: the entries the branch lacks at the tip, one commit each."""
-    chain, _ = record.unpushed("wldn", lambda path: plan.show("WilldanGroup/crew-state", tip, path))
+    chain, _ = record.unpushed("wrnl", lambda path: plan.show("WrenleyGroup/crew-state", tip, path))
     return [({path: text}, record.entry_message(lines, "swb-1-conductor")) for _, lines, path, text in chain]
 
 
 def test_a_chain_of_two_entries_lands_as_two_commits_each_changing_its_days_file_alone(github, runs):
     two_entries(runs)
-    before = git(github, "rev-parse", "wldn/main")
-    sha = plan.land("WilldanGroup/crew-state", "wldn/main", None, chain_at)
-    assert git(github, "rev-parse", "wldn/main") == sha
-    commits = git(github, "rev-list", "--reverse", f"{before}..wldn/main").split()
+    before = git(github, "rev-parse", "wrnl/main")
+    sha = plan.land("WrenleyGroup/crew-state", "wrnl/main", None, chain_at)
+    assert git(github, "rev-parse", "wrnl/main") == sha
+    commits = git(github, "rev-list", "--reverse", f"{before}..wrnl/main").split()
     assert len(commits) == 2
     for c, n in zip(commits, (1, 2)):
         assert git(github, "diff-tree", "--no-commit-id", "--name-only", "-r", c) == f"runs/mac-studio/{DAY}.rec"
         assert git(github, "log", "-1", "--format=%(trailers:key=Crew-Entry,valueonly)", c) == f"20261012T10000{n}Z-000000-mac-studio-1-{n}"
     f = runs.parent / "landed.rec"
-    f.write_text(git(github, "show", f"wldn/main:runs/mac-studio/{DAY}.rec") + "\n")
+    f.write_text(git(github, "show", f"wrnl/main:runs/mac-studio/{DAY}.rec") + "\n")
     assert subprocess.run(["recfix", "--check", str(f)], capture_output=True).returncode == 0
     assert git(github, "show", f"{commits[0]}:runs/mac-studio/{DAY}.rec").count("Id: ") == 1
 
@@ -169,22 +169,22 @@ def test_a_chain_of_two_entries_lands_as_two_commits_each_changing_its_days_file
 def test_a_push_refused_because_another_clone_pushed_first_makes_the_chain_again_on_top(github, runs, tmp_path):
     two_entries(runs)
     other = tmp_path / "other"
-    git(tmp_path, "clone", "-q", "--branch", "wldn/main", str(github), str(other))
+    git(tmp_path, "clone", "-q", "--branch", "wrnl/main", str(github), str(other))
     tips = []
 
     def make(tip):
         tips.append(tip)
         if len(tips) == 1:  # another host writes the plan between this command's fetch and its push
             (other / "plan.rec").write_text(plan.HEADER + "\n")
-            git(other, "commit", "-q", "-am", "plan: another host's write (wldn-planner)")
-            git(other, "push", "-q", "origin", "wldn/main")
+            git(other, "commit", "-q", "-am", "plan: another host's write (wrnl-planner)")
+            git(other, "push", "-q", "origin", "wrnl/main")
         return chain_at(tip)
-    sha = plan.land("WilldanGroup/crew-state", "wldn/main", None, make)
+    sha = plan.land("WrenleyGroup/crew-state", "wrnl/main", None, make)
     theirs = git(other, "rev-parse", "HEAD")
     assert len(tips) == 2 and tips[1] == theirs
-    assert git(github, "rev-parse", "wldn/main") == sha and git(github, "rev-list", "--count", "--first-parent", f"{sha}~2..{sha}") == "2"
+    assert git(github, "rev-parse", "wrnl/main") == sha and git(github, "rev-list", "--count", "--first-parent", f"{sha}~2..{sha}") == "2"
     assert git(github, "rev-parse", f"{sha}~2") == theirs
-    assert git(github, "show", f"wldn/main:runs/mac-studio/{DAY}.rec").count("Id: ") == 2
+    assert git(github, "show", f"wrnl/main:runs/mac-studio/{DAY}.rec").count("Id: ") == 2
 
 
 class LandsClock:
@@ -204,7 +204,7 @@ def test_a_branch_busy_for_three_pushes_is_outwaited_each_wait_longer_and_made_b
     afresh, so it lands once the other clone is quiet, on top of its last commit."""
     two_entries(runs)
     other = tmp_path / "other"
-    git(tmp_path, "clone", "-q", "--branch", "wldn/main", str(github), str(other))
+    git(tmp_path, "clone", "-q", "--branch", "wrnl/main", str(github), str(other))
     events = []
     fetch = plan.tip_of
     monkeypatch.setattr(plan, "tip_of", lambda repo, ref, fresh=False: events.append("fetch" if fresh else "read") or fetch(repo, ref, fresh))
@@ -214,17 +214,17 @@ def test_a_branch_busy_for_three_pushes_is_outwaited_each_wait_longer_and_made_b
     def make(tip):
         if events.count("read") + events.count("fetch") <= 3:  # another host writes between this fetch and this push
             (other / "plan.rec").write_text((other / "plan.rec").read_text() + "\n")
-            git(other, "commit", "-q", "-am", "plan: another host's write (wldn-planner)")
-            git(other, "push", "-q", "origin", "wldn/main")
+            git(other, "commit", "-q", "-am", "plan: another host's write (wrnl-planner)")
+            git(other, "push", "-q", "origin", "wrnl/main")
         return chain_at(tip)
-    sha = plan.land("WilldanGroup/crew-state", "wldn/main", None, make)
+    sha = plan.land("WrenleyGroup/crew-state", "wrnl/main", None, make)
     theirs = git(other, "rev-parse", "HEAD")
     waits = [w for w in events if isinstance(w, float)]
     assert events == ["read", waits[0], "fetch", waits[1], "fetch", waits[2], "fetch"]
     assert waits == [plan.replay_wait(n, 0.0) for n in range(3)] and waits[0] < waits[1] < waits[2]
-    assert git(github, "rev-parse", "wldn/main") == sha and git(github, "rev-parse", f"{sha}~2") == theirs
+    assert git(github, "rev-parse", "wrnl/main") == sha and git(github, "rev-parse", f"{sha}~2") == theirs
     assert git(github, "rev-list", "--count", f"{git(other, 'rev-parse', 'HEAD~3')}..{theirs}") == "3"
-    assert git(github, "show", f"wldn/main:runs/mac-studio/{DAY}.rec").count("Id: ") == 2
+    assert git(github, "show", f"wrnl/main:runs/mac-studio/{DAY}.rec").count("Id: ") == 2
 
 
 def test_an_older_crews_two_step_write_is_read_at_the_tip_its_entry_absent_until_its_own_commit_lands(github, tmp_path):
@@ -233,7 +233,7 @@ def test_an_older_crews_two_step_write_is_read_at_the_tip_its_entry_absent_until
     entry landing between the two; tip_of reads the tip, and the run record at the tip (record.at) lacks the write's
     entry until its own commit lands, then holds it."""
     other = tmp_path / "other"
-    git(tmp_path, "clone", "-q", "--branch", "wldn/main", str(github), str(other))
+    git(tmp_path, "clone", "-q", "--branch", "wrnl/main", str(github), str(other))
     land, theirs = "20261030T140103Z-263678-deneb-74395-2", "20261030T140104Z-101010-mac-studio-512-1"
 
     def entry(eid, host):
@@ -242,23 +242,23 @@ def test_an_older_crews_two_step_write_is_read_at_the_tip_its_entry_absent_until
         f.write_text((f.read_text() if f.exists() else record.DESCRIPTOR) + f"\nId: {eid}\nAt: 2026-10-30T14:01:0{eid[14]}Z\nAct: bolt.land\n")
         git(other, "add", "runs")
         git(other, "commit", "-q", "-m", f"runs({host}): bolt.land\n\nCrew-Entry: {eid}")
-        git(other, "push", "-q", "origin", "wldn/main")
+        git(other, "push", "-q", "origin", "wrnl/main")
     (other / "plan.rec").write_text(plan.HEADER + "\n")
-    git(other, "commit", "-q", "-am", f"plan(y): land the bolt (wldn-ops)\n\nCrew-Entry: {land}")
-    git(other, "push", "-q", "origin", "wldn/main")
+    git(other, "commit", "-q", "-am", f"plan(y): land the bolt (wrnl-ops)\n\nCrew-Entry: {land}")
+    git(other, "push", "-q", "origin", "wrnl/main")
     entry(theirs, "mac-studio")  # another host's entry lands between the write and its own
-    tip = plan.tip_of("WilldanGroup/crew-state", "wldn/main", fresh=True)
-    assert tip == git(github, "rev-parse", "wldn/main") and plan.show("WilldanGroup/crew-state", tip, "plan.rec") == plan.HEADER + "\n"
-    assert [e["Id"] for e in record.at("WilldanGroup/crew-state", tip, "2026-10-30")] == [theirs]
+    tip = plan.tip_of("WrenleyGroup/crew-state", "wrnl/main", fresh=True)
+    assert tip == git(github, "rev-parse", "wrnl/main") and plan.show("WrenleyGroup/crew-state", tip, "plan.rec") == plan.HEADER + "\n"
+    assert [e["Id"] for e in record.at("WrenleyGroup/crew-state", tip, "2026-10-30")] == [theirs]
     entry(land, "deneb")
-    tip = plan.tip_of("WilldanGroup/crew-state", "wldn/main", fresh=True)
-    assert tip == git(github, "rev-parse", "wldn/main")
-    assert sorted(e["Id"] for e in record.at("WilldanGroup/crew-state", tip, "2026-10-30")) == sorted([land, theirs])
+    tip = plan.tip_of("WrenleyGroup/crew-state", "wrnl/main", fresh=True)
+    assert tip == git(github, "rev-parse", "wrnl/main")
+    assert sorted(e["Id"] for e in record.at("WrenleyGroup/crew-state", tip, "2026-10-30")) == sorted([land, theirs])
 
 
 def write_bolt(fleet, monkeypatch, change=None):
     monkeypatch.setattr(crew, "load", lambda: fleet)
-    monkeypatch.setattr(plan, "state_of", lambda fleet, label: ("WilldanGroup/crew-state", f"{label}/main"))
+    monkeypatch.setattr(plan, "state_of", lambda fleet, label: ("WrenleyGroup/crew-state", f"{label}/main"))
 
     def add(w):
         w.plan.insert(plan.Rec("Bolt", [("Bolt", "b"), ("Repo", "switchboard-kit"), ("Goal", "A goal.")]))
@@ -273,18 +273,18 @@ def test_a_plan_writes_commit_is_the_tip_holding_its_entry_and_one_given_no_act_
     refused with the branch where it was."""
     fleet = {"drives": {}, "hosts": {}}
     change = write_bolt(fleet, monkeypatch)
-    sha = plan.write(fleet, "wldn", change, "plan(b): new bolt", act="bolt.new", on=["bolt/b"])
-    assert git(github, "rev-parse", "wldn/main") == sha
+    sha = plan.write(fleet, "wrnl", change, "plan(b): new bolt", act="bolt.new", on=["bolt/b"])
+    assert git(github, "rev-parse", "wrnl/main") == sha
     eid = git(github, "log", "-1", "--format=%(trailers:key=Crew-Entry,valueonly)", sha)
     day = f"runs/mac-studio/{datetime.datetime.now(datetime.timezone.utc).date().isoformat()}.rec"
     assert sorted(git(github, "diff-tree", "--no-commit-id", "--name-only", "-r", sha).split()) == sorted([day, "plan.rec"])
     entry, = record.parse(git(github, "show", f"{sha}:{day}") + "\n")
     assert (entry["Id"], entry["Act"], entry["On"], entry["Commit"]) == (eid, "bolt.new", ["bolt/b"], [])
     assert record.parse((runs / pathlib.PurePath(day).name).read_text()) == [entry]
-    assert plan.tip_of("WilldanGroup/crew-state", "wldn/main", fresh=True) == sha
+    assert plan.tip_of("WrenleyGroup/crew-state", "wrnl/main", fresh=True) == sha
     with pytest.raises(crew.Refusal):
-        plan.write(fleet, "wldn", change, "plan(b): new bolt")
-    assert git(github, "rev-parse", "wldn/main") == sha
+        plan.write(fleet, "wrnl", change, "plan(b): new bolt")
+    assert git(github, "rev-parse", "wrnl/main") == sha
 
 
 def test_a_write_refused_for_another_commands_entry_in_its_days_file_lands_on_top_with_both_entries_whole(github, runs, monkeypatch, tmp_path):
@@ -293,9 +293,9 @@ def test_a_write_refused_for_another_commands_entry_in_its_days_file_lands_on_to
     beside the other's, which stays as it was, and the day's file passes recfix --check."""
     day = f"runs/mac-studio/{datetime.datetime.now(datetime.timezone.utc).date().isoformat()}.rec"
     other = tmp_path / "other"
-    git(tmp_path, "clone", "-q", "--branch", "wldn/main", str(github), str(other))
+    git(tmp_path, "clone", "-q", "--branch", "wrnl/main", str(github), str(other))
     theirs = (f"Id: {datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%SZ')}-000000-mac-studio-9-1\n"
-              "At: 2026-11-10T09:00:00Z\nHost: mac-studio\nBy: wldn-planner\nAct: tell\nOn: agent/wldn-design\nChars: 5\n")
+              "At: 2026-11-10T09:00:00Z\nHost: mac-studio\nBy: wrnl-planner\nAct: tell\nOn: agent/wrnl-design\nChars: 5\n")
     tips = []
 
     def push_theirs(w):
@@ -305,11 +305,11 @@ def test_a_write_refused_for_another_commands_entry_in_its_days_file_lands_on_to
             f.parent.mkdir(parents=True, exist_ok=True)
             f.write_text(record.with_entries(None, {theirs.split("\n")[0][4:]: theirs}))
             git(other, "add", "runs")
-            git(other, "commit", "-q", "-m", f"runs(mac-studio): tell agent/wldn-design (wldn-planner)\n\nCrew-Entry: {theirs.split(chr(10))[0][4:]}")
-            git(other, "push", "-q", "origin", "wldn/main")
+            git(other, "commit", "-q", "-m", f"runs(mac-studio): tell agent/wrnl-design (wrnl-planner)\n\nCrew-Entry: {theirs.split(chr(10))[0][4:]}")
+            git(other, "push", "-q", "origin", "wrnl/main")
         return []
     fleet = {"drives": {}, "hosts": {}}
-    sha = plan.write(fleet, "wldn", write_bolt(fleet, monkeypatch, push_theirs), "plan(b): new bolt", act="bolt.new", on=["bolt/b"])
+    sha = plan.write(fleet, "wrnl", write_bolt(fleet, monkeypatch, push_theirs), "plan(b): new bolt", act="bolt.new", on=["bolt/b"])
     assert len(tips) == 2 and tips[1] == git(other, "rev-parse", "HEAD") == git(github, "rev-parse", f"{sha}~1")
     text = git(github, "show", f"{sha}:{day}") + "\n"
     eid = git(github, "log", "-1", "--format=%(trailers:key=Crew-Entry,valueonly)", sha)

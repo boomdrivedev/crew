@@ -6,7 +6,7 @@ crew's flake takes Boomdrive's flake at a release tag; `boomdrive-crew` imports 
 
 - **v0.55.9** (`c563918f`, landed by `b0e59252`): the boot's stage lookup finds its place by `line.name`, which Flume's place-status spec gives every place, where it matched by `place`, which Flume v0.51.4 gives as the folder's full path, so the boot matched no place and waited out its 30 minutes. It touches `nix/boot.nix`, `nix/tests/boot.nix`, `install.sh`'s version line, and the release's `Cargo.toml` and `Cargo.lock`. Its notes say a host takes no step by hand. Its Tools table is v0.55.8's: boom 0.39.0, flume 0.51.4, headwater 0.4.0, herdr 0.9.5, millpond 0.2.0, sluice 0.125.0, timber 0.16.0.
 
-Its cache run, 48896412699 at `c350ee1e`, passed boot (aarch64-linux) and the three builds: the first set since v0.46.1 whose boot passes, which design's rule `the-boot-starts-a-place-before-a-set-reaches-a-box` asks of a set before the Willdan box takes it.
+Its cache run, 48896412699 at `c350ee1e`, passed boot (aarch64-linux) and the three builds: the first set since v0.46.1 whose boot passes, which design's rule `the-boot-starts-a-place-before-a-set-reaches-a-box` asks of a set before the client's machine takes it.
 
 No option crew's carried modules set moves: the release touches nothing under Boomdrive's `nix/modules/`.
 
@@ -14,7 +14,7 @@ Rules this relies on: `flake.3` (the checks evaluate the locked inputs offline; 
 
 ## Goals / Non-Goals
 
-**Goals:** a crew host's runner and set run at Boomdrive v0.55.9, the set whose boot passes, so every host and the Willdan box move to one crew release together.
+**Goals:** a crew host's runner and set run at Boomdrive v0.55.9, the set whose boot passes, so every host and the client's machine move to one crew release together.
 
 **Non-Goals:** any change to the runner's options, file or service, or to any module crew carries; any tool's version; acting on any host's step, which is the host's operator's.
 

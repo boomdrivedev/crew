@@ -2,7 +2,7 @@
 
 ## Why
 
-On 2026-10-20 `crew status swb-3` showed four slots still holding fixes from two bolts that had landed (`mains-fleet-build-publishes-a-release`, `a-workload-under-a-path-is-known`), read after read, so a free team read as full; the user freed them by hand with `crew unit free <fix branch>` (signal 2026-10-20-swb-3-conductor-aa121565/01 on wldn; signal 2026-10-20-swancloud-planner-e45386c3/01 on swancloud).
+On 2026-10-20 `crew status swb-3` showed four slots still holding fixes from two bolts that had landed (`mains-fleet-build-publishes-a-release`, `a-workload-under-a-path-is-known`), read after read, so a free team read as full; the user freed them by hand with `crew unit free <fix branch>` (signal 2026-10-20-swb-3-conductor-aa121565/01 on wrnl; signal 2026-10-20-swancloud-planner-e45386c3/01 on swancloud).
 
 Read on the box the same day, the cause is that crew reads a fix only from its place. Each of those fixes had merged into its bolt, and the bolt had landed: GitHub's main holds every fix branch's tip, and each branch had moved past where it was cut. But their places under `places/` were gone, so the team's read found no fix, called each slot's work `none`, and kept the slot. Their branches stayed too, since crew removes a fix's branch only with its place: the kit holds more than forty `fix/` branches whose bolts are long gone. A fix ends by its merge or with its bolt (`teams.3`), and a slot whose fix has merged or landed is freed (`teams.1`); crew's read could not see either once the place had gone.
 

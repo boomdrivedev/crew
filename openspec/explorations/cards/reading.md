@@ -8,12 +8,12 @@ Words used here, once: a **row** is one thing on crew's **rail**, the list of wh
 
 ## 1. Today's cards, by the numbers
 
-Read from the run record on the state branches (`refs/crew/<label>/main`, `runs/<host>/<date>.rec`) of swancloud, madswan and wldn, plus the 20 entries the Mac Studio has not yet carried to wldn's branch. Each entry is one act crew's hook recorded in an agent's session: a post, a change or a close.
+Read from the run record on the state branches (`refs/crew/<label>/main`, `runs/<host>/<date>.rec`) of swancloud, madswan and wrnl, plus the 20 entries the Mac Studio has not yet carried to wrnl's branch. Each entry is one act crew's hook recorded in an agent's session: a post, a change or a close.
 
 | | |
 |---|---|
 | card acts recorded | 580 (281 posts, 36 changes, 263 closes) |
-| posts by partition | swancloud 250, wldn 25, madswan 6 |
+| posts by partition | swancloud 250, wrnl 25, madswan 6 |
 | posts per day, 10-08 to 10-13 | 51, 98, 52, 67, 9, 4 |
 | busiest hour | 21 cards (10-11, 14:00Z); 20 (10-09, 17:00Z) |
 | posts with no card id recorded | 25 (the hook could not read Claude Code's rendering of the reply) |
@@ -29,15 +29,15 @@ Posts by kind, and who posted them:
 | landing (conductor's) | 31 | yes |
 | batch (planner's) | 7 | yes |
 
-So 121 of 281 posts were review or verify cards, kinds the design has since removed. Of the 40 cards with no key, 20 were wldn's operator agent on one afternoon (10-09, 16:17Z to 20:17Z), posting a card for every wait a conductor told it of; 13 were the design agent's record cards on 10-11, before the record key existed; 2 were swancloud's operator. Only one unkeyed card came from a conductor.
+So 121 of 281 posts were review or verify cards, kinds the design has since removed. Of the 40 cards with no key, 20 were wrnl's operator agent on one afternoon (10-09, 16:17Z to 20:17Z), posting a card for every wait a conductor told it of; 13 were the design agent's record cards on 10-11, before the record key existed; 2 were swancloud's operator. Only one unkeyed card came from a conductor.
 
-Who posted: swancloud-planner 84, crw-1-conductor 42, swc-1-conductor 40, swc-2-conductor 32, crw-2-conductor 28, wldn-operator-mac-studio 20, swancloud-design 13, crw-3-conductor 6, madswan-planner 5, and seven agents with one or two each.
+Who posted: swancloud-planner 84, crw-1-conductor 42, swc-1-conductor 40, swc-2-conductor 32, crw-2-conductor 28, wrnl-operator-mac-studio 20, swancloud-design 13, crw-3-conductor 6, madswan-planner 5, and seven agents with one or two each.
 
 **How long a card stayed open** before its close was recorded: median 6 minutes for a landing or a verify card, 8 for a review, 14 for an unkeyed one, 35 for a proposal, 2 h 50 for a batch. No card was open more than 17 hours when it closed. You answer fast; the cards that linger are the ones nobody closes.
 
 **Duplicates.** Nine keys were posted under more than once: proposal 17 four times, landing `a-board-over-the-flow` at one head three times, and seven keys twice. Two causes: a card lost to a new connection and posted again (proposal 17, proposal 99), and a landing refused by the service and tried again.
 
-**Open now, per the record (no close recorded):** 10 cards. The planner's proposals 17 and 99 (lost to the old connection on 10-11), madswan's proposals 3 and 4 (10-10), swc-1's review of mac-cleanup-runs-clean (a kind that no longer exists), crw-2's three verify cards of 10-12 (same), swb-1's verify card of 10-13 (same), and one unkeyed card of wldn's operator. Every one is dead to its owner once the host signs in again, and only you can dismiss them in the app. The recovery plan's list of stale cards adds crw-1's landing card for a-teams-cards-are-its-conductors and batch 6, which the record shows closed on 10-12; what the app shows is yours to read.
+**Open now, per the record (no close recorded):** 10 cards. The planner's proposals 17 and 99 (lost to the old connection on 10-11), madswan's proposals 3 and 4 (10-10), swc-1's review of mac-cleanup-runs-clean (a kind that no longer exists), crw-2's three verify cards of 10-12 (same), swb-1's verify card of 10-13 (same), and one unkeyed card of wrnl's operator. Every one is dead to its owner once the host signs in again, and only you can dismiss them in the app. The recovery plan's list of stale cards adds crw-1's landing card for a-teams-cards-are-its-conductors and batch 6, which the record shows closed on 10-12; what the app shows is yours to read.
 
 **Plannotator sessions running on the Mac Studio now:** 8. Six are for cards that are closed or dead: proposals 17, 83 and 101 (from a scratch folder, started by hand), madswan's proposals 3 and 4, and record 0019 from 10-11. Two are live, for swancloud's proposals 130 and 131. Record 0005 found eleven on 10-10. The unit that ends them on every rail read is built on main and never archived (`a-cards-session-ends-with-its-card`); the hook ends a session only when the card's owner closes it through Pending You's tools in its own session.
 
@@ -64,7 +64,7 @@ Ranked by what it costs you.
 
 1. **No landing card can post.** crew's own form check demands a `highStakes` flag that Pending You refuses on an approval ("Approve requests give their risk in approve.risk"). Since 10-11 every bolt has waited for your word in a pane. The fix is built and verified in crw-3's bolt (`a-landing-cards-stakes-are-its-approvals-risk`), its merge owed since the team stopped.
 
-2. **The host's sign-in is gone, and the agents did not notice.** Details in section 4. The upshot: since 10-10 09:05Z every card has gone out under whichever Claude Code login the agent's account folder happened to have, cards split across connections, the wake could not see cards posted elsewhere, "not found" errors made duplicates, and crew's own command is dead in the water. Accounts never logged in that way (sluice, willdan, boomdrive-web, agentplot's blueprints) have no Pending You tools at all: "Authentication required" in 17 session logs.
+2. **The host's sign-in is gone, and the agents did not notice.** Details in section 4. The upshot: since 10-10 09:05Z every card has gone out under whichever Claude Code login the agent's account folder happened to have, cards split across connections, the wake could not see cards posted elsewhere, "not found" errors made duplicates, and crew's own command is dead in the water. Accounts never logged in that way (sluice, wrenley, boomdrive-web, agentplot's blueprints) have no Pending You tools at all: "Authentication required" in 17 session logs.
 
 3. **A question with no row cannot reach you.** Your 10-11 words: "My goal isn't to only have cards for the review. Fuck twisting everything I say. I don't want to have to jump into pain constantly." The rule is amended; the code is not (crw-3's unit, 6 of 14 tasks, built on the agent-writes-JSON path).
 
@@ -99,7 +99,7 @@ One more thing the logs show: on 10-08 the helper's token was refused while the 
 
 **Which connection owns crew's cards?** The host's, and only the host's. That is already ruled (record 0005, 10-11 and 10-12) and is what `crew card` does. For an agent to *hear* an answer, its session must be on the same connection (the wake mod checks a card through its own session's MCP server), and its settings must allow `mcp__pendingyou` (swc-1's conductor, 10-11: "to hear answers here, allow mcp__pendingyou in /permissions"; swancloud's `agents.1`, unit `crew-sessions-hear-their-cards-answers`). The mod learns a card its session did not post when the agent runs `pendingyou hold <id>`; the mod answers that command itself, so nothing waits (its `answerHold`). Whether that works end to end is what the three test cards were to read; they wait on the sign-in.
 
-**What you must do, once, per host:** run `pendingyou-signin` on the Mac Studio at a moment with few cards open (every open card is lost to its owner afterwards), approving the code on your phone; the same on the box when wldn's teams return, since the box's own crew posts there. Then nothing: crew's command and every session use that sign-in. Redoing the sign-in is yours and rare; the fleet should show it in the doctor so a change is seen the day it happens.
+**What you must do, once, per host:** run `pendingyou-signin` on the Mac Studio at a moment with few cards open (every open card is lost to its owner afterwards), approving the code on your phone; the same on the box when wrnl's teams return, since the box's own crew posts there. Then nothing: crew's command and every session use that sign-in. Redoing the sign-in is yours and rare; the fleet should show it in the doctor so a change is seen the day it happens.
 
 ## 5. The five strands, and what stands
 

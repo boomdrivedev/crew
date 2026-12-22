@@ -1,6 +1,6 @@
 # A help flag shows a command's usage and acts on nothing (code.11), through the crew command on the stubs (tests.11):
 # crew tell <agent> --help prints tell's usage and asks or tells nobody, where it was taken as the words of a tell, as
-# main's crew needs --help was on the Willdan box on 2026-11-07 ("It needs: --help"); crew fix <bolt> <name> --help
+# main's crew needs --help was on a client's machine on 2026-11-07 ("It needs: --help"); crew fix <bolt> <name> --help
 # launches nothing; every command crew dispatches answers -h or --help among its own arguments with its usage and
 # exits 0, with no call to herdr, ssh, sluice or any other tool, no agent started, no entry and no write to the state
 # branch; and a word that is not exactly the flag is a word, so crew tell <agent> "--help with ..." is a tell. Which
@@ -9,24 +9,24 @@
 . "${TESTS:?run crew tests through tests/run, which puts stub herdr, ssh and claude first}/lib.sh" || exit 2
 . "$TESTS/journeys.sh"
 flume_world
-role_runs wldn planner on-demand
-record_of() { as "$1" bash -c 'cat "$HOME"/.local/state/crew/wldn/runs/*/*.rec 2>/dev/null'; }
+role_runs wrnl planner on-demand
+record_of() { as "$1" bash -c 'cat "$HOME"/.local/state/crew/wrnl/runs/*/*.rec 2>/dev/null'; }
 
 # nothing_done <what>: since the last `before`, no tool was called, no agent started, no entry written on either host
 # and the state branch did not move
-before() { : > "$CREW_TEST_LOG"; launched=$(launches); recorded="$(record_of $box)$(record_of mac-studio)"; tip=$(git --git-dir "$ws" rev-parse wldn/main); }
+before() { : > "$CREW_TEST_LOG"; launched=$(launches); recorded="$(record_of $box)$(record_of mac-studio)"; tip=$(git --git-dir "$ws" rev-parse wrnl/main); }
 nothing_done() {
   eq "$(calls)" ""
   [[ $(launches) == "$launched" ]] || fail "$1 started an agent"
   [[ "$(record_of $box)$(record_of mac-studio)" == "$recorded" ]] || fail "$1 wrote the run record"
-  eq "$(git --git-dir "$ws" rev-parse wldn/main)" "$tip"
+  eq "$(git --git-dir "$ws" rev-parse wrnl/main)" "$tip"
 }
 
 before
 for flag in --help -h; do
-  CREW_AGENT=wldn-design expect_ok crew tell wldn-planner "$flag"
+  CREW_AGENT=wrnl-design expect_ok crew tell wrnl-planner "$flag"
   has "$out" 'crew tell     <agent> "<text>"'
-  lacks "$out" "asked wldn-planner"; lacks "$out" "crew send"
+  lacks "$out" "asked wrnl-planner"; lacks "$out" "crew send"
 done
 nothing_done "crew tell --help"
 ok "crew tell <agent> --help prints tell's usage and asks or tells nobody: no ask on the state branch, nothing typed, no entry"
@@ -53,13 +53,13 @@ chore add c
 kit rename switchboard-kit switchboard
 fix tenant-environments tidy --drop
 answer tenant-environments--tidy "use the old table"
-tell wldn-planner "carry on"
+tell wrnl-planner "carry on"
 tell --board
-send wldn "a word"
+send wrnl "a word"
 signal a-finding "it asserts" --excerpt "the words"
 signal move x attach
 signal show x
-state init wldn
+state init wrnl
 drive set pat
 plan approve 3
 plan answer x q
@@ -70,13 +70,13 @@ role start
 role open nobody
 events
 trace unit/a
-page wldn
-sites wldn
+page wrnl
+sites wrnl
 ops offer dev
 board
-_views wldn
-_board wldn
-_rail wldn
+_views wrnl
+_board wrnl
+_rail wrnl
 _follow
 _source
 hold chuck-herdr-alpha "a restart"
@@ -86,24 +86,24 @@ update
 _hold set
 _go
 _update
-_renew wldn-planner
-_sweep wldn switchboard-kit --dir /k
+_renew wrnl-planner
+_sweep wrnl switchboard-kit --dir /k
 _answered
-_made wldn a
-_batch-card wldn 1
-_land-row wldn tenant-environments
-_land-card wldn switchboard-kit
-_reported wldn
+_made wrnl a
+_batch-card wrnl 1
+_land-row wrnl tenant-environments
+_land-card wrnl switchboard-kit
+_reported wrnl
 _release
-_found wldn-planner
-main up wldn
+_found wrnl-planner
+main up wrnl
 main fix switchboard-kit red "main is red"
 main fix switchboard-kit red --send
-review wldn --wait
+review wrnl --wait
 review delivered
 revive
-console up wldn rail
-operator up wldn
+console up wrnl rail
+operator up wrnl
 EOF
 )
 dispatched=$(sed -n '/^case \$cmd in$/,/^esac$/p' "$CREW/plugin/bin/crew" | sed -n 's/^  \([a-z_][a-z_ |-]*\)).*/\1/p' | tr '|' '\n' | tr -d ' ')
@@ -122,19 +122,19 @@ while IFS= read -r line; do
 done <<<"$commands"
 expect_ok crew --help; has "$out" 'crew tell     <agent> "<text>"'; has "$out" "crew console  up|down"
 expect_ok crew -h; has "$out" "crew bolts [<bolt>]"
-expect_ok "$CREW/plugin/bin/crew-role" wldn planner --help
+expect_ok "$CREW/plugin/bin/crew-role" wrnl planner --help
 has "$out" "crew-role <label> design|planner|ops|reviewer|operator [resume]"
 nothing_done "crew --help"
 ok "every command crew dispatches answers -h or --help with its usage and exits 0, calling no tool, starting no agent, writing no entry and moving no branch"
 
 before
-expect_fail "which drive? drives: wldn madswan swancloud" crew main up
+expect_fail "which drive? drives: wrnl madswan swancloud" crew main up
 expect_fail 'usage: crew send <drive> "<text>"' crew send
 expect_ok crew --help; has "$out" 'crew send     <drive> "<text>"'; has "$out" "send anything for another drive to its operator"
 nothing_done "crew main up with no label"
 ok "a command given no label asks which drive, naming the drives, and crew send's usage names a drive"
 
-CREW_AGENT=wldn-design expect_ok crew tell wldn-planner "--help with which table holds tenants ZQXN"
-has "$out" "asked wldn-planner"
-eq "$(git --git-dir "$ws" show wldn/main:asks.rec | recsel -t Ask -P Words | grep ZQXN)" "--help with which table holds tenants ZQXN"
+CREW_AGENT=wrnl-design expect_ok crew tell wrnl-planner "--help with which table holds tenants ZQXN"
+has "$out" "asked wrnl-planner"
+eq "$(git --git-dir "$ws" show wrnl/main:asks.rec | recsel -t Ask -P Words | grep ZQXN)" "--help with which table holds tenants ZQXN"
 ok "a word that is not exactly -h or --help is a word: crew tell <agent> \"--help with ...\" is a tell, an ask of the planner that runs as its kind"

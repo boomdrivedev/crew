@@ -12,9 +12,9 @@ Every card crew posts under a row's key after a card of the owner's under that k
 - **THEN** it is posted under `land/swancloud@afterthought:122` as a new card, and asks no revision before it
 
 #### Scenario: A key whose record is behind several spent revisions
-- **WHEN** the run record's last thirty days show `land/b1`'s cards up to `land/b1@wldn:2`, the host's older record holds the cards that spent `:3` to `:5`, and Pending You gives back `req_3`, ended, for `land/b1@wldn:3`
-- **THEN** crew records that post given back with its revision, asks `land/b1@wldn:6` in the same raise, and that new card is the row's card
+- **WHEN** the run record's last thirty days show `land/b1`'s cards up to `land/b1@wrnl:2`, the host's older record holds the cards that spent `:3` to `:5`, and Pending You gives back `req_3`, ended, for `land/b1@wrnl:3`
+- **THEN** crew records that post given back with its revision, asks `land/b1@wrnl:6` in the same raise, and that new card is the row's card
 
 #### Scenario: A key with no post in the days crew reads
-- **WHEN** crew raises `land/b1`'s card after none in the last thirty days, the host's older record holding the cards that spent `land/b1@wldn` to `:3`
-- **THEN** it is posted under `land/b1@wldn:4` as a new card, with no post given back
+- **WHEN** crew raises `land/b1`'s card after none in the last thirty days, the host's older record holding the cards that spent `land/b1@wrnl` to `:3`
+- **THEN** it is posted under `land/b1@wrnl:4` as a new card, with no post given back

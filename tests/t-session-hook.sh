@@ -9,7 +9,7 @@
 # its first seven characters, as its version, the file naming its commit alone as crew's package writes it, or neither
 # where it has none, and crew _release prints what a checkout and a build are.
 # The record names the herdr session and pane the session started in, at herdr's resume the pane it resumed in.
-# Every agent crew starts is a main level's (Decision 10 of the-team-machinery-leaves), so the hook runs here on wldn's
+# Every agent crew starts is a main level's (Decision 10 of the-team-machinery-leaves), so the hook runs here on wrnl's
 # main level's host. A session recorded as a team's agent before teams left gets nothing back, crew modelling no such
 # agent (main-level). Any other session, a subagent's, or input the hook can't read is left alone, and the hook always
 # exits 0.
@@ -32,9 +32,9 @@ ok "the plugin's hooks.json runs the session-start hook"
 released=$(crew _release)
 commit=$(jq -r .commit <<<"$released"); version=$(jq -r '.version // ""' <<<"$released")
 eq "$commit" "$(git -C "$CREW" rev-parse HEAD)"
-echo '{"session_id":"sid-1","source":"startup","cwd":"/work/blueprints"}' | CREW_AGENT=wldn-planner CREW_LABEL=wldn CREW_ROLE=planner CREW_LAUNCH=d1 SLUICE_BRANCH=bolt/b HERDR_SESSION=s HERDR_PANE_ID=w1:p2 hook
-eq "$(cat "$record")" "CREW_AGENT=wldn-planner
-CREW_LABEL=wldn
+echo '{"session_id":"sid-1","source":"startup","cwd":"/work/blueprints"}' | CREW_AGENT=wrnl-planner CREW_LABEL=wrnl CREW_ROLE=planner CREW_LAUNCH=d1 SLUICE_BRANCH=bolt/b HERDR_SESSION=s HERDR_PANE_ID=w1:p2 hook
+eq "$(cat "$record")" "CREW_AGENT=wrnl-planner
+CREW_LABEL=wrnl
 CREW_CWD=/work/blueprints
 CREW_ROLE=planner
 CREW_HERDR_SESSION=s
@@ -66,16 +66,16 @@ ok "crew _release from a build prints the commit its release file names and its 
 
 sid() { echo "{\"session_id\":\"$1\",\"source\":\"startup\",\"cwd\":\"/work\"}"; }
 printf '{"commit":"%s"}\n' "$built" > "$build/plugin/release.json"
-sid sid-7 | CREW_AGENT=wldn-ops CREW_LABEL=wldn CREW_LAUNCH=d7 python3 "$build/plugin/hooks/session-start"
+sid sid-7 | CREW_AGENT=wrnl-ops CREW_LABEL=wrnl CREW_LAUNCH=d7 python3 "$build/plugin/hooks/session-start"
 has "$(cat "$HOME/.local/state/crew/sessions/sid-7")" $'CREW_COMMIT='"$built"$'\nCREW_VERSION=fcedc22\nCREW_LAUNCH=d7'
 rm "$build/plugin/release.json"
-sid sid-8 | CREW_AGENT=wldn-ops CREW_LABEL=wldn CREW_LAUNCH=d8 python3 "$build/plugin/hooks/session-start"
+sid sid-8 | CREW_AGENT=wrnl-ops CREW_LABEL=wrnl CREW_LAUNCH=d8 python3 "$build/plugin/hooks/session-start"
 has "$(cat "$HOME/.local/state/crew/sessions/sid-8")" $'CREW_COMMIT=\nCREW_VERSION=\nCREW_LAUNCH=d8'
 rm "$HOME/.local/state/crew/sessions/sid-7" "$HOME/.local/state/crew/sessions/sid-8"
 ok "a start from a build records the commit its release file names and its revision as the version, and one from a build with none records neither"
 
 rewrite "$record" "s/^CREW_COMMIT=.*/CREW_COMMIT=old/; s/^CREW_VERSION=.*/CREW_VERSION=v0.1.0/"
-echo '{"session_id":"sid-1","source":"compact","cwd":"/work/blueprints"}' | CREW_AGENT=wldn-planner CREW_LABEL=wldn CREW_ROLE=planner CREW_LAUNCH=d1 HERDR_SESSION=s HERDR_PANE_ID=w1:p2 hook
+echo '{"session_id":"sid-1","source":"compact","cwd":"/work/blueprints"}' | CREW_AGENT=wrnl-planner CREW_LABEL=wrnl CREW_ROLE=planner CREW_LAUNCH=d1 HERDR_SESSION=s HERDR_PANE_ID=w1:p2 hook
 has "$(cat "$record")" $'CREW_ROLE=planner\nCREW_HERDR_SESSION=s\nCREW_PANE=w1:p2\nCREW_COMMIT=old\nCREW_VERSION=v0.1.0\nCREW_LAUNCH=d1'
 echo '{"session_id":"sid-1","source":"resume"}' | HERDR_SESSION=s2 HERDR_PANE_ID=w3:p1 hook
 has "$(cat "$record")" "CREW_HERDR_SESSION=s2
@@ -88,18 +88,18 @@ lacks "$(cat "$record")" "w1:p2"; lacks "$(cat "$record")" "CREW_BRANCH"
 eq "$(grep -c '^CREW_HERDR_SESSION=' "$record") $(grep -c '^CREW_PANE=' "$record")" "1 1"
 ok "a compaction keeps the crew the session loaded, and herdr's bare resume records the crew it loads anew with the launch it began with, and the herdr session and pane it resumed in, not the old"
 
-out=$(echo '{"session_id":"sid-1","source":"compact","cwd":"/work/blueprints"}' | CREW_AGENT=wldn-planner CREW_LABEL=wldn CREW_ROLE=planner hook)
+out=$(echo '{"session_id":"sid-1","source":"compact","cwd":"/work/blueprints"}' | CREW_AGENT=wrnl-planner CREW_LABEL=wrnl CREW_ROLE=planner hook)
 eq "$out" ""
 ok "a compaction of a session crew-role started, which carries its brief in its arguments, is given none"
 
-p=$(herdr workspace create --cwd / --label wldn | jq -r .result.root_pane.pane_id)
+p=$(herdr workspace create --cwd / --label wrnl | jq -r .result.root_pane.pane_id)
 herdr stub agent "$p"
 out=$(echo '{"session_id":"sid-1","source":"resume"}' | CLAUDE_ENV_FILE="$T/env" HERDR_ENV=1 HERDR_PANE_ID="$p" HERDR_BIN_PATH="$TESTS/stubs/herdr" hook)
 eq "$out" ""
-eq "$(cat "$T/env")" "export CREW_AGENT=wldn-planner CREW_LABEL=wldn SLUICE_AGENT=wldn-planner"
-for _ in $(seq 6000); do [[ $(herdr agent get "$p" | jq -r .result.agent.name) == wldn-planner ]] && break; /bin/sleep 0.1; done
-eq "$(herdr agent get "$p" | jq -r .result.agent.name)" "wldn-planner"
-eq "$(env -i HOME="$HOME" PATH="$PATH" bash -c ". '$T/env'; echo \$CREW_AGENT \$CREW_LABEL \$SLUICE_AGENT")" "wldn-planner wldn wldn-planner"
+eq "$(cat "$T/env")" "export CREW_AGENT=wrnl-planner CREW_LABEL=wrnl SLUICE_AGENT=wrnl-planner"
+for _ in $(seq 6000); do [[ $(herdr agent get "$p" | jq -r .result.agent.name) == wrnl-planner ]] && break; /bin/sleep 0.1; done
+eq "$(herdr agent get "$p" | jq -r .result.agent.name)" "wrnl-planner"
+eq "$(env -i HOME="$HOME" PATH="$PATH" bash -c ". '$T/env'; echo \$CREW_AGENT \$CREW_LABEL \$SLUICE_AGENT")" "wrnl-planner wrnl wrnl-planner"
 calls | grep -q " hint \| report-metadata " && fail "the resume told the pane a branch for sluice"
 ok "a session herdr resumed gets its crew identity back and its pane renamed, and no brief, which its transcript keeps"
 
@@ -107,12 +107,12 @@ ok "a session herdr resumed gets its crew identity back and its pane renamed, an
 # herdr's resume without crew's environment gives it back beside the identity; a record that holds none, as sid-1's,
 # made before crew gave one, gives none back (above).
 cloud=32eaa027-ca86-8bc8-aaa8-f77481c0a7c1
-echo '{"session_id":"sid-9","source":"startup","cwd":"/work/blueprints"}' | CREW_AGENT=wldn-planner CREW_LABEL=wldn CREW_ROLE=planner CREW_LAUNCH=d9 BOOM_DRIVE=$cloud hook
+echo '{"session_id":"sid-9","source":"startup","cwd":"/work/blueprints"}' | CREW_AGENT=wrnl-planner CREW_LABEL=wrnl CREW_ROLE=planner CREW_LAUNCH=d9 BOOM_DRIVE=$cloud hook
 has "$(cat "$HOME/.local/state/crew/sessions/sid-9")" $'CREW_ROLE=planner\nBOOM_DRIVE='"$cloud"$'\n'
 : > "$T/env9"
 echo '{"session_id":"sid-9","source":"resume"}' | CLAUDE_ENV_FILE="$T/env9" hook >/dev/null
-eq "$(cat "$T/env9")" "export CREW_AGENT=wldn-planner CREW_LABEL=wldn SLUICE_AGENT=wldn-planner BOOM_DRIVE=$cloud"
-eq "$(env -i HOME="$HOME" PATH="$PATH" bash -c ". '$T/env9'; echo \$CREW_AGENT \$CREW_LABEL \$SLUICE_AGENT \$BOOM_DRIVE")" "wldn-planner wldn wldn-planner $cloud"
+eq "$(cat "$T/env9")" "export CREW_AGENT=wrnl-planner CREW_LABEL=wrnl SLUICE_AGENT=wrnl-planner BOOM_DRIVE=$cloud"
+eq "$(env -i HOME="$HOME" PATH="$PATH" bash -c ". '$T/env9'; echo \$CREW_AGENT \$CREW_LABEL \$SLUICE_AGENT \$BOOM_DRIVE")" "wrnl-planner wrnl wrnl-planner $cloud"
 has "$(cat "$HOME/.local/state/crew/sessions/sid-9")" "BOOM_DRIVE=$cloud"
 rm "$HOME/.local/state/crew/sessions/sid-9"
 ok "a session started with BOOM_DRIVE records it, and herdr's resume gives it back beside CREW_AGENT, CREW_LABEL and SLUICE_AGENT, the record keeping it; a record with none gives none"
@@ -125,18 +125,18 @@ jq -n '{status: {places: [], host: {configuration: {local: {state: "no-file"}, v
   {key: "kinds.crew-planner.agents.instructions", value: "\"Plan in the host flake.\"", layer: "managed"}]}}}}' > "$HOME/.stub-flume/status.json"
 compact() { echo '{"session_id":"sid-1","source":"compact"}' | hook | jq -r '.hookSpecificOutput.additionalContext'; }
 ctx=$(compact)
-has "${ctx%%$'\n\n'*}" "[crew] This is your brief as wldn-planner"
+has "${ctx%%$'\n\n'*}" "[crew] This is your brief as wrnl-planner"
 [[ $ctx == *$'\n\n'"[crew] This host's own instructions for your role, from its Flume configuration, follow your brief."$'\n\nPlan in the host flake.' ]] ||
   fail "the brief given back is not followed by the host's instructions:"$'\n'"${ctx: -300}"
 echo "flume: no answer" > "$HOME/.stub-flume/status-fails"
 ctx=$(compact)
-has "${ctx%%$'\n\n'*}" "[crew] This is your brief as wldn-planner"
+has "${ctx%%$'\n\n'*}" "[crew] This is your brief as wrnl-planner"
 [[ $ctx == *$'\n\n'"[crew] This host's own instructions for your role could not be given back: crew can't read this host's Flume configuration: flume status --json: flume: no answer." ]] ||
   fail "the brief given back does not say why the host's instructions could not be:"$'\n'"${ctx: -300}"
 rm -r "$HOME/.stub-flume"
 ok "a compaction of a session herdr resumed gives its brief back with the host's own instructions for its kind after it, and where Flume does not answer, the brief and why"
 
-old=$'CREW_AGENT=swb-1-conductor\nCREW_LABEL=wldn\nCREW_ROLE=conductor\nCREW_PANE=w9:p1\n'
+old=$'CREW_AGENT=swb-1-conductor\nCREW_LABEL=wrnl\nCREW_ROLE=conductor\nCREW_PANE=w9:p1\n'
 printf '%s' "$old" > "$HOME/.local/state/crew/sessions/sid-6"
 q=$(herdr workspace create --cwd / --label swb-1 | jq -r .result.root_pane.pane_id)
 herdr stub agent "$q"
@@ -169,7 +169,7 @@ has "$out" "crew session-start:"
 chmod 644 "$record"
 ok "a hook that fails says so and still exits 0"
 
-echo '{"session_id":"sid-5","source":"startup","cwd":"/work"}' | CREW_AGENT=wldn-ops CREW_LABEL=wldn hook
+echo '{"session_id":"sid-5","source":"startup","cwd":"/work"}' | CREW_AGENT=wrnl-ops CREW_LABEL=wrnl hook
 has "$(cat "$HOME/.local/state/crew/sessions/sid-5")" $'CREW_ROLE=\nCREW_HERDR_SESSION=\nCREW_PANE=\n'
 ok "a crew agent's start outside herdr records no herdr session and no pane"
 
@@ -184,7 +184,7 @@ ok "the plugin's hooks.json runs the questions hook before a question or a plan 
 out=$(asked sid-1 sid-1 AskUserQuestion toolu_01 "" | qhook)
 eq "$out" ""
 eq "$(jq -c . "$marks/sid-1")" '{"tool_use_id":"toolu_01","transcript_path":"/t/sid-1.jsonl"}'
-asked sid-3 sid-3 ExitPlanMode toolu_02 "" | CREW_AGENT=wldn-ops qhook
+asked sid-3 sid-3 ExitPlanMode toolu_02 "" | CREW_AGENT=wrnl-ops qhook
 eq "$(jq -c . "$marks/sid-3")" '{"tool_use_id":"toolu_02","transcript_path":"/t/sid-3.jsonl"}'
 asked sid-1 sid-1 AskUserQuestion toolu_03 "" | qhook
 eq "$(jq -r .tool_use_id "$marks/sid-1")" "toolu_03"
@@ -192,7 +192,7 @@ ok "a crew agent's question or plan leaves a mark naming the call and its transc
 
 asked sid-2 sid-2 AskUserQuestion toolu_04 "" | qhook
 asked sid-1 sid-1 AskUserQuestion toolu_05 ',"agent_id":"a1"' | qhook
-asked ../../x x AskUserQuestion toolu_06 "" | CREW_AGENT=wldn-ops qhook
+asked ../../x x AskUserQuestion toolu_06 "" | CREW_AGENT=wrnl-ops qhook
 echo '{"session_id":"sid-1","tool_name":"AskUserQuestion"}' | qhook
 echo 'not json' | qhook
 eq "$(jq -r .tool_use_id "$marks/sid-1")" "toolu_03"
@@ -206,7 +206,7 @@ eq "$(ls -A "$marks")" "sid-3"
 ok "a session's start removes its own mark and no other"
 
 chmod 500 "$marks"
-expect_ok bash -c "$(declare -f asked); asked sid-3 sid-3 AskUserQuestion toolu_07 '' | CREW_AGENT=wldn-ops python3 '$CREW/plugin/hooks/questions'"
+expect_ok bash -c "$(declare -f asked); asked sid-3 sid-3 AskUserQuestion toolu_07 '' | CREW_AGENT=wrnl-ops python3 '$CREW/plugin/hooks/questions'"
 chmod 700 "$marks"
 has "$out" "crew questions:"
 eq "$(jq -r .tool_use_id "$marks/sid-3")" "toolu_02"

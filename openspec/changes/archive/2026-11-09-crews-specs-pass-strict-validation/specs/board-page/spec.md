@@ -18,8 +18,8 @@ The deploys view SHALL draw each deploy with the bolts it carried with the propo
 Every marker the board's read gives SHALL be drawn on its object's form, never as a form of its own: ✓ for an approval (an open proposal, a bolt to land), ✎ for an answer (a verify report not yet answered), ! for attention (a held bolt every unit of which has landed). The board view SHALL hold no button, link or command that answers or moves anything.
 
 #### Scenario: A proposal waiting
-- **WHEN** proposal 4 is open and wldn-planner has its card open
-- **THEN** proposal 4's sheet carries ✓ and says its card is open, asked by wldn-planner, and nothing on the page approves it
+- **WHEN** proposal 4 is open and wrnl-planner has its card open
+- **THEN** proposal 4's sheet carries ✓ and says its card is open, asked by wrnl-planner, and nothing on the page approves it
 
 ### Requirement: A marker says whether its card is open, who asked it, and that its post was refused
 Each marker SHALL say whether its card is open and who asked it, and, when none is open and its last post was refused, that its post was refused, with Pending You's words where the marker is pointed at.
@@ -32,26 +32,26 @@ Each marker SHALL say whether its card is open and who asked it, and, when none 
 The page's header SHALL name every drive in the teams file, in its order, with the page's own drive marked as current. Each other drive SHALL be a link to that drive's page in the layout of this page's own file: `<label>.html` beside it when this page's file is named for its drive, `../<label>/` with the same file name when this page's folder is named for its drive, both when both are.
 
 #### Scenario: Three drives
-- **WHEN** the teams file holds madswan, swancloud and wldn and `crew page swancloud` writes `~/.local/state/crew/swancloud/page.html`
-- **THEN** the header links to the fleet page at `../page.html`, then shows madswan, swancloud marked as current, and wldn, and madswan links to `../madswan/page.html` and wldn to `../wldn/page.html`
+- **WHEN** the teams file holds madswan, swancloud and wrnl and `crew page swancloud` writes `~/.local/state/crew/swancloud/page.html`
+- **THEN** the header links to the fleet page at `../page.html`, then shows madswan, swancloud marked as current, and wrnl, and madswan links to `../madswan/page.html` and wrnl to `../wrnl/page.html`
 
 #### Scenario: A folder and a file both named for the drive
-- **WHEN** the page is written to `<folder>/wldn/wldn.html`
+- **WHEN** the page is written to `<folder>/wrnl/wrnl.html`
 - **THEN** madswan links to `../madswan/madswan.html`, and the header has no link to the fleet page
 
 ### Requirement: A page whose layout names no drive names the other drives without linking them
 When neither this page's file nor its folder names its drive, the other drives SHALL be named and not linked, and `crew page` SHALL say so.
 
 #### Scenario: A page written where its layout names no drive
-- **WHEN** `crew page wldn --out <folder>/board.html` writes the page
-- **THEN** the header has no link to the fleet page and names madswan and swancloud without linking them, and `crew page` prints a line saying the other drives are not linked because the page's file and folder are not named for wldn
+- **WHEN** `crew page wrnl --out <folder>/board.html` writes the page
+- **THEN** the header has no link to the fleet page and names madswan and swancloud without linking them, and `crew page` prints a line saying the other drives are not linked because the page's file and folder are not named for wrnl
 
 ### Requirement: The header links to the fleet page where the page's layout tells where it is
 Before the drives the header SHALL link to the fleet page in the same layout as this page's own file: `index.html` beside a page whose file alone is named for its drive, as the board is served, and `../page.html` from a page written as `page.html` in a folder named for its drive, as crew writes them; a page in any other layout SHALL have no link to the fleet page, since crew cannot tell where the fleet page is.
 
 #### Scenario: Pages written side by side as they are served
 - **WHEN** `crew page swancloud --out <folder>/swancloud.html` writes the page, as swancloud's board asks for it
-- **THEN** the header links to the fleet page at `index.html`, madswan links to `madswan.html` and wldn to `wldn.html`, so on the board served as `<label>.html` side by side each link opens that drive's page
+- **THEN** the header links to the fleet page at `index.html`, madswan links to `madswan.html` and wrnl to `wrnl.html`, so on the board served as `<label>.html` side by side each link opens that drive's page
 
 ### Requirement: Words from the board are not the user's answer to a batch or a record
 Words that reached an agent only in a tell from `<user>@board` SHALL NOT be taken as the user's words for answering a batch or settling a record in a pane. crew SHALL refuse each, recording nothing, and say the words came from the board, which answers nothing, and where the user answers instead. The same words typed in the pane, or told from `<user>@<host>`, SHALL still be the user's.

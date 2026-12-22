@@ -25,8 +25,8 @@ def fresh():
 
 
 def op(w, do):
-    a = plan.do_args("wldn", do) if not do.startswith("plan ") else plan.parser(plan.Strict).parse_args(plan.shlex.split(do))
-    a.label = a.label or "wldn"
+    a = plan.do_args("wrnl", do) if not do.startswith("plan ") else plan.parser(plan.Strict).parse_args(plan.shlex.split(do))
+    a.label = a.label or "wrnl"
     return plan.OPS[(a.cmd, a.sub)](known(w), a)
 
 
@@ -63,7 +63,7 @@ class TestPut:
         """bolt-plan "The drive held": a Hold naming no kit, its entry on plan/<label>."""
         w = fresh()
         o = applied(w, f'plan hold "{WORDS}"')
-        assert holds(w) == [(None, WORDS)] and (o.act, o.on) == ("plan.hold", ["plan/wldn"])
+        assert holds(w) == [(None, WORDS)] and (o.act, o.on) == ("plan.hold", ["plan/wrnl"])
         assert WORDS not in w.subject
         assert plan.hold_on(w.plan, KIT) == plan.hold_on(w.plan, BOARD) == dict(kit=None, why=WORDS)
 
@@ -84,7 +84,7 @@ class TestPut:
 
     def test_a_kit_the_drive_does_not_name_is_refused(self):
         assert refusal(fresh(), f'plan hold "{WORDS}" --repo atlas-kit') == (
-            "wldn's plan and landings name no kit atlas-kit, so it has no landings to hold")
+            "wrnl's plan and landings name no kit atlas-kit, so it has no landings to hold")
 
     def test_a_plan_from_before_the_holds_takes_their_record_set_at_its_next_write(self):
         """bolt-plan "A branch from before the mark and the holds": in_step adds the Hold descriptor where the branch has
@@ -126,13 +126,13 @@ def test_crew_refuses_to_read_a_plan_holding_two_holds_on_one_kit_naming_the_com
         text = plan_text() + f"%rec: Hold\n\n{kit}Why: one\n\n{kit}Why: two\n"
         monkeypatch.setattr(plan, "show", lambda repo, at, path, text=text: text)
         with pytest.raises(plan.Refusal) as e:
-            plan.read("WilldanGroup/crew-state", "wldn/main", tip)
-        assert str(e.value) == ("wldn/main of WilldanGroup/crew-state at c0ffee1: the plan holds 2 holds on "
+            plan.read("WrenleyGroup/crew-state", "wrnl/main", tip)
+        assert str(e.value) == ("wrnl/main of WrenleyGroup/crew-state at c0ffee1: the plan holds 2 holds on "
                                 + (f"kit {KIT}" if kit else "the whole drive")
                                 + ", and it may hold one at most: crew plan hold changes the words of the one standing")
     one = plan_text() + f"%rec: Hold\n\nKit: {KIT}\nWhy: one\n\nWhy: two\n"
     monkeypatch.setattr(plan, "show", lambda repo, at, path: one)
-    assert plan.hold_on(plan.read("WilldanGroup/crew-state", "wldn/main", tip), KIT) == dict(kit=KIT, why="one")
+    assert plan.hold_on(plan.read("WrenleyGroup/crew-state", "wrnl/main", tip), KIT) == dict(kit=KIT, why="one")
 
 
 class TestLift:
@@ -149,8 +149,8 @@ class TestLift:
         w = self.held(f'plan hold "{WORDS}" --repo {KIT}')
         o = applied(w, f"plan go --repo {KIT}")
         assert holds(w) == [] and (o.act, o.on) == ("plan.go", [f"kit/{KIT}"])
-        o.after("WilldanGroup/crew-state", "a" * 40)
-        assert handed == [("wldn", KIT, f"the hold on {KIT}'s landings was lifted")]
+        o.after("WrenleyGroup/crew-state", "a" * 40)
+        assert handed == [("wrnl", KIT, f"the hold on {KIT}'s landings was lifted")]
 
     def test_the_drives_lift_raises_each_kit_of_the_drive_it_held(self, monkeypatch):
         """bolt-plan "A hold on a drive or a kit is put and lifted through crew": the drive's lift hands a raise of each
@@ -164,18 +164,18 @@ class TestLift:
         for do in (f'plan hold "{WORDS}"', f'plan hold "Its own" --repo {BOARD}'):
             applied(w, do)
         o = applied(w, "plan go")
-        assert holds(w) == [(BOARD, "Its own")] and o.on == ["plan/wldn"]
-        o.after("WilldanGroup/crew-state", "a" * 40)
+        assert holds(w) == [(BOARD, "Its own")] and o.on == ["plan/wrnl"]
+        o.after("WrenleyGroup/crew-state", "a" * 40)
         assert handed == ["atlas-kit", KIT]
 
     def test_nothing_to_lift_is_refused_naming_the_drives_hold(self):
         """bolt-plan "Nothing to lift"."""
         assert refusal(self.held(), "plan go --repo atlas-kit") == "no hold names atlas-kit, so there is none to lift"
         assert refusal(self.held(f'plan hold "{WORDS}"'), "plan go --repo atlas-kit") == (
-            "no hold names atlas-kit, so there is none to lift: the hold on the landings of wldn's every kit stands, which crew "
-            "plan go --label wldn lifts")
+            "no hold names atlas-kit, so there is none to lift: the hold on the landings of wrnl's every kit stands, which crew "
+            "plan go --label wrnl lifts")
         assert refusal(self.held(f'plan hold "{WORDS}" --repo {KIT}'), "plan go") == (
-            "no hold names the whole drive wldn, so there is none to lift")
+            "no hold names the whole drive wrnl, so there is none to lift")
 
 
 def may(monkeypatch, agent, argv):
@@ -196,7 +196,7 @@ class TestWho:
     def test_ops_puts_a_hold_on_the_users_words_read_as_theirs(self, monkeypatch):
         """main-level "The user's words typed in ops's pane": read in ops's own transcript (hold_heard), the entry naming
         the record they were read from and holding none of them."""
-        monkeypatch.setenv("CREW_AGENT", "wldn-ops")
+        monkeypatch.setenv("CREW_AGENT", "wrnl-ops")
         said = "Pause landings on switchboard for the cutover"
         heard = []
 
@@ -205,14 +205,14 @@ class TestWho:
             return "session/s1/u1"
         monkeypatch.setattr(plan, "pane_words", words)
         monkeypatch.setattr(plan, "CardActs", lambda fleet: None)
-        assert may(monkeypatch, "wldn-ops", ["plan", "hold", WORDS, "--repo", KIT, "--excerpt", said]) is None
+        assert may(monkeypatch, "wrnl-ops", ["plan", "hold", WORDS, "--repo", KIT, "--excerpt", said]) is None
         w = fresh()
         o = applied(w, f'plan hold "{WORDS}" --repo {KIT} --excerpt "{said}"')
         assert heard == [said] and o.frm == ["session/s1/u1"] and holds(w) == [(KIT, WORDS)]
         assert said not in " ".join([o.subject, w.subject] + o.on + o.frm)
 
     def test_ops_hold_of_words_not_the_users_is_refused(self, monkeypatch):
-        monkeypatch.setenv("CREW_AGENT", "wldn-ops")
+        monkeypatch.setenv("CREW_AGENT", "wrnl-ops")
         v = argparse.Namespace(grade="refused", asserted_by="", board=False)
         assert plan.hold_word_refusal(f"{KIT}'s landings", v).startswith(
             f"crew puts no hold on {KIT}'s landings: the words are not in a record your session received")
@@ -226,27 +226,27 @@ class TestWho:
 
     def test_ops_hold_with_no_words_of_the_users_is_refused(self, monkeypatch):
         """main-level "No words of the user's"."""
-        assert may(monkeypatch, "wldn-ops", ["plan", "hold", WORDS, "--repo", KIT]) == (
+        assert may(monkeypatch, "wrnl-ops", ["plan", "hold", WORDS, "--repo", KIT]) == (
             "crew plan hold needs the user's words: --excerpt \"<their words in your pane, as they wrote them>\"; a hold is the "
             "user's, put in your name only on their own words")
 
     def test_ops_lift_is_refused_as_the_users(self, monkeypatch):
         """main-level "Ops lifts a hold"."""
-        assert may(monkeypatch, "wldn-ops", ["plan", "go", "--repo", KIT]) == (
-            "wldn-ops lifts no hold: the lift, crew plan go, is the user's alone, since it lets lands be posted; tell the user")
+        assert may(monkeypatch, "wrnl-ops", ["plan", "go", "--repo", KIT]) == (
+            "wrnl-ops lifts no hold: the lift, crew plan go, is the user's alone, since it lets lands be posted; tell the user")
 
-    @pytest.mark.parametrize("agent", ["wldn-planner", "wldn-design", "wldn-operator"])
+    @pytest.mark.parametrize("agent", ["wrnl-planner", "wrnl-design", "wrnl-operator"])
     def test_the_planner_and_the_design_agent_are_refused_naming_the_user_and_ops(self, monkeypatch, agent):
         """bolt-plan "The planner holds"."""
-        assert may(monkeypatch, agent, ["plan", "hold", WORDS, "--label", "wldn"]) == (
-            f"{agent} puts no hold on landings: the user puts it, or wldn-ops on the user's own words in its pane")
-        assert may(monkeypatch, agent, ["plan", "go", "--label", "wldn"]).startswith(f"{agent} lifts no hold: ")
+        assert may(monkeypatch, agent, ["plan", "hold", WORDS, "--label", "wrnl"]) == (
+            f"{agent} puts no hold on landings: the user puts it, or wrnl-ops on the user's own words in its pane")
+        assert may(monkeypatch, agent, ["plan", "go", "--label", "wrnl"]).startswith(f"{agent} lifts no hold: ")
 
 
 @pytest.mark.parametrize("do", [f'plan hold "{WORDS}" --repo {KIT}', f"plan go --repo {KIT}"])
 def test_a_proposal_holding_a_hold_or_its_lift_is_refused(do):
     """plan-proposals "A hold in a proposal"."""
     with pytest.raises(plan.Refusal) as e:
-        plan.do_args("wldn", do)
+        plan.do_args("wrnl", do)
     assert str(e.value).startswith("a proposal holds only the plan's commands (") and str(e.value).endswith(f", not `{do}`")
     assert ("plan", "hold") not in plan.PROPOSABLE and ("plan", "go") not in plan.PROPOSABLE

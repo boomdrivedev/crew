@@ -5,7 +5,7 @@ The rule is `briefs.15` (`docs/architecture/briefs.md`): a decision record the d
 What stands today, on crew's main:
 
 - `plugin/roles/design.md` says to record a decision in the kit's `docs/adr/` and commit it, with nothing about the user's yes. The brief carries no card discipline: `{{CARDS}}` is filled only into the planner's and the conductors' briefs.
-- `plan.card_refusal` refuses every card from the design agent: "wldn-design owns no card key, since only the planner and the conductors post cards" (`tests/t-cards.sh`).
+- `plan.card_refusal` refuses every card from the design agent: "wrnl-design owns no card key, since only the planner and the conductors post cards" (`tests/t-cards.sh`).
 - The hook (`plugin/hooks/cards`) records a card under a key that is not a row's on `agent/<agent>` with no `Key`, and `crew rail` lists every open card that matches no row under "open cards with no row", with a tell asking its owner to close it.
 - The records the design agent has already put to the user, 0019 and 0020, and 0016 put back to proposed, already follow the practice by hand: frontmatter `status: proposed`, a `Status:` line saying it was proposed to the user and is accepted only on their yes, and rules drawn from them marked "(Proposed <date>, record <n>, on the user's card; accepted only on their yes.)" (`teams.16`, `docs.7`, `read.5`).
 
@@ -97,7 +97,7 @@ crew has nothing to deploy: these are worked on real work once the bolt has land
 
 ### 1.1
 
-In `plan.card_refusal`, before the final refusal, handle `kind == "design"`: a key matching `^record/([a-z0-9][a-z0-9-]*)/(\d{4})/([0-9a-f]{7})$` whose kit is among `{fleet["teams"][t]["kit"]["name"] for t in crew.partition_of(fleet, label)["teams"]}` passes with no fetch. Any other key is refused: "crew refuses a card under <key>: <name> posts a card only for a decision record, under record/<kit>/<number>/<commit> for a kit of <label>'s, <kits as `either` lists them>, the commit the one that proposed the record or its amendment." Add a `RECORD_KEY` pattern beside `CARD_KEYS`; it is not a row key. Every other kind keeps its refusal, so a planner's or a conductor's record key is refused naming its own keys. Update the docstring. `t-cards.sh`: replace the `wldn-design ... owns no card key` line with the design agent passing under a record key of a wldn kit, refused under another partition's kit, under a malformed record key and under `proposal/1`, each refusal naming the form; the planner and a conductor refused under a record key.
+In `plan.card_refusal`, before the final refusal, handle `kind == "design"`: a key matching `^record/([a-z0-9][a-z0-9-]*)/(\d{4})/([0-9a-f]{7})$` whose kit is among `{fleet["teams"][t]["kit"]["name"] for t in crew.partition_of(fleet, label)["teams"]}` passes with no fetch. Any other key is refused: "crew refuses a card under <key>: <name> posts a card only for a decision record, under record/<kit>/<number>/<commit> for a kit of <label>'s, <kits as `either` lists them>, the commit the one that proposed the record or its amendment." Add a `RECORD_KEY` pattern beside `CARD_KEYS`; it is not a row key. Every other kind keeps its refusal, so a planner's or a conductor's record key is refused naming its own keys. Update the docstring. `t-cards.sh`: replace the `wrnl-design ... owns no card key` line with the design agent passing under a record key of a wrnl kit, refused under another partition's kit, under a malformed record key and under `proposal/1`, each refusal naming the form; the planner and a conductor refused under a record key.
 
 ### 1.2
 
@@ -113,7 +113,7 @@ In `rail_text`, after the groups and before the stray block, list open cards who
 
 ### 3.2
 
-`t-briefs.sh`: pin in `crewpy brief wldn design` the phrases that carry the rule (`tests.6`): committed as proposed, the record key `record/<kit>/<number>/<commit>`, accepted only on the user's yes, the user's own words recorded as their decision, no unit queued before the yes, rejected on a no, and the one card the design agent posts. Pin that the planner's and conductors' briefs do not mention the record key.
+`t-briefs.sh`: pin in `crewpy brief wrnl design` the phrases that carry the rule (`tests.6`): committed as proposed, the record key `record/<kit>/<number>/<commit>`, accepted only on the user's yes, the user's own words recorded as their decision, no unit queued before the yes, rejected on a no, and the one card the design agent posts. Pin that the planner's and conductors' briefs do not mention the record key.
 
 ### 4.1
 

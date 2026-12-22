@@ -12,7 +12,7 @@ import record
 import runner
 from crew import Refusal
 
-ENTRY = "Id: {n}\nAt: 2026-12-03T23:39:00Z\nHost: chuck-herdr-alpha\nBy: wldn-ops\nAct: tell\nOn: agent/wldn-planner\n"
+ENTRY = "Id: {n}\nAt: 2026-12-03T23:39:00Z\nHost: chuck-herdr-alpha\nBy: wrnl-ops\nAct: tell\nOn: agent/wrnl-planner\n"
 
 
 def day(*ns):
@@ -163,18 +163,18 @@ class TestATurn:
         assert plan.WRITE_WAIT == 60
 
     def test_the_holder_is_named_by_its_process_and_its_commands_first_words_alone(self):
-        assert plan.holder_line(4242, "2026-12-03T23:39:00Z", ["tell", "wldn-planner", "the user's words"]) == \
-            "4242 2026-12-03T23:39:00Z tell wldn-planner\n"
+        assert plan.holder_line(4242, "2026-12-03T23:39:00Z", ["tell", "wrnl-planner", "the user's words"]) == \
+            "4242 2026-12-03T23:39:00Z tell wrnl-planner\n"
         assert plan.holder_line(7, "2026-12-03T23:39:00Z", ["unit", "--label"]) == "7 2026-12-03T23:39:00Z unit\n"
         assert plan.holder_line(7, "2026-12-03T23:39:00Z", []) == "7 2026-12-03T23:39:00Z ?\n"
 
     def test_a_write_refused_for_its_turn_names_the_holder_and_writes_nothing(self):
-        said = plan.turn_refused("wldn/main", "WilldanGroup/crew-state", 60.2, "4242 2026-12-03T23:39:00Z unit add")
-        assert said == ("another crew command on this host is writing wldn/main of WilldanGroup/crew-state, process 4242 "
+        said = plan.turn_refused("wrnl/main", "WrenleyGroup/crew-state", 60.2, "4242 2026-12-03T23:39:00Z unit add")
+        assert said == ("another crew command on this host is writing wrnl/main of WrenleyGroup/crew-state, process 4242 "
                         "(crew unit add) writing since 2026-12-03T23:39:00Z, and this write waited 60 s for its turn, the "
                         "most a write waits: nothing was written")
-        assert plan.turn_refused("wldn/main", "WilldanGroup/crew-state", 60, "") == (
-            "another crew command on this host is writing wldn/main of WilldanGroup/crew-state, and this write waited 60 s "
+        assert plan.turn_refused("wrnl/main", "WrenleyGroup/crew-state", 60, "") == (
+            "another crew command on this host is writing wrnl/main of WrenleyGroup/crew-state, and this write waited 60 s "
             "for its turn, the most a write waits: nothing was written")
 
     def test_a_check_refusal_is_a_refusal(self):

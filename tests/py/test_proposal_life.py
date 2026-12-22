@@ -20,7 +20,7 @@ TODAY = "2026-10-12"
 
 
 def write():
-    """wldn's plan with tenant-environments started and console-pages planned, and requests.rec as a started bolt's
+    """wrnl's plan with tenant-environments started and console-pages planned, and requests.rec as a started bolt's
     launches leave it."""
     text = plan_text(
         bolts=[(TE, KIT, True), (CP, KIT, None)],
@@ -29,14 +29,14 @@ def write():
 
 
 def args(*dos):
-    return [plan.do_args("wldn", d) for d in dos]
+    return [plan.do_args("wrnl", d) for d in dos]
 
 
 def proposals_with(*opened):
     """proposals.rec with each (case, dos) opened in turn by the planner."""
     pl = plan.Plan(plan.PROPOSALS)
     for case, dos in opened:
-        plan.open_proposal(pl, plan.next_proposal(pl), case, dos, "wldn-planner", TODAY)
+        plan.open_proposal(pl, plan.next_proposal(pl), case, dos, "wrnl-planner", TODAY)
     return pl
 
 
@@ -62,44 +62,44 @@ class TestFile:
 
 
 def test_only_the_planner_and_the_user_propose():
-    assert plan.proposer_refusal(FLEET, "wldn-design", "design", "wldn") == (
-        "wldn-design does not write proposals: tell wldn-planner, who proposes changes to the plan")
+    assert plan.proposer_refusal(FLEET, "wrnl-design", "design", "wrnl") == (
+        "wrnl-design does not write proposals: tell wrnl-planner, who proposes changes to the plan")
 
 
 class TestOpen:
     def test_a_proposal_is_written_open_with_the_next_number(self):
         pl = proposals_with(("Case one.", ["unit move queued-one console-pages"]), ("Case two.", ["unit order queued-one --first"]))
-        p = plan.proposal(pl, 2, "wldn")
-        assert [p.get(f) for f in ("Case", "State", "Opened", "By")] == ["Case two.", "open", TODAY, "wldn-planner"]
+        p = plan.proposal(pl, 2, "wrnl")
+        assert [p.get(f) for f in ("Case", "State", "Opened", "By")] == ["Case two.", "open", TODAY, "wrnl-planner"]
         assert p.all("Do") == ["unit order queued-one --first"]
         assert plan.next_proposal(pl) == 3
 
     def test_a_number_is_never_reused(self):
         pl = proposals_with(("One.", ["x"]))
-        plan.close(plan.proposal(pl, 1, "wldn"), "dropped", TODAY, "not now")
+        plan.close(plan.proposal(pl, 1, "wrnl"), "dropped", TODAY, "not now")
         assert plan.next_proposal(pl) == 2
 
     def test_a_replacement_drops_the_open_one(self):
         pl = proposals_with(("Four.", ["x"]))
-        assert plan.open_proposal(pl, 2, "Five.", ["y"], "wldn-planner", TODAY, replaces=1, label="wldn") == "wldn-planner"
-        old, new = plan.proposal(pl, 1, "wldn"), plan.proposal(pl, 2, "wldn")
+        assert plan.open_proposal(pl, 2, "Five.", ["y"], "wrnl-planner", TODAY, replaces=1, label="wrnl") == "wrnl-planner"
+        old, new = plan.proposal(pl, 1, "wrnl"), plan.proposal(pl, 2, "wrnl")
         assert [old.get(f) for f in ("State", "Closed", "Reason")] == ["dropped", TODAY, "replaced by proposal 2"]
         assert new.get("Replaces") == "1"
 
     def test_only_an_open_proposal_is_replaced(self):
         pl = proposals_with(("One.", ["x"]))
-        plan.close(plan.proposal(pl, 1, "wldn"), "approved", TODAY)
-        assert refusal(plan.open_proposal, pl, 2, "Two.", ["y"], "wldn-planner", TODAY, 1, "wldn") == "proposal 1 is approved, so nothing replaces it"
+        plan.close(plan.proposal(pl, 1, "wrnl"), "approved", TODAY)
+        assert refusal(plan.open_proposal, pl, 2, "Two.", ["y"], "wrnl-planner", TODAY, 1, "wrnl") == "proposal 1 is approved, so nothing replaces it"
 
 
 class TestClose:
     def test_an_approval_records_the_units_the_user_left_out(self):
-        p = plan.proposal(proposals_with(("One.", ["x"])), 1, "wldn")
+        p = plan.proposal(proposals_with(("One.", ["x"])), 1, "wrnl")
         plan.close(p, "approved", TODAY, cleared=["c-clear"])
         assert [p.get("State"), p.get("Closed"), p.all("Cleared")] == ["approved", TODAY, ["c-clear"]]
 
     def test_a_drop_records_its_reason(self):
-        p = plan.proposal(proposals_with(("One.", ["x"])), 1, "wldn")
+        p = plan.proposal(proposals_with(("One.", ["x"])), 1, "wrnl")
         plan.close(p, "dropped", TODAY, "the console waits")
         assert [p.get("State"), p.get("Reason")] == ["dropped", "the console waits"]
         assert refusal(plan.close, p, "dropped", TODAY, "again") == "proposal 1 is dropped, so it can't be dropped"
@@ -107,9 +107,9 @@ class TestClose:
 
 def test_a_refused_command_is_recorded_without_the_words_typed_in_it():
     a, = args('unit add y "Typed ZQXA." --bolt nowhere')
-    said, recorded = plan.command_refused(a, plan.Refusal("no bolt nowhere in wldn/main"))
-    assert said == '`unit add y "Typed ZQXA." --bolt nowhere`: no bolt nowhere in wldn/main'
-    assert recorded == "`unit add y`: no bolt nowhere in wldn/main"
+    said, recorded = plan.command_refused(a, plan.Refusal("no bolt nowhere in wrnl/main"))
+    assert said == '`unit add y "Typed ZQXA." --bolt nowhere`: no bolt nowhere in wrnl/main'
+    assert recorded == "`unit add y`: no bolt nowhere in wrnl/main"
 
 
 class TestPage:
@@ -118,13 +118,13 @@ class TestPage:
            'unit move queued-one deploy-checks']
 
     def page(self, dos):
-        p = plan.proposal(proposals_with(("Two findings about the deploy belong together.", dos)), 1, "wldn")
-        d = plan.describe(FLEET, "wldn", write().plan, p, alone=True)
-        return d, plan.page(d, "wldn")
+        p = plan.proposal(proposals_with(("Two findings about the deploy belong together.", dos)), 1, "wrnl")
+        d = plan.describe(FLEET, "wrnl", write().plan, p, alone=True)
+        return d, plan.page(d, "wrnl")
 
     def test_each_change_reads_in_plain_words_with_the_command_approval_runs(self):
         d, out = self.page(self.DOS)
-        for line in ["# Proposal 1 — open, by wldn-planner, " + TODAY, "1. **New bolt `deploy-checks`** in switchboard-kit",
+        for line in ["# Proposal 1 — open, by wrnl-planner, " + TODAY, "1. **New bolt `deploy-checks`** in switchboard-kit",
                      "   Goal: The deploy is checked before it runs.",
                      "2. **New unit `a-plan-only-deploy-is-checked`** in bolt `deploy-checks` (new in this proposal)",
                      "3. **Move unit `queued-one`** from the queue to bolt `deploy-checks` (new in this proposal)", "   Intent: Unit queued-one.",
@@ -143,9 +143,9 @@ class TestPage:
         assert out.endswith("## Waiting on\n\n- the user, to approve it or say what to change\n")
 
     def test_a_closed_proposal_says_when_and_why(self):
-        p = plan.proposal(proposals_with(("x", ["unit order queued-one --first"])), 1, "wldn")
+        p = plan.proposal(proposals_with(("x", ["unit order queued-one --first"])), 1, "wrnl")
         plan.close(p, "dropped", TODAY, "not now")
-        assert plan.page(plan.describe(FLEET, "wldn", write().plan, p, alone=True), "wldn").endswith(f"Closed {TODAY}: not now.\n")
+        assert plan.page(plan.describe(FLEET, "wrnl", write().plan, p, alone=True), "wrnl").endswith(f"Closed {TODAY}: not now.\n")
 
     def test_a_command_holding_a_backtick_is_fenced_longer_than_it(self):
         assert plan.code_span('crew unit add ticks "The `x` command works."') == '``crew unit add ticks "The `x` command works."``'
@@ -285,7 +285,7 @@ class TestAnswers:
 
 
 def test_a_closed_proposal_is_not_approved_and_its_reason_is_not_recorded():
-    p = plan.proposal(proposals_with(("x", ["unit order queued-one --first"])), 1, "wldn")
+    p = plan.proposal(proposals_with(("x", ["unit order queued-one --first"])), 1, "wrnl")
     assert plan.closed_refusal(p, 1) is None
     plan.close(p, "dropped", TODAY, "Dropped ZQXF.")
     assert plan.closed_refusal(p, 1) == ("proposal 1 is dropped: Dropped ZQXF.", "proposal 1 is dropped")
@@ -296,8 +296,8 @@ class TestSignalOnThePage:
 
     def page(self, signal_of, alone=False):
         dos = [f'unit add deploys-dry-run-first "A deploy is dry-run before it runs." --repo switchboard-kit --signal {self.SIG}']
-        p = plan.proposal(proposals_with(("The user asked for it.", dos)), 1, "wldn")
-        return plan.page(plan.describe(FLEET, "wldn", write().plan, p, alone=alone, signal_of=signal_of), "wldn")
+        p = plan.proposal(proposals_with(("The user asked for it.", dos)), 1, "wrnl")
+        return plan.page(plan.describe(FLEET, "wrnl", write().plan, p, alone=alone, signal_of=signal_of), "wrnl")
 
     def test_a_unit_from_a_signal_shows_its_assertion_and_its_excerpt_with_the_excerpts_grade(self):
         text = f'---\nsignal: {self.SIG}\nkind: ask\n---\n\nDeploys should be dry-run first.\n\n> "Deploys should be dry-run first." — 14:00:00Z\n'
@@ -314,9 +314,9 @@ class TestSignalOnThePage:
 
 def test_a_proposal_rewritten_twice_is_one_chain_keyed_by_its_first():
     pl = proposals_with(("One.", ["x"]))
-    plan.open_proposal(pl, 2, "Two.", ["y"], "wldn-planner", TODAY, replaces=1, label="wldn")
-    plan.open_proposal(pl, 3, "Three.", ["z"], "wldn-planner", TODAY, replaces=2, label="wldn")
-    plan.open_proposal(pl, 4, "Four.", ["w"], "wldn-planner", TODAY)
+    plan.open_proposal(pl, 2, "Two.", ["y"], "wrnl-planner", TODAY, replaces=1, label="wrnl")
+    plan.open_proposal(pl, 3, "Three.", ["z"], "wrnl-planner", TODAY, replaces=2, label="wrnl")
+    plan.open_proposal(pl, 4, "Four.", ["w"], "wrnl-planner", TODAY)
     assert [plan.proposal_chain(pl, n) for n in (1, 3, 4)] == [[1], [1, 2, 3], [4]]
     assert (plan.chain_open(pl, 1), plan.chain_open(pl, 4), plan.chain_open(pl, 2)) == (3, 4, None)
 
@@ -351,8 +351,8 @@ class TestWhichAct:
         assert plan.proposal_act("approve", 4, mine=False, outcome="x") is None
 
 
-CARDED = dict(FLEET, drives={"wldn": dict(FLEET["drives"]["wldn"], state="WilldanGroup/crew-state",
-                                              checkout="/w/willdan-blueprints/main", blueprints=["WilldanGroup/willdan-blueprints"])})
+CARDED = dict(FLEET, drives={"wrnl": dict(FLEET["drives"]["wrnl"], state="WrenleyGroup/crew-state",
+                                              checkout="/w/wrenley-blueprints/main", blueprints=["WrenleyGroup/wrenley-blueprints"])})
 
 
 class TestRaise:
@@ -376,8 +376,8 @@ class TestRaise:
         # switchboard-kit's work runs where the runner that took it reported it, in /w/switchboard-kit/main (plan.kit_at)
         monkeypatch.setattr(plan, "runners", lambda repo, label: {})
         monkeypatch.setattr(plan, "kit_at", lambda fleet, label, kit, run=None: {
-            "label": label, "machine": "chuck-herdr-alpha", "stream": "wldn",
-            "kit": {"name": KIT, "repo": f"WilldanGroup/{KIT}", "main": f"/w/{KIT}/main", "dir": f"/w/{KIT}/main"}})
+            "label": label, "machine": "chuck-herdr-alpha", "stream": "wrnl",
+            "kit": {"name": KIT, "repo": f"WrenleyGroup/{KIT}", "main": f"/w/{KIT}/main", "dir": f"/w/{KIT}/main"}})
         def act(name):
             def called(*a, **kw):  # the act builds the card first, as row_card_post and row_card_change do
                 name == "row_card_close" or a[3](a[4])
@@ -390,43 +390,43 @@ class TestRaise:
     def raised(self, pl, n, event, by_host="mac-studio", entries=(), **said):
         w = write()
         w.files["proposals.rec"] = pl.text()
-        return plan.raise_proposal_at(CARDED, "wldn", w, n, event, self.Acts(by_host, entries), **said)
+        return plan.raise_proposal_at(CARDED, "wrnl", w, n, event, self.Acts(by_host, entries), **said)
 
     DOS = ['unit add a-new "A new unit." --bolt console-pages']
 
     def test_the_planners_proposal_is_posted_in_its_name_under_its_key_in_its_kits_area(self):
         assert self.raised(proposals_with(("Console first.", self.DOS)), 1, "propose") == "req_1"
         (name, (fleet, label, owner, build, facts, where, acts), _), = self.called
-        assert (name, label, owner, build) == ("row_card_post", "wldn", "wldn-planner", cards.proposal_card)
-        assert where == (f"/w/{KIT}/main", f"github.com/WilldanGroup/{KIT}")
+        assert (name, label, owner, build) == ("row_card_post", "wrnl", "wrnl-planner", cards.proposal_card)
+        assert where == (f"/w/{KIT}/main", f"github.com/WrenleyGroup/{KIT}")
         assert (facts["n"], facts["first"], [a.unit for a in facts["argvs"]]) == (1, 1, ["a-new"])
         assert [u.name() for u in facts["after"].work_of("console-pages")] == ["a-new"]
         assert build(facts)["key"] == "proposal/1"
 
     def test_a_rewrite_changes_the_chains_card_to_the_successor(self):
         pl = proposals_with(("Console first.", self.DOS))
-        plan.open_proposal(pl, 2, "Console last.", ['unit add b-new "B." --bolt console-pages'], "wldn-planner", TODAY, 1, "wldn")
+        plan.open_proposal(pl, 2, "Console last.", ['unit add b-new "B." --bolt console-pages'], "wrnl-planner", TODAY, 1, "wrnl")
         self.raised(pl, 2, "replace")
         (name, (_, _, owner, build, facts, note, _, _), _), = self.called
-        assert (name, owner, facts["n"], facts["first"], note) == ("row_card_change", "wldn-planner", 2, 1, "Rewritten as proposal 2 after your note")
+        assert (name, owner, facts["n"], facts["first"], note) == ("row_card_change", "wrnl-planner", 2, 1, "Rewritten as proposal 2 after your note")
         assert build(facts)["key"] == "proposal/1" and build(facts)["boxes"][0]["unit"] == "b-new"
 
     def test_a_rewrite_on_a_host_that_holds_no_card_changes_nothing_there(self, capsys):
         pl = proposals_with(("Console first.", self.DOS))
-        plan.open_proposal(pl, 2, "Console last.", ['unit add b-new "B." --bolt console-pages'], "wldn-planner", TODAY, 1, "wldn")
+        plan.open_proposal(pl, 2, "Console last.", ['unit add b-new "B." --bolt console-pages'], "wrnl-planner", TODAY, 1, "wrnl")
         assert self.raised(pl, 2, "replace", "chuck-herdr-alpha") is None
         assert self.called == []
-        assert capsys.readouterr().out == "card proposal/1 not changed here: wldn-planner holds it on mac-studio, and chuck-herdr-alpha holds none\n"
-        held = [{"Act": "card.post", "Key": "proposal/1", "By": "wldn-planner", "Card": "req_9"}]
+        assert capsys.readouterr().out == "card proposal/1 not changed here: wrnl-planner holds it on mac-studio, and chuck-herdr-alpha holds none\n"
+        held = [{"Act": "card.post", "Key": "proposal/1", "By": "wrnl-planner", "Card": "req_9"}]
         self.raised(pl, 2, "replace", "chuck-herdr-alpha", held)
         assert [(c[0], c[1][5]) for c in self.called] == [("row_card_change", "Rewritten as proposal 2 after your note")]
 
     def test_an_approval_of_a_rewrite_closes_the_chains_card_with_what_was_applied(self):
         pl = proposals_with(("Console first.", self.DOS))
-        plan.open_proposal(pl, 2, "Console last.", self.DOS, "wldn-planner", TODAY, 1, "wldn")
-        plan.close(plan.proposal(pl, 2, "wldn"), "approved", TODAY)
+        plan.open_proposal(pl, 2, "Console last.", self.DOS, "wrnl-planner", TODAY, 1, "wrnl")
+        plan.close(plan.proposal(pl, 2, "wrnl"), "approved", TODAY)
         self.raised(pl, 2, "approve", outcome="Applied: added a-new.")
-        assert self.called == [("row_card_close", (CARDED, "wldn", "wldn-planner", "proposal/1"),
+        assert self.called == [("row_card_close", (CARDED, "wrnl", "wrnl-planner", "proposal/1"),
                                 {"outcome": "Applied: added a-new.", "reason": None, "acts": self.called[0][2]["acts"]})]
 
     def swept(self, monkeypatch, pl, key):
@@ -434,19 +434,19 @@ class TestRaise:
         monkeypatch.setattr(plan, "tip_of", lambda repo, ref, fresh=False: "tip")
         monkeypatch.setattr(plan, "read", lambda repo, ref, tip: write().plan)
         monkeypatch.setattr(plan, "show", lambda repo, tip, path: pl.text() if path == "proposals.rec" else None)
-        return plan.raise_proposal(CARDED, {"label": "wldn", "key": key, "group": "proposals"}, self.Acts())
+        return plan.raise_proposal(CARDED, {"label": "wrnl", "key": key, "group": "proposals"}, self.Acts())
 
     def test_the_sweep_raises_the_chains_open_proposal_through_the_change_which_posts_a_card_missing_or_lost(self, monkeypatch):
         pl = proposals_with(("Console first.", self.DOS))
-        plan.open_proposal(pl, 2, "Console last.", ['unit add b-new "B." --bolt console-pages'], "wldn-planner", TODAY, 1, "wldn")
+        plan.open_proposal(pl, 2, "Console last.", ['unit add b-new "B." --bolt console-pages'], "wrnl-planner", TODAY, 1, "wrnl")
         assert self.swept(monkeypatch, pl, "proposal/1") == "req_1"
         (name, (_, label, owner, build, facts, note, where, _), _), = self.called
-        assert (name, label, owner, facts["n"], note) == ("row_card_change", "wldn", "wldn-planner", 2, "Raised again as the plan stands")
-        assert build(facts)["key"] == "proposal/1" and where == (f"/w/{KIT}/main", f"github.com/WilldanGroup/{KIT}")
+        assert (name, label, owner, facts["n"], note) == ("row_card_change", "wrnl", "wrnl-planner", 2, "Raised again as the plan stands")
+        assert build(facts)["key"] == "proposal/1" and where == (f"/w/{KIT}/main", f"github.com/WrenleyGroup/{KIT}")
 
     def test_the_sweep_raises_nothing_once_the_chain_is_closed_or_for_a_key_that_is_no_chains(self, monkeypatch):
         pl = proposals_with(("Console first.", self.DOS))
-        plan.close(plan.proposal(pl, 1, "wldn"), "approved", TODAY)
+        plan.close(plan.proposal(pl, 1, "wrnl"), "approved", TODAY)
         assert self.swept(monkeypatch, pl, "proposal/1") is None
         assert self.swept(monkeypatch, pl, "proposal/7") is None and self.swept(monkeypatch, pl, "batch/1") is None
         assert self.called == []
@@ -458,7 +458,7 @@ class TestRaise:
 
     def test_a_card_crew_cannot_build_refuses_nothing_of_the_proposal(self, capsys):
         pl = proposals_with(("Gone.", self.DOS))
-        plan.close(plan.proposal(pl, 1, "wldn"), "dropped", TODAY, "not now")
+        plan.close(plan.proposal(pl, 1, "wrnl"), "dropped", TODAY, "not now")
         assert self.raised(pl, 1, "propose") is None
         assert capsys.readouterr().err == "card proposal/1 not raised: proposal 1 is dropped: it is closed, so it has no card\n"
 
@@ -473,9 +473,9 @@ def test_a_proposals_card_is_filed_in_the_kit_of_the_first_bolt_or_unit_it_names
 
 def test_a_rewritten_proposals_rail_row_carries_its_chains_key(monkeypatch):
     monkeypatch.setattr(plan.crew, "this_host", lambda: "mac-studio")
-    row, = plan.rail_rows(FLEET, [], {}, [dict(label="wldn", proposal=3, first=1, by="wldn-planner", case="Third.", opened=TODAY)], {})
-    assert (row["key"], row["what"][0], row["cmds"][0]) == ("proposal/1", "proposal 3 (wldn), by wldn-planner: Third.",
-                                                            ("read", "crew plan proposed 3 --label wldn"))
+    row, = plan.rail_rows(FLEET, [], {}, [dict(label="wrnl", proposal=3, first=1, by="wrnl-planner", case="Third.", opened=TODAY)], {})
+    assert (row["key"], row["what"][0], row["cmds"][0]) == ("proposal/1", "proposal 3 (wrnl), by wrnl-planner: Third.",
+                                                            ("read", "crew plan proposed 3 --label wrnl"))
 
 
 def test_a_rewrite_after_the_users_note_acks_the_card_they_answered_and_its_new_version_follows_it(monkeypatch, capsys):
@@ -485,18 +485,18 @@ def test_a_rewrite_after_the_users_note_acks_the_card_they_answered_and_its_new_
     from test_card_commands import Acts
     monkeypatch.setattr(plan, "recfix", lambda text, what: None)
     pl = proposals_with(("Console first.", TestRaise.DOS))
-    plan.open_proposal(pl, 2, "Console last.", ['unit add b-new "B." --bolt console-pages'], "wldn-planner", TODAY, 1, "wldn")
+    plan.open_proposal(pl, 2, "Console last.", ['unit add b-new "B." --bolt console-pages'], "wrnl-planner", TODAY, 1, "wrnl")
     w = write()
     w.files["proposals.rec"] = pl.text()
-    held = [{"Act": "card.post", "Key": "proposal/1", "By": "wldn-planner", "Card": "req_p1"}]
+    held = [{"Act": "card.post", "Key": "proposal/1", "By": "wrnl-planner", "Card": "req_p1"}]
     acts = Acts({"get_request": ({"status": "answered", "turn": "agent", "version": 3}, None), "ack_answer": ({"version": 4}, None),
                  "match_area": ({"decision": "use", "suggestions": [{"areaId": "prj_kit"}]}, None),
-                 "post_request": ({"requestId": "req_p2", "version": 1}, None)}, held, caller="wldn-planner")
-    assert plan.raise_proposal_at(CARDED, "wldn", w, 2, "replace", acts) == "req_p2"
+                 "post_request": ({"requestId": "req_p2", "version": 1}, None)}, held, caller="wrnl-planner")
+    assert plan.raise_proposal_at(CARDED, "wrnl", w, 2, "replace", acts) == "req_p2"
     ack, = [a for t, a in acts.calls if t == "ack_answer"]
     post, = [a for t, a in acts.calls if t == "post_request"]
     assert (ack["requestId"], ack["outcome"]) == ("req_p1", "Rewritten as proposal 2 after your note")
-    assert (post["idempotencyKey"], post["follows"], [o["id"] for o in post["options"]]) == ("proposal/1@wldn:2", "req_p1", ["add:b-new", "unticked"])
+    assert (post["idempotencyKey"], post["follows"], [o["id"] for o in post["options"]]) == ("proposal/1@wrnl:2", "req_p1", ["add:b-new", "unticked"])
     assert [(e["Act"], e["Key"], e.get("Card")) for e in acts.emitted] == [("card.close", "proposal/1", "req_p1"), ("card.post", "proposal/1", "req_p2")]
     assert "update_request" not in [t for t, _ in acts.calls]
 
@@ -508,16 +508,16 @@ def rewritten_after_a_note(monkeypatch, *rewrites):
     from test_card_commands import Acts
     monkeypatch.setattr(plan, "recfix", lambda text, what: None)
     pl = proposals_with(("Console first.", TestRaise.DOS))
-    held = [{"Act": "card.post", "Key": "proposal/1", "By": "wldn-planner", "Card": "req_p1", "At": "2026-10-23T13:10:00Z"}]
+    held = [{"Act": "card.post", "Key": "proposal/1", "By": "wrnl-planner", "Card": "req_p1", "At": "2026-10-23T13:10:00Z"}]
     note = {"status": "answered", "turn": "agent", "version": 3, "answer": {"approved": False, "note": "console last, and b-new"}}
     for n, (case, rewrite) in enumerate(rewrites, 2):
-        plan.open_proposal(pl, n, case, rewrite, "wldn-planner", TODAY, n - 1, "wldn")
+        plan.open_proposal(pl, n, case, rewrite, "wrnl-planner", TODAY, n - 1, "wrnl")
         w = write()
         w.files["proposals.rec"] = pl.text()
         acts = Acts({"get_request": (note, None), "ack_answer": ({"version": 4}, None),
                      "match_area": ({"decision": "use", "suggestions": [{"areaId": "prj_kit"}]}, None),
-                     "post_request": ({"requestId": f"req_p{n}", "version": 1}, None)}, held, caller="wldn-planner")
-        plan.raise_proposal_at(CARDED, "wldn", w, n, "replace", acts)
+                     "post_request": ({"requestId": f"req_p{n}", "version": 1}, None)}, held, caller="wrnl-planner")
+        plan.raise_proposal_at(CARDED, "wrnl", w, n, "replace", acts)
         held = held + [dict(e, By=e["by"], At=f"2026-10-23T14:0{n}:00Z") for e in acts.emitted]
     return acts, held
 
@@ -546,7 +546,7 @@ def test_a_rewrite_changing_neither_its_commands_nor_its_case_is_withheld_and_th
                                      ("Console first.", TestRaise.DOS + ['unit add w "W." --bolt console-pages']))
     post, = [a for t, a in acts.calls if t == "post_request"]
     assert post["follows"] == "req_p1" and "Since then: the planner rewrote it as proposal 3. It adds w." in post["summary"]
-    assert post["idempotencyKey"] == "proposal/1@wldn:2"
+    assert post["idempotencyKey"] == "proposal/1@wrnl:2"
 
 
 ASKS = "Why is this a unit at all? Isn't it the chore we already have?"
@@ -558,13 +558,13 @@ def dropped(status, cancelled=None):
     what it recorded."""
     from test_card_commands import Acts
     pl = proposals_with(("Console first.", TestRaise.DOS))
-    plan.close(plan.proposal(pl, 1, "wldn"), "dropped", TODAY, ASKS)
+    plan.close(plan.proposal(pl, 1, "wrnl"), "dropped", TODAY, ASKS)
     w = write()
     w.files["proposals.rec"] = pl.text()
-    held = [{"Act": "card.post", "Key": "proposal/1", "By": "wldn-planner", "Card": "req_p1"}]
+    held = [{"Act": "card.post", "Key": "proposal/1", "By": "wrnl-planner", "Card": "req_p1"}]
     acts = Acts({"get_request": ({"status": status, "turn": "agent" if status == "answered" else "you", "version": 3}, None),
-                 "ack_answer": ({"version": 4}, None), "cancel_request": ({"version": 4}, None)}, held, caller="wldn-planner")
-    assert plan.raise_proposal_at(CARDED, "wldn", w, 1, "drop", acts, reason=ASKS) == "req_p1"
+                 "ack_answer": ({"version": 4}, None), "cancel_request": ({"version": 4}, None)}, held, caller="wrnl-planner")
+    assert plan.raise_proposal_at(CARDED, "wrnl", w, 1, "drop", acts, reason=ASKS) == "req_p1"
     assert plan.Plan(w.files["proposals.rec"]).recs("Proposal")[0].get("Reason") == ASKS
     return acts.calls[1:], [(e["Act"], e.get("State"), e.get("Outcome")) for e in acts.emitted]
 
@@ -575,13 +575,13 @@ def test_a_drop_acks_the_card_the_user_answered_as_dropped_on_their_note_whateve
     card with follows instead.", the card left answered and open on the rail with its proposal gone. The note stays
     whole on the proposal's record, and the card is acked saying it was dropped on it."""
     calls, emitted = dropped("answered")
-    assert calls == [("ack_answer", {"requestId": "req_p1", "name": "wldn-planner", "expectedVersion": 3, "outcome": plan.DROPPED})]
+    assert calls == [("ack_answer", {"requestId": "req_p1", "name": "wrnl-planner", "expectedVersion": 3, "outcome": plan.DROPPED})]
     assert "?" not in plan.DROPPED and emitted == [("card.close", "closed", plan.DROPPED)]
 
 
 def test_a_drop_withdraws_the_card_that_still_waits_with_the_reason():
     calls, emitted = dropped("pending")
-    assert calls == [("cancel_request", {"requestId": "req_p1", "name": "wldn-planner", "reason": ASKS})]
+    assert calls == [("cancel_request", {"requestId": "req_p1", "name": "wrnl-planner", "reason": ASKS})]
     assert emitted == [("card.close", "withdrawn", ASKS)]
 
 
@@ -592,14 +592,14 @@ def rewritten_while_waiting(monkeypatch, first, second):
     from test_card_commands import Acts
     monkeypatch.setattr(plan, "recfix", lambda text, what: None)
     pl = proposals_with(("Console first.", first))
-    plan.open_proposal(pl, 2, "Console last.", second, "wldn-planner", TODAY, 1, "wldn")
+    plan.open_proposal(pl, 2, "Console last.", second, "wrnl-planner", TODAY, 1, "wrnl")
     w = write()
     w.files["proposals.rec"] = pl.text()
-    held = [{"Act": "card.post", "Key": "proposal/1", "By": "wldn-planner", "Card": "req_p1"}]
+    held = [{"Act": "card.post", "Key": "proposal/1", "By": "wrnl-planner", "Card": "req_p1"}]
     acts = Acts({"get_request": ({"status": "pending", "turn": "you", "version": 3}, None), "cancel_request": ({"version": 4}, None),
                  "update_request": ({"version": 4}, None), "match_area": ({"decision": "use", "suggestions": [{"areaId": "prj_kit"}]}, None),
-                 "post_request": ({"requestId": "req_p2", "version": 1}, None)}, held, caller="wldn-planner")
-    assert plan.raise_proposal_at(CARDED, "wldn", w, 2, "replace", acts) in ("req_p1", "req_p2")
+                 "post_request": ({"requestId": "req_p2", "version": 1}, None)}, held, caller="wrnl-planner")
+    assert plan.raise_proposal_at(CARDED, "wrnl", w, 2, "replace", acts) in ("req_p1", "req_p2")
     calls = {}
     for t, a in acts.calls:
         calls.setdefault(t, []).append(a)
@@ -619,9 +619,9 @@ def test_a_rewrite_of_a_card_with_questions_while_it_waits_withdraws_it_and_its_
     calls, emitted = rewritten_while_waiting(monkeypatch, rows("a-1", "a-2", "a-3", "a-4", "a-5", "a-6"),
                                              rows("a-1", "a-2", "a-3", "a-4", "a-5", "b-6"))
     assert "update_request" not in calls
-    assert calls["cancel_request"] == [{"requestId": "req_p1", "name": "wldn-planner", "reason": "Rewritten as proposal 2 after your note"}]
+    assert calls["cancel_request"] == [{"requestId": "req_p1", "name": "wrnl-planner", "reason": "Rewritten as proposal 2 after your note"}]
     post, = calls["post_request"]
-    assert (post["idempotencyKey"], post["follows"]) == ("proposal/1@wldn:2", "req_p1")
+    assert (post["idempotencyKey"], post["follows"]) == ("proposal/1@wrnl:2", "req_p1")
     assert [(q["id"], [o["id"] for o in q["options"]]) for q in post["questions"]] == [
         ("rows-1", ["add:a-1", "add:a-2", "add:a-3"]), ("rows-2", ["add:a-4", "add:a-5", "add:b-6"])]
     assert emitted == [("card.close", "proposal/1", "req_p1", "withdrawn", plan.REASKED), ("card.post", "proposal/1", "req_p2", None, None)]
@@ -650,8 +650,8 @@ def test_a_rewrite_that_moves_its_card_to_another_form_withdraws_it_while_it_wai
     waiting card is withdrawn with the rewrite's note and the new form posted following it."""
     calls, emitted = rewritten_while_waiting(monkeypatch, first, second)
     assert "update_request" not in calls
-    assert calls["cancel_request"] == [{"requestId": "req_p1", "name": "wldn-planner", "reason": "Rewritten as proposal 2 after your note"}]
+    assert calls["cancel_request"] == [{"requestId": "req_p1", "name": "wrnl-planner", "reason": "Rewritten as proposal 2 after your note"}]
     post, = calls["post_request"]
-    assert (post["idempotencyKey"], post["follows"], asked in post) == ("proposal/1@wldn:2", "req_p1", True)
+    assert (post["idempotencyKey"], post["follows"], asked in post) == ("proposal/1@wrnl:2", "req_p1", True)
     assert emitted == [("card.close", "proposal/1", "req_p1", "withdrawn", plan.RENEWED), ("card.post", "proposal/1", "req_p2", None, None)]
     assert capsys.readouterr().out.startswith("card proposal/1: req_p1 withdrawn, its kind having changed, and its new version follows it\n")

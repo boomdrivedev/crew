@@ -2,7 +2,7 @@
 
 ## Why
 
-Today every landing that does not land holds its bolt on the landings card "until its team's fix moves its head", whatever stopped it. On 2026-10-23 and 24 in wldn, two bolts were held so when nothing of theirs was at fault: the box's Dagger engine did not answer, so main's checks never ran, and sluice failed releasing a place it still held for a worktree that was gone ("could not release …, whose worktree no longer exists"). No fix of the team's can clear either, so the bolts sat with no box, and the user's approval was spent on a refusal that was never the bolt's (wldn signal 2026-10-24-wldn-ops-2dd52ecd/01; `plan.16` as read 2026-10-24, in `plan.18`'s details). Record 0031 holds a refused landing on its row for the team's fix; that hold is for a fault in the bolt, and only for that.
+Today every landing that does not land holds its bolt on the landings card "until its team's fix moves its head", whatever stopped it. On 2026-10-23 and 24 in wrnl, two bolts were held so when nothing of theirs was at fault: the box's Dagger engine did not answer, so main's checks never ran, and sluice failed releasing a place it still held for a worktree that was gone ("could not release …, whose worktree no longer exists"). No fix of the team's can clear either, so the bolts sat with no box, and the user's approval was spent on a refusal that was never the bolt's (wrnl signal 2026-10-24-wrnl-ops-2dd52ecd/01; `plan.16` as read 2026-10-24, in `plan.18`'s details). Record 0031 holds a refused landing on its row for the team's fix; that hold is for a fault in the bolt, and only for that.
 
 ## What Changes
 

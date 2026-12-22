@@ -228,6 +228,6 @@ class TestAnswer:
         assert acts.emitted == []
 
     def test_a_label_not_the_callers_is_refused(self):
-        with pytest.raises(plan.Refusal, match="swancloud-planner answers swancloud's batches, not wldn's"):
-            answer(Acts(), label="wldn")
+        with pytest.raises(plan.Refusal, match="swancloud-planner answers swancloud's batches, not wrnl's"):
+            answer(Acts(), label="wrnl")
 

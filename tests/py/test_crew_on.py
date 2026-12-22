@@ -3,7 +3,7 @@ login path over ssh to the `ssh` name the teams file's `hosts` gives it, as the 
 host whose path finds none (crew_there, NO_CREW). crew looks for no checkout there and reads no address of its own to
 find one, and a host the file gives no ssh name is refused with no ssh run. The reading, 2026-11-10: on the box, crew
 0.41.11 at 13:57 refused a send to deneb's operator, "none of deneb's sessions keeps afterthought/crew", and on deneb
-the teams file names no checkout of crew on chuck-herdr-alpha, so a send to wldn's operator was refused the same way;
+the teams file names no checkout of crew on chuck-herdr-alpha, so a send to wrnl's operator was refused the same way;
 each host has crew installed on its login path, `/etc/profiles/per-user/chuck/bin/crew`, which the other finds by ssh."""
 import json
 import pathlib
@@ -22,15 +22,15 @@ MANIFEST = ROOT / "plugin/.claude-plugin/plugin.json"
 
 
 def fleet(*repos):
-    """deneb's teams file with wldn on the box, its folder /workspace keeping repos there, as the hosts file had its
+    """deneb's teams file with wrnl on the box, its folder /workspace keeping repos there, as the hosts file had its
     sessions on 2026-11-07; the box reached as `box`."""
-    wldn = {"label": "wldn", "machine": BOX, "session": "wldn-2", "folder": "/workspace", "repos": list(repos)}
+    wrnl = {"label": "wrnl", "machine": BOX, "session": "wrnl-2", "folder": "/workspace", "repos": list(repos)}
     return {"hosts": {BOX: {"ssh": "box", "kind": "nixos"}, "deneb": {"ssh": "deneb", "kind": "darwin"}},
-            "drives": {"wldn": wldn, "agentplot": {"label": "agentplot", "machine": "deneb", "folder": "/d", "repos": []}}}
+            "drives": {"wrnl": wrnl, "agentplot": {"label": "agentplot", "machine": "deneb", "folder": "/d", "repos": []}}}
 
 
-KEPT = fleet("agentplot/crew", "WilldanGroup/atlas-kit", "WilldanGroup/willdan-blueprints")
-NONE_KEPT = fleet("WilldanGroup/atlas-kit")
+KEPT = fleet("agentplot/crew", "WrenleyGroup/atlas-kit", "WrenleyGroup/wrenley-blueprints")
+NONE_KEPT = fleet("WrenleyGroup/atlas-kit")
 
 
 @pytest.fixture
@@ -57,9 +57,9 @@ def no_manifest(monkeypatch):
 class TestCrewThere:
     def test_the_line_runs_crew_by_its_name_behind_the_guard_as_the_one_asking(self):
         """crew-command, A command forwarded to a main level's host."""
-        assert crew.crew_there(BOX, "swancloud-planner", "wldn", "deneb:s1", ["main", "status", "wldn"]) == [
-            "sh", "-c", crew.NO_CREW, BOX, "env", "CREW_AGENT=swancloud-planner", "CREW_LABEL=wldn",
-            "CREW_SESSION=deneb:s1", "crew", "main", "status", "wldn"]
+        assert crew.crew_there(BOX, "swancloud-planner", "wrnl", "deneb:s1", ["main", "status", "wrnl"]) == [
+            "sh", "-c", crew.NO_CREW, BOX, "env", "CREW_AGENT=swancloud-planner", "CREW_LABEL=wrnl",
+            "CREW_SESSION=deneb:s1", "crew", "main", "status", "wrnl"]
 
     def test_the_guard_names_the_host_by_its_first_argument_and_runs_the_rest(self):
         assert crew.NO_CREW == ("command -v crew >/dev/null 2>&1 || { printf '%s\\n' \"$0 has no crew on its login path, so "
@@ -95,19 +95,19 @@ class TestReadAgent:
         """crew-command, A tell finds an agent herdr names in no pane through the crew installed there: one run on the
         box, herdr's agent get or else `crew _found`, and nothing refused before it for a host that keeps no crew."""
         ran = []
-        a = {"pane_id": "w1:p1", "name": "wldn-planner", "agent_status": "idle"}
+        a = {"pane_id": "w1:p1", "name": "wrnl-planner", "agent_status": "idle"}
 
         def on_machine(fleet, host, argv, input=None):
             ran.append((host, argv))
             return types.SimpleNamespace(returncode=0, stdout=json.dumps({"result": {"agent": a}}), stderr="")
         monkeypatch.setattr(crew, "on_machine", on_machine)
-        assert crew.read_agent(NONE_KEPT, "wldn-planner") == (a, None)
+        assert crew.read_agent(NONE_KEPT, "wrnl-planner") == (a, None)
         [(host, argv)] = ran
         assert host == BOX and argv[:2] == ["sh", "-c"]
         get, found = argv[2].split(" || exec ", 1)
-        assert get == "herdr --session wldn-2 agent get wldn-planner"
-        assert shlex.split(found) == crew.crew_argv(NONE_KEPT, BOX, "_found", "wldn-planner")
-        assert shlex.split(found)[-2:] == ["_found", "wldn-planner"]
+        assert get == "herdr --session wrnl-2 agent get wrnl-planner"
+        assert shlex.split(found) == crew.crew_argv(NONE_KEPT, BOX, "_found", "wrnl-planner")
+        assert shlex.split(found)[-2:] == ["_found", "wrnl-planner"]
 
 
 def test_crews_code_writes_its_own_address_nowhere():

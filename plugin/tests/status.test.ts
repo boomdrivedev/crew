@@ -48,9 +48,9 @@ test('the planner sees its view above its prompt, each bolt in flight a ledger',
   expect(await ui.find({ type: 'Text', text: /has not refreshed/ })).toBeUndefined()
 })
 
-// wldn, 2026-10-20: swb-1's and awb-1's bands named bolts that had landed days before, drawn from views the follower
-// had stopped refreshing, their stale line below the band's rows (signals 2026-10-20-wldn-operator-mac-studio-a4671eb9/01
-// and b7a096b6/01 on wldn/main).
+// wrnl, 2026-10-20: swb-1's and awb-1's bands named bolts that had landed days before, drawn from views the follower
+// had stopped refreshing, their stale line below the band's rows (signals 2026-10-20-wrnl-operator-mac-studio-a4671eb9/01
+// and b7a096b6/01 on wrnl/main).
 test('views older than the follower refreshes them name no bolt and no card, only when they were read', async ($, on) => {
   const card = [['  ', null], ['your question', null], ['  ', null], ['req_q1', 'dim'], ['  ', null], ['open 14m', null]]
   const ui = await band($, on, {

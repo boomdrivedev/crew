@@ -83,19 +83,19 @@ An entry's `Why` SHALL be the subject crew itself composes from the names of thi
 `crew events --follow` SHALL print each entry of the drive as it reaches the drive's branch, one line per entry, until it is interrupted. It SHALL read the branch as this host's cache holds it, read it again only when the cache's tip moves, and read again only the run-record files whose content changed. The branch SHALL be fetched once a minute, never faster: by the host's follower for a drive it follows, else by the follow itself. It SHALL ask no host for entries.
 
 #### Scenario: Following a bolt team
-- **WHEN** `crew events --follow --label wldn` is running and a conductor starts a stage on the box
-- **THEN** that entry's line appears once its commit is on `wldn/main` and this host has fetched it, within a minute, without the command being run again
+- **WHEN** `crew events --follow --label wrnl` is running and a conductor starts a stage on the box
+- **THEN** that entry's line appears once its commit is on `wrnl/main` and this host has fetched it, within a minute, without the command being run again
 
 #### Scenario: A host is asleep
-- **WHEN** `crew events --follow --label wldn` starts while macbook-pro does not answer
+- **WHEN** `crew events --follow --label wrnl` starts while macbook-pro does not answer
 - **THEN** it follows the branch as before, and starts nothing on macbook-pro
 
 #### Scenario: Nothing moves
-- **WHEN** `crew events --follow --label wldn` runs on a host where no follower follows wldn, and nothing reaches wldn's branch
+- **WHEN** `crew events --follow --label wrnl` runs on a host where no follower follows wrnl, and nothing reaches wrnl's branch
 - **THEN** it fetches the branch once a minute and starts no other process
 
 #### Scenario: The host's follower fetches
-- **WHEN** `crew events --follow --label wldn` runs on mac-studio while mac-studio's follower follows wldn
+- **WHEN** `crew events --follow --label wrnl` runs on mac-studio while mac-studio's follower follows wrnl
 - **THEN** the follow fetches nothing itself, and prints each entry once the follower's fetch, or a write on mac-studio, has moved the cache
 
 ### Requirement: One object's history is read from the entries alone
@@ -118,15 +118,15 @@ An entry of an act that writes the drive's branch SHALL reach the branch in that
 
 #### Scenario: A tell
 - **WHEN** an agent on the box tells another agent
-- **THEN** before the command returns, `wldn/main` has a commit from the box adding the tell's entry to `runs/chuck-herdr-alpha/<day>.rec`, and no other file
+- **THEN** before the command returns, `wrnl/main` has a commit from the box adding the tell's entry to `runs/chuck-herdr-alpha/<day>.rec`, and no other file
 
 #### Scenario: A plan write
 - **WHEN** the planner adds a unit to the queue on mac-studio
 - **THEN** the write's one commit changes the plan and adds its `unit.add` entry to `runs/mac-studio/<day>.rec`, and no commit follows it for that entry
 
 #### Scenario: Two hosts at once
-- **WHEN** mac-studio and the box each push an entry of wldn at the same moment
-- **THEN** both entries are on `wldn/main`, each in its host's file, the one whose push was refused replayed on the new tip
+- **WHEN** mac-studio and the box each push an entry of wrnl at the same moment
+- **THEN** both entries are on `wrnl/main`, each in its host's file, the one whose push was refused replayed on the new tip
 
 #### Scenario: A host is rebuilt
 - **WHEN** a host loses its local run record
@@ -137,22 +137,22 @@ When an entry can't be pushed, crew SHALL say so once on standard error, naming 
 
 #### Scenario: GitHub out of reach
 - **WHEN** a conductor on the box starts a stage while github.com cannot be reached
-- **THEN** the stage starts, the command says once that its entry did not reach `wldn/main` and why, and the entry is in the box's file
+- **THEN** the stage starts, the command says once that its entry did not reach `wrnl/main` and why, and the entry is in the box's file
 
 #### Scenario: A branch too busy to take the entry
 - **WHEN** the branch moves before every push of an entry, through its last replay
 - **THEN** the command says once that the entry did not reach the branch because it kept moving, the entry stays in the host's file, and the host's next push, once the branch takes it, pushes it
 
 #### Scenario: The next entry
-- **WHEN** the box's next entry of wldn is pushed once github.com answers again
-- **THEN** `wldn/main` gains the missed entry's commit, then the new entry's, and nothing is pushed twice
+- **WHEN** the box's next entry of wrnl is pushed once github.com answers again
+- **THEN** `wrnl/main` gains the missed entry's commit, then the new entry's, and nothing is pushed twice
 
 #### Scenario: The next write
-- **WHEN** mac-studio writes the plan after a tell whose entry did not reach `wldn/main`
+- **WHEN** mac-studio writes the plan after a tell whose entry did not reach `wrnl/main`
 - **THEN** the write's commit adds the write's entry and not the tell's, the tell's entry follows as a commit of its own, and nothing is pushed twice
 
 #### Scenario: By hand
-- **WHEN** `crew events --push --label wldn` runs on the box after a missed push
+- **WHEN** `crew events --push --label wrnl` runs on the box after a missed push
 - **THEN** each entry the branch lacks is pushed as its own commit, and run again it says there is nothing left to push
 
 #### Scenario: An entry that fails its check
@@ -167,11 +167,11 @@ When an entry can't be pushed, crew SHALL say so once on standard error, naming 
 `crew events [--label <label>] [--about <object>] [--since <time>] [--json]` and `crew trace <object>` SHALL read the run record from the drive's branch of its state repository, and SHALL ask no host for it. When the branch cannot be read they SHALL say so, naming the branch.
 
 #### Scenario: A host is asleep
-- **WHEN** macbook-pro, which wrote entries of wldn and pushed them, does not answer
-- **THEN** `crew events --label wldn` prints its entries with the other hosts' in time order, and names no host
+- **WHEN** macbook-pro, which wrote entries of wrnl and pushed them, does not answer
+- **THEN** `crew events --label wrnl` prints its entries with the other hosts' in time order, and names no host
 
 #### Scenario: Two hosts
-- **WHEN** `crew events --label wldn` runs on mac-studio while wldn's teams run on the box
+- **WHEN** `crew events --label wrnl` runs on mac-studio while wrnl's teams run on the box
 - **THEN** the box's entries and mac-studio's are printed together in time order, and no ssh is made for them
 
 #### Scenario: One object
@@ -179,8 +179,8 @@ When an entry can't be pushed, crew SHALL say so once on standard error, naming 
 - **THEN** only entries naming that unit in `On` or `From` are printed
 
 #### Scenario: The branch cannot be read
-- **WHEN** `crew events --label wldn` runs while the state repository cannot be fetched
-- **THEN** it names `wldn/main` as not read, and why
+- **WHEN** `crew events --label wrnl` runs while the state repository cannot be fetched
+- **THEN** it names `wrnl/main` as not read, and why
 
 ### Requirement: An ask and a turn are entries
 Each ask crew writes SHALL be one `ask` entry in the asked drive's record, naming the role's run and the record the ask names, with the length of its words and never their text. A run's start SHALL be one `turn.begin` entry naming the run and how many it took, and its end one `turn.end` entry. `crew trace agent/<label>-<role>` SHALL list them with the rest of the role's entries.
@@ -271,14 +271,14 @@ The drive's branch's copy of an entry SHALL be rewritten only by `crew kit renam
 Each `crew send` that reaches its operator SHALL append one entry, act `send`, to the run record of the drive it was sent to, on the host the command ran on. Its `By` SHALL be the sender, its `On` the operator, `agent/<label>-operator`, and the team, `team/<team>`, when a team was named; its `Why` SHALL be `send <team or drive>`; and its `Chars` the length of the text. It SHALL hold no part of the text, and no separate tell entry SHALL be written for it.
 
 #### Scenario: A send to a team
-- **WHEN** `crw-5-unit-1` sends 46 characters to `swb-1`, a team of wldn
-- **THEN** wldn's run record gains one entry: act `send`, `By: crw-5-unit-1`, `On: agent/wldn-operator`, `On: team/swb-1`, `Why: send swb-1`, `Chars: 46`, and the text appears nowhere in it
+- **WHEN** `crw-5-unit-1` sends 46 characters to `swb-1`, a team of wrnl
+- **THEN** wrnl's run record gains one entry: act `send`, `By: crw-5-unit-1`, `On: agent/wrnl-operator`, `On: team/swb-1`, `Why: send swb-1`, `Chars: 46`, and the text appears nowhere in it
 
 ### Requirement: A send that types nothing writes no entry
 A `crew send` that types nothing SHALL write no entry, as a tell that types nothing writes none.
 
 #### Scenario: A send that is refused
-- **WHEN** a send fails because `wldn-operator` is not up
+- **WHEN** a send fails because `wrnl-operator` is not up
 - **THEN** no entry is written
 
 ### Requirement: A kit's rename leaves one entry naming its new and old names
@@ -329,8 +329,8 @@ Each `land` crew posts on proof SHALL be recorded as one `bolt.submit` on `bolt/
 The entry of a `crew send` SHALL be appended to the sending host's own file of the receiving drive's record, and pushed from that host, with its own sign-in, as its own commit on the receiving drive's branch. A push that is refused SHALL keep the entry in that file, said once, and SHALL leave the send reported as made.
 
 #### Scenario: A send from a box
-- **WHEN** `wldn-planner` on chuck-herdr-alpha sends to swancloud, whose operator runs on mac-studio
-- **THEN** chuck-herdr-alpha's own file of swancloud's record holds the `send` entry, mac-studio's holds none, and swancloud's branch gains it as the commit `runs(chuck-herdr-alpha): send agent/swancloud-operator (wldn-planner)`
+- **WHEN** `wrnl-planner` on chuck-herdr-alpha sends to swancloud, whose operator runs on mac-studio
+- **THEN** chuck-herdr-alpha's own file of swancloud's record holds the `send` entry, mac-studio's holds none, and swancloud's branch gains it as the commit `runs(chuck-herdr-alpha): send agent/swancloud-operator (wrnl-planner)`
 
 #### Scenario: A refused push
 - **WHEN** a send is typed into its operator and the push of its entry is refused
@@ -362,22 +362,22 @@ A land the runner answered refused while Flume's status of the bolt's base place
 When `crew events --follow` starts again through the installed command, it SHALL hand its new process the day its follow began and the tip of each drive's branch it last printed to. The new process SHALL take what each handed tip holds as printed, and print each entry after it once. Where a handed tip can't be read, it SHALL say so once and follow that drive from its branch as it stands.
 
 #### Scenario: An entry arrives while the follow moves
-- **WHEN** `crew events --follow --label wldn` starts again through the installed command, and an entry reaches wldn's branch after its last read and before its new process's first
+- **WHEN** `crew events --follow --label wrnl` starts again through the installed command, and an entry reaches wrnl's branch after its last read and before its new process's first
 - **THEN** the new process prints that entry once, and prints no entry the old process printed
 
 #### Scenario: A handed tip crew can't read
-- **WHEN** the tip the follow handed on for wldn is not in crew's cache of wldn's state repository
-- **THEN** the new process says once that it can't read where the follow was, and follows wldn from its branch as it stands, printing nothing of what is there
+- **WHEN** the tip the follow handed on for wrnl is not in crew's cache of wrnl's state repository
+- **THEN** the new process says once that it can't read where the follow was, and follows wrnl from its branch as it stands, printing nothing of what is there
 
 #### Scenario: A follow with nothing handed
-- **WHEN** `crew events --follow --label wldn` starts with nothing handed to it
-- **THEN** its first read of wldn's branch prints nothing, as before
+- **WHEN** `crew events --follow --label wrnl` starts with nothing handed to it
+- **THEN** its first read of wrnl's branch prints nothing, as before
 
 ### Requirement: A card's post keeps the revision of its key it asked
 Each `card.post` crew records of a card it posted, or of a post Pending You gave back with no new card, SHALL carry the revision of the key it asked as `Revision`, so the key's next revision is read from its newest post. The descriptor SHALL allow `Revision`, and a day's file begun under one without it SHALL take it all the same.
 
 #### Scenario: A post given back and the post after it
-- **WHEN** crew posts `land/b1`'s card under `land/b1@wldn:3`, Pending You gives back `req_3`, ended, and crew posts under `land/b1@wldn:6`, which gives a new card
+- **WHEN** crew posts `land/b1`'s card under `land/b1@wrnl:3`, Pending You gives back `req_3`, ended, and crew posts under `land/b1@wrnl:6`, which gives a new card
 - **THEN** the run record holds a `card.post` of `req_3` given back with `Revision: 3`, and one of the new card with `Revision: 6`
 
 #### Scenario: A day's file an older crew began

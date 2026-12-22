@@ -28,12 +28,12 @@
 `crew page --fleet` SHALL write one page holding every drive in the teams file, in its order, each as a block of its own, from one read of all of them that is the read `crew board` makes. The page SHALL say when that read was made and, for each drive, the commit of its plan it was read at. A host that did not answer, or a plan that could not be read, SHALL be named in its drive's block and in what the command prints, and everything else SHALL still be shown.
 
 #### Scenario: Three drives
-- **WHEN** the teams file holds madswan, swancloud and wldn and `crew page --fleet` is run
-- **THEN** the page holds a block for madswan, then swancloud, then wldn, and says as of when and which commit of each plan
+- **WHEN** the teams file holds madswan, swancloud and wrnl and `crew page --fleet` is run
+- **THEN** the page holds a block for madswan, then swancloud, then wrnl, and says as of when and which commit of each plan
 
 #### Scenario: A host that does not answer
-- **WHEN** one of wldn's hosts does not answer as the fleet page is made
-- **THEN** wldn's block names that host as not answering, the command prints it, and the other drives and wldn's other hosts are shown in full
+- **WHEN** one of wrnl's hosts does not answer as the fleet page is made
+- **THEN** wrnl's block names that host as not answering, the command prints it, and the other drives and wrnl's other hosts are shown in full
 
 ### Requirement: Each drive shows what needs attention
 A drive's block SHALL show its attention items in the words the board uses for them, and how many of its cards are open, or that nothing needs attention.
@@ -47,7 +47,7 @@ Written with no `--out`, the fleet page SHALL be `page.html` in crew's state fol
 
 #### Scenario: Crew's own layout
 - **WHEN** `crew page --fleet` is run with no `--out`
-- **THEN** it writes `~/.local/state/crew/page.html` and prints that path, and wldn's name links to `wldn/page.html`
+- **THEN** it writes `~/.local/state/crew/page.html` and prints that path, and wrnl's name links to `wrnl/page.html`
 
 ### Requirement: The fleet page is one self-contained file that answers nothing
 The fleet page SHALL be one file that holds its own data, style and script and fetches nothing, light and dark as the viewer prefers, its blocks side by side on a desktop and stacked under 760 px. Every text it shows from the state SHALL be set as text, never as markup. It SHALL hold no control that answers a card or moves anything, and making it SHALL write nothing to any drive's state.
@@ -75,8 +75,8 @@ A drive's block SHALL name each host the board asked for it, its main level's an
 - **THEN** swancloud's block shows deneb with session swancloud, its design agent, planner and ops, account madswan, and session swancloud-3, its operator, saying no account is named for it in the hosts file
 
 #### Scenario: A runner's host
-- **WHEN** wldn's runner on chuck-herdr-alpha takes its work and its main level runs on mac-studio, which the board did not ask
-- **THEN** wldn's block shows chuck-herdr-alpha answered with no session under it, and mac-studio not asked with session wldn and its main-level agents
+- **WHEN** wrnl's runner on chuck-herdr-alpha takes its work and its main level runs on mac-studio, which the board did not ask
+- **THEN** wrnl's block shows chuck-herdr-alpha answered with no session under it, and mac-studio not asked with session wrnl and its main-level agents
 
 ### Requirement: Each drive shows the kits its plan and landings name, and their mains
 A drive's block SHALL list each of its kits, the repositories its plan and its landings name, once; the last landing on its main in the run record's window, its bolt, the commit main held after it, when and who landed it, or that none is in the window; and what is queued for that main: the bolts of that kit that wait to land, with whether their landing card is open, the bolts of it in construction, and how many bolts of it are planned and units of it are queued. No kit SHALL name a team that builds it.
@@ -94,7 +94,7 @@ Each drive's name on the fleet page SHALL link to that drive's page, and each dr
 
 #### Scenario: Served beside the drives' pages
 - **WHEN** `crew page --fleet --out <folder>/index.html` writes the page
-- **THEN** wldn's name links to `wldn.html`, and swancloud under the madswan subscription to swancloud's page with madswan's dock open
+- **THEN** wrnl's name links to `wrnl.html`, and swancloud under the madswan subscription to swancloud's page with madswan's dock open
 
 #### Scenario: A name that says no layout
 - **WHEN** `crew page --fleet --out <folder>/fleet.html` writes the page

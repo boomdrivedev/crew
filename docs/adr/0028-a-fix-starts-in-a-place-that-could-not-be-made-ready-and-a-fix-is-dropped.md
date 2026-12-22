@@ -11,15 +11,15 @@ decision-makers:
 
 Superseded in part 2026-11-05 by the amendment below: point 1, and the drivers and consequences that rest on crew readying a fix's or a unit's place. Points 2 and 3 are not readiness and are not amended here.
 
-Status: accepted by the user on 2026-10-13, in the recovery session ("Yes, accept"), on the plain explanation quoted under *Decision outcome* (`briefs.15`). Proposed by swancloud-design the same day, from two readings wldn's planner recorded.
+Status: accepted by the user on 2026-10-13, in the recovery session ("Yes, accept"), on the plain explanation quoted under *Decision outcome* (`briefs.15`). Proposed by swancloud-design the same day, from two readings wrnl's planner recorded.
 
 Deciders: the user. Written by swancloud-design.
 Amends: `teams.3`; the details of `plan.9` and `plan.17`; record 0023, point 4, for a fix's place.
-Sources: signals 2026-10-13-swancloud-planner-2e24fc2d/01 (a refused fix cannot be closed) and /02 (a bolt with a broken toolchain cannot take main), both asserted by wldn-planner; `plugin/lib/plan.py` `fix_run`, `fix_cmd`, `leftover`, `own_place`, `fix_place`, `make_place`, `reap`, `tidy`, `tidy_over`, `op_unit_drop`; `plugin/lib/kit.py` `readying`, `step_failed`; the `bolt-teams` spec, "Work happens in fixed places", "Fixes during a bolt are built beside its units", "A worktree goes when its work is over"; the `kit-toolchain` delta of `a-kit-declares-its-toolchain-and-tests`, "A toolchain that fails"; record 0023, point 4; `plan.8`, `plan.10`, `teams.5`, `read.4`.
+Sources: signals 2026-10-13-swancloud-planner-2e24fc2d/01 (a refused fix cannot be closed) and /02 (a bolt with a broken toolchain cannot take main), both asserted by wrnl-planner; `plugin/lib/plan.py` `fix_run`, `fix_cmd`, `leftover`, `own_place`, `fix_place`, `make_place`, `reap`, `tidy`, `tidy_over`, `op_unit_drop`; `plugin/lib/kit.py` `readying`, `step_failed`; the `bolt-teams` spec, "Work happens in fixed places", "Fixes during a bolt are built beside its units", "A worktree goes when its work is over"; the `kit-toolchain` delta of `a-kit-declares-its-toolchain-and-tests`, "A toolchain that fails"; record 0023, point 4; `plan.8`, `plan.10`, `teams.5`, `read.4`.
 
 ## Context and problem statement
 
-Two readings from wldn on 2026-10-13, both worked around by hand.
+Two readings from wrnl on 2026-10-13, both worked around by hand.
 
 **A refused fix cannot be closed.** `crew fix <team> <name> "<words>"` takes a slot, makes the fix's branch and place from the bolt, and makes the place ready through the kit's declaration (`plan.17`). A readying step that fails refuses the start with the place made and the slot given back (`fix_run`), and `crew fix` has start, `--merge` and `--wait`. The fix can't be run again: its place exists and no slot holds it, so the start is refused as a leftover, "name this fix differently" (`leftover`), though crew's own words promised "Running the command again sets it up" (`step_failed`, record 0023 point 4). And it can't be closed: a fix's place and branch go only once it has merged into its bolt or no plan has its bolt (`plan.9`, "A worktree goes when its work is over"), and there is no `crew unit drop` for a fix.
 

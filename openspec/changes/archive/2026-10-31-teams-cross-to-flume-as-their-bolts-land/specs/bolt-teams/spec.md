@@ -4,7 +4,7 @@
 crew SHALL read its teams from `~/.config/crew/teams.json` version 2 or version 3, which the machine's configuration writes and crew never edits. Each team names its system, machine, session, its number of unit slots (`units`), and its repos: its kits, one or more, then its partition's blueprints repo, each named once. In version 3 each team SHALL also name `flume`: `false` while it runs today's path, or the name of the Flume stream its work runs in on its host. A version-2 file SHALL be read with every team on today's path, since its schema holds no setting. A team's partition SHALL be the partition of its session in `herdr-hosts.json`. A team with data missing or inconsistent SHALL be an error, never a default.
 
 #### Scenario: A blueprints repo of another partition
-- **WHEN** a team in a `clients/willdan` session names afterthought's blueprints as its last repo
+- **WHEN** a team in a `clients/wrenley` session names afterthought's blueprints as its last repo
 - **THEN** crew refuses to load the team, naming the partition's blueprints repos
 
 #### Scenario: The first version of the file

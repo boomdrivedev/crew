@@ -15,7 +15,7 @@ A reading a host published as not made SHALL be marked so on its subscription wi
 - **THEN** credits shows no figures, says its use could not be read, and names deneb with "the usage endpoint answered 401" and when it tried
 
 #### Scenario: Nothing published
-- **WHEN** wldn's `accounts` gives its planner ia and no host published a reading for ia
+- **WHEN** wrnl's `accounts` gives its planner ia and no host published a reading for ia
 - **THEN** ia says no host has published its use
 
 ### Requirement: Each drive shows where its main level runs and on which account
@@ -26,8 +26,8 @@ A drive's block SHALL name each host the board asked for it, its main level's an
 - **THEN** swancloud's block shows deneb with session swancloud, its design agent, planner and ops, account madswan, and session swancloud-3, its operator, account madswan-2
 
 #### Scenario: A runner's host
-- **WHEN** wldn's runner on chuck-herdr-alpha takes its work and its main level runs on mac-studio, which the board did not ask
-- **THEN** wldn's block shows chuck-herdr-alpha answered with no session under it, and mac-studio not asked with session wldn and its main-level agents
+- **WHEN** wrnl's runner on chuck-herdr-alpha takes its work and its main level runs on mac-studio, which the board did not ask
+- **THEN** wrnl's block shows chuck-herdr-alpha answered with no session under it, and mac-studio not asked with session wrnl and its main-level agents
 
 ### Requirement: A subscription shows the main levels' sessions and drives on it beside its use
 A subscription SHALL list each session a drive's main-level role runs in under its account, as the drive's `accounts` gives it, by host, with crew's agents in it, the main levels' roles, and SHALL name the drives whose agents run in those sessions. Nothing SHALL be computed from the use and the work together, and no team or slot SHALL be named.

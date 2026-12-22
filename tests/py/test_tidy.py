@@ -26,7 +26,7 @@ class TestTheTidy:
         trees += [{"path": f"{KD}/main", "branch": None}, {"path": f"{KD}/places/land-t", "branch": "bolt/t"},
                   {"path": f"{KD}/bolts/u", "branch": None}, {"path": f"{KD}/places/change--a", "branch": "change/a"},
                   {"path": "/elsewhere/x", "branch": "bolt/t"}]
-        t = {"label": "wldn", "machine": "box", "kit": {"name": "k", "main": f"{KD}/main", "dir": KD}}
+        t = {"label": "wrnl", "machine": "box", "kit": {"name": "k", "main": f"{KD}/main", "dir": KD}}
         assert plan.tidy({}, t, landed="t") == []
         assert capsys.readouterr().out.splitlines() == [
             f"{KD}/places/land-t is a landing's place of bolt t, which crew makes no more and removes no more: it is yours to "

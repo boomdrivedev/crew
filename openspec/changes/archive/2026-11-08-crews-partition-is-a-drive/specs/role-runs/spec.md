@@ -33,8 +33,8 @@ The host's follower SHALL run Pending You's notice of changes on the host's card
 For a role its drive does not run as its kind, no tell, notice, send, capture, landing, card's answer, opening or batch SHALL write an ask: each SHALL do what it does today.
 
 #### Scenario: A role still standing
-- **WHEN** wldn's planner stands, and `crew tell wldn-planner "<text>"` runs
-- **THEN** the text is typed into wldn-planner's pane as today, and no ask is written
+- **WHEN** wrnl's planner stands, and `crew tell wrnl-planner "<text>"` runs
+- **THEN** the text is typed into wrnl-planner's pane as today, and no ask is written
 
 ### Requirement: A tell finds a standing agent of the role first
 A tell to a role its drive runs as its kind SHALL be typed into a standing agent of it that is still up, as a tell is today, and written as an ask only once crew has read that none is up. When crew cannot read whether one is up, the tell SHALL refuse, naming what it could not read, and write nothing.

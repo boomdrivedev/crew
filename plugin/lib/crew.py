@@ -3521,8 +3521,8 @@ MOVE_FAILED: set = set()
 
 
 def move_here(argv, moved_to, env=None):
-    """Start this lasting process again through the installed command with its own arguments (argv: `_board wldn`,
-    `_rail wldn`, `events --follow --label wldn`), in its own process, which keeps its id, so its pane still reads as
+    """Start this lasting process again through the installed command with its own arguments (argv: `_board wrnl`,
+    `_rail wrnl`, `events --follow --label wrnl`), in its own process, which keeps its id, so its pane still reads as
     crew's and a signal sent to it still reaches it; its environment carries MOVED_TO, the installed commit it moved
     for (move_due), and env, what it hands on. Where the exec fails it says so once on standard error and returns, the
     process running on as it is, and tries no more for that installed commit."""

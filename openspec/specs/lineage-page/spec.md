@@ -9,7 +9,7 @@ Draws a drive's signals, agenda items, proposals, units and bolts with the links
 `crew page <label> [--out <file>] [--since <time>]` SHALL write a single HTML file holding its own data, style and script, which opens from disk with no network and no server. By default it SHALL be written under `~/.local/state/crew/<label>/` on the host where the command runs, and the command SHALL print its path. The page SHALL never be written to a repository.
 
 #### Scenario: Made on a Mac
-- **WHEN** `crew page wldn` runs on mac-studio
+- **WHEN** `crew page wrnl` runs on mac-studio
 - **THEN** it prints the path of an HTML file there, which opens in a browser with the network off
 
 #### Scenario: Nothing recorded yet
@@ -53,5 +53,5 @@ The page SHALL state the time it was made and the commit of the drive's branch i
 - **THEN** the page holds every entry the branch holds, the Mac's among them, and names no host for its run record
 
 #### Scenario: The branch cannot be read
-- **WHEN** `crew page wldn` runs while the state repository cannot be fetched
-- **THEN** no page is written, an earlier page is left as it was, and the command names `wldn/main` as what it could not read
+- **WHEN** `crew page wrnl` runs while the state repository cannot be fetched
+- **THEN** no page is written, an earlier page is left as it was, and the command names `wrnl/main` as what it could not read

@@ -8,27 +8,27 @@ import pytest
 
 import questions
 
-PLANNER = {"CREW_AGENT": "wldn-planner", "CREW_LABEL": "wldn", "CREW_HERDR_SESSION": "wldn-2", "CREW_PANE": "w1:p2"}
+PLANNER = {"CREW_AGENT": "wrnl-planner", "CREW_LABEL": "wrnl", "CREW_HERDR_SESSION": "wrnl-2", "CREW_PANE": "w1:p2"}
 
 
 def test_the_newest_of_two_records_of_the_agent_in_its_pane_is_its_session():
     records = [(100.0, "old", PLANNER), (200.0, "new", PLANNER)]
-    assert questions.session_in(records, "wldn-planner", "wldn-2", "w1:p2") == "new"
-    assert questions.session_in(list(reversed(records)), "wldn-planner", "wldn-2", "w1:p2") == "new"
+    assert questions.session_in(records, "wrnl-planner", "wrnl-2", "w1:p2") == "new"
+    assert questions.session_in(list(reversed(records)), "wrnl-planner", "wrnl-2", "w1:p2") == "new"
 
 
 @pytest.mark.parametrize("fields", [
     dict(PLANNER, CREW_PANE="w1:p3"),
-    dict(PLANNER, CREW_HERDR_SESSION="wldn-1"),
+    dict(PLANNER, CREW_HERDR_SESSION="wrnl-1"),
     {k: v for k, v in PLANNER.items() if k not in ("CREW_HERDR_SESSION", "CREW_PANE")},
-    dict(PLANNER, CREW_AGENT="wldn-design")])
+    dict(PLANNER, CREW_AGENT="wrnl-design")])
 def test_a_record_in_another_pane_or_session_with_no_pane_or_of_another_agent_is_not_taken(fields):
-    assert questions.session_in([(300.0, "other", fields), (100.0, "mine", PLANNER)], "wldn-planner", "wldn-2", "w1:p2") == "mine"
-    assert questions.session_in([(300.0, "other", fields)], "wldn-planner", "wldn-2", "w1:p2") is None
+    assert questions.session_in([(300.0, "other", fields), (100.0, "mine", PLANNER)], "wrnl-planner", "wrnl-2", "w1:p2") == "mine"
+    assert questions.session_in([(300.0, "other", fields)], "wrnl-planner", "wrnl-2", "w1:p2") is None
 
 
 def test_no_records_is_no_session():
-    assert questions.session_in([], "wldn-planner", "wldn-2", "w1:p2") is None
+    assert questions.session_in([], "wrnl-planner", "wrnl-2", "w1:p2") is None
 
 
 @pytest.fixture
@@ -48,21 +48,21 @@ def test_the_pane_form_answers_the_recorded_sessions_mark_with_the_session(home)
     (home / "questions").mkdir()
     (home / "questions" / "sid-1").write_text(json.dumps({"tool_use_id": "toolu_01", "transcript_path": str(home / "t.jsonl")}))
     (home / "t.jsonl").write_text("")
-    assert questions.answer(["--pane", "wldn-2", "w1:p2", "wldn-planner"]) == {"session": "sid-1", "question": "open", "id": "toolu_01"}
+    assert questions.answer(["--pane", "wrnl-2", "w1:p2", "wrnl-planner"]) == {"session": "sid-1", "question": "open", "id": "toolu_01"}
     (home / "questions" / "sid-1").unlink()
-    assert questions.answer(["--pane", "wldn-2", "w1:p2", "wldn-planner"]) == {"session": "sid-1", "question": None}
+    assert questions.answer(["--pane", "wrnl-2", "w1:p2", "wrnl-planner"]) == {"session": "sid-1", "question": None}
 
 
 def test_the_pane_form_with_no_record_or_no_folder_answers_no_session(home):
-    assert questions.answer(["--pane", "wldn-2", "w1:p2", "wldn-planner"]) == {"session": None, "question": None}
+    assert questions.answer(["--pane", "wrnl-2", "w1:p2", "wrnl-planner"]) == {"session": None, "question": None}
     recorded(home, "sid-1", dict(PLANNER, CREW_PANE="w1:p3"))
-    assert questions.answer(["--pane", "wldn-2", "w1:p2", "wldn-planner"]) == {"session": None, "question": None}
+    assert questions.answer(["--pane", "wrnl-2", "w1:p2", "wrnl-planner"]) == {"session": None, "question": None}
 
 
 @pytest.mark.parametrize("args, what", [
-    (["--pane", "../x", "w1:p2", "wldn-planner"], 'its herdr session "../x"'),
-    (["--pane", "wldn-2", "w1/p2", "wldn-planner"], 'its pane "w1/p2"'),
-    (["--pane", "wldn-2", "w1:p2", "Wldn-Planner"], 'its agent "Wldn-Planner"')])
+    (["--pane", "../x", "w1:p2", "wrnl-planner"], 'its herdr session "../x"'),
+    (["--pane", "wrnl-2", "w1/p2", "wrnl-planner"], 'its pane "w1/p2"'),
+    (["--pane", "wrnl-2", "w1:p2", "Wrnl-Planner"], 'its agent "Wrnl-Planner"')])
 @pytest.mark.usefixtures("home")
 def test_a_name_crew_reads_no_record_by_is_unread(args, what):
     assert questions.answer(args) == {"unread": f"{what} is not one crew reads"}
@@ -70,4 +70,4 @@ def test_a_name_crew_reads_no_record_by_is_unread(args, what):
 
 def test_an_argument_list_of_neither_form_is_none():
     assert questions.answer([]) is None
-    assert questions.answer(["--pane", "wldn-2", "w1:p2"]) is None
+    assert questions.answer(["--pane", "wrnl-2", "w1:p2"]) is None

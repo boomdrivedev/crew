@@ -44,11 +44,11 @@ Proposal: 3
 Case: Two findings from swb-2 are both about checking CloudFormation templates. smoke-2 is close to landing and
 + its goal is the bolt loop, so they start a bolt of their own.
 Do: bolt new cfn-checks "Switchboard's CloudFormation templates are checked for security as well as validity" --repo switchboard-kit
-Do: unit add cfn-nag-security-check "Switchboard's CloudFormation templates get a security check beside cfn-lint's validity check" --signal 2026-10-06-wldn-planner/01-cfn-nag-templates --bolt cfn-checks
+Do: unit add cfn-nag-security-check "Switchboard's CloudFormation templates get a security check beside cfn-lint's validity check" --signal 2026-10-06-wrnl-planner/01-cfn-nag-templates --bolt cfn-checks
 Do: unit move retire-suite-cfn-lint cfn-checks
 State: open
 Opened: 2026-10-06
-By: wldn-planner
+By: wrnl-planner
 ```
 
 `Do` repeats, in order. `Agreed` repeats, one team each. A number is one more than the highest in the file, computed inside the write so a replay recomputes it. `state init` creates the file with its descriptor on branches made after this change; on an existing branch the first proposal creates it.
@@ -110,7 +110,7 @@ The user's approval does not override a missing agreement. The user who wants a 
 `crew plan proposed <n>` prints markdown, so the planner can show it in its pane or open it in plannotator beside the pane as a conductor does with a unit's change:
 
 ```
-# Proposal 3 — open, by wldn-planner, 2026-10-06
+# Proposal 3 — open, by wrnl-planner, 2026-10-06
 
 Two findings from swb-2 are both about checking CloudFormation templates. …
 
@@ -121,7 +121,7 @@ Two findings from swb-2 are both about checking CloudFormation templates. …
 
 2. **New unit `cfn-nag-security-check`** in bolt `cfn-checks` (new in this proposal)
    Intent: Switchboard's CloudFormation templates get a security check beside cfn-lint's validity check
-   From: signals/2026-10-06-wldn-planner/01-cfn-nag-templates — "<its assertion>"
+   From: signals/2026-10-06-wrnl-planner/01-cfn-nag-templates — "<its assertion>"
 
 3. **Move unit `retire-suite-cfn-lint`** from the queue to bolt `cfn-checks`
    Intent: <the unit's intent, as it stands>

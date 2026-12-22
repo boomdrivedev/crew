@@ -47,7 +47,7 @@ A decision record's card has no rail row and is raised in the design agent's nam
 
 #### Scenario: A record's card left on the host the main level left
 - **WHEN** record 21 in atlas-kit was raised from mac-studio with no alternatives, is still proposed, the main level now runs on deneb, and the rail is read on deneb
-- **THEN** crew posts record 21's card again on deneb under `record/atlas-kit/0021` in wldn-design's name, built from the record on atlas-kit's main, its summary opening with the words that say an older copy was lost, and the rail lists the new card under the decision records
+- **THEN** crew posts record 21's card again on deneb under `record/atlas-kit/0021` in wrnl-design's name, built from the record on atlas-kit's main, its summary opening with the words that say an older copy was lost, and the rail lists the new card under the decision records
 
 #### Scenario: A record settled since
 - **WHEN** record 21's card is held on mac-studio and `crew record atlas-kit 21 --accepted` was recorded since
@@ -58,8 +58,8 @@ A decision record's card has no rail row and is raised in the design agent's nam
 
 #### Scenario: A record raised with alternatives
 - **WHEN** record 32's card was raised from mac-studio with `--alternatives`, the main level now runs on deneb, and the rail is read on deneb
-- **THEN** no card is posted, and the read names `crew record switchboard-kit 32 --proposed --alternatives <file>` for wldn-design
+- **THEN** no card is posted, and the read names `crew record switchboard-kit 32 --proposed --alternatives <file>` for wrnl-design
 
 #### Scenario: The command raises it
-- **WHEN** wldn-design then runs `crew record switchboard-kit 32 --proposed --alternatives alternatives.md` on deneb
+- **WHEN** wrnl-design then runs `crew record switchboard-kit 32 --proposed --alternatives alternatives.md` on deneb
 - **THEN** the card is posted on deneb as a choice, its summary opening with the words that say an older copy was lost

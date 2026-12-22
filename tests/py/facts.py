@@ -63,10 +63,10 @@ def card_closed(key, card, minutes=0, state="closed", refused=None):
 
 
 def told(minutes=0, changes=(), units=()):
-    """A run-record entry: wldn's planner was told a batch is due, naming each change told of, (unit, its bolt, sha), as
+    """A run-record entry: wrnl's planner was told a batch is due, naming each change told of, (unit, its bolt, sha), as
     Units and its unit on On; or, as an entry written before a batch due named its changes, units alone on On."""
     names = [u for u, *_ in changes] + list(units)
-    e = {"Act": "batch.due", "At": at(minutes), "On": ["agent/wldn-planner"] + [f"unit/{u}" for u in names]}
+    e = {"Act": "batch.due", "At": at(minutes), "On": ["agent/wrnl-planner"] + [f"unit/{u}" for u in names]}
     if changes:
         e["Units"] = " ".join(f"{u}:{b}@{s}" for u, b, s in changes)
     return e
@@ -89,11 +89,11 @@ HOSTS = {"mac-studio": {"ssh": "mac-studio", "kind": "darwin"}, "deneb": {"ssh":
          "chuck-herdr-alpha": {"ssh": "chuck-herdr-alpha", "kind": "nixos"}}
 # Every role of a drive stands, its `runs` naming each standing.
 STANDING = {r: "standing" for r in ("design", "planner", "reviewer", "ops", "operator")}
-# The teams file at version 6 as crew.load reads it: wldn's main level runs on mac-studio, its folder /w keeping its
+# The teams file at version 6 as crew.load reads it: wrnl's main level runs on mac-studio, its folder /w keeping its
 # kits, every role on account madswan.
-FLEET = {"drives": {"wldn": dict({"label": "wldn", "machine": "mac-studio", "review": {"after_changes": 5, "after_hours": 4}, "runs": STANDING,
+FLEET = {"drives": {"wrnl": dict({"label": "wrnl", "machine": "mac-studio", "review": {"after_changes": 5, "after_hours": 4}, "runs": STANDING,
                                   "accounts": {r: "madswan" for r in STANDING}, "unit_kind": "change"},
-                                 **keeping("/w", "WilldanGroup/atlas-kit", "WilldanGroup/breadboard-kit", "WilldanGroup/switchboard-kit"))},
+                                 **keeping("/w", "WrenleyGroup/atlas-kit", "WrenleyGroup/breadboard-kit", "WrenleyGroup/switchboard-kit"))},
          "hosts": {"mac-studio": HOSTS["mac-studio"]}, "consoles": {}}
 
 
@@ -128,7 +128,7 @@ class FactsWrite:
     kits read from those entries, and a refusal for a missing bolt or unit that reads no git for the commit that removed
     it."""
 
-    def __new__(cls, text, files=None, runners=None, label="wldn", entries=()):
+    def __new__(cls, text, files=None, runners=None, label="wrnl", entries=()):
         import plan
         import runner
 

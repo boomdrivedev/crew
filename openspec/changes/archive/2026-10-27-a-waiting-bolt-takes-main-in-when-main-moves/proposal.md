@@ -2,7 +2,7 @@
 
 ## Why
 
-A proven bolt waiting to land runs no stage, so its conductor's wait never forecasts it against main, and its row on the kit's landings card is forecast only when the card is raised, not again when main moves. Even a row forecast to conflict with main keeps its box. So the user is asked to land, and approves, a bolt that already conflicts with what main holds, and sluice finds the conflict only at the submission: aws-bootstrap's `a-member-account-is-seeded-by-the-account-factory` was carded as landable at 23:17Z and approved, though main's 19:33Z archive had already edited a spec the bolt's own archive edited too (wldn signal 2026-10-24-wldn-ops-43c5823d/01; the user: "Whenever there's a merge conflict it's supposed to be fucking dealt with not fucking ignored"). `teams.21`, as read for that signal on 2026-10-24, says what must be true instead.
+A proven bolt waiting to land runs no stage, so its conductor's wait never forecasts it against main, and its row on the kit's landings card is forecast only when the card is raised, not again when main moves. Even a row forecast to conflict with main keeps its box. So the user is asked to land, and approves, a bolt that already conflicts with what main holds, and sluice finds the conflict only at the submission: aws-bootstrap's `a-member-account-is-seeded-by-the-account-factory` was carded as landable at 23:17Z and approved, though main's 19:33Z archive had already edited a spec the bolt's own archive edited too (wrnl signal 2026-10-24-wrnl-ops-43c5823d/01; the user: "Whenever there's a merge conflict it's supposed to be fucking dealt with not fucking ignored"). `teams.21`, as read for that signal on 2026-10-24, says what must be true instead.
 
 ## What Changes
 

@@ -16,8 +16,8 @@ crew SHALL read a kit by the name each of its records gives it: a `Repo` in the 
 - **THEN** it is shown on `tailrace`'s landings row, and `crew main fix timber x --send` is refused as no launch of `fix/main/timber/x` standing
 
 #### Scenario: A source read as written
-- **WHEN** a unit's source names `WilldanGroup/old-board:docs/adr/0017`, and the work's kit is `switchboard-kit`
-- **THEN** a proposal resting on it reads record 0017 of `WilldanGroup/old-board`, as the source names it
+- **WHEN** a unit's source names `WrenleyGroup/old-board:docs/adr/0017`, and the work's kit is `switchboard-kit`
+- **THEN** a proposal resting on it reads record 0017 of `WrenleyGroup/old-board`, as the source names it
 
 ### Requirement: requests.rec and the run record are only appended to
 crew SHALL write `requests.rec` and the run record only by appending a record, and SHALL rewrite no record of either, `crew kit rename` among its writes.

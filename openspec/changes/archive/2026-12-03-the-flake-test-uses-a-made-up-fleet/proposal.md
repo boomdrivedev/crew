@@ -2,7 +2,7 @@
 
 ## Why
 
-crew's public main holds `nix/tests/files/deneb.json`, deneb's teams file as read on 2026-11-07. It names six WilldanGroup repositories, the host chuck-herdr-alpha and the user's home folders, and has been public since 9 November. `nix/tests/files/runner.json` holds the same drives with the runner's folders under the user's home. afterthought-design's punch list, item 1, decided it: the file comes off main, and the repository's history stays as it is.
+crew's public main holds `nix/tests/files/deneb.json`, deneb's teams file as read on 2026-11-07. It names six WrenleyGroup repositories, the host chuck-herdr-alpha and the user's home folders, and has been public since 9 November. `nix/tests/files/runner.json` holds the same drives with the runner's folders under the user's home. afterthought-design's punch list, item 1, decided it: the file comes off main, and the repository's history stays as it is.
 
 ## What Changes
 

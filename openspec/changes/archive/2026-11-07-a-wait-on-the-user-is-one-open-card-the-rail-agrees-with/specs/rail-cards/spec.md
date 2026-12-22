@@ -146,5 +146,5 @@ A card whose read, change or close in the name of the owner the run record gives
 - **THEN** the card is recorded lost to madswan-planner, nobody posts it again, and the rail lists it no more among the open cards whose row is gone
 
 #### Scenario: A row's card posted under another name
-- **WHEN** `proposal/12`'s card is open in the run record in wldn-planner's name, and Pending You refuses the sweep's read of it in wldn-planner's name as swancloud-planner's card
+- **WHEN** `proposal/12`'s card is open in the run record in wrnl-planner's name, and Pending You refuses the sweep's read of it in wrnl-planner's name as swancloud-planner's card
 - **THEN** the card is recorded lost, and `proposal/12`'s card is posted again in the planner's name, saying the older copy is dead

@@ -2,7 +2,7 @@
 
 ## Why
 
-In wldn on 2026-10-13 (swb-4), the dependency the-s3-cdn-archetype-lists-what-a-site-with-its-own-api-declares merged its dependent's branch into its own (21770f631), and its merge (8079b54e0) carried the dependent's change onto the bolt open, so the dependent's own merge, which archives its change (record 0027), never ran (signals 2026-10-13-swancloud-planner-51c2c852/01 and 45f551aa/01). The order held (`plan.13`): the dependency merged first, its branch holding the dependent's work as well. `teams.17`, as amended that day, says a unit's or chore's merge is refused before its submission while its branch holds another unit's change open that the bolt does not hold archived, naming the change.
+In wrnl on 2026-10-13 (swb-4), the dependency the-s3-cdn-archetype-lists-what-a-site-with-its-own-api-declares merged its dependent's branch into its own (21770f631), and its merge (8079b54e0) carried the dependent's change onto the bolt open, so the dependent's own merge, which archives its change (record 0027), never ran (signals 2026-10-13-swancloud-planner-51c2c852/01 and 45f551aa/01). The order held (`plan.13`): the dependency merged first, its branch holding the dependent's work as well. `teams.17`, as amended that day, says a unit's or chore's merge is refused before its submission while its branch holds another unit's change open that the bolt does not hold archived, naming the change.
 
 ## What Changes
 

@@ -29,7 +29,7 @@ def entry(act, on=(), frm=(), why=None, minutes=0, **f):
 FLOW = [entry("capture", ["signals/a"], minutes=1), entry("signal.move", ["signals/a", "agenda/8"], minutes=2),
         entry("plan.propose", ["proposal/3", "unit/u", "bolt/b"], minutes=3), entry("unit.add", ["unit/u", "bolt/b"], ["agenda/8", "proposal/3"], minutes=4),
         entry("bolt.land", ["bolt/b", "unit/u"], why="plan(b): land the bolt", minutes=5), entry("capture", ["signals/z"], minutes=6),
-        entry("tell", ["agent/wldn-planner"], minutes=7, Chars="5")]
+        entry("tell", ["agent/wrnl-planner"], minutes=7, Chars="5")]
 
 
 class TestData:
@@ -63,7 +63,7 @@ class TestDeploys:
         S1, S2 = self.S1, self.S2
         return FLOW[:4] + [entry("bolt.land", ["bolt/b", "unit/u"], minutes=5, Host="box", Repo="switchboard-kit", Head=S1),
                            entry("ops.offer", ["env/mac-studio"], minutes=6, Host="mac-studio", Head=S1, Base="none"),
-                           entry("ops.approve", ["env/mac-studio"], minutes=7, Host="mac-studio", Head=S1, By="wldn-ops"),
+                           entry("ops.approve", ["env/mac-studio"], minutes=7, Host="mac-studio", Head=S1, By="wrnl-ops"),
                            entry("ops.deploy", ["env/mac-studio"], minutes=8, Host="mac-studio", Head=S1, Base="none", Phase="start"),
                            entry("ops.deploy", ["env/mac-studio"], minutes=9, Host="mac-studio", Head=S1, Phase="end", Outcome="done"),
                            entry("ops.offer", ["env/mac-studio"], minutes=10, Host="box", Head=S2, Base=S1)]
@@ -82,7 +82,7 @@ class TestDeploys:
         page.labelled(d, plan.Plan(""), None, {"3": {"Case": "Zones get a bolt.\nWhy: x"}}, {}, {}, lambda name: None)
         env, = page.deploys(d, self.es(), "mac-studio")
         dep, = env["deploys"]
-        assert (env["env"], dep["to"], dep["answer"], dep["word"]["by"], dep["outcome"]) == ("mac-studio", self.S1, "approved", "wldn-ops", "done")
+        assert (env["env"], dep["to"], dep["answer"], dep["word"]["by"], dep["outcome"]) == ("mac-studio", self.S1, "approved", "wrnl-ops", "done")
         assert dep["notes"] == [{"bolt": "b", "proposals": [{"proposal": "3", "label": "Zones get a bolt."}]}]
 
     def test_an_ops_entry_only_the_main_levels_host_wrote_is_a_deploy_and_since_keeps_what_moved_from_then_on(self):
@@ -122,12 +122,12 @@ class TestLabels:
 
 
 class TestFile:
-    D = dict(page.data([entry("capture", ["signals/x"], why="Ends </script><b>here</b> & more.")]), label="wldn", drives=["wldn", "madswan"],
-             made={"at": "2026-10-12T10:00:00Z", "label": "wldn", "commit": "a" * 40, "plan": "a" * 40})
+    D = dict(page.data([entry("capture", ["signals/x"], why="Ends </script><b>here</b> & more.")]), label="wrnl", drives=["wrnl", "madswan"],
+             made={"at": "2026-10-12T10:00:00Z", "label": "wrnl", "commit": "a" * 40, "plan": "a" * 40})
 
     def test_the_data_is_one_block_that_typed_text_cannot_end_and_nothing_loads_from_outside_the_file(self):
         self.D["nodes"][0]["label"] = "Ends </script><b>here</b> & more."
-        out = page.render(self.D, PurePath("/s/wldn/page.html"))
+        out = page.render(self.D, PurePath("/s/wrnl/page.html"))
         block, = re.findall(r'<script type="application/json" id="data">(.*?)</script>', out, re.S)
         assert json.loads(block)["nodes"][0]["label"] == "Ends </script><b>here</b> & more."
         rest = out.replace(block, "")
@@ -138,31 +138,31 @@ class TestFile:
     def test_the_header_names_every_drive_its_own_current_and_each_other_linked_in_crews_layout(self):
         """board-page "Three drives": a page in crew's folder layout links the fleet page beside the folders, then
         each other drive's folder beside it."""
-        assert page.nav(["wldn", "madswan"], "wldn", PurePath("/s/wldn/page.html")) == (
+        assert page.nav(["wrnl", "madswan"], "wrnl", PurePath("/s/wrnl/page.html")) == (
             '<a class="part fleet" href="../page.html" title="every drive">fleet</a>'
-            '<span class="part" aria-current="page">wldn</span><a class="part" href="../madswan/page.html">madswan</a>')
+            '<span class="part" aria-current="page">wrnl</span><a class="part" href="../madswan/page.html">madswan</a>')
 
     def test_the_header_draws_the_pages_drives_in_its_drives_placeholder(self):
         """board-page "Three drives": the template's header is <!--{{DRIVES}}-->, labelled Drives, filled from the page's
         `drives` with the page's own label current."""
         assert page.DRIVES == "<!--{{DRIVES}}-->" and page.TEMPLATE.read_text().count(page.DRIVES) == 1
         assert '<nav class="parts" aria-label="Drives"><!--{{DRIVES}}--></nav>' in page.TEMPLATE.read_text()
-        out = page.render({"drives": ["wldn", "madswan"], "label": "wldn"}, PurePath("/s/wldn/page.html"))
+        out = page.render({"drives": ["wrnl", "madswan"], "label": "wrnl"}, PurePath("/s/wrnl/page.html"))
         assert ('<nav class="parts" aria-label="Drives"><a class="part fleet" href="../page.html" title="every drive">fleet</a>'
-                '<span class="part" aria-current="page">wldn</span><a class="part" href="../madswan/page.html">madswan</a></nav>') in out
+                '<span class="part" aria-current="page">wrnl</span><a class="part" href="../madswan/page.html">madswan</a></nav>') in out
 
     def test_a_page_named_for_its_drive_links_the_others_beside_it_as_they_are_served(self):
         """board-page "Pages written side by side as they are served": <label>.html links <other>.html, and the fleet
         page as index.html beside it."""
-        assert page.beside(PurePath("/w/wldn.html"), "wldn", "madswan") == "madswan.html"
-        assert page.nav(["wldn", "madswan"], "wldn", PurePath("/w/wldn.html")).startswith(
-            '<a class="part fleet" href="index.html" title="every drive">fleet</a><span class="part" aria-current="page">wldn</span>')
-        assert '<a class="part" href="madswan.html">madswan</a>' in page.nav(["wldn", "madswan"], "wldn", PurePath("/w/wldn.html"))
+        assert page.beside(PurePath("/w/wrnl.html"), "wrnl", "madswan") == "madswan.html"
+        assert page.nav(["wrnl", "madswan"], "wrnl", PurePath("/w/wrnl.html")).startswith(
+            '<a class="part fleet" href="index.html" title="every drive">fleet</a><span class="part" aria-current="page">wrnl</span>')
+        assert '<a class="part" href="madswan.html">madswan</a>' in page.nav(["wrnl", "madswan"], "wrnl", PurePath("/w/wrnl.html"))
 
     def test_a_folder_and_a_file_both_named_for_the_drive_swap_both(self):
         """board-page "A folder and a file both named for the drive": no link to the fleet page."""
-        assert page.beside(PurePath("/s/wldn/wldn.html"), "wldn", "madswan") == "../madswan/madswan.html"
-        assert "fleet" not in page.nav(["wldn", "madswan"], "wldn", PurePath("/s/wldn/wldn.html"))
+        assert page.beside(PurePath("/s/wrnl/wrnl.html"), "wrnl", "madswan") == "../madswan/madswan.html"
+        assert "fleet" not in page.nav(["wrnl", "madswan"], "wrnl", PurePath("/s/wrnl/wrnl.html"))
 
     @pytest.mark.parametrize("path, back", [("/f/swancloud.html", "index.html"), ("/h/.local/state/crew/swancloud/page.html", "../page.html"),
                                             ("/f/swancloud/swancloud.html", None), ("/f/board.html", None), ("/f/x/page.html", None),
@@ -175,20 +175,20 @@ class TestFile:
     def test_a_page_whose_file_and_folder_name_no_drive_names_the_others_unlinked(self):
         """board-page "A page written where its layout names no drive": crew cannot tell where the others are, so
         it links none (read.1); a name that only contains the label does not name it."""
-        for path in ("/s/board.html", "/s/x/page.html", "/s/wldn-board.html"):
-            assert page.beside(PurePath(path), "wldn", "madswan") is None
-            assert page.nav(["wldn", "madswan"], "wldn", PurePath(path)) == (
-                '<span class="part" aria-current="page">wldn</span><span class="part">madswan</span>')
+        for path in ("/s/board.html", "/s/x/page.html", "/s/wrnl-board.html"):
+            assert page.beside(PurePath(path), "wrnl", "madswan") is None
+            assert page.nav(["wrnl", "madswan"], "wrnl", PurePath(path)) == (
+                '<span class="part" aria-current="page">wrnl</span><span class="part">madswan</span>')
 
     def test_it_says_as_of_when_and_which_commit_and_both_when_the_board_read_another(self):
-        assert page.header(self.D["made"]) == "as of 2026-10-12 10:00Z · wldn/main aaaaaaa"
+        assert page.header(self.D["made"]) == "as of 2026-10-12 10:00Z · wrnl/main aaaaaaa"
         assert page.header(dict(self.D["made"], plan="b" * 40)).endswith("for the run record, bbbbbbb for the board and labels")
 
 
 class TestMade:
     """lineage-page, "A host was asleep": the page is drawn from the branch's entries alone, a Mac that wrote some of
     them and does not answer among them, and names a host only for its kits."""
-    FLEET = {"drives": {"wldn": {"label": "wldn", "machine": "mac-studio", "state": "WilldanGroup/crew-state"}},
+    FLEET = {"drives": {"wrnl": {"label": "wrnl", "machine": "mac-studio", "state": "WrenleyGroup/crew-state"}},
              "hosts": {"mac-studio": {"kind": "darwin"}, "macbook-pro": {"kind": "darwin"}}}
 
     def made(self, monkeypatch, capsys, kits):
@@ -201,11 +201,11 @@ class TestMade:
             tips[label] = "a" * 40
             return [dict(e, Host="macbook-pro") for e in FLOW]
         monkeypatch.setattr(record, "on_branch", branch)
-        monkeypatch.setattr(board, "flow_read", lambda fleet, labels: {"found": [("wldn", "WilldanGroup/crew-state", "a" * 40, None)], "sv": {}})
+        monkeypatch.setattr(board, "flow_read", lambda fleet, labels: {"found": [("wrnl", "WrenleyGroup/crew-state", "a" * 40, None)], "sv": {}})
         monkeypatch.setattr(board, "board_data", lambda fleet, labels, read, now: {"drives": [{"plan": "a" * 40}], "read_at": "x", "unread": {}})
         monkeypatch.setattr(page, "describe", lambda *a, **k: kits)
         monkeypatch.setattr(page, "docks", lambda *a, **k: {})
-        page.page(self.FLEET, argparse.Namespace(label="wldn", since=None, json=True, out=None))
+        page.page(self.FLEET, argparse.Namespace(label="wrnl", since=None, json=True, out=None))
         return json.loads(capsys.readouterr().out)
 
     def test_a_page_made_from_the_branchs_entries_names_no_host_for_its_record(self, monkeypatch, capsys):
@@ -274,7 +274,7 @@ class TestMore:
     def test_the_page_opens_on_the_board_in_the_mockups_forms_with_a_phone_layout_and_no_team_to_narrow_it_to(self):
         """board-page, the removed "A viewer narrows every lane to one team", "The team chosen survives a reload" and "The
         strip names the drive's teams" (Decision 11 of the-team-machinery-leaves)."""
-        rest = re.sub(r'(<script type="application/json" id="data">).*?(</script>)', r"\1\2", page.render(TestFile.D, PurePath("/s/wldn/page.html")), flags=re.S)
+        rest = re.sub(r'(<script type="application/json" id="data">).*?(</script>)', r"\1\2", page.render(TestFile.D, PurePath("/s/wrnl/page.html")), flags=re.S)
         for lane in ("Inception", "Bolt plan", "Construction", "Operation"):
             assert f'aria-label="{lane}"' in rest
         for has in ("@media (max-width:759px)", "prefers-color-scheme:dark", ':root[data-theme="dark"]', "repeating-linear-gradient",
@@ -293,12 +293,12 @@ class TestMore:
     def test_a_marker_whose_rows_post_was_refused_says_so_with_pending_yous_words_in_its_title(self):
         """board-page "A deploy whose card was refused": the marker says it has no card, its post refused, and pointing
         at it shows the words the board's read gives it (board.marker's refused)."""
-        rest = re.sub(r'(<script type="application/json" id="data">).*?(</script>)', r"\1\2", page.render(TestFile.D, PurePath("/s/wldn/page.html")), flags=re.S)
+        rest = re.sub(r'(<script type="application/json" id="data">).*?(</script>)', r"\1\2", page.render(TestFile.D, PurePath("/s/wrnl/page.html")), flags=re.S)
         assert 'k.refused ? "no card, its post refused" : "no card"' in rest
         assert 's.title = !k.card && k.refused ? k.key + ": " + k.refused : k.key;' in rest
 
     def test_the_page_is_written_whole_over_the_last_one_leaving_no_temporary_file(self, tmp_path):
-        out = tmp_path / "wldn" / "page.html"
+        out = tmp_path / "wrnl" / "page.html"
         page.write(out, "one")
         page.write(out, "two")
         assert out.read_text() == "two" and [p.name for p in out.parent.iterdir()] == ["page.html"]
@@ -312,10 +312,10 @@ class TestMore:
 class TestDocks:
     """board-page: every item the page draws opens a dock with what the page's data and lineage hold of it (page.docks),
     on the board of test_board's fixture: a signal, a proposal waiting with its card open, a planned bolt and a queued
-    unit, tenant-environments started, its work taken by the box's runner in stream wldn, with a in code, b at construct
+    unit, tenant-environments started, its work taken by the box's runner in stream wrnl, with a in code, b at construct
     and a fix, atlas-maps landed and deployed to mac-studio, a newer deploy waiting on the word, and operations waiting
-    on the environment; and wldn's main level on mac-studio, its design agent, planner and reviewer in its session wldn
-    on account madswan-2, ops in ops on willdan, and its operator in op on credits, as wldn's `accounts` gives them."""
+    on the environment; and wrnl's main level on mac-studio, its design agent, planner and reviewer in its session wrnl
+    on account madswan-2, ops in ops on wrenley, and its operator in op on credits, as wrnl's `accounts` gives them."""
     SIG = "2026-10-01-planning/01-zones"
 
     @pytest.fixture(autouse=True)
@@ -327,15 +327,15 @@ class TestDocks:
         import copy
         from test_board import BOX, FLEET
         f = copy.deepcopy(FLEET)
-        f["drives"]["wldn"]["sessions"] = dict({r: "wldn" for r in ("design", "planner", "reviewer")}, ops="ops", operator="op")
-        f["drives"]["wldn"]["accounts"] = dict({r: "madswan-2" for r in ("design", "planner", "reviewer")}, ops="willdan", operator="credits")
+        f["drives"]["wrnl"]["sessions"] = dict({r: "wrnl" for r in ("design", "planner", "reviewer")}, ops="ops", operator="op")
+        f["drives"]["wrnl"]["accounts"] = dict({r: "madswan-2" for r in ("design", "planner", "reviewer")}, ops="wrenley", operator="credits")
         return f
 
     def paged(self, label=None):
         import datetime
         from test_board import NOW, OPS, SIGS, WAITS, data
-        card = dict(label="wldn", card="req_2", key="proposal/2", by="wldn-planner", host="mac-studio", at=NOW)
-        landing = dict(label="wldn", bolt="atlas-maps", units=["map-one"], at=NOW - datetime.timedelta(hours=1), by="chuck@mac-studio", host="mac-studio")
+        card = dict(label="wrnl", card="req_2", key="proposal/2", by="wrnl-planner", host="mac-studio", at=NOW)
+        landing = dict(label="wrnl", bolt="atlas-maps", units=["map-one"], at=NOW - datetime.timedelta(hours=1), by="chuck@mac-studio", host="mac-studio")
         bd = data(signals=SIGS, props=WAITS, cards=[card], entries=OPS, landings=[landing])
         lineage = [entry("capture", [f"signals/{self.SIG}"], why="captured"), entry("plan.propose", ["proposal/2", "unit/d", "bolt/tenant-environments"]),
                    entry("unit.add", ["unit/a", "bolt/tenant-environments"], ["signals/" + self.SIG]), entry("unit.add", ["unit/d", "bolt/tenant-environments"], ["proposal/2"]),
@@ -349,7 +349,7 @@ class TestDocks:
         te["fixes"] = [{"fix": "fix/tenant-environments/edge", "merged": False, "submission": None, "worktree": None,
                         "url": None, "flume": {"stage": "code", "place": "/kit/places/fix--tenant-environments--edge"}}]
         d["deploys"] = page.deploys(d, OPS, "mac-studio")
-        d["docks"] = page.docks(d, self.fleet(), "wldn")
+        d["docks"] = page.docks(d, self.fleet(), "wrnl")
         return d
 
     def test_every_item_of_each_kind_carries_the_key_of_a_dock_the_page_holds_and_no_team_has_one(self):
@@ -388,7 +388,7 @@ class TestDocks:
         d = self.paged()
         queued = d["board"]["bolt_plan"]["queue"].pop()
         d["board"]["bolt_plan"]["planned"][0]["units"].append(dict(queued, stage="ready"))
-        assert "unit:zone-two" in page.docks(d, self.fleet(), "wldn") and d["board"]["bolt_plan"]["planned"][0]["units"][-1]["dock"] == "unit:zone-two"
+        assert "unit:zone-two" in page.docks(d, self.fleet(), "wrnl") and d["board"]["bolt_plan"]["planned"][0]["units"][-1]["dock"] == "unit:zone-two"
 
     def test_a_link_is_set_only_where_a_dock_is_and_an_agenda_item_is_named_as_text(self):
         """board-page "A dock links the items it names"."""
@@ -403,9 +403,9 @@ class TestDocks:
         """board-page "A signal's history"."""
         d = self.paged(label="Every apex should be a zone of its own, whatever its tenants say.")
         s = d["docks"][f"signal:{self.SIG}"]
-        assert (s["title"], s["tail"].split(" · ")[:2]) == ("Every apex should be a zone of its own.", ["ask", "captured by wldn-planner"])
+        assert (s["title"], s["tail"].split(" · ")[:2]) == ("Every apex should be a zone of its own.", ["ask", "captured by wrnl-planner"])
         assert s["tail"].endswith(" ago")
-        assert {f[0]: f[1] for f in s["facts"]} == {"signal": self.SIG, "kind": "ask", "captured by": "wldn-planner", "captured": "2026-10-01", "home": "blueprints"}
+        assert {f[0]: f[1] for f in s["facts"]} == {"signal": self.SIG, "kind": "ask", "captured by": "wrnl-planner", "captured": "2026-10-01", "home": "blueprints"}
         assert s["parts"][0] == {"title": "assertion", "rows": [{"text": "Every apex should be a zone of its own, whatever its tenants say."}]}
         assert s["history"] == d["histories"][f"signals/{self.SIG}"] and d["entries"][s["history"][0]]["Act"] == "capture"
         assert {"text": "unit a", "key": "unit:a"} in next(p["rows"] for p in s["parts"] if p["title"] == "linked")
@@ -413,9 +413,9 @@ class TestDocks:
     def test_a_proposal_waiting_is_a_sheet_carrying_its_card_and_no_control_that_approves_it(self):
         """board-page "A proposal waiting"."""
         p = self.paged()["docks"]["proposal:2"]
-        assert (p["form"], p["title"], p["tail"]) == ("sheet", "Tenants get d.", "proposal 2 · by wldn-planner · opened 2026-10-12")
+        assert (p["form"], p["title"], p["tail"]) == ("sheet", "Tenants get d.", "proposal 2 · by wrnl-planner · opened 2026-10-12")
         assert p["facts"] == [["waiting on", "the user"]]
-        assert [(m["glyph"], m["card"]["by"]) for m in p["markers"]] == [("✓", "wldn-planner")]
+        assert [(m["glyph"], m["card"]["by"]) for m in p["markers"]] == [("✓", "wrnl-planner")]
         assert {"title": "units and bolts", "rows": [{"text": "unit d"}]} in p["parts"]
         assert [x["title"] for x in p["parts"]] == ["units and bolts"]  # naming no team (the-team-machinery-leaves)
 
@@ -423,8 +423,8 @@ class TestDocks:
         from test_board import BOX
         d = self.paged()
         b = d["docks"]["bolt:tenant-environments"]
-        assert (b["form"], b["title"], b["tail"]) == ("ledger", "tenant-environments", f"switchboard-kit · on {BOX} in stream wldn · active")
-        assert ["host", BOX] in b["facts"] and ["stream", "wldn"] in b["facts"] and not [f for f in b["facts"] if f[0] == "team"]
+        assert (b["form"], b["title"], b["tail"]) == ("ledger", "tenant-environments", f"switchboard-kit · on {BOX} in stream wrnl · active")
+        assert ["host", BOX] in b["facts"] and ["stream", "wrnl"] in b["facts"] and not [f for f in b["facts"] if f[0] == "team"]
         units = next(p["rows"] for p in b["parts"] if p["title"] == "units")
         assert units == [{"text": "a · code 1/2", "key": "unit:a"}, {"text": "b · construct", "key": "unit:b"}]
         assert next(p["rows"] for p in b["parts"] if p["title"] == "fixes") == [
@@ -465,7 +465,7 @@ class TestDocks:
         facts = {f[0]: f[1] for f in x["facts"]}
         assert (x["form"], x["title"], x["tail"]) == ("record", f"deploy {S1[:7]}", "on mac-studio · done")
         assert (facts["to"], facts["from"], facts["outcome"]) == (S1, "nothing deployed", "done")
-        assert facts["word"].startswith("approved by wldn-ops, ")
+        assert facts["word"].startswith("approved by wrnl-ops, ")
         assert next(p["rows"] for p in x["parts"] if p["title"] == "carried") == [{"text": "bolt atlas-maps", "key": "landing:atlas-maps"}]
         waits = d["docks"][next(k for k in d["docks"] if k.startswith("deploy:") and k != key)]
         assert (waits["tail"], [m["key"] for m in waits["markers"]]) == ("on mac-studio · waits on your word", ["deploy/mac-studio"])
@@ -476,22 +476,22 @@ class TestDocks:
         assert (w["form"], w["title"], w["tail"]) == ("record", "rotate-key", "on mac-studio · waits on you")
         assert w["parts"] == [{"title": "text", "rows": [{"text": "Rotate the key."}]}]
         assert [m["key"] for m in w["markers"]] == ["op/mac-studio/2"]
-        assert d["docks"]["operation:mac-studio/restart-roles/1"]["tail"] == "on mac-studio · handed to wldn-ops"
+        assert d["docks"]["operation:mac-studio/restart-roles/1"]["tail"] == "on mac-studio · handed to wrnl-ops"
 
     def test_a_subscriptions_dock_lists_the_main_levels_sessions_on_it(self):
         """board-page "One account for three roles": madswan-2's dock lists the design agent, the planner and the reviewer
-        in mac-studio's session wldn, and willdan's ops, each account as wldn's `accounts` gives its roles."""
+        in mac-studio's session wrnl, and wrenley's ops, each account as wrnl's `accounts` gives its roles."""
         d = self.paged()
         s = d["docks"]["subscription:madswan-2"]
         assert (s["title"], s["tail"]) == ("madswan-2", "Claude account")
-        assert s["parts"] == [{"title": "sessions on it", "rows": [{"text": f"wldn-{r} · mac-studio session wldn"} for r in ("design", "planner", "reviewer")]}]
-        assert [r["text"] for r in d["docks"]["subscription:willdan"]["parts"][0]["rows"]] == ["wldn-ops · mac-studio session ops"]
-        assert [r["text"] for r in d["docks"]["subscription:credits"]["parts"][0]["rows"]] == ["wldn-operator · mac-studio session op"]
+        assert s["parts"] == [{"title": "sessions on it", "rows": [{"text": f"wrnl-{r} · mac-studio session wrnl"} for r in ("design", "planner", "reviewer")]}]
+        assert [r["text"] for r in d["docks"]["subscription:wrenley"]["parts"][0]["rows"]] == ["wrnl-ops · mac-studio session ops"]
+        assert [r["text"] for r in d["docks"]["subscription:credits"]["parts"][0]["rows"]] == ["wrnl-operator · mac-studio session op"]
         assert sorted(k for k in d["docks"] if k.startswith("subscription:")) == [
-            "subscription:credits", "subscription:madswan-2", "subscription:willdan"]
+            "subscription:credits", "subscription:madswan-2", "subscription:wrenley"]
 
     def rest(self):
-        return re.sub(r'(<script type="application/json" id="data">).*?(</script>)', r"\1\2", page.render(TestFile.D, PurePath("/s/wldn/page.html")), flags=re.S)
+        return re.sub(r'(<script type="application/json" id="data">).*?(</script>)', r"\1\2", page.render(TestFile.D, PurePath("/s/wrnl/page.html")), flags=re.S)
 
     def test_the_dock_is_drawn_over_the_board_in_the_mockups_forms_with_no_foot_and_loads_nothing(self):
         """board-page "The dock opens over the board and the board does not move", "On a phone", "The dock answers
@@ -517,8 +517,8 @@ class TestDocks:
     def test_a_signals_typed_words_are_kept_as_they_are_in_the_dock_and_the_pages_block(self):
         """board-page "A dock of typed words"."""
         d = self.paged(label="Ends </script><b>here</b> & more.")
-        d.update(label="wldn", drives=["wldn"], made=TestFile.D["made"])
-        out = page.render(d, PurePath("/s/wldn/page.html"))
+        d.update(label="wrnl", drives=["wrnl"], made=TestFile.D["made"])
+        out = page.render(d, PurePath("/s/wrnl/page.html"))
         block, = re.findall(r'<script type="application/json" id="data">(.*?)</script>', out, re.S)
         assert "</script>" not in block
         assert json.loads(block)["docks"][f"signal:{self.SIG}"]["parts"][0]["rows"] == [{"text": "Ends </script><b>here</b> & more."}]
@@ -538,11 +538,11 @@ class TestWord:
         d = TestDocks().paged()
         to = {k: p["to"] for k, p in d["docks"].items()}
         deploy = next(k for k in to if k.startswith("deploy:"))
-        assert [to[k] for k in ("bolt:tenant-environments", "unit:a", "fix:tenant-environments/edge")] == ["wldn-planner"] * 3
-        assert [to[k] for k in ("bolt:apex-zones", "unit:zone-one", "unit:zone-two")] == ["wldn-planner"] * 3
-        assert (to["proposal:2"], to[f"signal:{TestDocks.SIG}"]) == ("wldn-planner", "wldn-design")
-        assert [to[k] for k in ("landing:atlas-maps", deploy, "operation:mac-studio/rotate-key")] == ["wldn-ops"] * 3
-        assert to["subscription:madswan-2"] == "wldn-operator"
+        assert [to[k] for k in ("bolt:tenant-environments", "unit:a", "fix:tenant-environments/edge")] == ["wrnl-planner"] * 3
+        assert [to[k] for k in ("bolt:apex-zones", "unit:zone-one", "unit:zone-two")] == ["wrnl-planner"] * 3
+        assert (to["proposal:2"], to[f"signal:{TestDocks.SIG}"]) == ("wrnl-planner", "wrnl-design")
+        assert [to[k] for k in ("landing:atlas-maps", deploy, "operation:mac-studio/rotate-key")] == ["wrnl-ops"] * 3
+        assert to["subscription:madswan-2"] == "wrnl-operator"
 
     def test_every_dock_page_names_its_agent(self):
         d = TestDocks().paged()
@@ -564,8 +564,8 @@ class TestWord:
             assert no not in rest
 
     def test_a_kind_with_no_dock_yet_goes_to_its_role_and_any_other_to_the_operator(self):
-        assert [page.word_to(k, "wldn") for k in ("batch:14", "record:0038", "drive:wldn", "unit:nosuch", "nosuch:x")] == [
-            "wldn-planner", "wldn-design", "wldn-operator", "wldn-planner", "wldn-operator"]
+        assert [page.word_to(k, "wrnl") for k in ("batch:14", "record:0038", "drive:wrnl", "unit:nosuch", "nosuch:x")] == [
+            "wrnl-planner", "wrnl-design", "wrnl-operator", "wrnl-planner", "wrnl-operator"]
 
 
 def test_a_chore_stands_in_the_units_column_its_move_drawn_as_a_units_and_labelled_by_its_words():

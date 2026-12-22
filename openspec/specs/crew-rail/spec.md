@@ -17,7 +17,7 @@ One list of everything that waits on the user, read from the state crew already 
 - **THEN** the rail has a row under cancels keyed `cancel/a`, waiting from its held drop
 
 #### Scenario: Run from another host
-- **WHEN** `crew rail --label wldn` runs on a host that holds none of wldn's teams
+- **WHEN** `crew rail --label wrnl` runs on a host that holds none of wrnl's teams
 - **THEN** it prints the same rows as it does on the teams' host
 
 #### Scenario: A unit in verify with its report
@@ -91,7 +91,7 @@ Each open proposal on the drive's branch SHALL be a row under proposals. The row
 
 #### Scenario: An open proposal
 - **WHEN** proposal 3 is open and touches a bolt in flight
-- **THEN** its row names no agreement it needs and carries `crew plan proposed 3 --label wldn`, `crew plan proposed 3 --label wldn --open` and `crew plan approve 3 --label wldn`
+- **THEN** its row names no agreement it needs and carries `crew plan proposed 3 --label wrnl`, `crew plan proposed 3 --label wrnl --open` and `crew plan approve 3 --label wrnl`
 
 #### Scenario: Approved
 - **WHEN** proposal 3 is approved

@@ -7,4 +7,4 @@ On request, the operator agent SHALL make the drive's lineage page with `crew pa
 
 #### Scenario: Show me the flow
 - **WHEN** the user asks the operator agent on mac-studio to show how the week's findings flowed
-- **THEN** it runs `crew page wldn`, opens the file beside its pane, and says as of when it is
+- **THEN** it runs `crew page wrnl`, opens the file beside its pane, and says as of when it is

@@ -5,15 +5,15 @@ Once crew appends an entry to the host's run record, the same command SHALL push
 
 #### Scenario: A tell
 - **WHEN** an agent on the box tells another agent
-- **THEN** before the command returns, `wldn/main` has a commit from the box adding the tell's entry to `runs/chuck-herdr-alpha/<day>.rec`, and no other file
+- **THEN** before the command returns, `wrnl/main` has a commit from the box adding the tell's entry to `runs/chuck-herdr-alpha/<day>.rec`, and no other file
 
 #### Scenario: A plan write
 - **WHEN** the planner adds a unit to the queue on mac-studio
 - **THEN** the write's commit changes the plan alone, and the next commit on the branch adds its `unit.add` entry, which names the write's commit
 
 #### Scenario: Two hosts at once
-- **WHEN** mac-studio and the box each push an entry of wldn at the same moment
-- **THEN** both entries are on `wldn/main`, each in its host's file, the one whose push was refused replayed on the new tip
+- **WHEN** mac-studio and the box each push an entry of wrnl at the same moment
+- **THEN** both entries are on `wrnl/main`, each in its host's file, the one whose push was refused replayed on the new tip
 
 #### Scenario: A host is rebuilt
 - **WHEN** a host loses its local run record
@@ -24,14 +24,14 @@ When an entry cannot be pushed, crew SHALL say so once on standard error, naming
 
 #### Scenario: GitHub out of reach
 - **WHEN** a conductor on the box starts a stage while github.com cannot be reached
-- **THEN** the stage starts, the command says once that its entry did not reach `wldn/main` and why, and the entry is in the box's file
+- **THEN** the stage starts, the command says once that its entry did not reach `wrnl/main` and why, and the entry is in the box's file
 
 #### Scenario: The next entry
-- **WHEN** the box's next entry of wldn is pushed once github.com answers again
-- **THEN** `wldn/main` gains the missed entry's commit, then the new entry's, and nothing is pushed twice
+- **WHEN** the box's next entry of wrnl is pushed once github.com answers again
+- **THEN** `wrnl/main` gains the missed entry's commit, then the new entry's, and nothing is pushed twice
 
 #### Scenario: By hand
-- **WHEN** `crew events --push --label wldn` runs on the box after a missed push
+- **WHEN** `crew events --push --label wrnl` runs on the box after a missed push
 - **THEN** each entry the branch lacks is pushed as its own commit, and run again it says there is nothing left to push
 
 #### Scenario: An entry that fails its check
@@ -42,11 +42,11 @@ When an entry cannot be pushed, crew SHALL say so once on standard error, naming
 `crew events [--label <label>] [--about <object>] [--since <time>] [--json]` and `crew trace <object>` SHALL read the run record from the partition's branch of its state repository, and SHALL ask no host for it. When the branch cannot be read they SHALL say so, naming the branch.
 
 #### Scenario: A host is asleep
-- **WHEN** macbook-pro, which wrote entries of wldn and pushed them, does not answer
-- **THEN** `crew events --label wldn` prints its entries with the other hosts' in time order, and names no host
+- **WHEN** macbook-pro, which wrote entries of wrnl and pushed them, does not answer
+- **THEN** `crew events --label wrnl` prints its entries with the other hosts' in time order, and names no host
 
 #### Scenario: Two hosts
-- **WHEN** `crew events --label wldn` runs on mac-studio while wldn's teams run on the box
+- **WHEN** `crew events --label wrnl` runs on mac-studio while wrnl's teams run on the box
 - **THEN** the box's entries and mac-studio's are printed together in time order, and no ssh is made for them
 
 #### Scenario: One object
@@ -54,8 +54,8 @@ When an entry cannot be pushed, crew SHALL say so once on standard error, naming
 - **THEN** only entries naming that unit in `On` or `From` are printed
 
 #### Scenario: The branch cannot be read
-- **WHEN** `crew events --label wldn` runs while the state repository cannot be fetched
-- **THEN** it names `wldn/main` as not read, and why
+- **WHEN** `crew events --label wrnl` runs while the state repository cannot be fetched
+- **THEN** it names `wrnl/main` as not read, and why
 
 ## MODIFIED Requirements
 
@@ -63,11 +63,11 @@ When an entry cannot be pushed, crew SHALL say so once on standard error, naming
 `crew events --follow` SHALL print each entry of the partition as it reaches the partition's branch, one line per entry, reading the branch again every five seconds, until it is interrupted. It SHALL ask no host for entries.
 
 #### Scenario: Following a bolt team
-- **WHEN** `crew events --follow --label wldn` is running and a conductor starts a stage on the box
-- **THEN** that entry's line appears once its commit is on `wldn/main`, without the command being run again
+- **WHEN** `crew events --follow --label wrnl` is running and a conductor starts a stage on the box
+- **THEN** that entry's line appears once its commit is on `wrnl/main`, without the command being run again
 
 #### Scenario: A host is asleep
-- **WHEN** `crew events --follow --label wldn` starts while macbook-pro does not answer
+- **WHEN** `crew events --follow --label wrnl` starts while macbook-pro does not answer
 - **THEN** it follows the branch as before, and starts nothing on macbook-pro
 
 ## REMOVED Requirements

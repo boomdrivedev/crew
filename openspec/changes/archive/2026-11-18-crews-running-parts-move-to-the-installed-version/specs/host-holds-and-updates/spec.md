@@ -4,16 +4,16 @@
 The rail tab, the board tab, the flow reader and the follower SHALL each start again through the installed command, with their own arguments and in their own process, once the installed crew names another commit than the one they started on: a build's release commit, or a checkout's HEAD at their start. A tab and the flow reader SHALL look each second, and the follower at each refresh.
 
 #### Scenario: A board tab older than the install
-- **WHEN** wldn's board tab runs a build whose release names commit `1111111111111111111111111111111111111111`, and the host's installed crew answers `crew _release` naming `2222222222222222222222222222222222222222`
-- **THEN** within a second the tab starts again through the installed command as `crew _board wldn`, in the same process, and draws the board again
+- **WHEN** wrnl's board tab runs a build whose release names commit `1111111111111111111111111111111111111111`, and the host's installed crew answers `crew _release` naming `2222222222222222222222222222222222222222`
+- **THEN** within a second the tab starts again through the installed command as `crew _board wrnl`, in the same process, and draws the board again
 
 #### Scenario: A rail tab without the follower lock
-- **WHEN** wldn's rail tab draws the frames of swancloud's job, which holds the follower lock, and runs a build older than the installed crew
-- **THEN** within a second the tab starts again through the installed command as `crew _rail wldn`, holding no lock
+- **WHEN** wrnl's rail tab draws the frames of swancloud's job, which holds the follower lock, and runs a build older than the installed crew
+- **THEN** within a second the tab starts again through the installed command as `crew _rail wrnl`, holding no lock
 
 #### Scenario: A checkout moves under a tab
 - **WHEN** the board tab of a host that runs crew from its checkout started at HEAD `aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa`, and the checkout moves to `bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb`
-- **THEN** within a second the tab starts again through the checkout's `plugin/bin/crew` as `crew _board wldn`
+- **THEN** within a second the tab starts again through the checkout's `plugin/bin/crew` as `crew _board wrnl`
 
 #### Scenario: The installed crew's own tab
 - **WHEN** a tab runs the build whose release names the commit the installed crew names
@@ -46,7 +46,7 @@ At the end of a turn of a session that is no crew agent and loaded crew's plugin
 - **THEN** its Stop hook prints a `systemMessage` naming v0.59.0, v0.67.1 and the session's id, saying that exiting and resuming the conversation runs v0.67.1 there, and gives the model nothing
 
 #### Scenario: A standing agent
-- **WHEN** wldn-ops runs a build older than the installed crew and ends its turn
+- **WHEN** wrnl-ops runs a build older than the installed crew and ends its turn
 - **THEN** it is handed its restart as before, and offered nothing
 
 #### Scenario: A session on the installed build

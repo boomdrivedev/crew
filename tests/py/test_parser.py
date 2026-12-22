@@ -4,24 +4,24 @@ import pytest
 import plan
 
 RUNS = [
-    ["bolts", "--label", "wldn", "--json"],
+    ["bolts", "--label", "wrnl", "--json"],
     ["bolt", "new", "tenant-environments", "Tenants hold environments.", "--repo", "switchboard-kit"],
     ["bolt", "order", "b", "--first"],
-    ["rail", "--label", "wldn"],
-    ["card", "sweep", "--label", "wldn"],
-    ["state", "init", "wldn"],
+    ["rail", "--label", "wrnl"],
+    ["card", "sweep", "--label", "wrnl"],
+    ["state", "init", "wrnl"],
     ["drive", "set", "pat", "--state", "pat/crew-state", "--blueprints", "pat/blueprints", "--machine", "pats-mac", "--session", "pat",
      "--folder", "/p", "--repos", "pat/blueprints", "--accounts", "design", "pat", "--runs", "planner", "standing", "--review", "5", "4",
      "--hosts", "pats-mac", "pats-mac", "darwin", "--roles", "planner", "effort", "max", "--console", "/p",
      "--repositories", "pat/blueprints", "/r", "/v", "--json"],
-    ["_sweep", "wldn", "switchboard-kit", "--dir", "/kit", "--landed", "b", "--outcome", "Landed.", "--units", "a", "c"],
-    ["bolt", "submit", "b", "--label", "wldn"],
+    ["_sweep", "wrnl", "switchboard-kit", "--dir", "/kit", "--landed", "b", "--outcome", "Landed.", "--units", "a", "c"],
+    ["bolt", "submit", "b", "--label", "wrnl"],
     ["bolt", "submit", "b", "--excerpt", "Land crw-5's bolt"],
-    ["bolt", "leave", "b", "c", "--excerpt", "Hold the phone bolt", "--label", "wldn"],
+    ["bolt", "leave", "b", "c", "--excerpt", "Hold the phone bolt", "--label", "wrnl"],
     ["fix", "x", "rail-word", "Say land.", "--label", "madswan"],
     ["fix", "x", "rail-word", "--drop"],
-    ["_console", "up", "wldn"],
-    ["_console", "up", "wldn", "rail", "board"],
+    ["_console", "up", "wrnl"],
+    ["_console", "up", "wrnl", "rail", "board"],
     ["kit", "rename", "tailrace", "timber", "--label", "madswan"],
 ]
 

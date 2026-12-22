@@ -43,15 +43,15 @@ crew SHALL start no session, and SHALL say why, when the key is no row's or the 
 - **THEN** it is refused as a key with no row, and no session is started
 
 #### Scenario: A batch's session on another host
-- **WHEN** wldn-ops on the box runs `crew card session batch/3 --label wldn`, and the drive's main level is on mac-studio
+- **WHEN** wrnl-ops on the box runs `crew card session batch/3 --label wrnl`, and the drive's main level is on mac-studio
 - **THEN** it is refused, naming mac-studio, and no session is started
 
 #### Scenario: A landing's session on another host
-- **WHEN** the planner on mac-studio runs `crew card session land/y --label wldn`, and the runner that took `y`'s work runs on the box
+- **WHEN** the planner on mac-studio runs `crew card session land/y --label wrnl`, and the runner that took `y`'s work runs on the box
 - **THEN** it is refused, naming the box as where `land/y`'s reading runs, and no session is started
 
 #### Scenario: A landing card
-- **WHEN** wldn-ops runs `crew card session land/y` while unit `b` of `y` has not merged
+- **WHEN** wrnl-ops runs `crew card session land/y` while unit `b` of `y` has not merged
 - **THEN** it is refused, saying `y` does not read proven and why, so its landing card is not raised and has no session
 
 ### Requirement: A session whose card is closed or whose row is gone is ended on every rail read
@@ -116,7 +116,7 @@ A rail read SHALL end no session whose row or card it cannot tell: none on a hos
 - **THEN** the rail ends no session for a card closed and no batch card's session, and still ends a session whose proposal's row is gone
 
 #### Scenario: The host that closed a card is asleep
-- **WHEN** a card the planner closed on macbook-pro is on `wldn/main` as closed, its session runs on mac-studio, and macbook-pro does not answer
+- **WHEN** a card the planner closed on macbook-pro is on `wrnl/main` as closed, its session runs on mac-studio, and macbook-pro does not answer
 - **THEN** the rail ends that session on mac-studio, its card read as closed
 
 #### Scenario: A session just started

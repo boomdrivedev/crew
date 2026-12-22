@@ -11,8 +11,8 @@ See proposal.md, *Why*. What crew does now, read on crew's main at 91e3a6a6:
 
 The case, read from `runs/mac-studio/2026-10-19.rec` and `2026-10-20.rec` on `swancloud/main` of afterthought/crew-state (crew's cache `refs/crew/swancloud/main` at 2026-10-20 01:59Z):
 
-- 21:50:41Z `card.post`, By `swc-2-conductor`, Key `land/the-box-works-in-wldn-prod`, Card `req_5de89eb68b7c495fbb36`; closed `closed` at 23:57:19Z.
-- 23:36:27Z `bolt.land`, On `bolt/the-box-works-in-wldn-prod`, Head `ddcf2cb4e5ad15281a11fe1e636d17dfed9c66b9`, Repo `swancloud`.
+- 21:50:41Z `card.post`, By `swc-2-conductor`, Key `land/the-box-works-in-wrnl-prod`, Card `req_5de89eb68b7c495fbb36`; closed `closed` at 23:57:19Z.
+- 23:36:27Z `bolt.land`, On `bolt/the-box-works-in-wrnl-prod`, Head `ddcf2cb4e5ad15281a11fe1e636d17dfed9c66b9`, Repo `swancloud`.
 - 23:54:39Z to 00:00:17Z `ops.offer` by `swancloud-deployer` of `ddcf2cb…` to swancloud-srv, deneb, chuck-herdr-alpha, mac-studio and macbook-pro (Base `d46500a…`, chuck-herdr-alpha's `40f379c…`).
 - From 23:54:45Z, every `card.post` by `swancloud-ops` under those `deploy/<env>` keys is `Refused: Pending You refused post_request: This is swc-2-conductor’s card; leave it. You’re “swancloud-ops”: act only on the cards you posted.` These are the offers' own posts and the sweep's at 00:05, 00:10, 00:16 and 00:20.
 - 00:16:03Z `ops.offer` of swancloud-srv at `f358fdf…`, which no landing left main at; its post at 00:16:18Z went through as `req_bcd8896b56eb4d379d3f`.
@@ -73,7 +73,7 @@ Callers pass the owner they post as: `ops.raise_deploy` and `ops.raise_step` `f"
 **2.1** `ops.offer_move` as Decision 2, and `offer` acting on it. Cases in `tests/py/test_ops.py` `TestOfferedAgain`, one for each of the four answers. A case for `offer` itself, with `raise_deploy` and `emit` stood in (monkeypatched), shows that the same commit with the same files and no held card raises the card once and emits no `ops.offer`. Update `ops.py`'s usage header for `crew ops offer` to say it.
 
 **3.1** `board.marker` and `card_of` as Decision 3, with `markers`, `keyed` and `environments` handed the label's logs from the read. Cases in `tests/py/test_board.py`:
-- An Operation line and wldn-ops's view for a deploy offer whose only post was refused end "no card open, its post refused".
+- An Operation line and wrnl-ops's view for a deploy offer whose only post was refused end "no card open, its post refused".
 - The JSON's marker carries `refused` with the words.
 - A row with no post at all still ends "no card open".
 

@@ -2,7 +2,7 @@
 
 ## Why
 
-sluice's session, reading crew's side of the branch hint (2026-10-21), asked two things. First, a conductor or ops that keeps running when its team's bolt lands or is dropped still carries the old `SLUICE_BRANCH`, which sluice's Claude Code board reads once at the session's start, so the board names a bolt that is gone until something restarts it. Second, an agent landing docs on a sluice main, wldn's design agent, cleaned up by hand after every landing, about forty times: its brief ran `wt submit main --no-remove` and then had it remove the worktree and delete the branch, though sluice's `wt submit` removes both itself once its record says the head landed. And a unit's place and branch went only at the conductor's next read of its team, not when its merge landed. The user, 2026-10-21, in the fleet-releases session: "what about bolt changes?"
+sluice's session, reading crew's side of the branch hint (2026-10-21), asked two things. First, a conductor or ops that keeps running when its team's bolt lands or is dropped still carries the old `SLUICE_BRANCH`, which sluice's Claude Code board reads once at the session's start, so the board names a bolt that is gone until something restarts it. Second, an agent landing docs on a sluice main, wrnl's design agent, cleaned up by hand after every landing, about forty times: its brief ran `wt submit main --no-remove` and then had it remove the worktree and delete the branch, though sluice's `wt submit` removes both itself once its record says the head landed. And a unit's place and branch went only at the conductor's next read of its team, not when its merge landed. The user, 2026-10-21, in the fleet-releases session: "what about bolt changes?"
 
 ## What Changes
 

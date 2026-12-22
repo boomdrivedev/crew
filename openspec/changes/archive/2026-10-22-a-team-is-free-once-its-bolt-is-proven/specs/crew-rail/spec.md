@@ -5,7 +5,7 @@ A bolt held by a team, whose units have all merged and not all landed, SHALL be 
 
 #### Scenario: The last unit merges
 - **WHEN** the last unit of bolt `b` merges into `bolt/b` through sluice, every unit's change has been in a batch the user has answered, and the landing's verdict is `passed`
-- **THEN** `b` is a row under land, naming its team and `wldn-ops`, saying it waits to land, with the tell that lands it
+- **THEN** `b` is a row under land, naming its team and `wrnl-ops`, saying it waits to land, with the tell that lands it
 
 #### Scenario: The team builds another bolt meanwhile
 - **WHEN** swc-1 holds `b`, which waits to land, and `c`, given after it, with a unit in code

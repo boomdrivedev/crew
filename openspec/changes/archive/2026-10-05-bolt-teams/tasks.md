@@ -59,7 +59,7 @@
 ## 4. The main level
 
 - [x] 4.1 `crew main up|down|status <label>`: the `<label>` workspace with `design`, `planner` and `ops` tabs in the main level's session, and a dispatcher in `<label> dispatch` on each host with a team of the partition, placed as design.md says. Verify with the stubs for a partition with teams on two hosts.
-- [x] 4.2 Briefs `design.md` (elaboration on main, curation's five moves, answering conductors, queuing work), `planner.md` (the only writer of bolts and placements, routing signals, agreeing changes with conductors), `dispatcher.md` (giving bolts, starting and stopping teams, watching accounts) and `main-ops.md` (landing and deploying main). Verify each prints for the `wldn` fixture with no unfilled token.
+- [x] 4.2 Briefs `design.md` (elaboration on main, curation's five moves, answering conductors, queuing work), `planner.md` (the only writer of bolts and placements, routing signals, agreeing changes with conductors), `dispatcher.md` (giving bolts, starting and stopping teams, watching accounts) and `main-ops.md` (landing and deploying main). Verify each prints for the `wrnl` fixture with no unfilled token.
 - [x] 4.3 Signals and moves through crew, on the partition's first blueprints repo's main, by path, applied again to the new tip on a refused push and never merged:
   - `crew signal <slug> "<what it asserts>"`: a finding written as a signal and its capture;
   - `crew signal move <id> attach|challenge|new-territory|answered|drop`, beside the route move, refusing a signal that already has its move;
@@ -70,14 +70,14 @@
 ## 5. The operator agent and sites
 
 - [x] 5.1 `crew operator up <label>` on the host itself: the `operator` workspace in the session named `<label>`, the agent `<label>-operator-<host>` started in the session's folder, nothing done when it is already up, and a non-zero exit naming a missing session or partition. Verify by running it twice with the stub `herdr`.
-- [x] 5.2 `operator.md`: where things stand from `crew bolts`, `crew status` and `crew sites`; requests carried to the planner, the design agent, a dispatcher or a conductor; sites opened in terminal-browser, or the Mac URL given on a box. Verify it prints for the `wldn` fixture.
+- [x] 5.2 `operator.md`: where things stand from `crew bolts`, `crew status` and `crew sites`; requests carried to the planner, the design agent, a dispatcher or a conductor; sites opened in terminal-browser, or the Mac URL given on a box. Verify it prints for the `wrnl` fixture.
 - [x] 5.3 `crew sites [<label>] [--json]`: each host's bolts, places and fixes, names from `devurl` run in each worktree, running servers from the host's portless routes, the URL rule of the `crew-sites` spec, and unreachable hosts named. Verify on mac-studio with a scratch kit whose place runs `devurl-serve`.
 
 ## 6. Documents and the blueprints repos
 
 - [x] 6.1 Update `README.md`, `plugin/skills/crew/SKILL.md` and the usage header of `plugin/bin/crew` to the commands above. Verify every command in the README appears in `crew`'s usage, and none that was removed.
 - [x] 6.2 The blueprints repos, each as a local commit on a `bolt-teams` branch of a scratch clone, not pushed:
-  - willdan-blueprints: add `route` to the `Move` enum in `signals/moves.rec` and to the README's move table, change the README's line that work reaches the tracker only through an intent, and add `signals/moves.rec merge=union` to `.gitattributes`;
+  - wrenley-blueprints: add `route` to the `Move` enum in `signals/moves.rec` and to the README's move table, change the README's line that work reaches the tracker only through an intent, and add `signals/moves.rec merge=union` to `.gitattributes`;
   - afterthought/blueprints (new and empty) and agentplot/blueprints: a `signals/` scaffold written from flywheel-next's capture and signal model (`definitions/signal.yaml`, `capture.yaml`): a README, `moves.rec` with `route` in its `Move` enum, and the `.gitattributes` line.
 
   Verify `recfix --check signals/moves.rec` passes in each, and that `crew signal`, `crew signal move` and `crew unit add --signal` work against each scaffold.
@@ -88,7 +88,7 @@
   - run `crew plan init` for each partition's blueprints repos, once afterthought/blueprints exists with the user's go;
   - merge `bolt-teams` into crew's main, and pull it on the box.
 
-  Verify `crew bolts` answers for `wldn`, `madswan` and `swancloud`.
+  Verify `crew bolts` answers for `wrnl`, `madswan` and `swancloud`.
 - [x] 7.2 `crew main up` for each partition, and `crew operator up` in each operator session. Verify each agent is listed in its workspace.
 - [x] 7.3 Move swb-1: plan its first bolt with the planner, `crew bolt give swb-1`, `crew up swb-1` on the box. Verify `crew bolts` shows the bolt active on `chuck-herdr-alpha`.
 

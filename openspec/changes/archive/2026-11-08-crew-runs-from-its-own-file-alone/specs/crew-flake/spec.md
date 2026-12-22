@@ -4,7 +4,7 @@
 With `services.crew.enable`, the module SHALL write crew's teams file from `services.crew.settings`, each key named as the file names it: `drives`, given as an attribute set keyed by each drive's label and written as the file's list of drives in the order of their labels, each with its `label`; `hosts`; `consoles`, where the host gives the consoles it opens; `repositories`, where the host gives its kept repositories; and `version`, which the module SHALL set to the version `plugin/lib/crew.py` reads and which no host SHALL set. The file SHALL be the settings as JSON with every unset key left out, so that for the same drives, listed in the order of their labels, and the same hosts, consoles and repositories it holds the same bytes the fleet's writer gives.
 
 #### Scenario: deneb's drives
-- **WHEN** `services.crew.settings.drives` names afterthought, agentplot and madswan on deneb and wldn on chuck-herdr-alpha, with its planner in `wldn-1`, as deneb's teams file held them on 2026-11-07, each with the folder, repositories and accounts deneb's hosts file gave its sessions on 2026-11-09; `hosts` names deneb and chuck-herdr-alpha with their ssh names and kinds; and `consoles` names the four drives with deneb's folder for each
+- **WHEN** `services.crew.settings.drives` names afterthought, agentplot and madswan on deneb and wrnl on chuck-herdr-alpha, with its planner in `wrnl-1`, as deneb's teams file held them on 2026-11-07, each with the folder, repositories and accounts deneb's hosts file gave its sessions on 2026-11-09; `hosts` names deneb and chuck-herdr-alpha with their ssh names and kinds; and `consoles` names the four drives with deneb's folder for each
 - **THEN** the module's file holds, byte for byte, `nix/tests/files/deneb.json`, its drives listed under `drives` in the order of their labels, each with its `label`, `folder`, `repos` and `accounts` and none naming a `partition`, a drive that gives no `roles` having no `roles` key, and the file has `hosts` and `consoles` and no `repositories` key
 
 #### Scenario: A runner host's kept repositories
@@ -13,7 +13,7 @@ With `services.crew.enable`, the module SHALL write crew's teams file from `serv
 
 #### Scenario: crew reads the file the module writes
 - **WHEN** crew loads `nix/tests/files/deneb.json` as its teams file on deneb, with no hosts file
-- **THEN** it loads four drives, afterthought, agentplot, madswan and wldn, wldn's planner and reviewer in `wldn-1` on account ia and its other roles on willdan-alex, every role of every drive standing, and the consoles of the four drives on deneb
+- **THEN** it loads four drives, afterthought, agentplot, madswan and wrnl, wrnl's planner and reviewer in `wrnl-1` on account ia and its other roles on wrenley-alex, every role of every drive standing, and the consoles of the four drives on deneb
 
 #### Scenario: crew reads the kept repositories the module writes
 - **WHEN** crew loads `nix/tests/files/runner.json` as its teams file on deneb, with no hosts file
@@ -27,7 +27,7 @@ With `services.crew.enable`, the module SHALL write crew's teams file from `serv
 A drive's `machine` and `state` SHALL each be written once: by the host's own settings, or by another module that gives them under the drive's label in `services.crew.settings.drives`, the drive's other keys staying in the host's settings under that label. Where either is written more than once at the same priority, the values equal or not, evaluation SHALL fail.
 
 #### Scenario: deneb's drives from two modules
-- **WHEN** one module gives each of deneb's four drives its `machine` and its `state`, and the host's settings give each drive its `blueprints`, `session`, `folder`, `repos`, `accounts`, `review` and `flume`, and wldn its `roles`, and give `hosts` and `consoles`, and neither gives a key the other gives
+- **WHEN** one module gives each of deneb's four drives its `machine` and its `state`, and the host's settings give each drive its `blueprints`, `session`, `folder`, `repos`, `accounts`, `review` and `flume`, and wrnl its `roles`, and give `hosts` and `consoles`, and neither gives a key the other gives
 - **THEN** the module's file holds, byte for byte, `nix/tests/files/deneb.json`, and no assertion fails
 
 #### Scenario: A machine written twice
@@ -90,7 +90,7 @@ The module SHALL declare `services.crew.settings.hosts` as an attribute set keye
 The module SHALL declare `services.crew.settings.consoles` as an attribute set keyed by a drive's label, each an absolute path, with no default for an entry. It SHALL fail evaluation for a path that is not absolute. Where a host gives no `consoles`, the file SHALL have no such key.
 
 #### Scenario: A relative console folder
-- **WHEN** `services.crew.settings.consoles.wldn` is `Code/clients/github_willdan`
+- **WHEN** `services.crew.settings.consoles.wrnl` is `Code/clients/github_wrenley`
 - **THEN** evaluation fails
 
 #### Scenario: No consoles

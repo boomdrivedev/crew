@@ -30,7 +30,7 @@ class TestAsked:
         (["review-delivered", "--help"], "crew review delivered"),
         (["kit", "rename", "a", "b", "-h"], "crew kit rename"),
         (["drive", "set", "pat", "--state", "pat/crew-state", "--help"], "crew drive set"),
-        (["_sweep", "wldn", "switchboard-kit", "--dir", "/k", "--help"], "crew _sweep"),
+        (["_sweep", "wrnl", "switchboard-kit", "--dir", "/k", "--help"], "crew _sweep"),
         (["bolt", "unstay", "console-pages", "--help"], "crew bolt unstay"),
         (["plan", "hold", "Cutover", "--repo", "switchboard-kit", "-h"], "crew plan hold"),
         (["plan", "go", "--repo", "switchboard-kit", "--help"], "crew plan go"),
@@ -60,7 +60,7 @@ class TestAsked:
         assert asked(plan.parser(), argv) is None
 
     def test_the_other_modules_parsers(self):
-        assert asked(record.parser(), ["events", "--label", "wldn", "--help"]) == "crew events"
+        assert asked(record.parser(), ["events", "--label", "wrnl", "--help"]) == "crew events"
         assert asked(hold.parser(), ["_hold", "set", "--help"]) == "crew _hold set"
         assert asked(ops.parser(), ["offer", "dev", "-h"]) == "crew ops offer"
         assert asked(ops.parser(), ["settle", "op/mac-studio/7", "-h"]) == "crew ops settle"
@@ -88,11 +88,11 @@ class TestAnswered:
         (plan.main, ["plan", "go", "-h"], "crew plan go"),
         (board.main, ["board", "--help"], "crew board"),
         (board.main, ["_follow", "--help"], "crew _follow"),
-        (board.main, ["_views", "wldn", "-h"], "crew _views"),
+        (board.main, ["_views", "wrnl", "-h"], "crew _views"),
         (hold.main, ["_go", "--help"], "crew _go"),
         (ops.main, ["offer", "dev", "--help"], "crew ops offer"),
         (record.main, ["trace", "unit/a", "--help"], "crew trace"),
-        (page.main, ["page", "wldn", "--help"], "crew page"),
+        (page.main, ["page", "wrnl", "--help"], "crew page"),
         (sites.main, ["--help"], "crew sites"),
     ], ids=lambda v: " ".join(v) if isinstance(v, list) else getattr(v, "__module__", v))
     def test_the_usage_is_printed_and_nothing_else_is_done(self, main, argv, prog, capsys):

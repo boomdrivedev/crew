@@ -1,28 +1,28 @@
 ## MODIFIED Requirements
 
 ### Requirement: Drives are declared in the teams file
-`teams.json` SHALL list each drive with a main level, under `drives`. Beside its drives it MAY name, for the host it is written on, each repository that host keeps, and nothing else. Each drive's entry gives the drive's label (`wldn`, `madswan`, `agentplot`), which is its one name, its blueprints repos, its state repository (`state`, as `<owner>/<name>`), the machine and session its main level runs in, and `flume`, naming each of its five main-level roles, `design`, `planner`, `reviewer`, `ops` and `operator`, as `false` while it stands or as the Flume stream its runs run in on the main level's host. The first blueprints repo listed SHALL be the one the drive's signals and elaboration go to by default. A drive with no `state` or no `flume` SHALL be an error naming the field and the machine's configuration as the fix, never a default, and so SHALL a `flume` that leaves a role out, names another key, or gives a role anything but `false` or a stream's name. crew SHALL read version 6 of the file alone: a file at any other version, version 5 and its `partitions` among them, or one holding `teams`, SHALL be refused naming as the fix crew's own module, `services.crew`, or the machine's configuration that writes the file, with nothing done; no refusal of the file SHALL name a module of another repository's as its fix; crew SHALL read no `partitions` key and no entry's `partition`. A drive's `roles.<role>` MAY name a `session` for a main-level role, a session the hosts file lists on the main level's machine, where that role runs while it stands; any other session SHALL be an error naming it. crew SHALL read no session's `partition` in the hosts file: the drive names its sessions, and the fleet's configuration checks what it writes there.
+`teams.json` SHALL list each drive with a main level, under `drives`. Beside its drives it MAY name, for the host it is written on, each repository that host keeps, and nothing else. Each drive's entry gives the drive's label (`wrnl`, `madswan`, `agentplot`), which is its one name, its blueprints repos, its state repository (`state`, as `<owner>/<name>`), the machine and session its main level runs in, and `flume`, naming each of its five main-level roles, `design`, `planner`, `reviewer`, `ops` and `operator`, as `false` while it stands or as the Flume stream its runs run in on the main level's host. The first blueprints repo listed SHALL be the one the drive's signals and elaboration go to by default. A drive with no `state` or no `flume` SHALL be an error naming the field and the machine's configuration as the fix, never a default, and so SHALL a `flume` that leaves a role out, names another key, or gives a role anything but `false` or a stream's name. crew SHALL read version 6 of the file alone: a file at any other version, version 5 and its `partitions` among them, or one holding `teams`, SHALL be refused naming as the fix crew's own module, `services.crew`, or the machine's configuration that writes the file, with nothing done; no refusal of the file SHALL name a module of another repository's as its fix; crew SHALL read no `partitions` key and no entry's `partition`. A drive's `roles.<role>` MAY name a `session` for a main-level role, a session the hosts file lists on the main level's machine, where that role runs while it stands; any other session SHALL be an error naming it. crew SHALL read no session's `partition` in the hosts file: the drive names its sessions, and the fleet's configuration checks what it writes there.
 
 The host's kept repositories, where the file names them, SHALL be its `repositories`. That is an object keyed by each repository's address, `<owner>/<name>`, each giving exactly its `dir`, the folder crew names as the kit's, and its `checkout`, the working tree crew names as the kit's checkout, each an absolute path. crew SHALL check every entry when it loads the file, before any is used. A `repositories` that is no object, a key that is no `<owner>/<name>`, or an entry that lacks `dir` or `checkout`, gives another key, or gives a path that is not absolute SHALL be refused, naming the file, the repository and the machine's configuration as the fix, with nothing done. A file with no `repositories` SHALL load as before, naming no repository.
 
-#### Scenario: clients/willdan
-- **WHEN** `teams.json` lists the drive `wldn` with willdan-blueprints and `WilldanGroup/crew-state`, running on the box in `wldn-2`, a session the hosts file puts in `clients/willdan`
-- **THEN** `crew main up wldn` starts its main level in `wldn-2` on the box, and wldn's plan is read from `wldn/main` of `WilldanGroup/crew-state`
+#### Scenario: clients/wrenley
+- **WHEN** `teams.json` lists the drive `wrnl` with wrenley-blueprints and `WrenleyGroup/crew-state`, running on the box in `wrnl-2`, a session the hosts file puts in `clients/wrenley`
+- **THEN** `crew main up wrnl` starts its main level in `wrnl-2` on the box, and wrnl's plan is read from `wrnl/main` of `WrenleyGroup/crew-state`
 
 #### Scenario: A drive with no state repository
 - **WHEN** a drive's entry has no `state`
 - **THEN** crew refuses to load the teams file, naming the drive and the missing field
 
 #### Scenario: The planner in a session of its own
-- **WHEN** wldn's entry names `roles.planner.session` as `wldn-1`, a session the hosts file lists on chuck-herdr-alpha
-- **THEN** `wldn-planner` runs in `wldn-1` and its other main-level roles in the main level's session
+- **WHEN** wrnl's entry names `roles.planner.session` as `wrnl-1`, a session the hosts file lists on chuck-herdr-alpha
+- **THEN** `wrnl-planner` runs in `wrnl-1` and its other main-level roles in the main level's session
 
 #### Scenario: A session of another drive
-- **WHEN** wldn's `roles.planner.session` names `madswan`, another drive's session, which the hosts file lists on deneb and not on chuck-herdr-alpha
+- **WHEN** wrnl's `roles.planner.session` names `madswan`, another drive's session, which the hosts file lists on deneb and not on chuck-herdr-alpha
 - **THEN** crew refuses to load the teams file, naming the planner, the session and the machine
 
 #### Scenario: A session's `partition` in the hosts file
-- **WHEN** the hosts file gives wldn's session `wldn-2` a `partition` of `clients/willdan`, of `business`, or none
+- **WHEN** the hosts file gives wrnl's session `wrnl-2` a `partition` of `clients/wrenley`, of `business`, or none
 - **THEN** crew loads the teams file the same each time, reading nothing of it
 
 #### Scenario: A drive with no flume
@@ -46,7 +46,7 @@ The host's kept repositories, where the file names them, SHALL be its `repositor
 - **THEN** crew refuses to load it, naming its version, that crew reads only version 6, and crew's own module, `services.crew`, or the machine's configuration that writes the file, and does nothing
 
 #### Scenario: The box's file at version 2
-- **WHEN** `teams.json` is at version 2, its `partitions` and its `teams` as chuck-herdr-alpha's file holds them for wldn's teams
+- **WHEN** `teams.json` is at version 2, its `partitions` and its `teams` as chuck-herdr-alpha's file holds them for wrnl's teams
 - **THEN** crew refuses to load it, naming its version, that crew reads only version 6, and crew's own module, `services.crew`, or the machine's configuration that writes the file, and does nothing
 
 #### Scenario: A version-5 file that lists teams

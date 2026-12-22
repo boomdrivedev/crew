@@ -2,7 +2,7 @@
 
 ## Why
 
-crew takes the first moment a stage's agent goes quiet as the end of the stage. An agent that ends its turn to wait on suites it started, on a merge's checks, or on a question looks exactly like one that has finished, so the conductor is told "settled" with nothing in hand and falls back to reading the agent's pane, once for two hours (ADR 0007, from wldn-ops's findings on brd-1, 2026-10-07). The rule is already written as `teams.4`; crew does not hold to it yet.
+crew takes the first moment a stage's agent goes quiet as the end of the stage. An agent that ends its turn to wait on suites it started, on a merge's checks, or on a question looks exactly like one that has finished, so the conductor is told "settled" with nothing in hand and falls back to reading the agent's pane, once for two hours (ADR 0007, from wrnl-ops's findings on brd-1, 2026-10-07). The rule is already written as `teams.4`; crew does not hold to it yet.
 
 ## What Changes
 

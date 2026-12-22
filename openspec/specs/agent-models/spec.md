@@ -9,7 +9,7 @@ Says which model and effort each agent crew starts runs with, where they are set
 Each role crew starts SHALL be an agent definition, `plugin/roles/<role>.md` in Claude Code's agent format, whose frontmatter sets its `model` and `effort`. crew SHALL start the role with that model and effort, and with the definition's body, filled from `teams.json`, appended to Claude Code's own system prompt. No model or effort SHALL be named anywhere else in crew.
 
 #### Scenario: The design agent
-- **WHEN** `crew main up wldn` starts the design agent
+- **WHEN** `crew main up wrnl` starts the design agent
 - **THEN** it runs with the model and effort in `roles/design.md`, Opus 5.5 at xhigh
 
 #### Scenario: A role changes for everyone
@@ -20,8 +20,8 @@ Each role crew starts SHALL be an agent definition, `plugin/roles/<role>.md` in 
 A drive's main level in `teams.json` MAY set `roles.<role>.model` or `roles.<role>.effort` for its design agent, planner, main-level ops, operator or reviewer. crew SHALL start that role there with the override instead of its definition's value. An override naming a role or an effort level that does not exist SHALL be refused with a message naming it.
 
 #### Scenario: One drive's planner
-- **WHEN** wldn's drive entry sets `roles.planner.effort` to `max`
-- **THEN** wldn's planner starts at max, and madswan's at its definition's xhigh
+- **WHEN** wrnl's drive entry sets `roles.planner.effort` to `max`
+- **THEN** wrnl's planner starts at max, and madswan's at its definition's xhigh
 
 #### Scenario: A dispatcher's override
 - **WHEN** a drive's entry sets `roles.dispatcher.effort`
@@ -31,7 +31,7 @@ A drive's main level in `teams.json` MAY set `roles.<role>.model` or `roles.<rol
 Every definition SHALL set this model, each with its 1M-token context, and this effort: the design agent and the planner Opus 5.5 at xhigh; main-level ops and the reviewer Opus 5.5 at high; the operator agent Opus 5.5 at medium. No definition SHALL exist for a conductor, a team's ops, a dispatcher or a unit's stage.
 
 #### Scenario: The planner comes up
-- **WHEN** `crew main up wldn` starts `wldn-planner`
+- **WHEN** `crew main up wrnl` starts `wrnl-planner`
 - **THEN** it runs on Opus 5.5 at xhigh, as `roles/planner.md` sets
 
 #### Scenario: A role crew no longer has
@@ -42,5 +42,5 @@ Every definition SHALL set this model, each with its 1M-token context, and this 
 No role SHALL be called fable. The design agent at the main level SHALL take over what fable did, and SHALL be the drive's one design role.
 
 #### Scenario: The main level's one design role
-- **WHEN** `crew main up wldn` runs
-- **THEN** `wldn-design` is the one design agent it starts, and nothing named fable starts
+- **WHEN** `crew main up wrnl` runs
+- **THEN** `wrnl-design` is the one design agent it starts, and nothing named fable starts

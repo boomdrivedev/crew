@@ -2,7 +2,7 @@
 
 ## Why
 
-Signals from meetings and channels are written by the daily pass in the blueprints repo (`signals/bin/sweep` and the `signal-capture` skill in `WilldanGroup/willdan-blueprints`): two headless Claude runs each morning that write capture and signal files in a checkout and commit them there. It is the one writer of shared records that does not go through crew. So a meeting signal has no entry in the run record, and `crew trace` of one begins at its move, with nothing saying when it was captured or by what; its files are not checked against the shape crew and the curator rely on; and its commits arrive by a checkout's push, the path that every other record left because checkouts lag and collide.
+Signals from meetings and channels are written by the daily pass in the blueprints repo (`signals/bin/sweep` and the `signal-capture` skill in `WrenleyGroup/wrenley-blueprints`): two headless Claude runs each morning that write capture and signal files in a checkout and commit them there. It is the one writer of shared records that does not go through crew. So a meeting signal has no entry in the run record, and `crew trace` of one begins at its move, with nothing saying when it was captured or by what; its files are not checked against the shape crew and the curator rely on; and its commits arrive by a checkout's push, the path that every other record left because checkouts lag and collide.
 
 This change gives the daily pass crew's path. It is the last step of the findings-to-design work (`openspec/explorations/findings-to-design/proposal.md`, the constraint that shared records are written only through crew, and invariant 16; `roadmap.md`). Most of the work is in the blueprints repo, outside crew.
 
@@ -30,7 +30,7 @@ Where meeting signals live is unchanged by this change: the blueprints. The user
 
 - `plugin/lib/plan.py`: `signal land` (the checks, the write by paths to the blueprints repo's main, the entries).
 - `plugin/bin/crew`, `README.md`, `plugin/skills/crew/SKILL.md`, the usage header, `tests/`.
-- The blueprints repos with a daily pass (willdan-blueprints today): `signals/bin/sweep`, `.claude/skills/signal-capture/SKILL.md`, `.gitignore`, `signals/README.md`.
+- The blueprints repos with a daily pass (wrenley-blueprints today): `signals/bin/sweep`, `.claude/skills/signal-capture/SKILL.md`, `.gitignore`, `signals/README.md`.
 - The Mac that runs the daily pass needs crew on its `PATH` for the job, and the drive's label.
 - Depends on `run-record` and `checked-capture` (the one lookup of signals across both homes).
 

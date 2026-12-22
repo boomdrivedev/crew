@@ -10,9 +10,9 @@ On a host that is the machine of one or more drives, crew's roles file, `~/.loca
 ### Requirement: No entry for a drive on another host or a role that runs as its kind
 crew SHALL write no entry for a drive whose machine is another host, carried or otherwise, and none for a role whose teams-file `runs` names it `on-demand`.
 
-#### Scenario: wldn on deneb
-- **WHEN** crew writes the file on deneb from a teams file that also lists wldn, its machine chuck-herdr-alpha
-- **THEN** no address in it begins `wldn/`
+#### Scenario: wrnl on deneb
+- **WHEN** crew writes the file on deneb from a teams file that also lists wrnl, its machine chuck-herdr-alpha
+- **THEN** no address in it begins `wrnl/`
 
 #### Scenario: A planner that runs as its kind
 - **WHEN** madswan's teams-file `runs` names its planner `on-demand` and its other roles `standing`

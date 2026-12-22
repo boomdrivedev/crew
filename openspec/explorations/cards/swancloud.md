@@ -8,7 +8,7 @@ The fleet's design works and worked: `pendingyou-signin` signs the host in as a 
 
 ## The four things
 
-1. **The host's sign-in is the one connection**, for crew's own posts (`pendingyou mcp --app claude-code` under the host's credential) and for every session. The user signs each host in once with `pendingyou-signin`: mac-studio at a quiet moment, chuck-herdr-alpha when wldn's teams return. That is the user's step and stays theirs; what the fleet can do is make its absence loud (3) and visible (4). Your planned unit `crew-sessions-hear-their-cards-answers` is this, plus the sessions' permission to the server's tools (`agents.1`): keep it.
+1. **The host's sign-in is the one connection**, for crew's own posts (`pendingyou mcp --app claude-code` under the host's credential) and for every session. The user signs each host in once with `pendingyou-signin`: mac-studio at a quiet moment, chuck-herdr-alpha when wrnl's teams return. That is the user's step and stays theirs; what the fleet can do is make its absence loud (3) and visible (4). Your planned unit `crew-sessions-hear-their-cards-answers` is this, plus the sessions' permission to the server's tools (`agents.1`): keep it.
 
 2. **The account folders' Claude Code logins go.** Each of the eleven `~/.claude*` folders may hold a Pending You OAuth login in the keychain (none is recorded in its `.claude.json`). With the host signed in, a session never needs one; with the host signed out, one hides the failure. A unit that removes them (the way Claude Code stores them, per folder) and a line in the fleet's Pending You gotcha that the user never logs a session in through Claude Code's `/mcp`, since the host's sign-in is the sessions'.
 

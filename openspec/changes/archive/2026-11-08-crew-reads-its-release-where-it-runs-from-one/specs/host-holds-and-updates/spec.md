@@ -64,8 +64,8 @@ Wherever crew names its own command for a later run, in a role's brief, a comman
 - **THEN** the planner's brief names `/etc/profiles/per-user/chuck/bin/crew` for every crew command it gives, and nothing of `/nix/store/abc-crew-0.44.1`
 
 #### Scenario: A restart is handed to the installed crew
-- **WHEN** the Stop hook of a session that loaded `/nix/store/abc-crew-0.44.1/plugin` finds wldn-ops due, and the host's installed crew is `/etc/profiles/per-user/chuck/bin/crew`
-- **THEN** it runs `crew _renew wldn-ops` through `/etc/profiles/per-user/chuck/bin/crew`
+- **WHEN** the Stop hook of a session that loaded `/nix/store/abc-crew-0.44.1/plugin` finds wrnl-ops due, and the host's installed crew is `/etc/profiles/per-user/chuck/bin/crew`
+- **THEN** it runs `crew _renew wrnl-ops` through `/etc/profiles/per-user/chuck/bin/crew`
 
 ### Requirement: crew reads the crew its host has installed
 crew SHALL read what the installed crew is from its own files where the installed command is its own, and otherwise by asking it, `crew _release`, within five seconds, reading an answer that does not come in time, fails, or lacks a field as unread, saying which. A process SHALL ask once for each real path of the installed command.
@@ -90,8 +90,8 @@ A role's launch digest SHALL read every path a brief may name crew's command by 
 - **THEN** both digest the start alike, and neither reads the other's start as due
 
 #### Scenario: A start made before this release
-- **WHEN** wldn-ops's start recorded the launch digest an older crew made, its brief naming crew by that build's own path
-- **THEN** wldn-ops is due a restart, its brief having changed
+- **WHEN** wrnl-ops's start recorded the launch digest an older crew made, its brief naming crew by that build's own path
+- **THEN** wrnl-ops is due a restart, its brief having changed
 
 ## MODIFIED Requirements
 
@@ -107,20 +107,20 @@ crew SHALL record at each agent's start the crew it loaded and what it was start
 - **THEN** no agent is due
 
 #### Scenario: A release is installed
-- **WHEN** wldn-ops started on a build whose release names commit `1111111111111111111111111111111111111111`, and the host's installed crew is a build whose release names `2222222222222222222222222222222222222222`
-- **THEN** wldn-ops is due a restart, crew's release having changed
+- **WHEN** wrnl-ops started on a build whose release names commit `1111111111111111111111111111111111111111`, and the host's installed crew is a build whose release names `2222222222222222222222222222222222222222`
+- **THEN** wrnl-ops is due a restart, crew's release having changed
 
 #### Scenario: The same release
-- **WHEN** wldn-ops started on the release the host's installed crew is now, its brief, model, effort and folders unchanged
-- **THEN** wldn-ops is not due
+- **WHEN** wrnl-ops started on the release the host's installed crew is now, its brief, model, effort and folders unchanged
+- **THEN** wrnl-ops is not due
 
 #### Scenario: A start that recorded no release
-- **WHEN** wldn-ops's start recorded its launch and no crew commit, and its brief, model, effort and folders are unchanged
-- **THEN** wldn-ops is not due, and crew says it can't tell whether its plugin changed since that start, which recorded no release of crew's
+- **WHEN** wrnl-ops's start recorded its launch and no crew commit, and its brief, model, effort and folders are unchanged
+- **THEN** wrnl-ops is not due, and crew says it can't tell whether its plugin changed since that start, which recorded no release of crew's
 
 #### Scenario: The installed crew can't be read
-- **WHEN** wldn-ops's start recorded a commit and crew can't read the crew the host has installed
-- **THEN** wldn-ops is not due, and crew says it can't read the crew this host has installed, and why
+- **WHEN** wrnl-ops's start recorded a commit and crew can't read the crew the host has installed
+- **THEN** wrnl-ops is not due, and crew says it can't read the crew this host has installed, and why
 
 ### Requirement: A due agent is restarted at its next stop
 crew SHALL restart a due agent once herdr reads it idle with no question open and no background work of its own but crew's waits: at the end of its turn, and for one sitting idle when crew's checkout, the crew the host has installed or the teams file moves, or on `crew update`. Every standing role SHALL resume its conversation and be told what changed. Nothing SHALL be restarted on a held host. A restart SHALL end with its agent running: on crew as it now is once the agent has exited, or as it was when it could not be ended. A restart whose agent has not exited when its stop gives up SHALL watch it for ten minutes and start it the moment it exits; one whose agent still runs after that SHALL leave it running, still due, and say so. A later restart that finds the agent exited by an earlier restart's keys, its pane kept and no start of it since, SHALL start it without a stop. No restart SHALL leave its agent's pane a shell with no agent in it.

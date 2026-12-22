@@ -114,8 +114,8 @@ An agent that puts one of the planner's proposals before the user SHALL ask for 
 `crew plan proposed <n> [--label L] --open` SHALL write the proposal, exactly as `crew plan proposed <n>` prints it, to a file on the host it runs on, and open that file in plannotator for the user to read and annotate: beside the caller with `plannotator-tui herdr open` when it runs in herdr, inline with `plannotator-tui` otherwise. It SHALL read only the drive's branch, so it works from any host. It SHALL write nothing to the branch or the run record.
 
 #### Scenario: Opened from the rail's shell
-- **WHEN** the user runs `crew plan proposed 3 --label wldn --open` in a herdr pane
-- **THEN** plannotator opens beside it with the same text `crew plan proposed 3 --label wldn` prints
+- **WHEN** the user runs `crew plan proposed 3 --label wrnl --open` in a herdr pane
+- **THEN** plannotator opens beside it with the same text `crew plan proposed 3 --label wrnl` prints
 
 ### Requirement: Opening a proposal needs its number and no JSON
 The `--open` of `crew plan proposed` SHALL be refused without `<n>` and with `--json`.

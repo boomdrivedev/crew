@@ -5,11 +5,11 @@ Pending You may refuse crew's update of its own card, or the ack or withdrawal b
 
 #### Scenario: Pending You refuses the change of a card whose thread holds a question
 - **WHEN** `land/b1`'s card `req_c1` waits on the user, its head moves, and Pending You refuses the change "You asked your person something in this thread; put it on a new card with follows instead of closing this one."
-- **THEN** the run record has a `card.update` of `req_c1` refused in those words, and a `card.post` of a new card under `land/b1`, posted as `land/b1@wldn:2` following `req_c1`, and the command names `req_c1` and those words
+- **THEN** the run record has a `card.update` of `req_c1` refused in those words, and a `card.post` of a new card under `land/b1`, posted as `land/b1@wrnl:2` following `req_c1`, and the command names `req_c1` and those words
 
 #### Scenario: A replaced proposal's card and an offer after an answered deploy card
 - **WHEN** the user answered `land/b1`'s card `req_c1`, its head moved since, and Pending You refuses the ack of `req_c1` in those words, and again after crew's reply in its thread
-- **THEN** the run record has a `card.close` of `req_c1` refused in those words, and the new card follows `req_c1` under `land/b1@wldn:2`, opening with the user's answer
+- **THEN** the run record has a `card.close` of `req_c1` refused in those words, and the new card follows `req_c1` under `land/b1@wrnl:2`, opening with the user's answer
 
 ### Requirement: A card whose change was refused so stays as Pending You holds it
 A card whose change Pending You refused asking for a card with follows SHALL stay open in the run record until Pending You ends it or crew closes it. crew SHALL read it once the card that follows it is posted. It SHALL record it closed when Pending You reports it ended, and leave it open while Pending You reports it waiting or answered, for the rail's sweep to close as a card a newer card took the place of.

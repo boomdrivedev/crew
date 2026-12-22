@@ -81,7 +81,7 @@ class TestRunsRead:
 class TestKitIn:
     def test_a_kit_is_named_by_its_name_or_its_forge_address_either_way_round(self):
         assert plan.kit_in("switchboard-kit", ["switchboard-kit"])
-        assert plan.kit_in("WilldanGroup/switchboard-kit", ["switchboard-kit"])
+        assert plan.kit_in("WrenleyGroup/switchboard-kit", ["switchboard-kit"])
         assert plan.kit_in("boomdrive-web", ["agentplot/boomdrive-web"])
         assert not plan.kit_in("atlas-kit", ["switchboard-kit"])
 
@@ -97,21 +97,21 @@ class TestKeys:
         assert plan.land_key("land/b", kits) == ("bolt", "b")
 
     def test_a_bolt_is_not_named_as_a_kit_the_landings_name(self):
-        assert plan.kit_named("atlas-kit", plan.drive_kits(the_plan(), [landing("atlas-kit")]), "wldn") == (
-            "a bolt of wldn may not be named atlas-kit: that is the name of a kit wldn's plan or landings name, whose landings "
+        assert plan.kit_named("atlas-kit", plan.drive_kits(the_plan(), [landing("atlas-kit")]), "wrnl") == (
+            "a bolt of wrnl may not be named atlas-kit: that is the name of a kit wrnl's plan or landings name, whose landings "
             "card is land/atlas-kit")
 
     def test_an_area_is_made_for_a_kit_the_drive_names_and_none_other(self):
-        fleet = {"drives": {"wldn": {"label": "wldn", "machine": "chuck-herdr-alpha"}}, "hosts": {}}
+        fleet = {"drives": {"wrnl": {"label": "wrnl", "machine": "chuck-herdr-alpha"}}, "hosts": {}}
         kits = ["agentplot/boomdrive-web", "switchboard-kit"]
-        refused = lambda key: plan.card_refusal(fleet, "wldn-ops", "wldn", "create_area", key, kits)
-        assert refused("create-area:WilldanGroup/switchboard-kit") is None
+        refused = lambda key: plan.card_refusal(fleet, "wrnl-ops", "wrnl", "create_area", key, kits)
+        assert refused("create-area:WrenleyGroup/switchboard-kit") is None
         assert refused("create-area:agentplot/boomdrive-web") is None
-        assert refused("create-area:WilldanGroup/atlas-kit") == (
-            "crew refuses an area under create-area:WilldanGroup/atlas-kit: wldn-ops makes a kit's area only under "
+        assert refused("create-area:WrenleyGroup/atlas-kit") == (
+            "crew refuses an area under create-area:WrenleyGroup/atlas-kit: wrnl-ops makes a kit's area only under "
             "create-area:agentplot/boomdrive-web or create-area:<owner>/switchboard-kit.")
-        assert plan.card_refusal(fleet, "wldn-ops", "wldn", "create_area", "create-area:a/b", []) == (
-            "crew refuses an area under create-area:a/b: no kit's area is wldn-ops's to make: wldn's plan and landings name no kit.")
+        assert plan.card_refusal(fleet, "wrnl-ops", "wrnl", "create_area", "create-area:a/b", []) == (
+            "crew refuses an area under create-area:a/b: no kit's area is wrnl-ops's to make: wrnl's plan and landings name no kit.")
 
 
 class TestActsIn:
@@ -314,7 +314,7 @@ class TestBeforeARunnerTookIt:
     DRIVES = {"madswan": dict(drive("deneb", "/d/madswan", "afterthought/blueprints", "afterthought/crew"), label="madswan"),
               "agentplot": dict(drive("deneb", "/d/agentplot", "agentplot/blueprints", "agentplot/sluice", "agentplot/flume"),
                                 label="agentplot"),
-              "wldn": dict(drive("alpha", "/a/willdan", "afterthought/crew", "WilldanGroup/switchboard-kit"), label="wldn")}
+              "wrnl": dict(drive("alpha", "/a/wrenley", "afterthought/crew", "WrenleyGroup/switchboard-kit"), label="wrnl")}
     FLEET = dict(FLEET, drives=DRIVES)
 
     def test_a_kit_is_its_main_level_hosts_checkout_by_its_name_or_its_forge_address(self):
@@ -334,7 +334,7 @@ class TestBeforeARunnerTookIt:
             "if it was renamed on its host, crew kit rename switchboard-kit <new> names it so in the plan")
 
     def test_a_repository_kept_only_by_a_session_no_drive_has_is_not_kept(self):
-        """drive-state; Decision 4: what swancloud's hosts file gave a session of no drive, deneb's `willdan`, is kept by
+        """drive-state; Decision 4: what swancloud's hosts file gave a session of no drive, deneb's `wrenley`, is kept by
         no drive, so no host keeps it, whatever folder holds it."""
         import crew
         assert crew.kit_kept(self.FLEET, "deneb", "atlas-kit") is None
@@ -401,7 +401,7 @@ class TestInTheRunnersCopy:
         import crew
         fleet = dict(self.FLEET, drives=dict(self.DRIVES, madswan=dict(self.DRIVES["madswan"], machine="alpha")))
         assert plan.main_kit(fleet, "madswan", "crew")["kit"] == {
-            "name": "crew", "repo": "afterthought/crew", "dir": "/a/willdan/crew", "main": "/a/willdan/crew/main"}
+            "name": "crew", "repo": "afterthought/crew", "dir": "/a/wrenley/crew", "main": "/a/wrenley/crew/main"}
         assert crew.kit_kept(fleet, "alpha", "weir") is None
         assert crew.kept_on(fleet, "alpha", "agentplot/crew") is None
 

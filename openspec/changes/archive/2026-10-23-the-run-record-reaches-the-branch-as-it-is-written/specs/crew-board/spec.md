@@ -8,8 +8,8 @@ The board SHALL end with an attention line, each item marked !, naming each host
 - **THEN** the attention line names the box and why, and swb-1's ledger shows its units from the plan with their stages unknown
 
 #### Scenario: An operator host asleep
-- **WHEN** macbook-pro, which holds a wldn operator session and runs no team, does not answer
-- **THEN** the attention line does not name macbook-pro, and the landings, batches and cards read from `wldn/main` are drawn whole
+- **WHEN** macbook-pro, which holds a wrnl operator session and runs no team, does not answer
+- **THEN** the attention line does not name macbook-pro, and the landings, batches and cards read from `wrnl/main` are drawn whole
 
 #### Scenario: Landed but still in the plan
 - **WHEN** every unit of a held bolt has landed on main and `crew bolt land` has not run

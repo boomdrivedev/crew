@@ -179,7 +179,7 @@ def given(minutes=0):
 
 
 def facts_of(entries, unread=None):
-    return plan.bolt_facts(entries, PLAN, "b", "wldn", "chuck-herdr-alpha", "switchboard-kit", unread)
+    return plan.bolt_facts(entries, PLAN, "b", "wrnl", "chuck-herdr-alpha", "switchboard-kit", unread)
 
 
 def mins(m):
@@ -212,9 +212,9 @@ def test_the_users_card():
     """Every unit of b has merged, nothing runs, and its kit's landings card has been open for an hour."""
     entries = [given(0), e("stage.start", 0, "stage/a/merge", "unit/a", "agent/swb-1-unit-1"),
                e("stage.end", 60, "stage/a/merge", "unit/a", "agent/swb-1-unit-1"),
-               e("card.post", 30, "bolt/o", Card="req_1", Key="land/switchboard-kit", By="wldn-ops"),
+               e("card.post", 30, "bolt/o", Card="req_1", Key="land/switchboard-kit", By="wrnl-ops"),
                e("card.close", 30, Card="req_1", Key="land/switchboard-kit", State="closed"),
-               e("card.post", 60, Card="req_2", Key="land/switchboard-kit", By="wldn-ops")]
+               e("card.post", 60, Card="req_2", Key="land/switchboard-kit", By="wrnl-ops")]
     got = plan.time_at(facts_of(entries), mins(120))
     assert got["shares"]["user"] == 60 and got["shares"]["team_or_kit"] == 60, "a merge with no submit held was counted the team's"
     assert got["now"] == {"holder": "user", "what": "land/switchboard-kit", "since": mins(60)}
@@ -225,28 +225,28 @@ def test_a_main_level_question_about_something_else_is_no_card_of_the_bolts():
     alone, is none of b's, nor is any question of a main-level role's that names neither b nor its work (design
     Decision 8); a question whose post names b's work is b's."""
     entries = [given(0),
-               e("card.post", 10, "agent/wldn-design", Card="req_3", Key="ask/wldn-design/sluice-who-claims", By="wldn-design"),
-               e("card.post", 12, "agent/wldn-planner", Card="req_4", Key=None, By="wldn-planner"),
-               e("card.post", 14, "agent/wldn-ops", "unit/a", Card="req_5", Key="ask/wldn-ops/a-zone", By="wldn-ops")]
+               e("card.post", 10, "agent/wrnl-design", Card="req_3", Key="ask/wrnl-design/sluice-who-claims", By="wrnl-design"),
+               e("card.post", 12, "agent/wrnl-planner", Card="req_4", Key=None, By="wrnl-planner"),
+               e("card.post", 14, "agent/wrnl-ops", "unit/a", Card="req_5", Key="ask/wrnl-ops/a-zone", By="wrnl-ops")]
     got = facts_of(entries)
-    assert [(c["key"], c["at"]) for c in got["cards"]] == [("ask/wldn-ops/a-zone", mins(14))]
+    assert [(c["key"], c["at"]) for c in got["cards"]] == [("ask/wrnl-ops/a-zone", mins(14))]
 
 
 def test_a_cards_span_ends_at_the_users_answer_or_its_close_whichever_is_first():
     """A batch card holding a, posted at 2 and answered at 20, closed at 50; a proposal's naming b, closed at 30 with no
     answer recorded; the answer of a copy lost to its owner reached nobody, so the copy posted again waits anew."""
     entries = [given(0), e("review.batch", 1, Batch="12", Units="a:b@abc1234"),
-               e("card.post", 2, "batch/12", Card="req_b12", Key="batch/12", By="wldn-planner"),
+               e("card.post", 2, "batch/12", Card="req_b12", Key="batch/12", By="wrnl-planner"),
                e("card.answer", 20, "batch/12", Card="req_b12", Key="batch/12", Answer="answered with a note"),
                e("card.answer", 25, "batch/12", Card="req_b12", Key="batch/12", Answer="again"),
                e("card.close", 50, Card="req_b12", Key="batch/12", State="closed"),
                e("plan.propose", 3, "proposal/7", "bolt/b"),
-               e("card.post", 4, "proposal/7", Card="req_p7", Key="proposal/7", By="wldn-planner"),
+               e("card.post", 4, "proposal/7", Card="req_p7", Key="proposal/7", By="wrnl-planner"),
                e("card.close", 30, Card="req_p7", Key="proposal/7", State="closed"),
-               e("card.post", 5, Card="req_l1", Key="land/b", By="wldn-ops"),
+               e("card.post", 5, Card="req_l1", Key="land/b", By="wrnl-ops"),
                e("card.answer", 6, Card="req_l1", Key="land/b", Answer="approved"),
                e("card.close", 7, Card="req_l1", Key="land/b", State="lost"),
-               e("card.post", 8, Card="req_l2", Key="land/b", By="wldn-ops")]
+               e("card.post", 8, Card="req_l2", Key="land/b", By="wrnl-ops")]
     got = {c["key"]: (c["at"], c["until"]) for c in facts_of(entries)["cards"]}
     assert got == {"batch/12": (mins(2), mins(20)), "proposal/7": (mins(4), mins(30)), "land/b": (mins(5), None)}
 
@@ -257,7 +257,7 @@ def test_the_user_answered_the_landings_card():
     more."""
     entries = [given(-30), e("stage.start", -20, "stage/a/merge", "unit/a", "agent/swb-1-unit-1"),
                e("stage.end", -10, "stage/a/merge", "unit/a", "agent/swb-1-unit-1"),
-               e("card.post", 0, "kit/switchboard-kit", Card="req_e9", Key="land/switchboard-kit", By="wldn-ops", Heads="b@abc1234 o@def5678"),
+               e("card.post", 0, "kit/switchboard-kit", Card="req_e9", Key="land/switchboard-kit", By="wrnl-ops", Heads="b@abc1234 o@def5678"),
                e("card.answer", 40, "kit/switchboard-kit", Card="req_e9", Key="land/switchboard-kit", Answer="ticked b", Heads="b@abc1234")]
     facts = facts_of(entries)
     assert [(c["at"], c["until"]) for c in facts["cards"]] == [(mins(0), mins(40))]
@@ -271,11 +271,11 @@ def test_a_landings_card_that_no_longer_carries_the_bolt():
     b's last merge ends."""
     merged = [given(-30), e("stage.start", -20, "stage/a/merge", "unit/a", "agent/swb-1-unit-1"),
               e("stage.end", -10, "stage/a/merge", "unit/a", "agent/swb-1-unit-1")]
-    card = [e("card.post", 0, Card="req_e9", Key="land/switchboard-kit", By="wldn-ops", Heads="b@abc1234 o@def5678"),
-            e("card.update", 60, Card="req_e9", Key="land/switchboard-kit", By="wldn-ops", Heads="o@def5678"),
-            e("card.update", 90, Card="req_e9", Key="land/switchboard-kit", By="wldn-ops", Heads="o@def5678 b@1111111")]
+    card = [e("card.post", 0, Card="req_e9", Key="land/switchboard-kit", By="wrnl-ops", Heads="b@abc1234 o@def5678"),
+            e("card.update", 60, Card="req_e9", Key="land/switchboard-kit", By="wrnl-ops", Heads="o@def5678"),
+            e("card.update", 90, Card="req_e9", Key="land/switchboard-kit", By="wrnl-ops", Heads="o@def5678 b@1111111")]
     assert [(c["at"], c["until"]) for c in facts_of(merged + card)["cards"]] == [(mins(0), mins(60)), (mins(90), None)]
-    bare = [e("card.post", -20, Card="req_e1", Key="land/switchboard-kit", By="wldn-ops")]
+    bare = [e("card.post", -20, Card="req_e1", Key="land/switchboard-kit", By="wrnl-ops")]
     assert [(c["at"], c["until"]) for c in facts_of(merged + bare)["cards"]] == [(mins(-10), None)]
     assert facts_of(merged[:1] + card)["cards"] == []
 
@@ -292,26 +292,26 @@ def test_a_held_host():
 def test_a_batch_card_a_proposal_card_and_a_card_whose_post_names_the_work_are_the_bolts():
     entries = [given(0), e("review.batch", 1, Batch="12", Units="a:b@abc1234 x:o@def5678"),
                e("review.batch", 1, Batch="13", Units="x:o@def5678"),
-               e("card.post", 2, "batch/12", Card="req_b12", Key="batch/12", By="wldn-planner"),
-               e("card.post", 2, "batch/13", Card="req_b13", Key="batch/13", By="wldn-planner"),
+               e("card.post", 2, "batch/12", Card="req_b12", Key="batch/12", By="wrnl-planner"),
+               e("card.post", 2, "batch/13", Card="req_b13", Key="batch/13", By="wrnl-planner"),
                e("plan.propose", 3, "proposal/7", "unit/a", "bolt/b"), e("plan.propose", 4, "proposal/8", "unit/x"),
                e("plan.propose", 5, "proposal/9", "unit/x", "proposal/8"), e("plan.propose", 5, "proposal/10", "unit/y", "proposal/7"),
-               e("card.post", 6, "proposal/7", Card="req_p7", Key="proposal/7", By="wldn-planner"),
-               e("card.post", 6, "proposal/8", Card="req_p8", Key="proposal/8", By="wldn-planner"),
-               e("card.post", 7, "unit/a", Card="req_r", Key="record/switchboard-kit/0012", By="wldn-design")]
+               e("card.post", 6, "proposal/7", Card="req_p7", Key="proposal/7", By="wrnl-planner"),
+               e("card.post", 6, "proposal/8", Card="req_p8", Key="proposal/8", By="wrnl-planner"),
+               e("card.post", 7, "unit/a", Card="req_r", Key="record/switchboard-kit/0012", By="wrnl-design")]
     assert sorted(c["key"] for c in facts_of(entries)["cards"]) == ["batch/12", "proposal/7", "record/switchboard-kit/0012"]
 
 
 def test_a_card_lost_to_its_owner_and_posted_again_counts_as_one_open_card():
-    entries = [given(0), e("card.post", 10, Card="req_1", Key="land/b", By="wldn-ops"),
+    entries = [given(0), e("card.post", 10, Card="req_1", Key="land/b", By="wrnl-ops"),
                e("card.close", 20, Card="req_1", Key="land/b", State="lost"),
-               e("card.post", 25, Card="req_2", Key="land/b", By="wldn-ops"),
+               e("card.post", 25, Card="req_2", Key="land/b", By="wrnl-ops"),
                e("card.close", 40, Card="req_2", Key="land/b", State="closed")]
     assert [(c["at"], c["until"]) for c in facts_of(entries)["cards"]] == [(mins(10), mins(40))]
 
 
 def test_the_kits_landings_card_counts_from_the_bolts_last_merge():
-    entries = [given(0), e("card.post", 5, Card="req_1", Key="land/switchboard-kit", By="wldn-ops"),
+    entries = [given(0), e("card.post", 5, Card="req_1", Key="land/switchboard-kit", By="wrnl-ops"),
                e("stage.start", 10, "stage/a/merge", "unit/a", "agent/swb-1-unit-1"),
                e("stage.end", 30, "stage/a/merge", "unit/a", "agent/swb-1-unit-1")]
     assert [c["at"] for c in facts_of(entries)["cards"]] == [mins(30)]
@@ -328,7 +328,7 @@ def test_no_submission_is_the_bolts_time_whatever_the_record_names():
 
 
 def spent(entries, end):
-    return plan.landing_spent(entries, PLAN, PLAN.bolt("b"), "wldn", "switchboard-kit", mins(end))
+    return plan.landing_spent(entries, PLAN, PLAN.bolt("b"), "wrnl", "switchboard-kit", mins(end))
 
 
 def test_a_landing_records_the_age_and_split_its_head_line_gives():
@@ -336,7 +336,7 @@ def test_a_landing_records_the_age_and_split_its_head_line_gives():
     user 2h 05m and nobody 20m."""
     entries = [given(0), e("stage.start", 0, "stage/a/code", "unit/a", "agent/swb-1-unit-1"),
                e("stage.end", 225, "stage/a/code", "unit/a", "agent/swb-1-unit-1"),
-               e("card.post", 225, Card="req_l1", Key="land/b", By="wldn-ops"),
+               e("card.post", 225, Card="req_l1", Key="land/b", By="wrnl-ops"),
                e("card.answer", 350, Card="req_l1", Key="land/b", Answer="approved")]
     assert spent(entries, 370) == {"Age": "370", "Split": "team 225, kit 0, team-or-kit 0, user 125, hold 0, nobody 20"}
 
@@ -370,5 +370,5 @@ def test_a_start_that_cant_be_read_is_said_and_shows_no_share():
 
 
 def test_a_record_that_cant_be_read_is_said():
-    got = facts_of([given(0)], unread={"wldn/main of WilldanGroup/crew-state": "fetch failed"})
-    assert got == {"unknown": "its age can't be told: wldn/main of WilldanGroup/crew-state could not be read (fetch failed)"}
+    got = facts_of([given(0)], unread={"wrnl/main of WrenleyGroup/crew-state": "fetch failed"})
+    assert got == {"unknown": "its age can't be told: wrnl/main of WrenleyGroup/crew-state could not be read (fetch failed)"}

@@ -89,7 +89,7 @@ None. Every outcome is a case of `nix:test`, and no host's configuration sets th
 `nix/modules/json.nix`: render `clean (settings // { drives = builtins.attrValues settings.drives; })`, and its comment says why: the file's list, in the order of the labels.
 
 `nix/tests/settings.nix`:
-- `deneb.drives` becomes an attribute set keyed afterthought, agentplot, madswan, wldn, each entry without `label`, the values as now. `runner` stays `deneb // { repositories = …; }`.
+- `deneb.drives` becomes an attribute set keyed afterthought, agentplot, madswan, wrnl, each entry without `label`, the values as now. `runner` stays `deneb // { repositories = …; }`.
 - The opening comment says the drives are keyed by label, in the order deneb's file lists them, which is label order.
 
 `nix/tests/file.nix`:
@@ -102,7 +102,7 @@ None. Every outcome is a case of `nix:test`, and no host's configuration sets th
 - Remove `madswan` and `twice`, and the case "A label twice".
 - `partitions` gives `partitions = deneb.drives` with no `drives`.
 - `dispatcher` and `planner` are unchanged in what they set.
-- The case "deneb's drives" checks `!(rendered.drives's first entry) ? roles` as now, and also that the rendered labels are `[ "afterthought" "agentplot" "madswan" "wldn" ]` in that order.
+- The case "deneb's drives" checks `!(rendered.drives's first entry) ? roles` as now, and also that the rendered labels are `[ "afterthought" "agentplot" "madswan" "wrnl" ]` in that order.
 - New cases, named as the delta's scenarios: "A drive with no machine", "A label the host sets", "A name crew does not accept", "Drives as a list" (each `!renders`), and "No drive" (an assertion failing whose message names `services.crew.settings.drives` and "names no drive").
 - The opening comment names the keyed drives.
 

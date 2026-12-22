@@ -23,7 +23,7 @@ Every write crew makes to a flywheel's branch SHALL, in the same commit, bring `
 `crew events [--label <label>] [--about <object>] [--since <time>] [--json]` SHALL read the run record on the flywheel's branch of its state repository, then ask every host where the partition's teams, main level and operator sessions run, one call per host, for the entries it has not yet carried, and print them all in time order. A host that does not answer SHALL be named, and its entries shown as far as it had carried them.
 
 #### Scenario: Two hosts
-- **WHEN** `crew events --label wldn` runs on mac-studio while wldn's teams run on the box
+- **WHEN** `crew events --label wrnl` runs on mac-studio while wrnl's teams run on the box
 - **THEN** the box's entries and mac-studio's are printed together in time order
 
 #### Scenario: A host is asleep

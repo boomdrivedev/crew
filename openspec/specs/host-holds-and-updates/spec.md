@@ -125,8 +125,8 @@ Wherever crew names its own command for a later run, in a role's brief, a comman
 - **THEN** the planner's brief names `/etc/profiles/per-user/chuck/bin/crew` for every crew command it gives, and nothing of `/nix/store/abc-crew-0.44.1`
 
 #### Scenario: A restart is handed to the installed crew
-- **WHEN** the Stop hook of a session that loaded `/nix/store/abc-crew-0.44.1/plugin` finds wldn-ops due, and the host's installed crew is `/etc/profiles/per-user/chuck/bin/crew`
-- **THEN** it runs `crew _renew wldn-ops` through `/etc/profiles/per-user/chuck/bin/crew`
+- **WHEN** the Stop hook of a session that loaded `/nix/store/abc-crew-0.44.1/plugin` finds wrnl-ops due, and the host's installed crew is `/etc/profiles/per-user/chuck/bin/crew`
+- **THEN** it runs `crew _renew wrnl-ops` through `/etc/profiles/per-user/chuck/bin/crew`
 
 ### Requirement: crew reads the crew its host has installed
 crew SHALL read what the installed crew is from its own files where the installed command is its own, and otherwise by asking it, `crew _release`, within five seconds. An answer that does not come in time, fails, or lacks a field SHALL read as unread, saying which; a null commit is no lack where the answer is from a release naming a release's version. A process SHALL ask at most once for each real path of the installed command, and not where the host keeps its answer.
@@ -155,8 +155,8 @@ A role's launch digest SHALL read every path a brief may name crew's command by 
 - **THEN** both digest the start alike, and neither reads the other's start as due
 
 #### Scenario: A start made before this release
-- **WHEN** wldn-ops's start recorded the launch digest an older crew made, its brief naming crew by that build's own path
-- **THEN** wldn-ops is due a restart, its brief having changed
+- **WHEN** wrnl-ops's start recorded the launch digest an older crew made, its brief naming crew by that build's own path
+- **THEN** wrnl-ops is due a restart, its brief having changed
 
 ### Requirement: A standing agent whose brief, model, effort or folders changed is due a restart
 crew SHALL record at each agent's start the crew it loaded and what it was started with, and SHALL judge whether a standing agent is due against the crew the host has installed now, which its commands run. A standing agent whose brief, model, effort or folders changed since its start SHALL be due a restart.
@@ -173,23 +173,23 @@ Where the installed crew is a checkout, an agent whose loaded part of crew's plu
 - **THEN** no agent is due
 
 #### Scenario: A release is installed
-- **WHEN** wldn-ops started on a build whose release names commit `1111111111111111111111111111111111111111`, and the host's installed crew is a build whose release names `2222222222222222222222222222222222222222`
-- **THEN** wldn-ops is due a restart, crew's release having changed
+- **WHEN** wrnl-ops started on a build whose release names commit `1111111111111111111111111111111111111111`, and the host's installed crew is a build whose release names `2222222222222222222222222222222222222222`
+- **THEN** wrnl-ops is due a restart, crew's release having changed
 
 #### Scenario: The same release
-- **WHEN** wldn-ops started on the release the host's installed crew is now, its brief, model, effort and folders unchanged
-- **THEN** wldn-ops is not due
+- **WHEN** wrnl-ops started on the release the host's installed crew is now, its brief, model, effort and folders unchanged
+- **THEN** wrnl-ops is not due
 
 ### Requirement: crew makes no agent due for its plugin where it can't tell, and says why
 Where the start recorded no commit, or crew can't read the installed crew, crew SHALL make no agent due for crew's plugin and SHALL say it can't tell, and why.
 
 #### Scenario: A start that recorded no release
-- **WHEN** wldn-ops's start recorded its launch and no crew commit, and its brief, model, effort and folders are unchanged
-- **THEN** wldn-ops is not due, and crew says it can't tell whether its plugin changed since that start, which recorded no release of crew's
+- **WHEN** wrnl-ops's start recorded its launch and no crew commit, and its brief, model, effort and folders are unchanged
+- **THEN** wrnl-ops is not due, and crew says it can't tell whether its plugin changed since that start, which recorded no release of crew's
 
 #### Scenario: The installed crew can't be read
-- **WHEN** wldn-ops's start recorded a commit and crew can't read the crew the host has installed
-- **THEN** wldn-ops is not due, and crew says it can't read the crew this host has installed, and why
+- **WHEN** wrnl-ops's start recorded a commit and crew can't read the crew the host has installed
+- **THEN** wrnl-ops is not due, and crew says it can't read the crew this host has installed, and why
 
 ### Requirement: A due agent is restarted once herdr reads it idle, resumed and told what changed
 crew SHALL restart a due agent once herdr reads it idle with no question open and no background work of its own but crew's waits: at the end of its turn, and for one sitting idle when crew's checkout, the crew the host has installed or the teams file moves, or on `crew update`. Every standing role SHALL resume its conversation and be told what changed. Nothing SHALL be restarted on a held host.
@@ -259,16 +259,16 @@ In a checkout, crew's version SHALL be the newest release tag, `v<x.y.z>` by ver
 The rail tab, the board tab, the flow reader and the follower SHALL each start again through the installed command, with their own arguments and in their own process, once the installed crew names another commit than the one they started on: a build's release commit, or a checkout's HEAD at their start. A tab and the flow reader SHALL look each second, and the follower at each refresh.
 
 #### Scenario: A board tab older than the install
-- **WHEN** wldn's board tab runs a build whose release names commit `1111111111111111111111111111111111111111`, and the host's installed crew answers `crew _release` naming `2222222222222222222222222222222222222222`
-- **THEN** within a second the tab starts again through the installed command as `crew _board wldn`, in the same process, and draws the board again
+- **WHEN** wrnl's board tab runs a build whose release names commit `1111111111111111111111111111111111111111`, and the host's installed crew answers `crew _release` naming `2222222222222222222222222222222222222222`
+- **THEN** within a second the tab starts again through the installed command as `crew _board wrnl`, in the same process, and draws the board again
 
 #### Scenario: A rail tab without the follower lock
-- **WHEN** wldn's rail tab draws the frames of swancloud's job, which holds the follower lock, and runs a build older than the installed crew
-- **THEN** within a second the tab starts again through the installed command as `crew _rail wldn`, holding no lock
+- **WHEN** wrnl's rail tab draws the frames of swancloud's job, which holds the follower lock, and runs a build older than the installed crew
+- **THEN** within a second the tab starts again through the installed command as `crew _rail wrnl`, holding no lock
 
 #### Scenario: A checkout moves under a tab
 - **WHEN** the board tab of a host that runs crew from its checkout started at HEAD `aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa`, and the checkout moves to `bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb`
-- **THEN** within a second the tab starts again through the checkout's `plugin/bin/crew` as `crew _board wldn`
+- **THEN** within a second the tab starts again through the checkout's `plugin/bin/crew` as `crew _board wrnl`
 
 #### Scenario: The installed crew's own tab
 - **WHEN** a tab runs the build whose release names the commit the installed crew names
@@ -301,7 +301,7 @@ At the end of a turn of a session that is no crew agent and loaded crew's plugin
 - **THEN** its Stop hook prints a `systemMessage` naming v0.59.0, v0.67.1 and the session's id, saying that exiting and resuming the conversation runs v0.67.1 there, and gives the model nothing
 
 #### Scenario: A standing agent
-- **WHEN** wldn-ops runs a build older than the installed crew and ends its turn
+- **WHEN** wrnl-ops runs a build older than the installed crew and ends its turn
 - **THEN** it is handed its restart as before, and offered nothing
 
 #### Scenario: A session on the installed build

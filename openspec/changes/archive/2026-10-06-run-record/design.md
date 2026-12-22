@@ -42,13 +42,13 @@ Flywheel Next's run record is the model (`flywheel-next/main/openspec/specs/obse
 Id: 20261006T140210Z-chuck-herdr-alpha-48213-1
 At: 2026-10-06T14:02:10Z
 Host: chuck-herdr-alpha
-By: wldn-planner
+By: wrnl-planner
 Session: chuck-herdr-alpha:7be1c0de-…
 Act: unit.add
 On: unit/cfn-nag-security-check
 On: queue/switchboard-kit
 From: signals/2026-10-03-swb-2-conductor/02-cfn-nag-templates
-Commit: WilldanGroup/willdan-blueprints@4119bf25
+Commit: WrenleyGroup/wrenley-blueprints@4119bf25
 Why: plan(queue): add cfn-nag-security-check
 ```
 
@@ -134,7 +134,7 @@ The conductor's brief changes one line: after starting a stage it runs `crew uni
 `crew events` finds the partition's hosts from the teams file (the machines of its teams, its main level, and each host with an operator session named for the label) and makes one `on_machine` call per host that prints the files from `--since` on (default: seven days). It parses them with `record.py`'s reader, drops duplicates by `Id`, sorts by `At` then `Id`, and prints one line per entry:
 
 ```
-10-06 14:02:10  unit.add      wldn-planner         chuck-herdr-alpha  4119bf2  unit/cfn-nag-security-check queue/switchboard-kit ← signals/…/02-cfn-nag-templates
+10-06 14:02:10  unit.add      wrnl-planner         chuck-herdr-alpha  4119bf2  unit/cfn-nag-security-check queue/switchboard-kit ← signals/…/02-cfn-nag-templates
 ```
 
 `--about <object>` keeps entries naming the object in `On` or `From`. `--json` prints a list of objects with the fields as keys and `On`, `From` and `Commit` as lists. A host that does not answer is listed after the entries, as `crew bolts` lists one.

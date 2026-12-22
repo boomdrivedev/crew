@@ -25,42 +25,42 @@ def no_process(monkeypatch):
 
 @pytest.fixture
 def cache(repo, tmp_path, monkeypatch):
-    """crew's bare cache of WilldanGroup/crew-state, holding refs/crew/wldn/main at the repo's commit, as a fetch leaves
+    """crew's bare cache of WrenleyGroup/crew-state, holding refs/crew/wrnl/main at the repo's commit, as a fetch leaves
     it."""
     monkeypatch.setattr(plan, "CACHE", tmp_path / "cache")
-    c = tmp_path / "cache" / "WilldanGroup" / "crew-state.git"
+    c = tmp_path / "cache" / "WrenleyGroup" / "crew-state.git"
     c.parent.mkdir(parents=True)
     subprocess.run(["git", "init", "-q", "--bare", str(c)], check=True)
     sha = repo.commit("plan: start")
-    subprocess.run(["git", "-C", str(c), "fetch", "-q", str(repo.path), "+refs/heads/main:refs/crew/wldn/main"], check=True)
+    subprocess.run(["git", "-C", str(c), "fetch", "-q", str(repo.path), "+refs/heads/main:refs/crew/wrnl/main"], check=True)
     return c, sha
 
 
 def test_a_loose_ref_is_read_from_its_file(cache, no_process):
     c, sha = cache
-    assert (c / "refs/crew/wldn/main").is_file()
-    assert plan.tip_here("WilldanGroup/crew-state", "wldn/main") == sha
+    assert (c / "refs/crew/wrnl/main").is_file()
+    assert plan.tip_here("WrenleyGroup/crew-state", "wrnl/main") == sha
 
 
 def test_a_packed_ref_is_read_from_packed_refs(cache, monkeypatch):
     c, sha = cache
     subprocess.run(["git", "-C", str(c), "pack-refs", "--all"], check=True)
-    assert not (c / "refs/crew/wldn/main").exists()
+    assert not (c / "refs/crew/wrnl/main").exists()
     refuse_processes(monkeypatch)
-    assert plan.tip_here("WilldanGroup/crew-state", "wldn/main") == sha
+    assert plan.tip_here("WrenleyGroup/crew-state", "wrnl/main") == sha
 
 
 def test_a_branch_the_cache_does_not_hold_or_a_cache_not_made_reads_empty(cache, no_process):
-    assert plan.tip_here("WilldanGroup/crew-state", "swancloud/main") == ""
+    assert plan.tip_here("WrenleyGroup/crew-state", "swancloud/main") == ""
     assert plan.tip_here("afterthought/crew-state", "swancloud/main") == ""
 
 
 def test_a_ref_the_files_cannot_say_is_asked_of_git(cache):
     """A symbolic ref holds no commit in its file; git reads it."""
     c, sha = cache
-    subprocess.run(["git", "-C", str(c), "symbolic-ref", "refs/crew/madswan/main", "refs/crew/wldn/main"], check=True)
+    subprocess.run(["git", "-C", str(c), "symbolic-ref", "refs/crew/madswan/main", "refs/crew/wrnl/main"], check=True)
     assert crew.files_ref(c, "refs/crew/madswan/main") is None
-    assert plan.tip_here("WilldanGroup/crew-state", "madswan/main") == sha
+    assert plan.tip_here("WrenleyGroup/crew-state", "madswan/main") == sha
 
 
 def test_crews_head_in_a_detached_worktree_and_on_a_branch_is_read_from_its_files(repo, tmp_path, monkeypatch):

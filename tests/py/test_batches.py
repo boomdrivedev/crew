@@ -66,7 +66,7 @@ class TestAnswered:
         """review-batches, "The batch's session sent with no card held": crew's close of batch 7, in the planner's name,
         answers it; a card posted under its key after opens it again, and a close refused closes nothing."""
         held = [constructed("x1", "bbb1"), reviewed(7, [("x1", "swb-1", "bbb1")], 10)]
-        read = {"Act": "batch.close", "Key": "batch/7", "On": ["batch/7"], "By": "wldn-planner", "State": "read",
+        read = {"Act": "batch.close", "Key": "batch/7", "On": ["batch/7"], "By": "wrnl-planner", "State": "read",
                 "Outcome": "Read; no notes", "At": "2026-10-12T10:20:00Z"}
         assert plan.awaiting_answer(held + [read]) == {} and plan.batch_closed(held + [read]) == {"batch/7"}
         posted = {"Act": "card.post", "Key": "batch/7", "Card": "req_8", "At": "2026-10-12T10:21:00Z", "On": []}
@@ -162,7 +162,7 @@ def dropped(units, minutes=0, bolt=None, refused=None):
 class TestSettled:
     """A batch waits on nothing once each unit has landed, been dropped or been held by a later batch (review-batches): each of its units has landed, was dropped since
     the batch was made, or is held by a later batch, read from the run record alone (signal
-    2026-10-20-swancloud-planner-1703a4ae/02: 23 batch cards posted on wldn's box, most of them for bolts landed days
+    2026-10-20-swancloud-planner-1703a4ae/02: 23 batch cards posted on wrnl's box, most of them for bolts landed days
     before)."""
 
     def test_a_batch_every_unit_of_which_has_landed_waits_on_nothing(self):
@@ -320,14 +320,14 @@ class TestTheBranchAlone:
     """review-batches, "A batch is reckoned from the drive's branch alone": the batch clock, a review and a landing
     read the run record from the drive's branch, asking no host for it, and are refused naming the branch when it
     cannot be read."""
-    FLEET = dict(FLEET, drives={"wldn": dict(FLEET["drives"]["wldn"], state="WilldanGroup/crew-state")})
+    FLEET = dict(FLEET, drives={"wrnl": dict(FLEET["drives"]["wrnl"], state="WrenleyGroup/crew-state")})
     ENTRIES = [dict(constructed(u, f"{i:04x}", i), Id=f"2026101210{i:02d}00Z-000000-chuck-herdr-alpha-1-{i}") for i, u in enumerate(["x1", "x2", "y1", "z1", "w1"])]
 
     def test_the_laptop_asleep_at_a_conductors_wait_hides_no_change_due(self, monkeypatch):
         """review-batches, "The laptop asleep at a conductor's wait"."""
         monkeypatch.setattr(plan.crew, "on_machine", lambda *a, **k: pytest.fail(f"a host was asked for the run record: {a}"))
         monkeypatch.setattr(plan.record, "on_branch", lambda fleet, label, since, tips=None: list(reversed(self.ENTRIES)))
-        entries = plan.drive_entries(self.FLEET, "wldn")
+        entries = plan.drive_entries(self.FLEET, "wrnl")
         assert entries == self.ENTRIES
         five = plan_of(bolts={"b1": "swb-1"}, units={u: "b1" for u in ("x1", "x2", "y1", "z1", "w1")})
         assert plan.batch_due(plan.due_changes(five, entries), entries, EVERY_5, START, []) == ["5 changes are due, and a batch is due after 5"]
@@ -335,12 +335,12 @@ class TestTheBranchAlone:
     def test_a_branch_that_cannot_be_read_refuses_naming_it(self, monkeypatch):
         """review-batches, "The branch cannot be read"."""
         def refused(fleet, label, since, tips=None):
-            raise plan.Refusal("could not fetch wldn/main of WilldanGroup/crew-state over https: timed out")
+            raise plan.Refusal("could not fetch wrnl/main of WrenleyGroup/crew-state over https: timed out")
         monkeypatch.setattr(plan.record, "on_branch", refused)
         with pytest.raises(plan.Refusal) as e:
-            plan.drive_entries(self.FLEET, "wldn")
-        assert str(e.value) == ("crew can't tell which changes have been in a batch: wldn/main of WilldanGroup/crew-state could not be read "
-                                "(could not fetch wldn/main of WilldanGroup/crew-state over https: timed out)")
+            plan.drive_entries(self.FLEET, "wrnl")
+        assert str(e.value) == ("crew can't tell which changes have been in a batch: wrnl/main of WrenleyGroup/crew-state could not be read "
+                                "(could not fetch wrnl/main of WrenleyGroup/crew-state over https: timed out)")
 
 
 class TestCards:
@@ -405,7 +405,7 @@ class RaiseActs:
         return "mac-studio"
 
     def caller(self):
-        return "wldn-planner"
+        return "wrnl-planner"
 
     def kits(self, label):  # the kits the drive's teams build, which tell land/<kit> from land/<bolt>
         return ("switchboard-kit",)
@@ -414,15 +414,15 @@ class RaiseActs:
 def test_a_batch_whose_first_start_fails_and_second_opens_is_posted_with_its_link(monkeypatch, tmp_path, capsys):
     """card-sessions "The first start fails and the second opens": crew review --wait's raise posts the card with the
     second start's link, and its card.post entry holds no reason."""
-    (tmp_path / "batch-wldn-3.md").write_text(SUMMARY)
+    (tmp_path / "batch-wrnl-3.md").write_text(SUMMARY)
     monkeypatch.setattr(plan, "batch_file", lambda label, n: tmp_path / f"batch-{label}-{n}.md")
     monkeypatch.setattr(plan, "plan_of", lambda fleet, label: None)
-    kit = {"name": "switchboard-kit", "repo": "WilldanGroup/switchboard-kit", "main": "/kit/main", "dir": "/kit"}
+    kit = {"name": "switchboard-kit", "repo": "WrenleyGroup/switchboard-kit", "main": "/kit/main", "dir": "/kit"}
     # x1 was built where the runner that took b1's work reported switchboard-kit (plan.batch_unit_at)
     monkeypatch.setattr(plan, "batch_unit_at", lambda fleet, label, bolt, unit: {"label": label, "machine": "chuck-herdr-alpha",
-                                                                                 "stream": "wldn", "kit": kit})
+                                                                                 "stream": "wrnl", "kit": kit})
     acts = RaiseActs([reviewed(3, [("x1", "b1", "aaa1")])], refusals=["crit gave batch/3's session no link within 10 seconds"])
-    assert plan.raise_batch(FLEET, {"label": "wldn", "key": "batch/3", "group": "batches"}, acts) == "req_b3"
+    assert plan.raise_batch(FLEET, {"label": "wrnl", "key": "batch/3", "group": "batches"}, acts) == "req_b3"
     assert acts.sessions == ["batch/3", "batch/3"]
     card = next(a for t, a in acts.calls if t == "post_request")
     assert card["context"]["links"][0] == {"label": "Read batch 3", "url": RaiseActs.LINK}
@@ -431,7 +431,7 @@ def test_a_batch_whose_first_start_fails_and_second_opens_is_posted_with_its_lin
     assert "crew tries once more" in capsys.readouterr().err
 
 
-SUMMARY = """# Batch 3 of wldn
+SUMMARY = """# Batch 3 of wrnl
 
 ## x1 (swb-1)
 
@@ -448,7 +448,7 @@ None named.
 The atlas loads its maps once. The user sees them sooner.
 """
 UNITS = [("x1", "swb-1", "aaa1"), ("x10", "swb-1", "bbb1"), ("z1", "atl-1", "ccc1")]
-OWNER = "wldn-planner"
+OWNER = "wrnl-planner"
 
 
 class TestBatchFacts:
@@ -501,11 +501,11 @@ class TestBatchFacts:
 
 def test_the_rails_sweep_reckons_a_batch_on_the_drives_main_level_host():
     """review-batches "A batch is reckoned at the rail's sweep on the main level's host" (the-team-machinery-leaves): the
-    rail's sweep reckons each drive's batch once, on the host its main level runs on, wldn's on mac-studio, so a bolt
+    rail's sweep reckons each drive's batch once, on the host its main level runs on, wrnl's on mac-studio, so a bolt
     whose units have all merged reaches the planner with no agent waiting; another host, and a drive whose plan was
     not read, reckon none."""
-    found = [("wldn", None, None, PLAN), ("swancloud", None, None, None)]
-    assert plan.batch_reckoners(FLEET, found, "mac-studio") == ["wldn"]
+    found = [("wrnl", None, None, PLAN), ("swancloud", None, None, None)]
+    assert plan.batch_reckoners(FLEET, found, "mac-studio") == ["wrnl"]
     assert plan.batch_reckoners(FLEET, found, "chuck-herdr-alpha") == []
 
 
@@ -520,7 +520,7 @@ class TestTheFollowersReckoning:
         monkeypatch.setattr(plan.crew, "this_host", lambda: "mac-studio")
         monkeypatch.setattr(plan.crew, "tell", lambda fleet, name, text: self.told.append(name) or True)
         monkeypatch.setattr(plan.record, "emit", lambda label, act, on, **kw: self.emitted.append((act, kw.get("Units"))))
-        monkeypatch.setattr(plan, "state_of", lambda fleet, label: ("WilldanGroup/crew-state", f"{label}/main"))
+        monkeypatch.setattr(plan, "state_of", lambda fleet, label: ("WrenleyGroup/crew-state", f"{label}/main"))
 
         def tip_of(repo, ref, fresh=False):
             assert fresh, "the tell read the tip the command held, not the branch's"
@@ -536,8 +536,8 @@ class TestTheFollowersReckoning:
 
     @staticmethod
     def read(*entries, tip="a" * 40):
-        found = [("wldn", "WilldanGroup/crew-state", tip, PLAN)]
-        return found, {"found": found, "logs": {"wldn": list(entries)}, "unread": {"wldn": {}}, "sv": {}, "runs": {"wldn": ([], {})}}
+        found = [("wrnl", "WrenleyGroup/crew-state", tip, PLAN)]
+        return found, {"found": found, "logs": {"wrnl": list(entries)}, "unread": {"wrnl": {}}, "sv": {}, "runs": {"wrnl": ([], {})}}
 
     def test_its_read_tells_the_planner_once(self):
         """The crew-board spec, A batch made due by the hours: nothing moved, the last batch's hours have passed, and the
@@ -545,11 +545,11 @@ class TestTheFollowersReckoning:
         which is its read's; once its read holds the entry that tell wrote it tells nothing, and at the tip it told at
         it does not reckon again."""
         found, read = self.read(constructed("x1", "bbb1"))
-        assert plan.reckon_batches(FLEET, found, read) == {"wldn": True} and self.told == ["wldn-planner"]
-        assert self.emitted == [("batch.due", "x1:b1@bbb1")] and self.fetched == ["wldn/main"]
+        assert plan.reckon_batches(FLEET, found, read) == {"wrnl": True} and self.told == ["wrnl-planner"]
+        assert self.emitted == [("batch.due", "x1:b1@bbb1")] and self.fetched == ["wrnl/main"]
         found, read = self.read(constructed("x1", "bbb1"), told_entry(1, [("x1", "b1", "bbb1")]))
-        assert plan.reckon_batches(FLEET, found, read) == {} and self.told == ["wldn-planner"] and self.fetched == ["wldn/main"]
-        assert plan.reckon_batches(FLEET, found, read, skip={"wldn"}) == {} and self.told == ["wldn-planner"]
+        assert plan.reckon_batches(FLEET, found, read) == {} and self.told == ["wrnl-planner"] and self.fetched == ["wrnl/main"]
+        assert plan.reckon_batches(FLEET, found, read, skip={"wrnl"}) == {} and self.told == ["wrnl-planner"]
 
     def test_a_batch_delivered_between_the_read_and_the_tell_tells_nothing_and_the_next_due_change_is_told(self):
         """review-batches, "A batch delivered between the read and the tell" (signal
@@ -560,43 +560,43 @@ class TestTheFollowersReckoning:
         self.tip, self.at_tip = "b" * 40, [constructed("x1", "bbb1"), reviewed(1, [("x1", "b1", "bbb1")], 5)]
         assert plan.reckon_batches(FLEET, found, read) == {} and self.told == [] and self.emitted == []
         found, read = self.read(*self.at_tip, told_entry(6, units=["x1"]), constructed("x2", "ccc1", 10), tip="b" * 40)
-        assert plan.reckon_batches(FLEET, found, read) == {"wldn": True} and self.told == ["wldn-planner"]
+        assert plan.reckon_batches(FLEET, found, read) == {"wrnl": True} and self.told == ["wrnl-planner"]
         assert self.emitted == [("batch.due", "x2:b1@ccc1")]
 
     def test_a_tell_is_made_from_the_tip_when_the_batch_is_still_due_there(self):
         found, read = self.read(constructed("x1", "bbb1"))
         self.tip, self.at_tip = "b" * 40, [constructed("x1", "bbb1"), constructed("x2", "ccc1", 10)]
-        assert plan.reckon_batches(FLEET, found, read) == {"wldn": True}
+        assert plan.reckon_batches(FLEET, found, read) == {"wrnl": True}
         assert self.emitted == [("batch.due", "x1:b1@bbb1 x2:b1@ccc1")]
 
     def test_a_tip_that_cannot_be_read_tells_nothing_and_waits_for_the_tick(self, capsys):
         """review-batches, "The tip cannot be read": the reckoning answers that the planner was not told, so the
         follower reckons it again at its clock's next tick (batch_told)."""
         found, read = self.read(constructed("x1", "bbb1"))
-        self.tip = plan.Refusal("could not fetch wldn/main of WilldanGroup/crew-state over https: timed out")
-        assert plan.reckon_batches(FLEET, found, read) == {"wldn": False} and self.told == [] and self.emitted == []
-        assert "no batch told for wldn: could not fetch wldn/main of WilldanGroup/crew-state over https: timed out" in capsys.readouterr().err
-        assert plan.batch_told({"wldn": ("a" * 40, False)}, found, False) == {"wldn"}
+        self.tip = plan.Refusal("could not fetch wrnl/main of WrenleyGroup/crew-state over https: timed out")
+        assert plan.reckon_batches(FLEET, found, read) == {"wrnl": False} and self.told == [] and self.emitted == []
+        assert "no batch told for wrnl: could not fetch wrnl/main of WrenleyGroup/crew-state over https: timed out" in capsys.readouterr().err
+        assert plan.batch_told({"wrnl": ("a" * 40, False)}, found, False) == {"wrnl"}
 
 
 @pytest.mark.parametrize("told, tick, skip", [
-    ({"wldn": ("a" * 40, True)}, False, {"wldn"}), ({"wldn": ("a" * 40, True)}, True, {"wldn"}),
-    ({"wldn": ("b" * 40, True)}, False, set()), ({"wldn": ("a" * 40, False)}, False, {"wldn"}),
-    ({"wldn": ("a" * 40, False)}, True, set()), ({}, True, set())])
+    ({"wrnl": ("a" * 40, True)}, False, {"wrnl"}), ({"wrnl": ("a" * 40, True)}, True, {"wrnl"}),
+    ({"wrnl": ("b" * 40, True)}, False, set()), ({"wrnl": ("a" * 40, False)}, False, {"wrnl"}),
+    ({"wrnl": ("a" * 40, False)}, True, set()), ({}, True, set())])
 def test_a_drive_told_at_its_reads_tip_is_not_reckoned_again_and_one_whose_tell_failed_waits_for_the_tick(told, tick, skip):
     """The follower reckons at every refresh: a planner told is told once, and one not up is tried again once a minute,
     never at every refresh (a tell starts herdr)."""
-    assert plan.batch_told(told, [("wldn", "WilldanGroup/crew-state", "a" * 40, PLAN)], tick) == skip
+    assert plan.batch_told(told, [("wrnl", "WrenleyGroup/crew-state", "a" * 40, PLAN)], tick) == skip
 
 
 def test_a_reckoning_whose_record_could_not_be_read_tells_nothing_and_says_why(monkeypatch, capsys):
     monkeypatch.setattr(plan.crew, "this_host", lambda: "mac-studio")
     monkeypatch.setattr(plan.crew, "tell", lambda *a: pytest.fail("told on a record it could not read"))
-    found = [("wldn", "WilldanGroup/crew-state", "a" * 40, PLAN)]
-    monkeypatch.setattr(plan, "state_of", lambda fleet, label: ("WilldanGroup/crew-state", "wldn/main"))
-    read = {"found": found, "logs": {"wldn": []}, "unread": {"wldn": {"wldn/main": "it could not be fetched"}}, "sv": {}}
+    found = [("wrnl", "WrenleyGroup/crew-state", "a" * 40, PLAN)]
+    monkeypatch.setattr(plan, "state_of", lambda fleet, label: ("WrenleyGroup/crew-state", "wrnl/main"))
+    read = {"found": found, "logs": {"wrnl": []}, "unread": {"wrnl": {"wrnl/main": "it could not be fetched"}}, "sv": {}}
     assert plan.reckon_batches(FLEET, found, read) == {}
-    assert "no batch reckoned for wldn: crew can't tell which changes have been in a batch" in capsys.readouterr().err
+    assert "no batch reckoned for wrnl: crew can't tell which changes have been in a batch" in capsys.readouterr().err
 
 
 class TestCrossed:
@@ -678,19 +678,19 @@ from facts import FactsWrite  # noqa: E402
 
 DEMO = '{"name": "demo", "kind": "preview", "branch": "unit/x1", "revision": "abc1234"}'
 LAUNCH_X1 = plan.Rec("Request", runner.request_fields(1, "launch", "unit/x1", dict(
-    Repo="switchboard-kit", Kind="change", Name="x1", Base="bolt/b1", Priority=1, Intent="wldn/b1", Recipient="wldn/planner",
-    Brief="Build x1."), "2026-11-08T11:00:00Z", "wldn-dispatch"))
+    Repo="switchboard-kit", Kind="change", Name="x1", Base="bolt/b1", Priority=1, Intent="wrnl/b1", Recipient="wrnl/planner",
+    Brief="Build x1."), "2026-11-08T11:00:00Z", "wrnl-dispatch"))
 
 
 def line_ask(n, unit="x1", revision="abc1234", done=False):
     return plan.Rec("Request", runner.request_fields(n, "preview", f"unit/{unit}", runner.preview_fields(
-        "chuck-herdr-alpha", "switchboard-kit", f"unit/{unit}", revision, done), "2026-11-08T12:00:00Z", "wldn-planner"))
+        "chuck-herdr-alpha", "switchboard-kit", f"unit/{unit}", revision, done), "2026-11-08T12:00:00Z", "wrnl-planner"))
 
 
 def alpha(previews=""):
     files = {"runner.rec": plan.Plan(runner.RUNNER + "\nHost: chuck-herdr-alpha\nVersion: 0.6.0\nSince: 2026-11-08T11:00:00Z\n"),
              "previews.rec": plan.Plan(runner.PREVIEWS + previews)}
-    return {"chuck-herdr-alpha": runner.host_read("wldn", "chuck-herdr-alpha", "5" * 40, files, {})}
+    return {"chuck-herdr-alpha": runner.host_read("wrnl", "chuck-herdr-alpha", "5" * 40, files, {})}
 
 
 class LineActs(RaiseActs):
@@ -731,10 +731,10 @@ class TestBatchPreview:
     def where_and_writes(self, monkeypatch):
         """x1 and y1 built where the runner that took their bolts' work reported switchboard-kit; each plan write applied
         to requests.rec at a tip holding the acts' requests."""
-        kit = {"name": "switchboard-kit", "repo": "WilldanGroup/switchboard-kit", "main": "/kit/main", "dir": "/kit"}
+        kit = {"name": "switchboard-kit", "repo": "WrenleyGroup/switchboard-kit", "main": "/kit/main", "dir": "/kit"}
         monkeypatch.setattr(plan, "batch_unit_at", lambda fleet, label, bolt, unit: {"label": label, "machine": "chuck-herdr-alpha",
-                                                                                     "stream": "wldn", "kit": kit})
-        monkeypatch.setenv("CREW_AGENT", "wldn-planner")
+                                                                                     "stream": "wrnl", "kit": kit})
+        monkeypatch.setenv("CREW_AGENT", "wrnl-planner")
         self.writes = []
 
         def write(fleet, label, change, subject, act=None, on=(), fields=None, **more):
@@ -753,19 +753,19 @@ class TestBatchPreview:
         self.acts = LineActs([reviewed(3, [("x1", "b1", "aaa1")])], [LAUNCH_X1, line_ask(2)],
                              alpha(f"\nRequest: 2\nOutcome: refused\nWords: {words}\nAt: 2026-11-08T12:03:00Z\n"), [["code", [DEMO]]])
         facts = dict(n=3, previous=None, link=None, units=[dict(unit="x1", bolt="b1", subject="x", paragraph="X.")])
-        assert plan.batch_made(FLEET, "wldn", facts, self.acts) == {"2": "refused"}
+        assert plan.batch_made(FLEET, "wrnl", facts, self.acts) == {"2": "refused"}
         assert facts["units"][0]["up"]["demo"]["state"] == "refused"
         assert cards.made_said("x1", facts["units"][0]["made"], facts["units"][0]["up"]) == [
             f"- `code`: demo, preview, brought up from unit/x1 at abc1234; it could not be brought up: {words}"]
         facts = dict(n=3, previous=None, link=None, units=[dict(unit="x1", bolt="b1", subject="x", paragraph="X.")])
         self.acts.requests = [LAUNCH_X1]
-        assert plan.batch_made(FLEET, "wldn", facts, self.acts) == {} and facts["units"][0]["up"] == {}
+        assert plan.batch_made(FLEET, "wrnl", facts, self.acts) == {} and facts["units"][0]["up"] == {}
 
     def test_the_close_writes_the_dones_of_its_units_standing_asks(self, capsys):
         self.acts = LineActs([reviewed(3, [("x1", "b1", "aaa1")]),
                               {"Act": "card.post", "Key": "batch/3", "By": OWNER, "Card": "req_b3", "On": ["batch/3"]}],
                              [LAUNCH_X1, line_ask(2)])
-        assert plan.row_card_close(FLEET, "wldn", OWNER, "batch/3", reason="the batch was read", acts=self.acts) == "req_b3"
+        assert plan.row_card_close(FLEET, "wrnl", OWNER, "batch/3", reason="the batch was read", acts=self.acts) == "req_b3"
         assert [(w["subject"], w["fields"], w["requests"]) for w in self.writes] == [
             ("plan(card): preview of x1 put away from batch/3", {"Key": "batch/3", "State": "done"}, [("unit/x1", "abc1234", "yes")])]
         assert "card batch/3: put away x1's preview of abc1234 on chuck-herdr-alpha" in capsys.readouterr().out
@@ -775,5 +775,5 @@ class TestBatchPreview:
                               {"Act": "card.post", "Key": "batch/3", "By": OWNER, "Card": "req_b3", "On": ["batch/3"]},
                               {"Act": "card.post", "Key": "batch/4", "By": OWNER, "Card": "req_b4", "On": ["batch/4"]}],
                              [LAUNCH_X1, line_ask(2)])
-        plan.row_card_close(FLEET, "wldn", OWNER, "batch/3", reason="the batch was read", acts=self.acts)
+        plan.row_card_close(FLEET, "wrnl", OWNER, "batch/3", reason="the batch was read", acts=self.acts)
         assert self.writes == []

@@ -91,7 +91,7 @@ Entries SHALL be recutils records in `~/.local/state/crew/<label>/runs/<host>/<d
 `crew events [--label <label>] [--about <object>] [--since <time>] [--json]` SHALL read the run record of every host where the partition's teams, main level and operator sessions run, one call per host, and print the entries in time order. A host that does not answer SHALL be named and the others shown.
 
 #### Scenario: Two hosts
-- **WHEN** `crew events --label wldn` runs on mac-studio while wldn's teams run on the box
+- **WHEN** `crew events --label wrnl` runs on mac-studio while wrnl's teams run on the box
 - **THEN** the box's entries and mac-studio's are printed together in time order
 
 #### Scenario: A host is asleep
@@ -106,7 +106,7 @@ Entries SHALL be recutils records in `~/.local/state/crew/<label>/runs/<host>/<d
 `crew events --follow` SHALL print each entry of the partition, from every host it can reach, as it is appended, one line per entry, until it is interrupted.
 
 #### Scenario: Following a bolt team
-- **WHEN** `crew events --follow --label wldn` is running and a conductor starts a stage on the box
+- **WHEN** `crew events --follow --label wrnl` is running and a conductor starts a stage on the box
 - **THEN** that entry's line appears without the command being run again
 
 ### Requirement: One object's history is read from the entries alone

@@ -8,7 +8,7 @@ The design agent ruled where that work goes (crew 42b5fc1d, `state.4`'s reading 
 
 ## What Changes
 
-- `crew console up <label>` opens the console workspace with a shell tab alone, crew on its path. It opens the `flow`, `rail` or `board` tab only when the user names it (`crew console up wldn rail`), each opened as it is today. A tab already open is kept by every later `crew console up`, named or not, and a tab whose pane a restart left a bare shell runs its command again, as today. A tab the user closed stays closed.
+- `crew console up <label>` opens the console workspace with a shell tab alone, crew on its path. It opens the `flow`, `rail` or `board` tab only when the user names it (`crew console up wrnl rail`), each opened as it is today. A tab already open is kept by every later `crew console up`, named or not, and a tab whose pane a restart left a bare shell runs its command again, as today. A tab the user closed stays closed.
 - The console's own choice: while no host job runs the follower, `crew console up` also opens the rail tab, since that tab is then the host's follower; while one does, it opens nothing the user did not name.
 - A new headless follower, `crew _follow`, the command swancloud's host job runs: every 30 seconds and on each run-record entry, for every partition with an operator session on the host, it does what the rail tab's refresh does today (one read, card sessions swept, the board's frame and the agents' views written, due restarts handed out) and also writes the rail's text as a frame of its own.
 - One follower per host: whoever follows holds the host's follower lock for as long as it runs and says on it whether it is the host's job or a rail tab. A second follower waits for the lock rather than reading too.

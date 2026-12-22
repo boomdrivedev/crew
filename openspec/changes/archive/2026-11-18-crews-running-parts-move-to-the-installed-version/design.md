@@ -78,7 +78,7 @@ A look costs file reads alone while the install has not moved: the path walk of 
 
 ### Decision 3: a move starts the process again in its own process
 
-`crew.move_here(argv, moved_to)` is the act. It runs `os.execvpe` on `bash <installed command> <argv>`, where `argv` is the process's own arguments after its module: `_board wldn`, `_rail wldn`, or `events --follow --label wldn`. The environment carries `CREW_MOVED_TO`, the installed commit it moved for, and whatever the process hands on (Decision 5). This is the follower's own way of starting again (`Follower.again`), made one act for every lasting process.
+`crew.move_here(argv, moved_to)` is the act. It runs `os.execvpe` on `bash <installed command> <argv>`, where `argv` is the process's own arguments after its module: `_board wrnl`, `_rail wrnl`, or `events --follow --label wrnl`. The environment carries `CREW_MOVED_TO`, the installed commit it moved for, and whatever the process hands on (Decision 5). This is the follower's own way of starting again (`Follower.again`), made one act for every lasting process.
 
 The process keeps its id through the exec. So the console still reads the tab's pane as running crew's command (`crew.tab_holds`), and a SIGUSR1 sent to it still reaches it. Where the exec fails, the process says so once on its standard error and runs on as it is.
 
@@ -194,7 +194,7 @@ Cases in `tests/py/test_board.py`, class `TestMoves`, with `os.execvpe` monkeypa
 
 **2.1** `plugin/lib/board.py` `follow` (the board tab): read `started = crew.started_commit()` once before the loop. After each draw, `what, installed = crew.lasting_look(started)`: on `"move"` call `crew.move_here(sys.argv[1:], installed)`; on `"stuck"` print once that the tab runs on as it is. Leave `--once` alone: it draws once and moves nothing.
 
-Case in `tests/py/test_board.py`, `TestMoves::test_a_board_tab_moves_after_its_first_draw`: a board tab whose started commit differs from the installed one starts again as `["bash", <installed>, "_board", "wldn"]` after its first draw, and one stuck for the installed commit says so once and draws on. Use `time.sleep` patched to raise after the first second, as `TestEvents` does for the flow.
+Case in `tests/py/test_board.py`, `TestMoves::test_a_board_tab_moves_after_its_first_draw`: a board tab whose started commit differs from the installed one starts again as `["bash", <installed>, "_board", "wrnl"]` after its first draw, and one stuck for the installed commit says so once and draws on. Use `time.sleep` patched to raise after the first second, as `TestEvents` does for the flow.
 
 **2.2** `plugin/lib/board.py`:
 
@@ -225,7 +225,7 @@ The check is the whole class, so every case of `again` in it runs.
 Cases in `tests/py/test_record.py`, class `TestEvents`, with `plan` patched as `test_a_follows_start_fetches_nothing_the_hosts_follower_fetches` does:
 
 - `handed` reads a good value and gives None for each bad shape;
-- a follow handed wldn's tip T prints, at the branch's tip U, the entries U holds that T does not, and nothing T holds;
+- a follow handed wrnl's tip T prints, at the branch's tip U, the entries U holds that T does not, and nothing T holds;
 - a follow handed an unreadable tip says so once and prints nothing at its first read;
 - a follow that moves hands on its day and the tips it printed to, in `move_here`'s env.
 

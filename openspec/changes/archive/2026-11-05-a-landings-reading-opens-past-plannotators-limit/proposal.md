@@ -2,7 +2,7 @@
 
 ## Why
 
-On 2026-11-06 at 03:12Z on chuck-herdr-alpha, switchboard-kit's bolt `a-deploy-row-follows-its-stack-to-the-end` was proven and stood on wldn's landings card with no reading. Its reading would not open, and `crew card session` refused it again with the same words from Plannotator: "File too large to annotate (max 2MB): /home/chuck/.local/state/crew/cards/wldn/land/a-deploy-row-follows-its-stack-to-the-end/df72a7f/11-a-deploy-row-follows-its-stack-to-the-end-diff.txt" (signals wldn 2026-11-06-swb-4-conductor-8fde2fb6/01, relayed as swancloud 2026-11-06-swancloud-operator-e8f1eb96/01). The bolt can land without it, but the user reads a landing's reading before they tick it.
+On 2026-11-06 at 03:12Z on chuck-herdr-alpha, switchboard-kit's bolt `a-deploy-row-follows-its-stack-to-the-end` was proven and stood on wrnl's landings card with no reading. Its reading would not open, and `crew card session` refused it again with the same words from Plannotator: "File too large to annotate (max 2MB): /home/chuck/.local/state/crew/cards/wrnl/land/a-deploy-row-follows-its-stack-to-the-end/df72a7f/11-a-deploy-row-follows-its-stack-to-the-end-diff.txt" (signals wrnl 2026-11-06-swb-4-conductor-8fde2fb6/01, relayed as swancloud 2026-11-06-swancloud-operator-e8f1eb96/01). The bolt can land without it, but the user reads a landing's reading before they tick it.
 
 crew writes a bolt's whole diff against main into one text file. Plannotator 0.28.48 refuses any file of more than 2 MiB, and with it the whole review that names it. So any bolt whose diff passes 2 MiB has no reading.
 

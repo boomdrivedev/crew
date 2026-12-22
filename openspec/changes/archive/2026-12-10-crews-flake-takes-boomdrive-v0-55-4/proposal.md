@@ -2,7 +2,7 @@
 
 ## Why
 
-crew's flake pins Boomdrive v0.55.3, so `boomdrive-crew` gives a crew host that release's Flume, v0.51.0, whose held start on Linux finds `systemd-run` in place of the agent's program, so Willdan's Linux box starts no agent. Boomdrive v0.55.4 (`74977d7d`, 2026-12-10) is v0.55.3 with Flume v0.51.1 (`b3b3c00c`), which carries that fix and the one by which `flume confirm` takes every key `flume inbox` gives. Every other tool stays: boom v0.39.0, millpond v0.2.0, sluice v0.122.0, timber v0.12.0, herdr v0.9.5 and headwater v0.4.0. Flume's store schema is the one production's pins name (boomdrive-cloud `d33018ac`). `crew-flake`'s requirement names `v0.55.3`.
+crew's flake pins Boomdrive v0.55.3, so `boomdrive-crew` gives a crew host that release's Flume, v0.51.0, whose held start on Linux finds `systemd-run` in place of the agent's program, so a client's Linux machine starts no agent. Boomdrive v0.55.4 (`74977d7d`, 2026-12-10) is v0.55.3 with Flume v0.51.1 (`b3b3c00c`), which carries that fix and the one by which `flume confirm` takes every key `flume inbox` gives. Every other tool stays: boom v0.39.0, millpond v0.2.0, sluice v0.122.0, timber v0.12.0, herdr v0.9.5 and headwater v0.4.0. Flume's store schema is the one production's pins name (boomdrive-cloud `d33018ac`). `crew-flake`'s requirement names `v0.55.3`.
 
 ## What Changes
 

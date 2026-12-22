@@ -4,7 +4,7 @@
 The planner, main-level ops and the design agent MAY post a card for a question of their own through Pending You's own tools in their session, under an idempotency key of their own that is no row's, shaped as they see fit. The operator agent SHALL post none, the user being in its pane.
 
 #### Scenario: The planner asks
-- **WHEN** wldn-planner calls `post_request` with the key `ask/wldn-planner/hold-the-macs` and three options
+- **WHEN** wrnl-planner calls `post_request` with the key `ask/wrnl-planner/hold-the-macs` and three options
 - **THEN** the call goes through, and the run record has a `card.post` entry on the planner with that key and the card's id
 
 #### Scenario: A question with a words answer
@@ -15,11 +15,11 @@ The planner, main-level ops and the design agent MAY post a card for a question 
 crew SHALL refuse a post, change or close from any role but the three, naming them, and a crew agent's own post, change or close under a row's key or of a row's card, naming the card as crew's; it SHALL refuse nothing else of a question's form. A post's key SHALL be judged by its form alone, with or without `:<n>` or the fill of a short key; a change's or a close's, which carries a request id, by the card this host's run record holds under that id, crew's raises and the agents' own posts alike.
 
 #### Scenario: An agent posts a landing card by hand
-- **WHEN** wldn-ops calls `post_request` with the key `land/y`
+- **WHEN** wrnl-ops calls `post_request` with the key `land/y`
 - **THEN** the call is refused, saying the landing card is crew's and is raised when the bolt reads proven
 
 #### Scenario: An agent posts under a row's key as crew sends it
-- **WHEN** wldn-ops calls `post_request` with the key `land/b1_`, or wldn-planner with `batch/7_` or `batch/7:2`
+- **WHEN** wrnl-ops calls `post_request` with the key `land/b1_`, or wrnl-planner with `batch/7_` or `batch/7:2`
 - **THEN** the call is refused, saying the card is crew's
 
 ### Requirement: A row forecast to conflict with main takes main first until a fix takes main in

@@ -13,7 +13,7 @@ import plan
 # ------------------------------------------------------------------------------------------------- crew bolts
 
 BOX = "chuck-herdr-alpha"
-FLEET = {"drives": {"wldn": {"label": "wldn", "machine": BOX, "unit_kind": "change"}},
+FLEET = {"drives": {"wrnl": {"label": "wrnl", "machine": BOX, "unit_kind": "change"}},
          "hosts": {BOX: {"ssh": BOX, "kind": "nixos"}}}
 
 
@@ -24,25 +24,25 @@ def here(monkeypatch):
 
 
 def bolts(at="code", carries=None, logs=None):
-    """crew bolts of wldn's plan, its bolt y started and its work launched, taken by the runner on the box, which keeps
+    """crew bolts of wrnl's plan, its bolt y started and its work launched, taken by the runner on the box, which keeps
     switchboard-kit in /kit/main, its base place live with no land asked and a's place at the Flume 0.3.6 status fixture
     named (tests/py/flume-0.3.6/<at>.json),
-    the kit read as the gather reads it, with no queue of sluice's, and wldn's run record the entries logs gives."""
+    the kit read as the gather reads it, with no queue of sluice's, and wrnl's run record the entries logs gives."""
     from facts import FactsWrite, ran
     import runner
     w = FactsWrite(plan_text(bolts=[("y", "switchboard-kit", "swb-1")],
                              units=[("a", "switchboard-kit", "y", []), ("b", "switchboard-kit", "y", []), ("bump", "switchboard-kit", "y", [], "chore")]))
-    act, work, given = runner.bolt_launch(w.plan, "y", "wldn", runner.FIRST)  # y's base place, request 1, as a start launches it
+    act, work, given = runner.bolt_launch(w.plan, "y", "wrnl", runner.FIRST)  # y's base place, request 1, as a start launches it
     plan.request(w, act, work, **given)
     plan.reach_places(FLEET, w, "y")
     requests = plan.Plan(w.files.get("requests.rec") or runner.REQUESTS).recs("Request")
     kit = {"ok": True, "main": [], "fixes": [], "places": {}, "bolts": {"y": {"exists": True, "head": "d" * 40, "changes": [],
                                                                          **({"carries": carries} if carries else {})}}}
     sv = {BOX: {"ok": True, "kits": {"/kit/main": kit}}}
-    return plan.bolts_data(FLEET, ["wldn"], [("wldn", "WilldanGroup/crew-state", "abcdef1" + "0" * 33, w.plan)], sv, {},
-                           runs={"wldn": (requests, ran({1: "flume-0.17.0/bolt-submitted", 2: at}, host=BOX, label="wldn",
-                                                         repository="/kit/main", keeps=("WilldanGroup/switchboard-kit",)))},
-                           logs={"wldn": logs} if logs is not None else None)
+    return plan.bolts_data(FLEET, ["wrnl"], [("wrnl", "WrenleyGroup/crew-state", "abcdef1" + "0" * 33, w.plan)], sv, {},
+                           runs={"wrnl": (requests, ran({1: "flume-0.17.0/bolt-submitted", 2: at}, host=BOX, label="wrnl",
+                                                         repository="/kit/main", keeps=("WrenleyGroup/switchboard-kit",)))},
+                           logs={"wrnl": logs} if logs is not None else None)
 
 
 def held(d):
@@ -76,7 +76,7 @@ def test_crew_bolts_shows_a_merge_under_test_on_its_line_and_the_landing_on_the_
     assert not any("submission" in x for x in b["units"] + b["fixes"]) and "submissions_error" not in b
     assert b["landing"] == {"outcome": "none"}  # its base place live with no land asked, as the runner reports it
     out = plan.bolts_text(d).splitlines()
-    assert out[1] == f"y  switchboard-kit  @ {BOX}, in Flume stream wldn  active  landing queued as #355"
+    assert out[1] == f"y  switchboard-kit  @ {BOX}, in Flume stream wrnl  active  landing queued as #355"
     assert A_LINE in out
 
 
@@ -91,7 +91,7 @@ def test_sluices_record_cant_be_read_and_nothing_is_said_of_it():
     """bolt-teams "sluice's record can't be read": the kit's read carries nothing of sluice's queue, and none is asked;
     a's line still says its submission from the runner, and the head line says nothing of the queue."""
     out = plan.bolts_text(bolts(at="submitted")).splitlines()
-    assert out[1] == f"y  switchboard-kit  @ {BOX}, in Flume stream wldn  active"
+    assert out[1] == f"y  switchboard-kit  @ {BOX}, in Flume stream wrnl  active"
     assert A_LINE in out and not any("can't be read" in line for line in out)
 
 

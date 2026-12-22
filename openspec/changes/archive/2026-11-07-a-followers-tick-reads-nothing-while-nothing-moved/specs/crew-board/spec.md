@@ -5,10 +5,10 @@ Before it reads, the host's follower SHALL check whether anything the refresh ac
 
 #### Scenario: An idle host
 - **WHEN** the host's follower on mac-studio ticks, every card it acts on answered at an earlier ask, and nothing it read has moved since its last refresh
-- **THEN** it fetches each repository once and starts no other process: no git besides, no gather, no ssh, no sluice, no Pending You bridge, no herdr and no portless; it asks the box nothing, and writes wldn's frames again from its last read, each saying the time of this refresh
+- **THEN** it fetches each repository once and starts no other process: no git besides, no gather, no ssh, no sluice, no Pending You bridge, no herdr and no portless; it asks the box nothing, and writes wrnl's frames again from its last read, each saying the time of this refresh
 
 #### Scenario: The box asked when something there could have moved
-- **WHEN** the box runs wldn's runner and holds a kit of wldn's, and the box's runner reports, or wldn's branch moves, or the watch of the kit on the box prints a new line
+- **WHEN** the box runs wrnl's runner and holds a kit of wrnl's, and the box's runner reports, or wrnl's branch moves, or the watch of the kit on the box prints a new line
 - **THEN** the follower's next refresh asks the box for its kits' and readings' stamps in one ssh, and the refresh after it, with nothing moved since, asks the box nothing
 
 #### Scenario: A partition with nothing on the box moves
@@ -24,8 +24,8 @@ Before it reads, the host's follower SHALL check whether anything the refresh ac
 - **THEN** it does not take the kit as unmoved: it reads again what rests on the box, names the box as it does today, and asks the box again at its next refresh
 
 #### Scenario: A runner's report
-- **WHEN** the box's runner pushes a report of the places it runs to its branch, and wldn's own branch does not move
-- **THEN** the follower's next refresh after its clock's fetch brings it reads wldn again at its tips, and gathers no kit whose stamp did not move
+- **WHEN** the box's runner pushes a report of the places it runs to its branch, and wrnl's own branch does not move
+- **THEN** the follower's next refresh after its clock's fetch brings it reads wrnl again at its tips, and gathers no kit whose stamp did not move
 
 #### Scenario: A reading sent back
 - **WHEN** the user sends back a batch's reading on mac-studio, and plannotator writes its result into the card's readings folder there, with nothing else moved
@@ -43,7 +43,7 @@ Before it reads, the host's follower SHALL check whether anything the refresh ac
 The host's follower SHALL fetch once a minute on its own clock, never faster, each repository it reads once, carrying every branch it reads of that repository in the one fetch: each partition's state branch with its runners' branches, and its blueprints main. It SHALL never fetch because an entry arrived. A branch a repository does not have yet SHALL cost that repository's fetch no more than one fetch again without it. Between its clock's ticks it SHALL look at this host's caches with no process, refreshing within a few seconds when a write on this host moves one; it SHALL start no `crew events --follow` to wake on.
 
 #### Scenario: An entry from another host
-- **WHEN** a place's runner on the box reports, or an agent on the box writes an entry, and wldn's branch gains it
+- **WHEN** a place's runner on the box reports, or an agent on the box writes an entry, and wrnl's branch gains it
 - **THEN** mac-studio's follower shows it at its clock's next fetch, within a minute, and fetched nothing in between
 
 #### Scenario: Two partitions in one state repository
@@ -58,7 +58,7 @@ The host's follower SHALL fetch once a minute on its own clock, never faster, ea
 The host's follower SHALL ask Pending You about the cards its sweep acts on, and herdr about their askers' panes, only at its clock's tick, in one bridge, and only when something there could have moved: a card or asker its last ask did not answer for, a last ask whose bridge failed or whose listing could not read an asker, or ten minutes since its last ask. It SHALL ask nothing when there is no card or asker to ask about. Its sweeps between asks SHALL judge the cards as the last ask answered, and a card its last sweep left SHALL count the cards as moved at the next ask, not at every tick.
 
 #### Scenario: A card lost between ticks
-- **WHEN** Pending You no longer finds wldn's card for proposal 4, whose row is still on the rail, and nothing else moves
+- **WHEN** Pending You no longer finds wrnl's card for proposal 4, whose row is still on the rail, and nothing else moves
 - **THEN** the follower asks Pending You nothing until its next ask, within ten minutes, and then takes the cards as moved and its card sweep posts the card again
 
 #### Scenario: No card to ask about
@@ -116,5 +116,5 @@ At a tick of its clock that asks a host (the requirement *A refresh after nothin
 - **THEN** at the follower's next ask, within ten minutes, herdr's listing shows the pane empty, and the card sweep withdraws the question, naming the asker
 
 #### Scenario: A batch made due by the hours
-- **WHEN** wldn's last batch was delivered as many hours ago as its setting, one change is due, and nothing moves
-- **THEN** the follower's next refresh tells wldn's planner the batch is due, reading nothing to find it, and the refresh after reads the entry and tells nothing again
+- **WHEN** wrnl's last batch was delivered as many hours ago as its setting, one change is due, and nothing moves
+- **THEN** the follower's next refresh tells wrnl's planner the batch is due, reading nothing to find it, and the refresh after reads the entry and tells nothing again

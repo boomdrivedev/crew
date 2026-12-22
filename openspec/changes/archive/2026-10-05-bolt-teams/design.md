@@ -44,11 +44,11 @@ The write path runs in crew's own bare cache of the repo, `~/.cache/crew/git/<ow
 ```json
 { "version": 2,
   "partitions": [
-    { "label": "wldn", "partition": "clients/willdan", "blueprints": ["WilldanGroup/willdan-blueprints"],
-      "machine": "chuck-herdr-alpha", "session": "wldn-2" } ],
+    { "label": "wrnl", "partition": "clients/wrenley", "blueprints": ["WrenleyGroup/wrenley-blueprints"],
+      "machine": "chuck-herdr-alpha", "session": "wrnl-2" } ],
   "teams": [
-    { "name": "swb-1", "system": "Switchboard", "machine": "chuck-herdr-alpha", "session": "wldn-1",
-      "units": 4, "repos": ["switchboard-kit", "willdan-blueprints"] } ] }
+    { "name": "swb-1", "system": "Switchboard", "machine": "chuck-herdr-alpha", "session": "wrnl-1",
+      "units": 4, "repos": ["switchboard-kit", "wrenley-blueprints"] } ] }
 ```
 - **A team's partition** is its session's partition in `herdr-hosts.json`, so the team does not repeat it.
 - **A partition's `blueprints`** are GitHub `owner/name`, since afterthought/blueprints and agentplot/blueprints share a name. The first is the partition's default: its signals and elaboration go there.
@@ -164,7 +164,7 @@ The team's ops proves the bolt. The main-level ops merges it into main on the us
 
 1. Build this change on a `bolt-teams` branch of crew, in its own worktree. The main checkout, which every session loads, keeps today's crew.
 2. In the blueprints repos:
-   - willdan-blueprints: add `route` to the `Move` enum and the README, say that work reaches the plan through a route, and add the `merge=union` line;
+   - wrenley-blueprints: add `route` to the `Move` enum and the README, say that work reaches the plan through a route, and add the `merge=union` line;
    - afterthought/blueprints, which is new and needs the user's go to create, and agentplot/blueprints, which has no signals yet: a `signals/` scaffold (a README, `moves.rec` with `route` in its `Move` enum, the `.gitattributes` line), written from flywheel-next's capture and signal model;
    - create the `plan/<label>` branches with `crew plan init`.
 3. swancloud's one deploy writes `teams.json` version 2 and puts recutils on every host.
@@ -175,4 +175,4 @@ Rollback: revert crew's main to the commit before the merge. `teams.json` versio
 
 ## Open Questions
 
-(none) The main levels run in `wldn-2` on chuck-herdr-alpha, `madswan-1` on mac-studio and `swancloud-1` on mac-studio, written by swancloud in `lib/crew-teams.nix`.
+(none) The main levels run in `wrnl-2` on chuck-herdr-alpha, `madswan-1` on mac-studio and `swancloud-1` on mac-studio, written by swancloud in `lib/crew-teams.nix`.

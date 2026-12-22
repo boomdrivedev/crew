@@ -67,8 +67,8 @@ A change on a card in the name of a role that runs as its kind, the user's answe
 - **THEN** the host's follower, told by Pending You's notice, writes one ask of ops naming the card's request, and reads nothing of the card
 
 #### Scenario: A standing agent's card
-- **WHEN** Pending You's notice names an answer on a card in wldn-planner's name, and wldn's planner stands
-- **THEN** the follower writes no ask, and the card's answer wakes wldn-planner as today
+- **WHEN** Pending You's notice names an answer on a card in wrnl-planner's name, and wrnl's planner stands
+- **THEN** the follower writes no ask, and the card's answer wakes wrnl-planner as today
 
 ### Requirement: The follower hears Pending You's notice while a role here runs as its kind
 The host's follower SHALL run Pending You's notice of changes on the host's cards, `pendingyou watch`, while a drive whose main level runs on its host runs a role as its kind, and only then.
@@ -85,8 +85,8 @@ The host's follower SHALL run Pending You's notice of changes on the host's card
 For a role its drive does not run as its kind, no tell, notice, send, capture, landing, card's answer, opening or batch SHALL write an ask: each SHALL do what it does today.
 
 #### Scenario: A role still standing
-- **WHEN** wldn's planner stands, and `crew tell wldn-planner "<text>"` runs
-- **THEN** the text is typed into wldn-planner's pane as today, and no ask is written
+- **WHEN** wrnl's planner stands, and `crew tell wrnl-planner "<text>"` runs
+- **THEN** the text is typed into wrnl-planner's pane as today, and no ask is written
 
 ### Requirement: A tell finds a standing agent of the role first
 A tell to a role its drive runs as its kind SHALL be typed into a standing agent of it that is still up, as a tell is today, and written as an ask only once crew has read that none is up. When crew cannot read whether one is up, the tell SHALL refuse, naming what it could not read, and write nothing.
@@ -234,8 +234,8 @@ A turn that took an open ask SHALL greet the user in its pane and keep the conve
 A role record SHALL name the model and the effort of the role's definition after the teams file's `roles.<role>` override, the runner's launch SHALL pass the model, and the kinds file SHALL name neither.
 
 #### Scenario: An override
-- **WHEN** wldn's teams entry sets `roles.planner.model` and wldn's planner runs as its kind
-- **THEN** wldn's planner's role record names that model, and madswan's names the definition's
+- **WHEN** wrnl's teams entry sets `roles.planner.model` and wrnl's planner runs as its kind
+- **THEN** wrnl's planner's role record names that model, and madswan's names the definition's
 
 ### Requirement: Main-level ops's run lands nothing
 Main-level ops's run SHALL land, submit and wait on nothing for a bolt or a fix of main: the user's send of a row on a kit's landings card is carried to the runner by crew's own act, whether or not a run of ops stands (record 0056 point 5), and each landing's end SHALL reach ops's next run only as the ask crew's read of the runner's report writes for it. Ops's brief, for a drive that runs ops as its kind, SHALL say so in its turn's words and SHALL name no `crew bolt submit`.

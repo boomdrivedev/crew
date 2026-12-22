@@ -89,7 +89,7 @@ None. A kit with no remove hooks sees nothing new. The first read on a host afte
 
 Once the bolt has landed and every host has pulled:
 
-1. On wldn's box (chuck-herdr-alpha), crew's forwarded commands find wt: `ssh -o BatchMode=yes chuck-herdr-alpha 'command -v wt && wt --version'` names a wt that has `remove --no-delete-branch --format json` (0.80.0 does).
+1. On wrnl's box (chuck-herdr-alpha), crew's forwarded commands find wt: `ssh -o BatchMode=yes chuck-herdr-alpha 'command -v wt && wt --version'` names a wt that has `remove --no-delete-branch --format json` (0.80.0 does).
 2. On the box, switchboard-kit's remove hooks are approved for the user: `wt -C <switchboard-kit main> hook show` lists `pre-remove`, and the user's approvals cover them (or the user runs `wt config approvals add` in switchboard-kit's main).
 3. The next swb fix or unit to merge on the box: after its conductor's next `crew status`, its place is gone, its ministack is down and its Frontegg Development objects are gone, as switchboard-kit's pre-remove hook says.
 4. On mac-studio, the next crw unit to merge has no place left after its conductor's next `crew status`, with no approval asked (crew's kit has merge hooks only).

@@ -4,7 +4,7 @@
 With `services.crew.enable`, the module SHALL write crew's teams file from `services.crew.settings`, each key named as the file names it: `partitions`; `repositories`, where the host gives its kept repositories; and `version`, which the module SHALL set to the version `plugin/lib/crew.py` reads and which no host SHALL set. The file SHALL be the settings as JSON with every unset key left out, so that for the same partitions and repositories it holds the same bytes the fleet's writer gives.
 
 #### Scenario: deneb's partitions
-- **WHEN** `services.crew.settings.partitions` lists afterthought, agentplot and madswan on deneb and wldn on chuck-herdr-alpha, with its planner in `wldn-1`, as deneb's teams file held them on 2026-11-07
+- **WHEN** `services.crew.settings.partitions` lists afterthought, agentplot and madswan on deneb and wrnl on chuck-herdr-alpha, with its planner in `wrnl-1`, as deneb's teams file held them on 2026-11-07
 - **THEN** the module's file holds, byte for byte, `nix/tests/files/deneb.json`, the bytes of deneb's `~/.config/crew/teams.json` read that day, and a partition that gives no `roles` has no `roles` key, and the file has no `repositories` key
 
 #### Scenario: A runner host's kept repositories
@@ -13,7 +13,7 @@ With `services.crew.enable`, the module SHALL write crew's teams file from `serv
 
 #### Scenario: crew reads the file the module writes
 - **WHEN** crew loads `nix/tests/files/deneb.json` as its teams file, beside a hosts file naming those sessions
-- **THEN** it loads four partitions, afterthought, agentplot, madswan and wldn, wldn's planner and reviewer in `wldn-1`, and every role of every partition standing
+- **THEN** it loads four partitions, afterthought, agentplot, madswan and wrnl, wrnl's planner and reviewer in `wrnl-1`, and every role of every partition standing
 
 #### Scenario: crew reads the kept repositories the module writes
 - **WHEN** crew loads `nix/tests/files/runner.json` as its teams file on deneb, beside the same hosts file

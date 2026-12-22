@@ -9,9 +9,9 @@
 ### Requirement: A drive's state is one branch of its state repository
 Each drive SHALL name one state repository in the teams file, as `state`. The drive SHALL keep its state as files on the branch `<label>/main` of that repository. The branch SHALL hold no other drive's files and SHALL share no history with another drive's branch.
 
-#### Scenario: Willdan's drive
-- **WHEN** the `wldn` drive names `WilldanGroup/crew-state` as its state repository
-- **THEN** its plan, moves and run record are files on the branch `wldn/main` of that repository
+#### Scenario: Wrenley's drive
+- **WHEN** the `wrnl` drive names `WrenleyGroup/crew-state` as its state repository
+- **THEN** its plan, moves and run record are files on the branch `wrnl/main` of that repository
 
 #### Scenario: Two drives of one organisation
 - **WHEN** `madswan` and `swancloud` both name `afterthought/crew-state`
@@ -20,9 +20,9 @@ Each drive SHALL name one state repository in the teams file, as `state`. The dr
 ### Requirement: A drive's branch is created, and adopts what it had
 `crew state init <label>` SHALL create `<label>/main` in the drive's state repository with an empty plan and an empty moves file. Where a blueprints repo of the drive holds `plan/<label>`, the branch SHALL start from that plan's history, and the moves in the first blueprints repo's `signals/moves.rec` SHALL be copied with the commit they were read at. Run again, it SHALL change nothing.
 
-#### Scenario: Willdan's plan is adopted
-- **WHEN** `crew state init wldn` runs while willdan-blueprints holds `plan/wldn` and two moves
-- **THEN** `wldn/main` holds the same bolts and units, its history reaches back to the plan's first commit, and `moves.rec` holds both moves
+#### Scenario: Wrenley's plan is adopted
+- **WHEN** `crew state init wrnl` runs while wrenley-blueprints holds `plan/wrnl` and two moves
+- **THEN** `wrnl/main` holds the same bolts and units, its history reaches back to the plan's first commit, and `moves.rec` holds both moves
 
 #### Scenario: A drive with two plans
 - **WHEN** `crew state init madswan` runs while afterthought/blueprints and agentplot/blueprints each hold `plan/madswan`
@@ -33,7 +33,7 @@ Each drive SHALL name one state repository in the teams file, as `state`. The dr
 - **THEN** init is refused, naming it, and nothing is written
 
 #### Scenario: Run twice
-- **WHEN** `crew state init wldn` runs again
+- **WHEN** `crew state init wrnl` runs again
 - **THEN** nothing is written, and it says the branch exists and at which commit
 
 ### Requirement: crew reads each host's runner from that runner's own branch
@@ -101,8 +101,8 @@ That work SHALL be done in the checkout the drive's main-level host keeps of the
 - **THEN** weir is a kit deneb keeps, at the file's `checkout` and `dir`
 
 #### Scenario: Another host's kit
-- **WHEN** crew runs on deneb, its teams file names `WilldanGroup/atlas-kit`, and wldn's main level runs on chuck-herdr-alpha, whose spaces keep atlas-kit at `/workspace`
-- **THEN** wldn's atlas-kit is read in `/workspace/atlas-kit/main` on chuck-herdr-alpha, since deneb's file names deneb's repositories alone
+- **WHEN** crew runs on deneb, its teams file names `WrenleyGroup/atlas-kit`, and wrnl's main level runs on chuck-herdr-alpha, whose spaces keep atlas-kit at `/workspace`
+- **THEN** wrnl's atlas-kit is read in `/workspace/atlas-kit/main` on chuck-herdr-alpha, since deneb's file names deneb's repositories alone
 
 #### Scenario: One name, two repositories
 - **WHEN** crew runs on deneb, its teams file names `agentplot/blueprints`, and a session's space on deneb keeps `afterthought/blueprints`

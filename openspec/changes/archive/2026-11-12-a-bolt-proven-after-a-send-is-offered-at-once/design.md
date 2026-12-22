@@ -14,7 +14,7 @@ The raise is called by:
 
 A bolt's proof is none of these. No act of crew's makes it: the rail reads it from the runner's report (`rail_rows`, `Stages.verification`). So with a card open, a bolt that reads proven waits until one of those events happens. The bolt's land line says the card that follows carries it (crew-rail "Each bolt's land line says whether its card carries, holds or follows it"), but nothing posts that card.
 
-**What it cost.** On wldn's drive, switchboard-kit bolts proven overnight waited 400 to 1055 minutes for a landings card (signal `2026-11-12-agentplot-planner-237b59c7/01` on afterthought/crew-state `agentplot/main`).
+**What it cost.** On wrnl's drive, switchboard-kit bolts proven overnight waited 400 to 1055 minutes for a landings card (signal `2026-11-12-agentplot-planner-237b59c7/01` on afterthought/crew-state `agentplot/main`).
 
 **The family.** The landings card is crew's alone. Flume, sluice and the runner report a bolt's place, its landing and its verdict, and crew reads them (`roles.5`). No other tool raises a card for a proven bolt, so the fix is crew's. Pending You resolves an answered card when a card follows it, as its guide says a post does (`tests/stubs/pendingyou`; rail-cards "A post that follows an open card reads it").
 

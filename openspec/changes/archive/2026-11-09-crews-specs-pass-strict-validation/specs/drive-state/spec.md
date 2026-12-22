@@ -4,18 +4,18 @@
 Each commit crew makes on a drive's branch SHALL carry, in its message, the id of a run-record entry as a `Crew-Entry:` trailer. A commit that is an act's, such as a plan write, SHALL name the entry that describes it, and that entry SHALL name the commit. A commit that adds an entry to the run record SHALL name the entry it adds, and SHALL change nothing but that entry's day file.
 
 #### Scenario: From a commit to its entry
-- **WHEN** a plan write's commit on `wldn/main` is read
+- **WHEN** a plan write's commit on `wrnl/main` is read
 - **THEN** its `Crew-Entry` id is the `Id` of one run-record entry, whose `Commit` is that commit
 
 #### Scenario: An entry's own commit
-- **WHEN** the commit that follows a plan write on `wldn/main` is read
+- **WHEN** the commit that follows a plan write on `wrnl/main` is read
 - **THEN** its `Crew-Entry` id is the `Id` of the entry it adds to `runs/<host>/<day>.rec`, its subject ends with ` (<agent>)`, and it changes no other file
 
 ### Requirement: Every plan write is an act whose entry is pushed before it returns
 Every plan write SHALL be an act: the write SHALL record the entry its commit names and push that entry's commit before it returns, and crew SHALL refuse a write that names no act, before it reads or pushes anything, since its commit would name an entry nothing writes.
 
 #### Scenario: Once a write returns
-- **WHEN** a plan write on `wldn/main` returns, its push accepted
+- **WHEN** a plan write on `wrnl/main` returns, its push accepted
 - **THEN** the branch's tip is the commit adding the write's entry, whose parent is the write's commit, and a decision then reads the branch at that tip
 
 #### Scenario: A write that names no act
@@ -228,8 +228,8 @@ Where the main-level host is the host crew runs on and its teams file names the 
 - **THEN** weir is a kit deneb keeps, at the file's `checkout` and `dir`
 
 #### Scenario: Another host's kit
-- **WHEN** crew runs on deneb, its teams file names `WilldanGroup/atlas-kit` in `repositories`, and wldn's main level runs on chuck-herdr-alpha, wldn's folder being `/workspace` and its `repos` listing atlas-kit
-- **THEN** wldn's atlas-kit is read in `/workspace/atlas-kit/main` on chuck-herdr-alpha, since deneb's file names deneb's repositories alone
+- **WHEN** crew runs on deneb, its teams file names `WrenleyGroup/atlas-kit` in `repositories`, and wrnl's main level runs on chuck-herdr-alpha, wrnl's folder being `/workspace` and its `repos` listing atlas-kit
+- **THEN** wrnl's atlas-kit is read in `/workspace/atlas-kit/main` on chuck-herdr-alpha, since deneb's file names deneb's repositories alone
 
 ### Requirement: Work on a kit the main-level host keeps none or two of is refused
 What comes before a runner takes a kit's work SHALL be refused, naming the host and the kit, where the main-level host keeps none or keeps two repositories by the kit's name, counting those its teams file names with those its drives' `repos` list. A refusal for a kit the host keeps none of SHALL also name `crew kit rename <kit> <new>` as the way on for a kit renamed on its host.

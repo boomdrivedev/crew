@@ -4,7 +4,7 @@
 `crew main status <label>` SHALL say `standing`, the word its drive's `runs` names it by, of each standing main-level role it lists, beside its agent's pane, session and status, `not up` where none runs.
 
 #### Scenario: A standing role
-- **WHEN** wldn's `runs` names its design agent `standing`, its agent is idle, and `crew main status wldn` runs
+- **WHEN** wrnl's `runs` names its design agent `standing`, its agent is idle, and `crew main status wrnl` runs
 - **THEN** the design agent's line gives its pane and session and says `standing` and `idle`
 
 ## MODIFIED Requirements

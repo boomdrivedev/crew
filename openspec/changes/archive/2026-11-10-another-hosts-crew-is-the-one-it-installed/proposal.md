@@ -5,7 +5,7 @@
 A crew command that runs crew on another host, a tell, a send, an ops act or a command forwarded to a main level's host, runs the checkout of crew's repository that the teams file keeps there: the folder of a drive on that host whose `repos` lists crew (`crew_at`, `plugin/lib/crew.py`). A host keeps that checkout only where a drive's `repos` happens to list crew, and a released host does not run it anyway: it runs its release. So both directions between the box and deneb fail today:
 
 - On the box, crew 0.41.11, 2026-11-10 13:57: "none of deneb's sessions keeps afterthought/crew", so a send to deneb's operator was refused before anything was asked of deneb.
-- On deneb, the teams file names no checkout of crew on chuck-herdr-alpha, so a send to wldn's operator is refused the same way.
+- On deneb, the teams file names no checkout of crew on chuck-herdr-alpha, so a send to wrnl's operator is refused the same way.
 
 Each host already has crew installed on its login path. Checked 2026-11-10: the box reaches deneb by ssh and finds `/etc/profiles/per-user/chuck/bin/crew` there, and deneb reaches the box and finds the same. A tool's own source says what it knows (agentplot/blueprints `design/principles.md` 14), and the set installs each tool's own package (agentplot/boomdrive record 0023). So the crew on another host is the one that host installed, found by its name.
 

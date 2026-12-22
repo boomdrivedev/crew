@@ -28,8 +28,8 @@ The board view SHALL draw the lanes Inception, Bolt plan, Construction and Opera
 The Inception lane SHALL show each unmoved signal as a quote with a left rule, its first words, kind and age, under a counter for who captured it saying how many it holds and how old the oldest is; then each exploration as a row with its kit and first line.
 
 #### Scenario: Two signals from a meeting
-- **WHEN** wldn-planner captured two signals nothing has moved, the oldest three days ago
-- **THEN** Inception shows a counter for wldn-planner saying 2 and 3 days, and each signal as a quote under it
+- **WHEN** wrnl-planner captured two signals nothing has moved, the oldest three days ago
+- **THEN** Inception shows a counter for wrnl-planner saying 2 and 3 days, and each signal as a quote under it
 
 ### Requirement: Bolt plan shows sheets, planned ledgers and slips
 The Bolt plan lane SHALL show each open proposal as a sheet with its number, who proposed it, the first line of its case and whose agreement it waits on; each planned bolt as a ledger whose units are all queued; and each queued unit as a slip with its repository greyed before its name.
@@ -49,15 +49,15 @@ The Construction lane SHALL show each held bolt as a ledger: its head naming rep
 The Operation lane SHALL show each bolt landed in the last seven days as a muted record, newest first, with a stamp saying when and by whom it landed, and its team and units.
 
 #### Scenario: A landing
-- **WHEN** wldn-ops landed bolt apex-zones two days ago
-- **THEN** Operation shows apex-zones as a record stamped with that time and wldn-ops
+- **WHEN** wrnl-ops landed bolt apex-zones two days ago
+- **THEN** Operation shows apex-zones as a record stamped with that time and wrnl-ops
 
 ### Requirement: Every decision is a marker on its object
 Every marker the board's read gives SHALL be drawn on its object's form, never as a form of its own: ✓ for an approval (an open proposal, a bolt to land), ✎ for an answer (a verify report not yet answered), ! for attention (a held bolt every unit of which has landed). Each marker SHALL say whether its card is open and who asked it. The board view SHALL hold no button, link or command that answers or moves anything.
 
 #### Scenario: A proposal waiting
-- **WHEN** proposal 4 is open and wldn-planner has its card open
-- **THEN** proposal 4's sheet carries ✓ and says its card is open, asked by wldn-planner, and nothing on the page approves it
+- **WHEN** proposal 4 is open and wrnl-planner has its card open
+- **THEN** proposal 4's sheet carries ✓ and says its card is open, asked by wrnl-planner, and nothing on the page approves it
 
 ### Requirement: The lanes fit a desktop and a phone, light and dark
 On a window 760 px wide or wider, the four lanes SHALL sit side by side, Bolt plan narrowest and Construction widest. Under 760 px they SHALL stack one above the other in the same order, and nothing on the page SHALL run past the window's edge. The page SHALL follow the viewer's light or dark preference with the mockup's colours for each.
@@ -107,5 +107,5 @@ The choice of team SHALL survive a reload of the page and a new page written ove
 The page's header SHALL name every partition in the teams file, in its order, with the page's own partition marked as current. Each other partition SHALL be a link to that partition's page as crew lays the pages out, `../<label>/page.html` from this page, so that when the pages are served side by side each is one step from the others.
 
 #### Scenario: Three partitions
-- **WHEN** the teams file holds madswan, swancloud and wldn and the page is swancloud's
-- **THEN** the header shows madswan, swancloud marked as current, and wldn, and madswan links to `../madswan/page.html` and wldn to `../wldn/page.html`
+- **WHEN** the teams file holds madswan, swancloud and wrnl and the page is swancloud's
+- **THEN** the header shows madswan, swancloud marked as current, and wrnl, and madswan links to `../madswan/page.html` and wrnl to `../wrnl/page.html`

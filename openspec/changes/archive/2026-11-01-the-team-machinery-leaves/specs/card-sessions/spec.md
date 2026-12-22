@@ -12,11 +12,11 @@ Each try of a batch's, a long proposal's or a bolt's reading that is not part of
 - **THEN** no entry is appended
 
 #### Scenario: A landing's reading started by hand
-- **WHEN** wldn-ops runs `crew card session land/y`, no session of `land/y` runs, and the reading opens
-- **THEN** a done `card.reading` entry for `land/y` is appended in wldn-ops's name
+- **WHEN** wrnl-ops runs `crew card session land/y`, no session of `land/y` runs, and the reading opens
+- **THEN** a done `card.reading` entry for `land/y` is appended in wrnl-ops's name
 
 #### Scenario: A landing's try off the host its work runs on
-- **WHEN** the planner on mac-studio runs `crew card session land/y --label wldn`, and the runner that took `y`'s work runs on the box
+- **WHEN** the planner on mac-studio runs `crew card session land/y --label wrnl`, and the runner that took `y`'s work runs on the box
 - **THEN** it is refused as before, and no entry is appended, since no reading was tried
 
 ## MODIFIED Requirements
@@ -29,15 +29,15 @@ crew SHALL start no session, and SHALL say why, when the key is no row's or the 
 - **THEN** it is refused as a key with no row, and no session is started
 
 #### Scenario: A batch's session on another host
-- **WHEN** wldn-ops on the box runs `crew card session batch/3 --label wldn`, and the partition's main level is on mac-studio
+- **WHEN** wrnl-ops on the box runs `crew card session batch/3 --label wrnl`, and the partition's main level is on mac-studio
 - **THEN** it is refused, naming mac-studio, and no session is started
 
 #### Scenario: A landing's session on another host
-- **WHEN** the planner on mac-studio runs `crew card session land/y --label wldn`, and the runner that took `y`'s work runs on the box
+- **WHEN** the planner on mac-studio runs `crew card session land/y --label wrnl`, and the runner that took `y`'s work runs on the box
 - **THEN** it is refused, naming the box as where `land/y`'s reading runs, and no session is started
 
 #### Scenario: A landing card
-- **WHEN** wldn-ops runs `crew card session land/y` while unit `b` of `y` has not merged
+- **WHEN** wrnl-ops runs `crew card session land/y` while unit `b` of `y` has not merged
 - **THEN** it is refused, saying `y` does not read proven and why, so its landing card is not raised and has no session
 
 ### Requirement: A landing's session follows the bolt's head
@@ -48,27 +48,27 @@ A bolt's reading, keyed `land/<bolt>`, SHALL run on the host its work runs on, a
 - **THEN** the session on `abc1234` is no longer running, one on `def5678` is, and `land/crew`, changed in place saying `y`'s head is now `def5678`, carries the new session's link on `y`'s row
 
 #### Scenario: Started again after a restart
-- **WHEN** the bolt's host restarted, `land/y`'s session no longer runs, and wldn-ops runs `crew card session land/y` while `land/crew` waits on the user
+- **WHEN** the bolt's host restarted, `land/y`'s session no longer runs, and wrnl-ops runs `crew card session land/y` while `land/crew` waits on the user
 - **THEN** a new session starts on `y` at its head, its link is printed, and `land/crew`, changed in place, carries that link on `y`'s row
 
 #### Scenario: A card raised before landings had a reading
-- **WHEN** bolt `y`'s row on `land/crew` carries no link, and wldn-ops runs `crew card session land/y`
+- **WHEN** bolt `y`'s row on `land/crew` carries no link, and wrnl-ops runs `crew card session land/y`
 - **THEN** a session starts on `y` at its head, and the open card is changed in place to carry its link on `y`'s row
 
 #### Scenario: A card already approved
-- **WHEN** the user has sent `land/crew`, `y`'s session no longer runs, and wldn-ops runs `crew card session land/y`
+- **WHEN** the user has sent `land/crew`, `y`'s session no longer runs, and wrnl-ops runs `crew card session land/y`
 - **THEN** a new session starts and its link is printed, and the card is not changed and no new card follows it
 
 #### Scenario: A running session whose row never got its link
-- **WHEN** `land/crew` was posted with `y`'s row standing without its reading, a later try started `y`'s session but the card's change was refused, and wldn-ops runs `crew card session land/y` while that session runs and the card waits on the user
+- **WHEN** `land/crew` was posted with `y`'s row standing without its reading, a later try started `y`'s session but the card's change was refused, and wrnl-ops runs `crew card session land/y` while that session runs and the card waits on the user
 - **THEN** the same link is printed, no new session starts, and `land/crew`, changed in place, carries that link on `y`'s row
 
 #### Scenario: A running session on a card that carries it
-- **WHEN** wldn-ops runs `crew card session land/y` while its session runs and `land/crew` already carries every row's link
+- **WHEN** wrnl-ops runs `crew card session land/y` while its session runs and `land/crew` already carries every row's link
 - **THEN** the same link is printed and the card is not changed
 
 #### Scenario: A bolt that is no row
-- **WHEN** wldn-ops runs `crew card session land/y` while `y` does not read proven
+- **WHEN** wrnl-ops runs `crew card session land/y` while `y` does not read proven
 - **THEN** it is refused, saying `y` is no row of crew's landings card and what it waits on, and nothing is started
 
 ### Requirement: A landing's raise tries its reading again before raising without it

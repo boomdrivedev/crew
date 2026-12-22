@@ -435,7 +435,7 @@ The guard `test_crew_runs_no_sluice_command_for_a_preview`, in `tests/py/test_ru
 - **`tests/lib.sh`** gains `runner_previews <host> <request> <outcome> [<text JSON> [<status JSON> <listed>]] [<words>]`. It writes `previews.rec` under `runner.PREVIEWS` beside the files `runner_writes` keeps, one call adding or replacing a request's record, in the same commit-tree way. `runner_writes` carries `previews.rec` when present.
 - **`tests/stubs/sluice`**: `preview`, `previews` and `release` go, with the flags `sluice-preview-holds` and `sluice-preview-fails`.
 - **`tests/t-journey-land.sh`'s preview steps:**
-  - ops's `crew card preview land/switchboard-kit tenant-environments` writes one preview on `wldn/main`'s `requests.rec`, naming `chuck-herdr-alpha`, `bolt/tenant-environments`, the kit and the head; the card is changed with the asked note; no `sluice preview` is called;
+  - ops's `crew card preview land/switchboard-kit tenant-environments` writes one preview on `wrnl/main`'s `requests.rec`, naming `chuck-herdr-alpha`, `bolt/tenant-environments`, the kit and the head; the card is changed with the asked note; no `sluice preview` is called;
   - `runner_previews` answers it done with a listing `starting` and an address; at the rail's read the card is changed listing it;
   - a listing `failed`; the card is changed saying it did not come up;
   - `--done` writes the done and changes the card;

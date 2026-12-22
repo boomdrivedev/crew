@@ -4,15 +4,15 @@
 The Construction lane SHALL show each started bolt as a ledger: its head naming repository, bolt, and the host and stream its work runs in, as the runner that took it reported them; its units in plan order as a chain, each marked merged, building or queued, a building unit with its stage and tasks; and its fixes on a row of their own. No ledger SHALL name a team or a slot, nor a dev server until the runner reports a place's addresses.
 
 #### Scenario: A started bolt being built
-- **WHEN** bolt tenant-environments is started, the box's runner keeping its kit in stream wldn, with unit a in code at 1 of 2 tasks and unit b planned
-- **THEN** Construction shows tenant-environments as a ledger headed by its repository, the box and stream wldn, with a as a building link of its chain saying code 1/2 and b as a queued link, and names no team or slot
+- **WHEN** bolt tenant-environments is started, the box's runner keeping its kit in stream wrnl, with unit a in code at 1 of 2 tasks and unit b planned
+- **THEN** Construction shows tenant-environments as a ledger headed by its repository, the box and stream wrnl, with a as a building link of its chain saying code 1/2 and b as a queued link, and names no team or slot
 
 ### Requirement: A subscription's dock lists the main level's sessions on it
 The Claude account a session of the partition's main level runs on SHALL have a dock on the partition's page, opened from the fleet page's subscription by the partition's link, which SHALL list the partition's sessions on that account, as the hosts file names them: each main-level agent on it, with its host and session. A session whose entry names no account SHALL have no such dock.
 
 #### Scenario: One account for three roles
-- **WHEN** wldn's design agent, planner and reviewer run in mac-studio's session wldn on account madswan-2, and its ops in session ops on account willdan
-- **THEN** madswan-2's dock lists wldn-design, wldn-planner and wldn-reviewer with mac-studio and session wldn, and willdan's lists wldn-ops
+- **WHEN** wrnl's design agent, planner and reviewer run in mac-studio's session wrnl on account madswan-2, and its ops in session ops on account wrenley
+- **THEN** madswan-2's dock lists wrnl-design, wrnl-planner and wrnl-reviewer with mac-studio and session wrnl, and wrenley's lists wrnl-ops
 
 ## MODIFIED Requirements
 
@@ -34,8 +34,8 @@ The Bolt plan lane SHALL show each open proposal as a sheet with its number, who
 The Operation lane SHALL show each bolt landed in the last seven days as a muted record, newest first, with a stamp saying when and by whom it landed, and its units.
 
 #### Scenario: A landing
-- **WHEN** wldn-ops landed bolt apex-zones two days ago
-- **THEN** Operation shows apex-zones as a record stamped with that time and wldn-ops
+- **WHEN** wrnl-ops landed bolt apex-zones two days ago
+- **THEN** Operation shows apex-zones as a record stamped with that time and wrnl-ops
 
 ### Requirement: Every item on the board opens its dock
 A click on an item of the board view, or Enter on it, SHALL open that item's dock: a signal's quote, a proposal's sheet, a planned or started bolt's ledger, a unit's or chore's link in a chain or its queued slip, a fix's row, a landing's record, a deploy's record and a waiting operation's record. Each deploy of the deploys view SHALL open the same dock as its record on the board. Every item the page draws SHALL have a dock, and no team SHALL have one.
@@ -56,7 +56,7 @@ A click on an item of the board view, or Enter on it, SHALL open that item's doc
 A dock's head SHALL take its item's form, a proposal's a sheet's, a bolt's a ledger's, a queued unit's a slip's, a landing's and a deploy's a record's, with its kind, its name and a line of what it is. Its body SHALL hold the item's facts from the page's data, its markers in the board's own words, each item it is part of or holds, and its history from the run record's entries as `crew trace` walks it, newest last. Nothing in a dock SHALL be read beyond the read the page is made from.
 
 #### Scenario: A signal's history
-- **WHEN** the user opens the dock of signal 2026-10-12-x/01, captured by wldn-planner
+- **WHEN** the user opens the dock of signal 2026-10-12-x/01, captured by wrnl-planner
 - **THEN** the dock shows its whole assertion, its kind, who captured it and when, and its entries in the order `crew trace signals/2026-10-12-x/01` prints them
 
 #### Scenario: A deploy's release notes
@@ -93,8 +93,8 @@ Every dock SHALL end with a one-line field for a word to the item's agent, a Sen
 The agent a dock's word goes to SHALL be decided from the item's kind: a bolt, a unit or chore, a fix, a proposal or a batch to the partition's planner; a signal or a record to its design agent; a landing, a deploy or an operation to its main-level ops; and a subscription or a partition to the partition's operator.
 
 #### Scenario: Each kind's agent
-- **WHEN** the page is written for wldn with a bolt in flight with a unit and a fix, a planned bolt, a proposal, a signal, a landing, a deploy, an operation and a subscription
-- **THEN** the bolt, unit, fix, planned bolt and proposal go to wldn-planner, the signal to wldn-design, the landing, deploy and operation to wldn-ops, and the subscription to wldn-operator
+- **WHEN** the page is written for wrnl with a bolt in flight with a unit and a fix, a planned bolt, a proposal, a signal, a landing, a deploy, an operation and a subscription
+- **THEN** the bolt, unit, fix, planned bolt and proposal go to wrnl-planner, the signal to wrnl-design, the landing, deploy and operation to wrnl-ops, and the subscription to wrnl-operator
 
 ## REMOVED Requirements
 

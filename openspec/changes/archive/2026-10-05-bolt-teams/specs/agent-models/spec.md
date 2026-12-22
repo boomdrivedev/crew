@@ -10,7 +10,7 @@ Says which model and effort each agent crew starts runs with, where they are set
 Each role crew starts SHALL be an agent definition, `plugin/roles/<role>.md` in Claude Code's agent format, whose frontmatter sets its `model` and `effort`. crew SHALL start the role with that model and effort, and with the definition's body, filled from `teams.json`, appended to Claude Code's own system prompt. No model or effort SHALL be named anywhere else in crew.
 
 #### Scenario: The design agent
-- **WHEN** `crew main up wldn` starts the design agent
+- **WHEN** `crew main up wrnl` starts the design agent
 - **THEN** it runs with the model and effort in `roles/design.md`, Fable 5.1 at xhigh
 
 #### Scenario: A role changes for everyone
@@ -41,8 +41,8 @@ Every definition SHALL set this model, each with its 1M-token context, and this 
 A team, or a partition's main level, in `teams.json` MAY set `roles.<role>.model` or `roles.<role>.effort`. crew SHALL start that role there with the override instead of its definition's value. An override naming a role or an effort level that does not exist SHALL be refused with a message naming it.
 
 #### Scenario: One partition's planner
-- **WHEN** wldn's partition entry sets `roles.planner.effort` to `max`
-- **THEN** wldn's planner starts at max, and madswan's at its definition's xhigh
+- **WHEN** wrnl's partition entry sets `roles.planner.effort` to `max`
+- **THEN** wrnl's planner starts at max, and madswan's at its definition's xhigh
 
 ### Requirement: The design agent replaces fable
 No role SHALL be called fable. The design agent at the main level SHALL take over what fable did, and a team SHALL have no design role of its own.

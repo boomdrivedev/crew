@@ -16,5 +16,5 @@ A batch SHALL hold the changes due across every bolt of a drive. A drive SHALL h
 - **THEN** no batch is due
 
 #### Scenario: Swept on another host
-- **WHEN** the rail's sweep runs on a host that is not wldn's main-level host
-- **THEN** it reckons no batch for wldn
+- **WHEN** the rail's sweep runs on a host that is not wrnl's main-level host
+- **THEN** it reckons no batch for wrnl

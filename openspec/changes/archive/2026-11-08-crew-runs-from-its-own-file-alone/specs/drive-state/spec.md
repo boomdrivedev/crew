@@ -40,8 +40,8 @@ That work SHALL be done in the checkout the drive's main-level host keeps of the
 - **THEN** weir is a kit deneb keeps, at the file's `checkout` and `dir`
 
 #### Scenario: Another host's kit
-- **WHEN** crew runs on deneb, its teams file names `WilldanGroup/atlas-kit` in `repositories`, and wldn's main level runs on chuck-herdr-alpha, wldn's folder being `/workspace` and its `repos` listing atlas-kit
-- **THEN** wldn's atlas-kit is read in `/workspace/atlas-kit/main` on chuck-herdr-alpha, since deneb's file names deneb's repositories alone
+- **WHEN** crew runs on deneb, its teams file names `WrenleyGroup/atlas-kit` in `repositories`, and wrnl's main level runs on chuck-herdr-alpha, wrnl's folder being `/workspace` and its `repos` listing atlas-kit
+- **THEN** wrnl's atlas-kit is read in `/workspace/atlas-kit/main` on chuck-herdr-alpha, since deneb's file names deneb's repositories alone
 
 #### Scenario: One name, two repositories
 - **WHEN** crew runs on deneb, its teams file names `agentplot/blueprints` in `repositories`, and a drive on deneb lists `afterthought/blueprints` in its `repos`

@@ -2,7 +2,7 @@
 
 ## Why
 
-Record 0028, point 2. `crew fix` has start, `--merge` and `--wait`, and a fix ends only by its merge or with its bolt, so a fix that is not wanted, or one refused before its agent started, leaves its branch and place standing on the host until someone removes them by hand (wldn, awb-1, 2026-10-13, signal 2026-10-13-swancloud-planner-2e24fc2d/01).
+Record 0028, point 2. `crew fix` has start, `--merge` and `--wait`, and a fix ends only by its merge or with its bolt, so a fix that is not wanted, or one refused before its agent started, leaves its branch and place standing on the host until someone removes them by hand (wrnl, awb-1, 2026-10-13, signal 2026-10-13-swancloud-planner-2e24fc2d/01).
 
 ## What Changes
 

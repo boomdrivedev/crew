@@ -4,7 +4,7 @@
 
 CI's release workflow (`code.10`) cuts a release commit from each pushed commit of main that holds a new version. It tags that commit `v<x.y.z>` and publishes a release with git-cliff's notes. So every release tag since v0.57.0 names a commit off main's history, whose one parent is the commit of main's it was cut from. Tags before that, v0.56.1 and older, name main's own commits. `crew.git_version` already reads the newest tag by version and its source, the release commit's parent (host-holds-and-updates). The conventional job already starts at the newest `v*` tag by version.
 
-crew also keeps maint lines. `maint/crew-0.41` is cut from v0.41.11's commit, and on 2026-12-03 the rescue lead cut v0.41.12 from it at 279b0265, the Willdan box's patch following v0.41.11. That line predates crew's release commits, so its tags name the line's own commits.
+crew also keeps maint lines. `maint/crew-0.41` is cut from v0.41.11's commit, and on 2026-12-03 the rescue lead cut v0.41.12 from it at 279b0265, the patch for a client's machine following v0.41.11. That line predates crew's release commits, so its tags name the line's own commits.
 
 The version job and the release job's notes used `git-cliff --unreleased`. git-cliff 2.14.1 starts `--unreleased` at the release tag whose commit is the latest by date, and bumps from the version it finds before the range. v0.41.12, a maint line's tag on a later-dated commit than v0.68.3's, so made main's version and notes wrong.
 

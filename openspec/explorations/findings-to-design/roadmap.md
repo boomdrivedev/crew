@@ -43,7 +43,7 @@ Two things the steps named are not changes. They are at the end of this document
 
 ## 0. Archive `bolt-teams`
 
-- **Open tasks.** 7.2: `crew main up` for each partition and `crew operator up` in each operator session, verified by each agent being listed in its workspace. 7.3: move swb-1: plan its first bolt with the planner, `crew bolt give swb-1`, `crew up swb-1` on the box, verified by `crew bolts` showing the bolt active on `chuck-herdr-alpha`. `plan/wldn` already shows `smoke` held by swb-1 and `smoke-2` by swb-2, so 7.3 may need only its verification and its tick.
+- **Open tasks.** 7.2: `crew main up` for each partition and `crew operator up` in each operator session, verified by each agent being listed in its workspace. 7.3: move swb-1: plan its first bolt with the planner, `crew bolt give swb-1`, `crew up swb-1` on the box, verified by `crew bolts` showing the bolt active on `chuck-herdr-alpha`. `plan/wrnl` already shows `smoke` held by swb-1 and `smoke-2` by swb-2, so 7.3 may need only its verification and its tick.
 - **Then** `openspec archive bolt-teams`, which creates `openspec/specs/` for `agent-models`, `bolt-plan`, `bolt-teams`, `crew-sites`, `main-level` and `operator-agent`.
 - **The user decides** that the bolt model is proven enough to archive.
 - **Proof:** `openspec list --specs` lists the six capabilities.
@@ -59,11 +59,11 @@ Two things the steps named are not changes. They are at the end of this document
 
 - **What it is.** `crew state init`; each partition names a `state` repository; its drive's plan, moves and run record are files on `<label>/main` there; one write may change several files in one commit; the run record is carried with every write.
 - **Outside crew.**
-  - GitHub, with the user's go: create `WilldanGroup/crew-state` and `afterthought/crew-state`, private and empty; afterwards delete `plan/wldn`, `plan/madswan` and `plan/swancloud` from the blueprints repos.
+  - GitHub, with the user's go: create `WrenleyGroup/crew-state` and `afterthought/crew-state`, private and empty; afterwards delete `plan/wrnl`, `plan/madswan` and `plan/swancloud` from the blueprints repos.
   - swancloud: `state` for every partition in `lib/crew-teams.nix`, carried in the teams file published to each host (`lib/herdr-published.nix`); the box's GitHub token helper must reach the state repositories.
   - Each blueprints repo: `signals/README.md` says moves and the plan live in the state; `signals/moves.rec` and its `.gitattributes` line go.
 - **The user decides** that `afterthought/crew-state` holds both `madswan` and `swancloud`, and when every team is idle for the move.
-- **Proof.** `git log` of `wldn/main` reaches the plan's first commit of 2026-10-02; `crew bolts` shows the same bolts and stages as before, from both hosts; a plan write from each host is one commit with a `Crew-Entry` trailer; a clone of the branch reads with `recsel`.
+- **Proof.** `git log` of `wrnl/main` reaches the plan's first commit of 2026-10-02; `crew bolts` shows the same bolts and stages as before, from both hosts; a plan write from each host is one commit with a `Crew-Entry` trailer; a clone of the branch reads with `recsel`.
 - **Rollout note.** Every host pulls crew together. A crew from before this change still writes `plan/<label>`.
 
 ## 3. `plan-proposals`
@@ -71,7 +71,7 @@ Two things the steps named are not changes. They are at the end of this document
 - **What it is.** The planner's direct plan writes are refused. A proposal is its case and the plan commands it would run; `crew plan proposed <n>` prints it for the user, with each unit's intent beside the goal of the bolt it would join; a conductor whose bolt it touches runs `crew plan agree`; `crew plan approve` applies it in one commit. Other agents write the plan only within their own job.
 - **Outside crew.** Nothing.
 - **The user reviews** the change, and from then on approves every proposal.
-- **Proof.** wldn's planner asked to place the queued units writes a proposal and not the plan; a proposal touching a held bolt cannot be approved before its conductor agrees; an approval is one commit; a replaced proposal shows in `crew trace proposal/<n>`.
+- **Proof.** wrnl's planner asked to place the queued units writes a proposal and not the plan; a proposal touching a held bolt cannot be approved before its conductor agrees; an approval is one commit; a replaced proposal shows in `crew trace proposal/<n>`.
 
 ## 4. `unit-amendments`
 
@@ -85,7 +85,7 @@ Two things the steps named are not changes. They are at the end of this document
 - **What it is.** `crew signal` requires the excerpt, looks for it in the agent's transcript, and grades it `verified`, `found` or `unverified`; it refuses only a paraphrase. A capture is one record the session received, with its host, session, time and where the agent was working; the record is banked on the host. An agent's signals are written to the drive's branch. `crew signal show`; `crew tell` marks what it sends.
 - **Outside crew.** The blueprints repos' `signals/README.md` says where an agent's signals live and documents the capture fields crew writes.
 - **The user reviews** the change.
-- **Proof.** An aside to a conductor is recorded with the user's exact words, `verified`, on `wldn/main`, with willdan-blueprints untouched; a finding "in its own words" is refused; the raw record on the box is the one transcript line.
+- **Proof.** An aside to a conductor is recorded with the user's exact words, `verified`, on `wrnl/main`, with wrenley-blueprints untouched; a finding "in its own words" is refused; the raw record on the box is the one transcript line.
 - **First task is a probe**: whether the running `crew signal` command is already in the transcript when crew reads it. The design's canary depends on it, and gives the fallback if it is not.
 
 ## 6. `curation-and-agenda`
@@ -112,13 +112,13 @@ Two things the steps named are not changes. They are at the end of this document
 ## 9. `daily-pass-through-crew`
 
 - **What it is.** `crew signal land <capture-dir>` checks a capture directory and writes it to the blueprints repo's main by crew's path, leaving `capture` entries. A landed signal is never changed.
-- **Outside crew.** willdan-blueprints, as one reviewed commit: `signals/.work/` in `.gitignore`; the `signal-capture` skill writes there; `signals/bin/sweep` lands each capture and pulls, and commits nothing itself; the README. The Mac that runs the launchd job needs `crew` on the job's `PATH`.
+- **Outside crew.** wrenley-blueprints, as one reviewed commit: `signals/.work/` in `.gitignore`; the `signal-capture` skill writes there; `signals/bin/sweep` lands each capture and pulls, and commits nothing itself; the README. The Mac that runs the launchd job needs `crew` on the job's `PATH`.
 - **The user decides, before it is built,** whether meeting signals stay in the blueprints or follow an agent's signals to the state repository (`proposal.md`, section 8). The change is written for the blueprints; the other answer changes where `crew signal land` writes and nothing else.
 - **Proof.** A morning's pass lands by crew's commits with a clean checkout afterwards; a meeting signal's trace begins with its capture.
 
 ## Not changes
 
-- **The backlog batch.** wldn has 192 unmoved meeting signals. Curating them is `crew curate wldn`, once or capture by capture with `--only`, after change 6 has been proven on fresh signals. The user chooses when. Most should land as `answered`.
+- **The backlog batch.** wrnl has 192 unmoved meeting signals. Curating them is `crew curate wrnl`, once or capture by capture with `--only`, after change 6 has been proven on fresh signals. The user chooses when. Most should land as `answered`.
 - **An automatic trigger for curation.** Curation runs on the user's word. A threshold and a cadence are not specified, because running it by hand is what will show the numbers: how many signals wait each time, how old the oldest is, and what share lands as `answered`. When the user wants it, it is a small change to `curation`: `crew curate --if-due`, called by the daily pass.
 
 ## Not settled

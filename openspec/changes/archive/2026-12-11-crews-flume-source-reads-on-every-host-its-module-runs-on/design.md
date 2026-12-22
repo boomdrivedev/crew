@@ -105,7 +105,7 @@ None. Each outcome is a case in this change: the file and folder on a host with 
 
 Keep `test_a_host_that_is_no_drives_machine_declares_nothing` as it is.
 
-**1.2** `tests/t-flume-source.sh`, the box's case. With wldn's main level moved to mac-studio, the box's follower now makes a roles file with no entry where none was: `[ -e "$(roles_file $box)" ]`, `entries $box` empty, and `package $box`. Update the case's `ok` line, and the opening comment's words "making no file where it had none".
+**1.2** `tests/t-flume-source.sh`, the box's case. With wrnl's main level moved to mac-studio, the box's follower now makes a roles file with no entry where none was: `[ -e "$(roles_file $box)" ]`, `entries $box` empty, and `package $box`. Update the case's `ok` line, and the opening comment's words "making no file where it had none".
 
 **2.1** `plugin/lib/crew.py`. `keep_roles` returns `source.keep`'s list, or `None` where an `OSError` was said. Add an arm to `main`, after `fleet = load()`: `a == ["_source"]` calls `keep_roles(fleet)`. It prints `crew: kept <path>` for each path, and calls `sys.exit(1)` where `keep_roles` gave `None`. Add its line to the module docstring's usage. In `tests/py/test_source.py`, add a case that calls `crew.main(["_source"])` over the fixture's teams file, with:
 

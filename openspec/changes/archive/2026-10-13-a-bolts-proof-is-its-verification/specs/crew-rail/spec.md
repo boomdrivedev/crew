@@ -5,7 +5,7 @@ A bolt held by a team, whose units have all merged and not all landed, SHALL be 
 
 #### Scenario: The last unit merges
 - **WHEN** the last unit of bolt `b` merges into `bolt/b` through sluice, every unit's change has been in a batch, and the landing's verdict is `passed`
-- **THEN** `b` is a row under land, naming its team and `wldn-ops`, with the tell that lands it
+- **THEN** `b` is a row under land, naming its team and `wrnl-ops`, with the tell that lands it
 
 #### Scenario: A verification that is not green
 - **WHEN** every unit of bolt `b` has merged and been in a batch, and `bolt/b`'s head is no landing of sluice's
