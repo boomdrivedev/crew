@@ -1,0 +1,24 @@
+{
+  "schema": "sluice/branch@1",
+  "branch": "bolt/crews-public-files-name-no-client",
+  "log": "sluice/log@1",
+  "base": "cc8324b285f4d0d422bd5935bfbedac1f222b661",
+  "verified": true,
+  "covered_by": {
+    "at": "cc8324b285f4d0d422bd5935bfbedac1f222b661",
+    "result": "passed",
+    "ran": 0,
+    "replayed": 12
+  },
+  "window": 4,
+  "next_place": 2,
+  "next_candidate": 2,
+  "candidates": [],
+  "landing": null,
+  "release": [],
+  "outbox": [],
+  "lead": "deneb",
+  "landed": "cc8324b285f4d0d422bd5935bfbedac1f222b661",
+  "made_from": "main",
+  "kept": "2026-12-22T07:21:43Z"
+}
