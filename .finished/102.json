@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 102,
+  "branch": "bolt/crew-launches-each-unit-as-its-drives-kind",
+  "head": "e9de9c042dd451af0d924b8a7946f51704dd6b16",
+  "from": {
+    "agent": "main",
+    "worktree": "main",
+    "head": "main",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-22T04:59:55Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "9d3f7ba0846f3a9747e25fe0b708355f766271f5",
+    "on": "c61446f227e866dd62a39875d7cb82278fa4e826",
+    "submissions": [
+      102
+    ]
+  },
+  "result": "passed",
+  "landed_as": "e1d44407d32c924863d657dd551f8494ad9f75e8",
+  "under_test_ms": 142000,
+  "span": "00-810e39b0ee6c753b9d10dfe7aaa5e170-b1e2dad889a90709-01"
+}

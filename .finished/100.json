@@ -1,0 +1,29 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 100,
+  "branch": "bolt/crew-launches-each-unit-as-its-drives-kind",
+  "head": "5b4f2727ce6610e7bd13b7b13dc4ba74960c2fe8",
+  "from": {
+    "agent": "change/crew-launches-each-unit-as-the-kind-its-drive-entry-names",
+    "worktree": "change/crew-launches-each-unit-as-the-kind-its-drive-entry-names",
+    "path": "/Users/chuck/.local/share/flume/places/4cc24a519e73/change--crew-launches-each-unit-as-the-kind-its-drive-entry-names",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-22T04:51:16Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "4e5ebedd0a6be079da7e393e920765353b0fe1ad",
+    "on": "4517de0d915d3c535850abffe32f5e9e69a29db0",
+    "submissions": [
+      100
+    ]
+  },
+  "result": "passed",
+  "landed_as": "c61446f227e866dd62a39875d7cb82278fa4e826",
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1",
+  "under_test_ms": 189000,
+  "span": "00-7c4e289a83cf83f56cb018eb2369bdb9-6971b04fb06c42c3-01"
+}

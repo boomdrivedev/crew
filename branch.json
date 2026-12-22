@@ -1,0 +1,24 @@
+{
+  "schema": "sluice/branch@1",
+  "branch": "bolt/crew-launches-each-unit-as-its-drives-kind",
+  "log": "sluice/log@1",
+  "base": "e1d44407d32c924863d657dd551f8494ad9f75e8",
+  "verified": true,
+  "covered_by": {
+    "at": "e1d44407d32c924863d657dd551f8494ad9f75e8",
+    "result": "passed",
+    "ran": 11,
+    "replayed": 1
+  },
+  "window": 4,
+  "next_place": 3,
+  "next_candidate": 3,
+  "candidates": [],
+  "landing": null,
+  "release": [],
+  "outbox": [],
+  "lead": "deneb",
+  "landed": "e1d44407d32c924863d657dd551f8494ad9f75e8",
+  "made_from": "main",
+  "kept": "2026-12-22T05:02:58Z"
+}
