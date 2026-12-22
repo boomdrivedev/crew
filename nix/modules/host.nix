@@ -300,6 +300,7 @@ in
                 after_hours = lib.mkDefault 4;
               };
               runs = lib.genAttrs roles (_: lib.mkDefault "standing");
+              unit_kind = lib.mkDefault "change";
             }
             // (
               if listed drive then
