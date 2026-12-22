@@ -1,0 +1,29 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 108,
+  "branch": "bolt/crews-runs-on-github-use-sluices-own-action",
+  "head": "250e2369b7c8d44f5ff8a71a69e062f80c8b0a99",
+  "from": {
+    "agent": "chore/crew-has-no-github-checks-that-nothing-uses",
+    "worktree": "chore/crew-has-no-github-checks-that-nothing-uses",
+    "path": "/Users/chuck/.local/share/flume/places/4cc24a519e73/chore--crew-has-no-github-checks-that-nothing-uses",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-22T22:36:34Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "64a1b52531a5380e2f4b33dbcaada504ed3d5459",
+    "on": "c2f5b11c14871e2460659a5035180fffc9ecca33",
+    "submissions": [
+      108
+    ]
+  },
+  "result": "passed",
+  "landed_as": "e6fc975c8a8f577dd3f727f9d539eb29082f5742",
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1",
+  "under_test_ms": 228000,
+  "span": "00-54465fc093777b26c4d9140df1bfa768-cf38f6cbb8ffab26-01"
+}

@@ -1,0 +1,18 @@
+{
+  "schema": "sluice/branch@1",
+  "branch": "bolt/crews-runs-on-github-use-sluices-own-action",
+  "log": "sluice/log@1",
+  "base": "e6fc975c8a8f577dd3f727f9d539eb29082f5742",
+  "verified": false,
+  "window": 4,
+  "next_place": 4,
+  "next_candidate": 3,
+  "candidates": [],
+  "landing": null,
+  "release": [],
+  "outbox": [],
+  "lead": "deneb",
+  "landed": "e6fc975c8a8f577dd3f727f9d539eb29082f5742",
+  "made_from": "main",
+  "kept": "2026-12-22T22:40:35Z"
+}
