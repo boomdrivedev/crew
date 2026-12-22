@@ -155,3 +155,68 @@ class TestRefused:
     @pytest.mark.parametrize("stage, said", [(None, "wldn-ops started in w1:p2"), ("resume", "wldn-ops resumed in w1:p2")])
     def test_a_role_started_says_how(self, stage, said):
         assert crew.started_said("wldn-ops", "w1:p2", stage) == said
+
+
+class Panes:
+    """herdr as a start reads and acts on it: no agent up yet, and what runs in each pane, an argv or None when herdr's
+    answer can't be read; a start typed in a pane whose shell alone runs brings its agent up idle."""
+
+    def __init__(self, runs):
+        self.runs, self.acts, self.up = runs, [], set()
+
+    def status(self, pane, fresh=False):
+        return "idle" if pane in self.up else None
+
+    def item(self, pane):
+        return {"pane_id": pane}
+
+    def process_info(self, pane):
+        argv = self.runs[pane]
+        return argv and {"shell_pid": 1, "foreground_process_group_id": 1 if argv == ["-zsh"] else 2,
+                         "foreground_processes": [{"pid": 2, "argv": argv}]}
+
+    def run(self, *args):
+        if args[1] != "read":
+            self.acts.append(args)
+        if "crew-role" in args[-1]:
+            self.up.add(args[2])
+        return types.SimpleNamespace(returncode=0, stdout="", stderr="")
+
+
+ROLE = ["bash", "/c/plugin/bin/crew-role", "wldn", "design"]
+
+
+class TestStartsOnlyInAClearPane:
+    """main-level "A role is started only in a pane whose shell alone runs" (teams.2): deneb, 2026-12-21, crew main up
+    pressed Ctrl+C into the resume crew go had started 22 seconds before, and the conversation was lost."""
+
+    def agents(self, monkeypatch, tmp_path, design):
+        monkeypatch.setattr(crew, "nap", lambda seconds: None)
+        monkeypatch.setattr(crew, "held", lambda: None)
+        monkeypatch.setattr(crew, "keep_roles", lambda fleet: None)
+        monkeypatch.setattr(crew, "resolve", lambda fleet, scope, role, stage: ({"name": f"{scope}-{role}", "cwd": "/w"}, None))
+        agents = crew.Agents(None, "main", "wldn", "wldn", "wldn-3", tmp_path, ("design", "ops"), "/w", None)
+        agents.herdr = Panes({"w1:p1": design, "w1:p2": ["-zsh"]})
+        agents.ensure()
+        agents.put("panes", "design", "w1:p1")
+        agents.put("panes", "ops", "w1:p2")
+        return agents
+
+    @pytest.mark.parametrize("runs", [ROLE, ROLE + ["resume"], ["claude", "--model", "opus"], None])
+    @pytest.mark.parametrize("stage", [None, "resume"])
+    def test_a_start_into_a_pane_where_one_launches_or_herdr_cannot_tell_types_nothing(self, monkeypatch, tmp_path, capsys, runs, stage):
+        agents = self.agents(monkeypatch, tmp_path, runs)
+        assert agents.start("design", stage) is False
+        assert agents.herdr.acts == [] and "wldn-design as still starting" in capsys.readouterr().err.replace("wldn-design is", "wldn-design as")
+
+    @pytest.mark.parametrize("runs", [ROLE + ["resume"], None])
+    def test_main_up_counts_it_as_up_and_starts_the_others(self, monkeypatch, tmp_path, runs):
+        agents = self.agents(monkeypatch, tmp_path, runs)
+        assert agents.start_standing() == ["ops"]
+        assert {a[2] for a in agents.herdr.acts} == {"w1:p2"}
+
+    def test_anything_else_running_there_is_left_and_stops_main_up(self, monkeypatch, tmp_path, capsys):
+        agents = self.agents(monkeypatch, tmp_path, ["less", "notes"])
+        with pytest.raises(crew.Stopped):
+            agents.start_standing()
+        assert agents.herdr.acts == [] and "w1:p1 runs less notes; crew does not start wldn-design over it" in capsys.readouterr().err
