@@ -225,6 +225,22 @@ class TestLoad:
         del data["drives"][0][field]
         self.refused(tmp_path, monkeypatch, data, said)
 
+    @pytest.mark.parametrize("kind", ["change", "boomdrive-alpha/change@1", None])
+    def test_a_drive_may_name_the_kind_its_units_launch_as(self, tmp_path, monkeypatch, kind):
+        """main-level, A drive whose units are boomdrive-alpha's change kind, and A drive that names no unit kind."""
+        data = self.data()
+        if kind is not None:
+            data["drives"][1]["unit_kind"] = kind
+        assert loaded(tmp_path, monkeypatch, data)["drives"]["madswan"].get("unit_kind") == kind
+
+    @pytest.mark.parametrize("kind", ["Change", "change@11", "boomdrive-alpha/change", "chore", "", 5])
+    def test_a_unit_kind_crew_does_not_accept_is_refused_naming_the_drive_and_the_key(self, tmp_path, monkeypatch, kind):
+        """main-level, A unit kind crew does not accept."""
+        data = self.data()
+        data["drives"][1]["unit_kind"] = kind
+        self.refused(tmp_path, monkeypatch, data, f"drive madswan in .*teams.json: 'unit_kind' is the kind its units launch as, .*"
+                                                  f"not {re.escape(json.dumps(kind))}: regenerate")
+
     @pytest.mark.parametrize("folder", ["work/willdan", "", None, ["/w"]])
     def test_a_relative_folder_is_refused_naming_the_drive_and_its_folder(self, tmp_path, monkeypatch, folder):
         """main-level, A relative folder."""

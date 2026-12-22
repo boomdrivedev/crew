@@ -51,6 +51,8 @@ VERSION = 6
 # and no module of another repository's, since crew is the family's tool.
 WRITER = "crew's own module, services.crew, crew drive set, or the machine's configuration that writes it"
 NAME = re.compile(r"^[a-z0-9][a-z0-9-]*$")
+# The kind a drive's units launch as, its entry's `unit_kind`: flume's change, or a kind's identity.
+UNIT_KIND = re.compile(r"change|[a-z0-9][a-z0-9-]*/[a-z0-9][a-z0-9-]*@[0-9]+")
 EFFORTS = ("low", "medium", "high", "xhigh", "max")
 # The roles a drive's entry may override: each is a definition in roles/.
 MAIN_ROLES = ("design", "planner", "main-ops", "operator", "reviewer")
@@ -521,7 +523,7 @@ def fleet_of(data, here, tomls=host_tomls):
     at each load from this host's host.toml files (tomls, host_tomls's answer, read at most once and only where a drive
     names a `cloud_id`; registered), on its own machine alone, its first blueprints repo among them, the Claude account each of its main-level roles runs under (`accounts`), how each of those
     roles runs (`runs`, runs_of), standing or on demand in the drive's own stream, and its batch setting (`review`,
-    review_of), `after_changes` and `after_hours`; `hosts`, each host crew reaches or reads, with its ssh name and kind (hosts_of); and,
+    review_of), `after_changes` and `after_hours`; where given, `unit_kind`, the kind its units launch as (UNIT_KIND); `hosts`, each host crew reaches or reads, with its ssh name and kind (hosts_of); and,
     for the host it is written on, its kept repositories (repositories_of, record 0061), which the fleet keeps with
     that host as `repositories`, {"host", "named"}, or {} for none, and the consoles it opens (consoles_of), {<label>:
     <folder>}, the name its review links open on (link_host_of), `link_host`, None for none, and the kits whose deployer
@@ -578,6 +580,14 @@ def fleet_of(data, here, tomls=host_tomls):
         # the user's read, or once `after_hours` hours have passed since its last batch with one waiting (briefs.12).
         # Never a default: the machine's configuration writes it for every drive.
         review = review_of(p, what)
+        # The kind each of its units that is not a chore launches as, checked where given and never a default: a drive
+        # that names none launches no new unit (runner.unkinded).
+        if "unit_kind" in p:
+            v = p["unit_kind"]
+            isinstance(v, str) and UNIT_KIND.fullmatch(v) or fail(
+                f"{what} in {TEAMS}: 'unit_kind' is the kind its units launch as, change or a kind's identity "
+                f"<source>/<name>@<version>, not {json.dumps(v)}: {fix}"
+            )
         # Its machine, a host the file names (hosts_of), and its herdr session's folder there, which keeps its repos.
         machine in hosts or fail(
             f"{what} runs on {machine}, which {TEAMS}'s 'hosts' does not name. hosts: "
@@ -847,6 +857,16 @@ def drive_given(a, here):
         "after_changes": int(changes),
         "after_hours": int(float(hours)) if float(hours).is_integer() else float(hours),
     }
+    unit_kind = once(
+        "--unit-kind",
+        "the kind each of its units that is not a chore launches as, change or a kind's identity "
+        "<source>/<name>@<version>",
+    )
+    UNIT_KIND.fullmatch(unit_kind) or no(
+        "--unit-kind",
+        f"is {json.dumps(unit_kind)}, and the kind a drive's units launch as is change or a kind's identity "
+        "<source>/<name>@<version>",
+    )
     hosts = {}
     for host, ssh, kind in some("--hosts", "each host the drive needs, by its name, with its ssh name and its kind"):
         NAME.match(host) or no("--hosts", f"names {json.dumps(host)}, which is no host's name crew accepts")
@@ -905,6 +925,7 @@ def drive_given(a, here):
         "accounts": accounts,
         "runs": runs_,
         "review": review,
+        "unit_kind": unit_kind,
     }
     drive.update({"cloud_id": cloud_id, "clones": clones, "views": views} if cloud else {"repos": repos})
     if roles:

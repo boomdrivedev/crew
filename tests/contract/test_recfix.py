@@ -183,7 +183,8 @@ def test_a_bolts_base_place_launch_and_its_land_pass_and_a_kind_the_regexp_does_
     """requests.rec holding a launch of Kind crew/bolt and a land of it passes recfix --check under crew's descriptor,
     whose Kind is a regexp since recutils' enum takes no slash, and whose Act takes land (runner.REQUESTS;
     crew-lands-each-bolt-through-flumes-base-place, Decision 3; bolt-teams "The requests file holds a bolt's launch and
-    its land"); a kind the regexp does not hold, crew/bolt's version among them, and an act no enum holds are refused."""
+    its land"); a kind the regexp does not hold, a kind's source with no version or a capital among them, and an act no
+    enum holds are refused."""
     bolt = plan.Rec("Request", runner.request_fields(1, "launch", "bolt/b", dict(
         Repo="afterthought/crew", Kind="crew/bolt", Name="b", Base="main", Priority=2, Intent="madswan/b", Recipient="madswan/ops"),
         "2026-11-08T12:00:00Z", "madswan-ops"))
@@ -192,9 +193,29 @@ def test_a_bolts_base_place_launch_and_its_land_pass_and_a_kind_the_regexp_does_
     plan.checked({"requests.rec": text})
     assert [(r.get("Act"), r.get("Kind")) for r in plan.Plan(text).recs("Request")] == [
         ("launch", "crew/bolt"), ("launch", "change"), ("land", None)]
-    for right, wrong in (("Kind: crew/bolt", "Kind: crew/bolt@1"), ("Kind: crew/bolt", "Kind: flume/bolt"), ("Act: land", "Act: merge")):
+    for right, wrong in (("Kind: crew/bolt", "Kind: flume/bolt"), ("Kind: change", "Kind: boomdrive-alpha/change"),
+                         ("Kind: change", "Kind: Boomdrive-alpha/change@1"), ("Act: land", "Act: merge")):
         with pytest.raises(Refusal, match="^requests.rec fails recfix --check"):
             plan.checked({"requests.rec": text.replace(right + "\n", wrong + "\n", 1)})
+
+
+def test_a_launch_of_a_kinds_identity_passes_and_an_older_descriptor_brought_in_step_takes_it():
+    """A unit's launch names its drive's unit_kind, which may be a kind's identity <source>/<name>@<version>
+    (runner.REQUESTS; design Decision 3 of crew-launches-each-unit-as-the-kind-its-drive-entry-names; drive-state "A
+    launch's kind is one of crew's or a kind's identity"): recfix takes it under crew's descriptor, and on a branch whose
+    descriptor's Kind takes crew's four names alone once plan.in_step brings it in step, as plan.requests_of does."""
+    launch = launch_rec(1, "unit/a")
+    launch.set("Kind", "boomdrive-alpha/change@1")
+    plan.checked({"requests.rec": requests_text(launch)})
+    before = runner.REQUESTS.replace("|[a-z0-9][a-z0-9-]*/[a-z0-9][a-z0-9-]*@[0-9]+)$#", ")$#")
+    assert "%type: Kind regexp #^(change|chore|fix|crew/bolt)$#" in before
+    old = plan.Plan(before)
+    with pytest.raises(Refusal, match="^requests.rec fails recfix --check"):
+        plan.checked({"requests.rec": old.text() + "\n" + "\n".join(launch.lines()) + "\n"})
+    assert plan.in_step(old, runner.REQUESTS)
+    old.insert(launch)
+    plan.checked({"requests.rec": old.text()})
+    assert [r.get("Kind") for r in old.recs("Request")] == ["boomdrive-alpha/change@1"]
 
 
 def test_a_confirm_with_two_deliveries_passes_recfix_and_an_act_the_descriptor_lacks_is_refused():

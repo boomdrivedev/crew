@@ -20,12 +20,12 @@ KEPT = ("/Users/pat/.local/share/boomdrive/repositories/pat/blueprints", "/Users
 def flags(label="pat", leave=(), **more):
     """A person's Mac's flags for crew drive set (Task notes 2.1): drive pat on pats-mac, its state pat/crew-state, its
     blueprints pat/blueprints, kept at the runner's container and view, every role on the account pat and standing,
-    review 5 and 4, its console its folder. leave names flags left out; more gives a flag's words in place of these,
+    review 5 and 4, its units' kind change, its console its folder. leave names flags left out; more gives a flag's words in place of these,
     a list of words, or a list of lists for a flag given several times."""
     given = {"--state": ["pat/crew-state"], "--blueprints": ["pat/blueprints"], "--machine": [MAC], "--session": ["pat"],
              "--folder": [FOLDER], "--repos": ["pat/blueprints"],
              "--accounts": [[r, "pat"] for r in crew.KIND_ROLES], "--runs": [[r, "standing"] for r in crew.KIND_ROLES],
-             "--review": ["5", "4"], "--hosts": [MAC, MAC, "darwin"], "--console": [FOLDER],
+             "--review": ["5", "4"], "--unit-kind": ["change"], "--hosts": [MAC, MAC, "darwin"], "--console": [FOLDER],
              "--repositories": ["pat/blueprints", *KEPT]}
     given.update({f"--{k}": v for k, v in more.items()})
     argv = ["drive", "set", label]
@@ -70,7 +70,8 @@ class TestDriveGiven:
         assert g["drive"] == {
             "label": "pat", "blueprints": ["pat/blueprints"], "state": "pat/crew-state", "machine": MAC, "session": "pat",
             "folder": FOLDER, "repos": ["pat/blueprints"], "accounts": {r: "pat" for r in crew.KIND_ROLES},
-            "runs": {r: "standing" for r in crew.KIND_ROLES}, "review": {"after_changes": 5, "after_hours": 4}}
+            "runs": {r: "standing" for r in crew.KIND_ROLES}, "review": {"after_changes": 5, "after_hours": 4},
+            "unit_kind": "change"}
         assert g["hosts"] == {MAC: {"ssh": MAC, "kind": "darwin"}} and g["console"] == FOLDER
         assert g["repositories"] == {"pat/blueprints": {"dir": KEPT[0], "checkout": KEPT[1]}}
 
@@ -95,14 +96,15 @@ class TestDriveGiven:
         assert type(given(review=["5", "4.0"])["drive"]["review"]["after_hours"]) is int
 
     @pytest.mark.parametrize("flag", ["--state", "--blueprints", "--machine", "--session", "--folder", "--repos", "--accounts",
-                                      "--runs", "--review", "--hosts"])
+                                      "--runs", "--review", "--unit-kind", "--hosts"])
     def test_each_required_flag_left_out_is_refused_naming_it(self, flag):
         """drive-setup, A flag left out: every flag of a key crew requires, and --hosts, is required."""
         self.refused(f"crew drive set pat: {flag} is required", leave=(flag,))
 
     @pytest.mark.parametrize("flag, words", [("state", [["pat/crew-state"], ["pat/other-state"]]), ("machine", [[MAC], [MAC]]),
                                              ("session", [["pat"], ["pat-2"]]), ("folder", [[FOLDER], ["/elsewhere"]]),
-                                             ("review", [["5", "4"], ["5", "4"]]), ("console", [[FOLDER], [FOLDER]])])
+                                             ("review", [["5", "4"], ["5", "4"]]), ("unit-kind", [["change"], ["change"]]),
+                                             ("console", [[FOLDER], [FOLDER]])])
     def test_a_flag_given_past_its_count_is_refused_naming_it(self, flag, words):
         self.refused(f"--{flag} is given 2 times, and it is given once", **{flag: words})
 
@@ -136,6 +138,15 @@ class TestDriveGiven:
     def test_a_batch_setting_out_of_range_is_refused_naming_the_key_and_its_range(self, review, said):
         """drive-setup, A batch setting out of range."""
         self.refused(said, review=review)
+
+    def test_a_kinds_identity_is_written_as_the_drives_unit_kind(self):
+        """drive-setup, boomdrive-alpha's change kind."""
+        assert given(**{"unit-kind": ["boomdrive-alpha/change@1"]})["drive"]["unit_kind"] == "boomdrive-alpha/change@1"
+
+    @pytest.mark.parametrize("kind", ["Change", "change@11", "boomdrive-alpha/change", ""])
+    def test_a_unit_kind_crew_does_not_accept_is_refused(self, kind):
+        """drive-setup, A unit kind crew does not accept: refused naming --unit-kind and the value."""
+        self.refused(f"--unit-kind is {json.dumps(kind)}, and the kind a drive's units launch as is change or", **{"unit-kind": [kind]})
 
     def test_the_former_flag_is_refused_by_the_parser_before_anything_is_read(self, capsys):
         """drive-setup, The former flag: --flume beside every flag crew drive set takes is refused by the command's own

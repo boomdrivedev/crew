@@ -16,7 +16,7 @@ import re
 
 import pytest
 
-from facts import START, at
+from facts import START, at, madswan_fleet
 
 import plan
 
@@ -773,7 +773,7 @@ class TestALandingReadOnMainCloses:
     runner's report does not read landed, one with no launch of its own among them, records it landed and closes it in
     ops's name once its kit's main holds its work, asking ops nothing; main not holding it leaves today's outcomes.
     main_tip, main_holds and landed_by stand for git, and nothing reaches a host."""
-    FLEET = {"drives": {"madswan": {"label": "madswan", "machine": "deneb"}}, "hosts": {}}
+    FLEET = madswan_fleet()
 
     @pytest.fixture(autouse=True)
     def acts(self, monkeypatch):
