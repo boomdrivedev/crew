@@ -50,14 +50,14 @@ crew SHALL ask each card in the name of the role whose row it is, with the host 
 
 #### Scenario: A landing card
 - **WHEN** crew raises bolt `y`'s landing card for swb-1's team in switchboard-kit
-- **THEN** the card is asked as `swb-1-conductor` on the team's host, sits in switchboard-kit's area in the `wldn` group, and its title asks whether to land bolt `y` on the kit's main
+- **THEN** the card is asked as `swb-1-conductor` on the team's host, sits in switchboard-kit's area in the `wrnl` group, and its title asks whether to land bolt `y` on the kit's main
 
 ### Requirement: A card is filed in its kit's area, in its drive's group
 A card SHALL be filed in the area of its kit, found by the kit's git remote, in the group named for its drive; crew SHALL create a kit's area that does not exist with the key `create-area:<owner>/<kit>`, and an agent SHALL create one under no other key and never a group.
 
 #### Scenario: The first card in a kit
 - **WHEN** crew raises the first card in switchboard-kit and Pending You matches no area to its remote
-- **THEN** crew makes the area under `create-area:WilldanGroup/switchboard-kit`, named `switchboard-kit`, in the drive's group, and files the card there
+- **THEN** crew makes the area under `create-area:WrenleyGroup/switchboard-kit`, named `switchboard-kit`, in the drive's group, and files the card there
 
 ### Requirement: A landings card of one row is approved only by holding the button
 A kit's landings card SHALL never be landed from a key in Herdr's popup. With one row, a bolt that can land, it SHALL be an `approve` of risk high, not reversible, approved by holding the button in the Pending You app, and SHALL NOT carry the `highStakes` flag, which Pending You refuses on an approval.
@@ -110,7 +110,7 @@ Where the role runs as its kind, the host's follower SHALL write an ask of the r
 An agent crew started SHALL adopt a card crew posted by calling Pending You's `get_request` with the card's id under its own name, as the line crew prints or tells it says, from which the fleet's wake mod adopts the card and wakes the agent's session once the card is answered and the session is idle; it SHALL run no `pendingyou` command, `hold` and `watch` among them, none through `npx`, and wait on no hold.
 
 #### Scenario: A brief that asks the user forbids Pending You from npm
-- **WHEN** the planner's, main-level ops's or the design agent's brief is printed for wldn
+- **WHEN** the planner's, main-level ops's or the design agent's brief is printed for wrnl
 - **THEN** it says never to run `npx pendingyou` or `pendingyou hold`
 
 ### Requirement: An agent adopts its open cards from the rail after a fresh start
@@ -503,7 +503,7 @@ A decision record's card has no rail row and is raised in the design agent's nam
 
 #### Scenario: A record's card left on the host the main level left
 - **WHEN** record 21 in atlas-kit was raised from mac-studio with no alternatives, is still proposed, the main level now runs on deneb, and the rail is read on deneb
-- **THEN** crew posts record 21's card again on deneb under `record/atlas-kit/0021` in wldn-design's name, built from the record on atlas-kit's main, its summary opening with the words that say an older copy was lost, and the rail lists the new card under the decision records
+- **THEN** crew posts record 21's card again on deneb under `record/atlas-kit/0021` in wrnl-design's name, built from the record on atlas-kit's main, its summary opening with the words that say an older copy was lost, and the rail lists the new card under the decision records
 
 ### Requirement: A record's status records whether its card offered alternatives
 `crew record --proposed` SHALL record on its `record.proposed` entry whether the card it raised offered alternatives, keeping none of the file's words.
@@ -517,10 +517,10 @@ A stranded record card raised with alternatives SHALL NOT be posted again by the
 
 #### Scenario: A record raised with alternatives
 - **WHEN** record 32's card was raised from mac-studio with `--alternatives`, the main level now runs on deneb, and the rail is read on deneb
-- **THEN** no card is posted, and the read names `crew record switchboard-kit 32 --proposed --alternatives <file>` for wldn-design
+- **THEN** no card is posted, and the read names `crew record switchboard-kit 32 --proposed --alternatives <file>` for wrnl-design
 
 #### Scenario: The command raises it
-- **WHEN** wldn-design then runs `crew record switchboard-kit 32 --proposed --alternatives alternatives.md` on deneb
+- **WHEN** wrnl-design then runs `crew record switchboard-kit 32 --proposed --alternatives alternatives.md` on deneb
 - **THEN** the card is posted on deneb as a choice, its summary opening with the words that say an older copy was lost
 
 ### Requirement: Each landings row carries its forecast conflicts, or why none could be made
@@ -685,8 +685,8 @@ When crew closes one of its own cards that the user answered, it SHALL record on
 A card answered in a conversation, closed as answered there, SHALL record that it was answered in a pane.
 
 #### Scenario: A card closed as answered in its owner's pane
-- **WHEN** crew closes `land/b1`'s card, waiting on the user, as answered in wldn-ops's pane
-- **THEN** the close's entry holds the state closed and `Answer: answered in wldn-ops's pane`
+- **WHEN** crew closes `land/b1`'s card, waiting on the user, as answered in wrnl-ops's pane
+- **THEN** the close's entry holds the state closed and `Answer: answered in wrnl-ops's pane`
 
 ### Requirement: A row taking main first stays on the landings card as an unticked box
 While any row of a kit's landings card can land, each row taking main first, forecast to conflict with main or with only take-main fixes in flight, SHALL stay on the card as a box, unticked, its detail saying it takes main first and why, its consequence that ticked it lands once a fix on it has taken main in and sluice has proven it, the user's send standing through it; a row taking main first that an earlier send still lands SHALL be held with no box.

@@ -21,8 +21,8 @@ import crew
 import plan
 
 BOX = "chuck-herdr-alpha"
-FLEET = {"drives": {"wldn": {"label": "wldn", "machine": BOX, "session": "wldn-3"}},
-         "hosts": {"mac-studio": {"ssh": "mac-studio", "kind": "darwin"}}, "consoles": {"wldn": "/w/willdan"}}
+FLEET = {"drives": {"wrnl": {"label": "wrnl", "machine": BOX, "session": "wrnl-3"}},
+         "hosts": {"mac-studio": {"ssh": "mac-studio", "kind": "darwin"}}, "consoles": {"wrnl": "/w/wrenley"}}
 STANDING = {r: "standing" for r in crew.KIND_ROLES}
 HOSTS = {BOX: {"ssh": BOX, "kind": "nixos"}, "mac-studio": {"ssh": "mac-studio", "kind": "darwin"}}
 
@@ -57,8 +57,8 @@ class TestLoad:
     def data(self, version=6, key="drives", **more):
         part = {"state": "afterthought/crew-state", "review": {"after_changes": 5, "after_hours": 4}, "runs": STANDING}
         return dict({"version": version, "hosts": HOSTS,
-                     key: [dict(part, label="wldn", blueprints=["WilldanGroup/willdan-blueprints"], machine=BOX, session="wldn-3",
-                                folder="/box/willdan", repos=["WilldanGroup/switchboard-kit", "WilldanGroup/willdan-blueprints"],
+                     key: [dict(part, label="wrnl", blueprints=["WrenleyGroup/wrenley-blueprints"], machine=BOX, session="wrnl-3",
+                                folder="/box/wrenley", repos=["WrenleyGroup/switchboard-kit", "WrenleyGroup/wrenley-blueprints"],
                                 accounts=every("ia")),
                            dict(part, label="madswan", blueprints=["afterthought/blueprints"], machine="mac-studio",
                                 session="madswan-1", folder="/mac/madswan", repos=["afterthought/blueprints", "afterthought/crew"],
@@ -75,35 +75,35 @@ class TestLoad:
         """main-level, No hosts file: the file gives every key, and crew loads it with none present."""
         assert not hasattr(crew, "HOSTS") and not hasattr(crew, "read_hosts")
         fleet = loaded(tmp_path, monkeypatch, self.data())
-        assert set(fleet) == {"hosts", "drives", "repositories", "consoles", "link_host", "deployers"} and list(fleet["drives"]) == ["wldn", "madswan"]
+        assert set(fleet) == {"hosts", "drives", "repositories", "consoles", "link_host", "deployers"} and list(fleet["drives"]) == ["wrnl", "madswan"]
         assert fleet["hosts"] == HOSTS and fleet["consoles"] == {} and fleet["repositories"] == {}
         assert fleet["link_host"] is None and fleet["deployers"] == []
-        p = crew.drive_of(fleet, "wldn")
-        assert (p["machine"], p["session"], p["ssh"], p["folder"]) == (BOX, "wldn-3", BOX, "/box/willdan")
+        p = crew.drive_of(fleet, "wrnl")
+        assert (p["machine"], p["session"], p["ssh"], p["folder"]) == (BOX, "wrnl-3", BOX, "/box/wrenley")
         assert "teams" not in p and "dir" not in p
-        assert p["checkout"] == "/box/willdan/willdan-blueprints/main" and p["accounts"] == every("ia")
-        assert p["repos"] == ["WilldanGroup/switchboard-kit", "WilldanGroup/willdan-blueprints"]
-        assert p["runs"] == STANDING and p["review"] == {"after_changes": 5, "after_hours": 4} and p["sessions"]["planner"] == "wldn-3"
+        assert p["checkout"] == "/box/wrenley/wrenley-blueprints/main" and p["accounts"] == every("ia")
+        assert p["repos"] == ["WrenleyGroup/switchboard-kit", "WrenleyGroup/wrenley-blueprints"]
+        assert p["runs"] == STANDING and p["review"] == {"after_changes": 5, "after_hours": 4} and p["sessions"]["planner"] == "wrnl-3"
 
-    def test_clients_willdan_starts_in_its_folders_blueprints(self, tmp_path, monkeypatch):
-        """main-level, clients/willdan: wldn on chuck-herdr-alpha in wldn-2, its folder /workspace and its repos naming
-        willdan-blueprints, starts in /workspace/willdan-blueprints/main, and its plan is wldn/main of crew-state."""
+    def test_clients_wrenley_starts_in_its_folders_blueprints(self, tmp_path, monkeypatch):
+        """main-level, clients/wrenley: wrnl on chuck-herdr-alpha in wrnl-2, its folder /workspace and its repos naming
+        wrenley-blueprints, starts in /workspace/wrenley-blueprints/main, and its plan is wrnl/main of crew-state."""
         data = self.data()
-        data["drives"][0].update(session="wldn-2", folder="/workspace", state="WilldanGroup/crew-state")
+        data["drives"][0].update(session="wrnl-2", folder="/workspace", state="WrenleyGroup/crew-state")
         fleet = loaded(tmp_path, monkeypatch, data)
         monkeypatch.setattr(crew, "definition", lambda role: ({"model": "opus", "effort": "high"}, ""))
         monkeypatch.setattr(crew, "kits_on", lambda fleet, label, host, fetch=False: [])
-        assert crew.launch(fleet, "wldn", "operator")["cwd"] == "/workspace/willdan-blueprints/main"
-        assert crew.place_of_agent(fleet, "wldn-operator") == (BOX, "wldn-2")
-        assert crew.drive_of(fleet, "wldn")["state"] == "WilldanGroup/crew-state"
+        assert crew.launch(fleet, "wrnl", "operator")["cwd"] == "/workspace/wrenley-blueprints/main"
+        assert crew.place_of_agent(fleet, "wrnl-operator") == (BOX, "wrnl-2")
+        assert crew.drive_of(fleet, "wrnl")["state"] == "WrenleyGroup/crew-state"
 
     @pytest.mark.parametrize("given", [
-        {BOX: {"ssh": "box", "sessions": {"wldn-3": {"dir": "/elsewhere", "partition": "clients/willdan", "account": "credits",
-                                                     "repos": ["WilldanGroup/atlas-kit"]}}}},
+        {BOX: {"ssh": "box", "sessions": {"wrnl-3": {"dir": "/elsewhere", "partition": "clients/wrenley", "account": "credits",
+                                                     "repos": ["WrenleyGroup/atlas-kit"]}}}},
         {"mac-studio": {"ssh": "studio", "home": "/Users/chuck", "kind": "linux", "sessions": {}}},
         {}])
     def test_a_hosts_file_present_is_read_for_nothing(self, tmp_path, monkeypatch, given):
-        """main-level, A session's `partition` in the hosts file: whatever swancloud's hosts file gives wldn's session, its
+        """main-level, A session's `partition` in the hosts file: whatever swancloud's hosts file gives wrnl's session, its
         partition, folder, account or ssh name, crew loads the teams file the same as with none, opening nothing of it."""
         bare = loaded(tmp_path, monkeypatch, self.data())
         opened = []
@@ -124,7 +124,7 @@ class TestLoad:
         """main-level, The file at version 5: its drives under `partitions`, each naming its `partition`, as deneb's file
         held them on 2026-11-08, refused by its version before anything else of it is read."""
         data = self.data(5, key="partitions")
-        for entry, grouping in zip(data["partitions"], ("clients/willdan", "business")):
+        for entry, grouping in zip(data["partitions"], ("clients/wrenley", "business")):
             entry["partition"] = grouping
         read = []
         monkeypatch.setattr(crew, "hosts_of", lambda data: read.append("hosts"))
@@ -159,7 +159,7 @@ class TestLoad:
         elif refused == "hosts":
             del data["hosts"]
         elif refused == "consoles":
-            data["consoles"] = {"wldn": "w"}
+            data["consoles"] = {"wrnl": "w"}
         elif refused == "flume":
             data["drives"][0]["flume"] = {r: False for r in crew.KIND_ROLES}
         elif refused == "every":
@@ -214,10 +214,10 @@ class TestLoad:
             crew.fleet_of(self.data(5), "mac-studio")
 
     @pytest.mark.parametrize("field, said", [
-        ("folder", "drive wldn in .*teams.json has no 'folder', the absolute folder of its herdr session on chuck-herdr-alpha"),
-        ("repos", "drive wldn in .*teams.json gives neither 'repos', the repositories its folder keeps on chuck-herdr-alpha, "
+        ("folder", "drive wrnl in .*teams.json has no 'folder', the absolute folder of its herdr session on chuck-herdr-alpha"),
+        ("repos", "drive wrnl in .*teams.json gives neither 'repos', the repositories its folder keeps on chuck-herdr-alpha, "
                   "each <owner>/<name>, nor 'cloud_id'"),
-        ("accounts", "drive wldn in .*teams.json has no 'accounts', which names the Claude account each of its roles, "
+        ("accounts", "drive wrnl in .*teams.json has no 'accounts', which names the Claude account each of its roles, "
                      "design, planner, reviewer, ops, operator, runs under")])
     def test_a_drive_with_no_folder_repos_or_accounts_is_refused_naming_it_the_field_and_the_writer(self, tmp_path, monkeypatch, field, said):
         """main-level, A drive with no folder, repos or accounts."""
@@ -241,22 +241,22 @@ class TestLoad:
         self.refused(tmp_path, monkeypatch, data, f"drive madswan in .*teams.json: 'unit_kind' is the kind its units launch as, .*"
                                                   f"not {re.escape(json.dumps(kind))}: regenerate")
 
-    @pytest.mark.parametrize("folder", ["work/willdan", "", None, ["/w"]])
+    @pytest.mark.parametrize("folder", ["work/wrenley", "", None, ["/w"]])
     def test_a_relative_folder_is_refused_naming_the_drive_and_its_folder(self, tmp_path, monkeypatch, folder):
         """main-level, A relative folder."""
         data = self.data()
         data["drives"][0]["folder"] = folder
-        self.refused(tmp_path, monkeypatch, data, f"drive wldn in .*teams.json: 'folder' is the absolute folder of its herdr "
+        self.refused(tmp_path, monkeypatch, data, f"drive wrnl in .*teams.json: 'folder' is the absolute folder of its herdr "
                                                   f"session on chuck-herdr-alpha, not {re.escape(json.dumps(folder))}")
 
     @pytest.mark.parametrize("repos, said", [
-        ("WilldanGroup/willdan-blueprints", "'repos' lists the repositories its folder keeps on chuck-herdr-alpha, each <owner>/<name>, not"),
-        (["willdan-blueprints"], "'repos' names \"willdan-blueprints\", which is no <owner>/<name>"),
-        (["WilldanGroup/willdan-blueprints", 7], "'repos' names 7, which is no <owner>/<name>")])
+        ("WrenleyGroup/wrenley-blueprints", "'repos' lists the repositories its folder keeps on chuck-herdr-alpha, each <owner>/<name>, not"),
+        (["wrenley-blueprints"], "'repos' names \"wrenley-blueprints\", which is no <owner>/<name>"),
+        (["WrenleyGroup/wrenley-blueprints", 7], "'repos' names 7, which is no <owner>/<name>")])
     def test_a_repos_entry_that_is_no_address_is_refused(self, tmp_path, monkeypatch, repos, said):
         data = self.data()
         data["drives"][0]["repos"] = repos
-        self.refused(tmp_path, monkeypatch, data, f"drive wldn in .*teams.json: {said}")
+        self.refused(tmp_path, monkeypatch, data, f"drive wrnl in .*teams.json: {said}")
 
     @pytest.mark.parametrize("accounts, said", [
         ({r: "ia" for r in ("design", "planner", "ops", "operator")}, "'accounts' leaves out the reviewer"),
@@ -265,43 +265,43 @@ class TestLoad:
         (dict(every("ia"), ops=None), "accounts.ops is the Claude account it runs under, a name crew accepts, not null"),
         ("ia", "'accounts' names each of its roles with its Claude account, not \"ia\"")])
     def test_an_account_left_out_or_named_wrongly_is_refused_naming_the_drive_and_the_role(self, tmp_path, monkeypatch, accounts, said):
-        """main-level, An account left out: wldn's accounts naming no reviewer is refused, naming wldn and the reviewer."""
+        """main-level, An account left out: wrnl's accounts naming no reviewer is refused, naming wrnl and the reviewer."""
         data = self.data()
         data["drives"][0]["accounts"] = accounts
-        self.refused(tmp_path, monkeypatch, data, f"drive wldn in .*teams.json: {said}")
+        self.refused(tmp_path, monkeypatch, data, f"drive wrnl in .*teams.json: {said}")
 
     def test_two_accounts_in_one_session_are_refused_naming_the_drive_the_session_and_both(self, tmp_path, monkeypatch):
-        """main-level, Two accounts in one session: wldn's design agent and ops run in wldn-2, the one on willdan-alex and
+        """main-level, Two accounts in one session: wrnl's design agent and ops run in wrnl-2, the one on wrenley-alex and
         the other on credits; a herdr session runs under one account."""
         data = self.data()
-        data["drives"][0].update(session="wldn-2", roles={"planner": {"session": "wldn-1"}},
-                                 accounts=dict(every("willdan-alex"), planner="ia", reviewer="ia", ops="credits"))
-        said = self.refused(tmp_path, monkeypatch, data, "drive wldn's design \\(willdan-alex\\), ops \\(credits\\), operator "
-                                                         "\\(willdan-alex\\) run in session wldn-2 under credits and willdan-alex, "
+        data["drives"][0].update(session="wrnl-2", roles={"planner": {"session": "wrnl-1"}},
+                                 accounts=dict(every("wrenley-alex"), planner="ia", reviewer="ia", ops="credits"))
+        said = self.refused(tmp_path, monkeypatch, data, "drive wrnl's design \\(wrenley-alex\\), ops \\(credits\\), operator "
+                                                         "\\(wrenley-alex\\) run in session wrnl-2 under credits and wrenley-alex, "
                                                          "and a herdr session runs under one account")
-        assert "wldn-1" not in said
-        data["drives"][0]["accounts"]["ops"] = "willdan-alex"
-        p = crew.drive_of(loaded(tmp_path, monkeypatch, data), "wldn")
-        assert p["sessions"] == {"design": "wldn-2", "planner": "wldn-1", "ops": "wldn-2", "operator": "wldn-2", "reviewer": "wldn-1"}
+        assert "wrnl-1" not in said
+        data["drives"][0]["accounts"]["ops"] = "wrenley-alex"
+        p = crew.drive_of(loaded(tmp_path, monkeypatch, data), "wrnl")
+        assert p["sessions"] == {"design": "wrnl-2", "planner": "wrnl-1", "ops": "wrnl-2", "operator": "wrnl-2", "reviewer": "wrnl-1"}
 
     def test_a_blueprints_repo_its_machine_does_not_keep_is_refused(self, tmp_path, monkeypatch):
-        """main-level, A blueprints repo its machine does not keep: wldn's repos does not list willdan-blueprints and the
+        """main-level, A blueprints repo its machine does not keep: wrnl's repos does not list wrenley-blueprints and the
         box's file names it in no `repositories`."""
         data = self.data()
-        data["drives"][0]["repos"] = ["WilldanGroup/switchboard-kit"]
-        self.refused(tmp_path, monkeypatch, data, "drive wldn: chuck-herdr-alpha keeps no WilldanGroup/willdan-blueprints, its "
+        data["drives"][0]["repos"] = ["WrenleyGroup/switchboard-kit"]
+        self.refused(tmp_path, monkeypatch, data, "drive wrnl: chuck-herdr-alpha keeps no WrenleyGroup/wrenley-blueprints, its "
                                                   "first blueprints repo: .*teams.json lists it neither in the drive's 'repos' "
                                                   "nor in 'repositories' for chuck-herdr-alpha")
-        named = {"WilldanGroup/willdan-blueprints": {"dir": "/r/willdan-blueprints", "checkout": "/v/willdan-blueprints"}}
+        named = {"WrenleyGroup/wrenley-blueprints": {"dir": "/r/wrenley-blueprints", "checkout": "/v/wrenley-blueprints"}}
         monkeypatch.setattr(crew, "this_host", lambda: "mac-studio")
-        self.refused(tmp_path, monkeypatch, dict(data, repositories=named), "drive wldn: chuck-herdr-alpha keeps no")
+        self.refused(tmp_path, monkeypatch, dict(data, repositories=named), "drive wrnl: chuck-herdr-alpha keeps no")
         monkeypatch.setattr(crew, "this_host", lambda: BOX)
-        assert crew.drive_of(loaded(tmp_path, monkeypatch, dict(data, repositories=named)), "wldn")["checkout"] == "/v/willdan-blueprints"
+        assert crew.drive_of(loaded(tmp_path, monkeypatch, dict(data, repositories=named)), "wrnl")["checkout"] == "/v/wrenley-blueprints"
 
     def test_a_machine_the_file_gives_no_host_for_is_refused(self, tmp_path, monkeypatch):
-        """main-level, A machine the file gives no host for: wldn runs on chuck-herdr-alpha and `hosts` names only deneb."""
+        """main-level, A machine the file gives no host for: wrnl runs on chuck-herdr-alpha and `hosts` names only deneb."""
         data = dict(self.data(), hosts={"deneb": {"ssh": "deneb", "kind": "darwin"}})
-        self.refused(tmp_path, monkeypatch, data, "drive wldn runs on chuck-herdr-alpha, which .*teams.json's 'hosts' does not "
+        self.refused(tmp_path, monkeypatch, data, "drive wrnl runs on chuck-herdr-alpha, which .*teams.json's 'hosts' does not "
                                                   "name. hosts: deneb")
 
     def test_no_hosts_is_refused_naming_hosts_and_the_writer(self, tmp_path, monkeypatch):
@@ -329,30 +329,30 @@ class TestLoad:
                      f"teams.json: {said}")
 
     def test_a_roles_session_of_another_drive_loads_as_the_file_names_it(self, tmp_path, monkeypatch):
-        """main-level, A session of another drive: wldn's planner named madswan's session loads, checked against no list
+        """main-level, A session of another drive: wrnl's planner named madswan's session loads, checked against no list
         of sessions: herdr runs the session the file names."""
         data = self.data()
         data["drives"][0]["roles"] = {"planner": {"session": "madswan-1"}}
         fleet = loaded(tmp_path, monkeypatch, data)
-        assert crew.place_of_agent(fleet, "wldn-planner") == (BOX, "madswan-1")
-        assert crew.place_of_agent(fleet, "wldn-design") == (BOX, "wldn-3")
+        assert crew.place_of_agent(fleet, "wrnl-planner") == (BOX, "madswan-1")
+        assert crew.place_of_agent(fleet, "wrnl-design") == (BOX, "wrnl-3")
 
     def test_the_consoles_of_the_host_load_and_a_console_of_no_drive_is_refused(self, tmp_path, monkeypatch):
         """main-level, The consoles of the host and A console of no drive."""
-        consoles = {"wldn": "/Users/chuck/Code/clients/github_willdan", "madswan": "/Users/chuck/Code/github_afterthought"}
+        consoles = {"wrnl": "/Users/chuck/Code/clients/github_wrenley", "madswan": "/Users/chuck/Code/github_afterthought"}
         assert loaded(tmp_path, monkeypatch, self.data(consoles=consoles))["consoles"] == consoles
         self.refused(tmp_path, monkeypatch, self.data(consoles=dict(consoles, swancloud="/w")),
-                     "teams.json: 'consoles' names swancloud, which is no drive the file lists. drives: wldn madswan")
-        self.refused(tmp_path, monkeypatch, self.data(consoles={"wldn": "Code/clients/github_willdan"}),
-                     "teams.json: consoles.wldn is the absolute folder its console's tabs open in, not \"Code/clients/github_willdan\"")
-        self.refused(tmp_path, monkeypatch, self.data(consoles=["wldn"]), "teams.json: 'consoles' maps each drive whose console")
+                     "teams.json: 'consoles' names swancloud, which is no drive the file lists. drives: wrnl madswan")
+        self.refused(tmp_path, monkeypatch, self.data(consoles={"wrnl": "Code/clients/github_wrenley"}),
+                     "teams.json: consoles.wrnl is the absolute folder its console's tabs open in, not \"Code/clients/github_wrenley\"")
+        self.refused(tmp_path, monkeypatch, self.data(consoles=["wrnl"]), "teams.json: 'consoles' maps each drive whose console")
 
     def test_a_file_that_still_lists_teams_is_refused_at_version_4_5_or_6(self, tmp_path, monkeypatch):
         """main-level, The file before version 5, A version-5 file that lists teams and A version-6 file that lists teams:
         a version-4 or -5 file is refused by its version; nor does version 6 hold one, a teams list being no field of
         it, never read in order to be ignored (code.5)."""
-        teams = [{"name": "swb-1", "system": "Switchboard", "machine": BOX, "session": "wldn-3", "units": 4,
-                  "repos": ["switchboard-kit", "willdan-blueprints"], "flume": "wldn"}]
+        teams = [{"name": "swb-1", "system": "Switchboard", "machine": BOX, "session": "wrnl-3", "units": 4,
+                  "repos": ["switchboard-kit", "wrenley-blueprints"], "flume": "wrnl"}]
         for version in (4, 5):
             with pytest.raises(crew.Refusal, match=f"is version {version}, and crew reads only version 6.*crew's own module, services.crew"):
                 loaded(tmp_path, monkeypatch, self.data(version, key="partitions", teams=teams))
@@ -362,11 +362,11 @@ class TestLoad:
                 loaded(tmp_path, monkeypatch, self.data(teams=listed))
 
     def test_the_boxs_file_at_version_2_is_refused_by_its_version_with_nothing_further_read(self, tmp_path, monkeypatch):
-        """main-level, The box's file at version 2: chuck-herdr-alpha's file for wldn's teams, its `partitions` with a
+        """main-level, The box's file at version 2: chuck-herdr-alpha's file for wrnl's teams, its `partitions` with a
         team beside them as tests/lib.sh's teams_old writes it, is refused by its version alone, before its teams or its
         hosts are read (code.5)."""
-        teams = [{"name": "swb-1", "system": "Switchboard", "machine": BOX, "session": "wldn-1", "units": 4,
-                  "repos": ["switchboard-kit", "willdan-blueprints"], "flume": False}]
+        teams = [{"name": "swb-1", "system": "Switchboard", "machine": BOX, "session": "wrnl-1", "units": 4,
+                  "repos": ["switchboard-kit", "wrenley-blueprints"], "flume": False}]
         read = []
         monkeypatch.setattr(crew, "hosts_of", lambda data: read.append("hosts"))
         with pytest.raises(crew.Refusal, match="teams.json is version 2, and crew reads only version 6. It must be regenerated by "
@@ -440,16 +440,16 @@ class TestKeptRepositories:
         """main-level, A repository no drive of the host lists: mac-studio's drives list no atlas-kit, so it keeps none."""
         fleet = self.load(tmp_path, monkeypatch)
         assert crew.kit_kept(fleet, "mac-studio", "atlas-kit") is None
-        assert crew.kept_on(fleet, "mac-studio", "WilldanGroup/atlas-kit") is None
+        assert crew.kept_on(fleet, "mac-studio", "WrenleyGroup/atlas-kit") is None
 
     def test_a_drive_whose_blueprints_the_file_names_on_its_host_starts_in_the_files_checkout(self, tmp_path, monkeypatch):
         """Decision 6: madswan's main level runs on mac-studio, whose file names afterthought/blueprints, so its checkout,
-        where its roles start, is the file's; wldn's, on the box, is its folder's as before."""
+        where its roles start, is the file's; wrnl's, on the box, is its folder's as before."""
         monkeypatch.setattr(crew, "this_host", lambda: "mac-studio")
         named = {"afterthought/blueprints": {"dir": "/r/afterthought/blueprints", "checkout": "/v/afterthought/blueprints"}}
         fleet = self.load(tmp_path, monkeypatch, repositories=named)
         assert crew.drive_of(fleet, "madswan")["checkout"] == "/v/afterthought/blueprints"
-        assert crew.drive_of(fleet, "wldn")["checkout"] == "/box/willdan/willdan-blueprints/main"
+        assert crew.drive_of(fleet, "wrnl")["checkout"] == "/box/wrenley/wrenley-blueprints/main"
         monkeypatch.setattr(crew, "definition", lambda role: ({"model": "opus", "effort": "high"}, ""))
         monkeypatch.setattr(crew, "kits_on", lambda fleet, label, host, fetch=False: [])
         assert crew.launch(fleet, "madswan", "design")["cwd"] == "/v/afterthought/blueprints"
@@ -579,8 +579,8 @@ class TestRuns:
         fleet = self.load(tmp_path, monkeypatch, self.TWO)
         with pytest.raises(crew.Refusal, match="dispatcher is no main-level role that runs as a kind. roles: design planner reviewer ops operator"):
             crew.role_runs(fleet, "madswan", "dispatcher")
-        with pytest.raises(crew.Refusal, match="no drive 'wldn'"):
-            crew.role_runs(fleet, "wldn", "planner")
+        with pytest.raises(crew.Refusal, match="no drive 'wrnl'"):
+            crew.role_runs(fleet, "wrnl", "planner")
 
 
 class TestRoleSessions:
@@ -676,8 +676,8 @@ class TestRoleSessions:
             dict(part, label="swancloud", blueprints=["afterthought/blueprints"], machine="deneb", session="swancloud-1",
                  folder="/deneb/madswan", repos=["afterthought/blueprints", "afterthought/crew", "agentplot/weir"],
                  accounts=every("madswan")),
-            dict(part, label="wldn", blueprints=["WilldanGroup/willdan-blueprints"], machine=BOX, session="wldn-3",
-                 folder="/box/willdan", repos=["WilldanGroup/willdan-blueprints"], accounts=every("ia"))]}
+            dict(part, label="wrnl", blueprints=["WrenleyGroup/wrenley-blueprints"], machine=BOX, session="wrnl-3",
+                 folder="/box/wrenley", repos=["WrenleyGroup/wrenley-blueprints"], accounts=every("ia"))]}
         fleet = loaded(tmp_path, monkeypatch, teams)
         monkeypatch.setattr(plan, "kits_read", lambda fleet, label, fresh=True: ["crew", "agentplot/weir"])
         monkeypatch.setattr(plan, "boom_kits_read", lambda fleet, label, kept: [(k["name"], {}) for k in kept])  # read no git
@@ -695,12 +695,12 @@ class TestRoleSessions:
         # host-configuration, The operator's brief on a box: every token filled, none naming a fleet's checkout, and
         # SHOWING naming no fleet's domain
         monkeypatch.setattr(crew, "this_host", lambda: BOX)
-        tok = crew.main_tokens(fleet, crew.drive_of(fleet, "wldn"), "operator", "")
+        tok = crew.main_tokens(fleet, crew.drive_of(fleet, "wrnl"), "operator", "")
         assert not [k for k in tok if k.startswith("SWANCLOUD_")] and "TEAMS_DOORS" not in tok
         assert tok["SHOWING"] == (f"{BOX} is a box: give the user the site they pick as its whole URL, as `crew sites` "
                                   "shows it, in one line, and say it opens from their Mac.")
         assert tok["KIT_CHECKOUTS"] == "none on this host"
-        assert (tok["CHECKOUT"], tok["FOLDER"]) == ("/box/willdan/willdan-blueprints/main", "/box/willdan/willdan-blueprints")
+        assert (tok["CHECKOUT"], tok["FOLDER"]) == ("/box/wrenley/wrenley-blueprints/main", "/box/wrenley/wrenley-blueprints")
         assert tok["FETCHING"] == f"No checkout on {BOX} is a runner's clone, so you fetch from GitHub where this brief says."
         assert "git pull --rebase" in tok["BLUEPRINTS_COMMIT"]
 
@@ -740,19 +740,19 @@ class TestMoved:
 
 class TestGreetWaits:
     def look(self, status, asking=False, asked=False, out_of_time=False):
-        return crew.greet_waits("wldn-planner", status, asking, asked, out_of_time, "crew main up wldn starts and greets it", "Read where wldn stands.")
+        return crew.greet_waits("wrnl-planner", status, asking, asked, out_of_time, "crew main up wrnl starts and greets it", "Read where wrnl stands.")
 
     @pytest.mark.parametrize("status", ["idle", "done"])
     def test_an_agent_settled_with_no_question_is_greeted(self, status):
         assert self.look(status) == ("greet", None)
 
     def test_one_waiting_on_a_question_is_said_once_and_given_five_minutes(self):
-        assert self.look("blocked", asking=True) == ("asking", "wldn-planner is waiting on a question in its pane; answer it there and it will be greeted")
+        assert self.look("blocked", asking=True) == ("asking", "wrnl-planner is waiting on a question in its pane; answer it there and it will be greeted")
         assert self.look("blocked", asking=True, asked=True) == (None, None)
 
     def test_one_never_ready_is_said_with_the_tell_that_would_greet_it_and_one_not_up_with_its_hint(self):
-        assert self.look("working", out_of_time=True) == ("gave up", "wldn-planner was not ready to greet; once it is: crew tell wldn-planner 'Read where wldn stands.'")
-        assert self.look(None, out_of_time=True) == ("gave up", "wldn-planner is not up: crew main up wldn starts and greets it")
+        assert self.look("working", out_of_time=True) == ("gave up", "wrnl-planner was not ready to greet; once it is: crew tell wrnl-planner 'Read where wrnl stands.'")
+        assert self.look(None, out_of_time=True) == ("gave up", "wrnl-planner is not up: crew main up wrnl starts and greets it")
 
     def test_else_it_looks_again(self):
         assert self.look("working") == (None, None)
@@ -760,20 +760,20 @@ class TestGreetWaits:
 
 class TestStandingGreeting:
     @pytest.mark.parametrize("name, says", [
-        ("wldn-design", "curate the signals that have no move"), ("wldn-planner", "crew plan proposed"),
-        ("wldn-ops", "land nothing until it comes"), ("wldn-operator", "what is moving and what waits on me")])
+        ("wrnl-design", "curate the signals that have no move"), ("wrnl-planner", "crew plan proposed"),
+        ("wrnl-ops", "land nothing until it comes"), ("wrnl-operator", "what is moving and what waits on me")])
     def test_each_role_has_its_greeting(self, name, says):
         label, text, why, hint = crew.standing_greeting(FLEET, name)
-        assert label == "wldn" and says in text
+        assert label == "wrnl" and says in text
 
     def test_its_entry_and_its_hint_name_the_main_level_the_operators_among_it(self):
-        assert crew.standing_greeting(FLEET, "wldn-design")[2:] == ("main(wldn): greet wldn-design", "crew main up wldn starts and greets it")
-        assert crew.standing_greeting(FLEET, "wldn-operator")[2:] == (
-            "main(wldn): greet wldn-operator", "crew main up wldn starts and greets it")
+        assert crew.standing_greeting(FLEET, "wrnl-design")[2:] == ("main(wrnl): greet wrnl-design", "crew main up wrnl starts and greets it")
+        assert crew.standing_greeting(FLEET, "wrnl-operator")[2:] == (
+            "main(wrnl): greet wrnl-operator", "crew main up wrnl starts and greets it")
 
     @pytest.mark.parametrize("name, said", [
         ("swb-1-ops", "no agent swb-1-ops: crew starts none by that name"),
-        ("wldn-reviewer", "wldn-reviewer is sent its batch as its prompt by crew review, and is not greeted"),
+        ("wrnl-reviewer", "wrnl-reviewer is sent its batch as its prompt by crew review, and is not greeted"),
         ("nobody", "no agent nobody: crew starts none by that name")])
     def test_a_teams_agent_the_reviewer_and_an_unknown_name_are_refused(self, name, said):
         with pytest.raises(crew.Refusal, match=said):
@@ -794,13 +794,13 @@ class TestPlaces:
         `consoles` gives the drive; a drive it names no console of is refused, naming it, the host and `consoles`, and
         so is a label no drive has."""
         monkeypatch.setattr(crew, "this_host", lambda: "deneb")
-        assert crew.operator_session(FLEET, "wldn", "deneb") == "/w/willdan"
-        with pytest.raises(crew.Refusal, match=f"{BOX}'s teams file names no console of wldn in 'consoles', so no console of wldn opens here"):
-            crew.operator_session(FLEET, "wldn", BOX)
+        assert crew.operator_session(FLEET, "wrnl", "deneb") == "/w/wrenley"
+        with pytest.raises(crew.Refusal, match=f"{BOX}'s teams file names no console of wrnl in 'consoles', so no console of wrnl opens here"):
+            crew.operator_session(FLEET, "wrnl", BOX)
         fleet = dict(FLEET, drives=dict(FLEET["drives"], madswan={"label": "madswan"}))
         with pytest.raises(crew.Refusal, match="deneb's teams file names no console of madswan in 'consoles'"):
             crew.operator_session(fleet, "madswan", "deneb")
-        with pytest.raises(crew.Refusal, match="no drive 'madswan'. drives: wldn"):
+        with pytest.raises(crew.Refusal, match="no drive 'madswan'. drives: wrnl"):
             crew.operator_session(FLEET, "madswan", "deneb")
 
 
@@ -830,7 +830,7 @@ class TestOperatorTabs:
 
     def test_anything_else_in_the_foreground_is_left_and_named(self):
         assert crew.tab_holds(running(["less", "notes"]), ["_board", "swancloud"]) == ("other", "less notes")
-        assert crew.tab_holds(running(["bash", "/c/plugin/bin/crew", "_rail", "wldn"]), ["_rail", "swancloud"]) == ("other", "bash /c/plugin/bin/crew _rail wldn")
+        assert crew.tab_holds(running(["bash", "/c/plugin/bin/crew", "_rail", "wrnl"]), ["_rail", "swancloud"]) == ("other", "bash /c/plugin/bin/crew _rail wrnl")
         assert crew.tab_holds(running(), ["_board", "swancloud"]) == ("other", "process group 9001")
 
     @pytest.mark.parametrize("info", [None, {}, {"shell_pid": 1, "foreground_process_group_id": "1", "foreground_processes": []},
@@ -899,7 +899,7 @@ class TestResume:
         return tmp_path
 
     def session(self, home, sid, agent, cwd=None, spoken=True, mtime=0, began=None):
-        (crew.SESSIONS / sid).write_text(f"CREW_AGENT={agent}\nCREW_LABEL=wldn\n" + (f"CREW_CWD={cwd}\n" if cwd else ""))
+        (crew.SESSIONS / sid).write_text(f"CREW_AGENT={agent}\nCREW_LABEL=wrnl\n" + (f"CREW_CWD={cwd}\n" if cwd else ""))
         os.utime(crew.SESSIONS / sid, (mtime, mtime))
         if spoken:
             d = home / ".claude/projects/-work"
@@ -930,10 +930,10 @@ class TestResume:
 
 
 class TestBriefBack:
-    SAVED = {"CREW_AGENT": "wldn-planner", "CREW_LABEL": "wldn", "CREW_CWD": "/blueprints", "CREW_ROLE": "planner"}
+    SAVED = {"CREW_AGENT": "wrnl-planner", "CREW_LABEL": "wrnl", "CREW_CWD": "/blueprints", "CREW_ROLE": "planner"}
 
     def test_a_compaction_of_a_session_herdr_resumed_gives_its_agents_brief_back(self):
-        assert crew.brief_due("compact", False, self.SAVED) == "wldn-planner"
+        assert crew.brief_due("compact", False, self.SAVED) == "wrnl-planner"
 
     @pytest.mark.parametrize("source", ["resume", "startup", "clear", "fork", None])
     def test_any_other_start_gives_none_a_resume_keeping_the_brief_in_its_transcript(self, source):
@@ -942,26 +942,26 @@ class TestBriefBack:
     def test_a_session_crew_role_started_carries_its_brief_through_a_compaction_and_is_given_none(self):
         assert crew.brief_due("compact", True, self.SAVED) is None
 
-    @pytest.mark.parametrize("saved", [{}, {"CREW_AGENT": ""}, {"CREW_LABEL": "wldn"}])
+    @pytest.mark.parametrize("saved", [{}, {"CREW_AGENT": ""}, {"CREW_LABEL": "wrnl"}])
     def test_a_session_no_crew_agent_is_recorded_for_is_given_none(self, saved):
         assert crew.brief_due("compact", False, saved) is None
 
     @pytest.mark.parametrize("name, recorded, found", [
-        ("wldn-planner", "planner", ("wldn", "planner")), ("wldn-ops", "main-ops", ("wldn", "main-ops"))])
+        ("wrnl-planner", "planner", ("wrnl", "planner")), ("wrnl-ops", "main-ops", ("wrnl", "main-ops"))])
     def test_the_brief_is_built_from_the_definition_crew_role_recorded(self, name, recorded, found):
         assert crew.brief_role(FLEET, name, recorded) == found
 
     @pytest.mark.parametrize("name, found", [
-        ("wldn-design", ("wldn", "design")), ("wldn-planner", ("wldn", "planner")), ("wldn-ops", ("wldn", "main-ops")),
-        ("wldn-reviewer", ("wldn", "reviewer")), ("wldn-operator", ("wldn", "operator"))])
+        ("wrnl-design", ("wrnl", "design")), ("wrnl-planner", ("wrnl", "planner")), ("wrnl-ops", ("wrnl", "main-ops")),
+        ("wrnl-reviewer", ("wrnl", "reviewer")), ("wrnl-operator", ("wrnl", "operator"))])
     def test_a_session_recorded_before_crew_role_named_its_definition_is_given_the_one_its_name_gives(self, name, found):
         assert crew.brief_role(FLEET, name, "") == found
         assert crew.brief_role(FLEET, name, None) == found
 
     def test_a_dispatchers_name_is_no_agent_crew_starts(self):
         """main-level delta: no dispatcher is started, placed or named, so its name gives no brief."""
-        with pytest.raises(crew.Refusal, match="no agent wldn-dispatch-chuck-herdr-alpha: crew starts none by that name"):
-            crew.brief_role(FLEET, "wldn-dispatch-chuck-herdr-alpha", None)
+        with pytest.raises(crew.Refusal, match="no agent wrnl-dispatch-chuck-herdr-alpha: crew starts none by that name"):
+            crew.brief_role(FLEET, "wrnl-dispatch-chuck-herdr-alpha", None)
 
     @pytest.mark.parametrize("name", ["swb-1-conductor", "swb-1-ops", "swb-1-unit-2"])
     def test_a_teams_agents_name_is_no_agent_crew_starts(self, name):
@@ -975,10 +975,10 @@ class TestBriefBack:
             crew.brief_role(FLEET, "swb-9-conductor", "conductor")
 
     def test_the_brief_comes_back_whole_behind_a_line_saying_what_it_is_and_to_read_a_file_it_is_cut_to(self):
-        said = crew.brief_back_said("wldn-planner", "You are wldn's planner.\n\nPlan the drive's bolts.")
+        said = crew.brief_back_said("wrnl-planner", "You are wrnl's planner.\n\nPlan the drive's bolts.")
         first, rest = said.split("\n\n", 1)
-        assert first.startswith("[crew] This is your brief as wldn-planner") and "read that file whole now" in first
-        assert rest == "You are wldn's planner.\n\nPlan the drive's bolts."
+        assert first.startswith("[crew] This is your brief as wrnl-planner") and "read that file whole now" in first
+        assert rest == "You are wrnl's planner.\n\nPlan the drive's bolts."
 
 
 CLOUD = "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1"
@@ -988,21 +988,21 @@ class TestHostInstructionsAtStart:
     """host-configuration, A standing role's agent gets the host's Flume instructions for its kind, and A standing
     role is not started where Flume's configuration cannot be read (record 0071, design Decision 3): crew.launch_shell's
     claude arguments, its brief then the host's instructions; crew.brief_back at a compaction, the same."""
-    L = {"model": "opus", "effort": "high", "dirs": [], "name": "wldn-planner", "label": "wldn", "defn": "planner",
+    L = {"model": "opus", "effort": "high", "dirs": [], "name": "wrnl-planner", "label": "wrnl", "defn": "planner",
          "cwd": "/blueprints"}
 
     def started(self, monkeypatch, values, role="planner", drive=lambda fleet, label: "local"):
         """launch_shell's start with resolve, the brief and Flume stubbed, and the drive the box's runner reports
         (plan.start_drive) given, local by default, so no git is read (tests.11)."""
-        fleet = {"drives": {"wldn": {"label": "wldn", "machine": BOX, "runs": STANDING}}, "hosts": HOSTS}
+        fleet = {"drives": {"wrnl": {"label": "wrnl", "machine": BOX, "runs": STANDING}}, "hosts": HOSTS}
         monkeypatch.setattr(plan, "start_drive", drive)
         monkeypatch.setattr(crew, "this_host", lambda: BOX)
         monkeypatch.setattr(crew, "resolve", lambda fleet, scope, role, extra, fetch=False: (
-            dict(self.L, name=f"wldn-{role}", defn="main-ops" if role == "ops" else role), None))
+            dict(self.L, name=f"wrnl-{role}", defn="main-ops" if role == "ops" else role), None))
         monkeypatch.setattr(crew, "brief", lambda fleet, scope, defn, name: f"The {defn} brief.")
         monkeypatch.setattr(crew, "crew_command", lambda: "/crew/bin/crew")
         monkeypatch.setattr(crew, "flume_values", values if callable(values) else lambda: values)
-        out = crew.launch_shell(fleet, "wldn", role, "fresh")
+        out = crew.launch_shell(fleet, "wrnl", role, "fresh")
         args = shlex.split(out.split("args=(", 1)[1].rstrip(")"))
         return args[args.index("--append-system-prompt") + 1], out
 
@@ -1032,7 +1032,7 @@ class TestHostInstructionsAtStart:
         drive's label."""
         asked = []
         _, out = self.started(monkeypatch, [], "design", lambda fleet, label: asked.append(label) or CLOUD)
-        assert re.search(r"^BOOM_DRIVE=(.*)$", out, re.M)[1] == CLOUD and asked == ["wldn"]
+        assert re.search(r"^BOOM_DRIVE=(.*)$", out, re.M)[1] == CLOUD and asked == ["wrnl"]
         _, out = self.started(monkeypatch, [], "ops")
         assert re.search(r"^BOOM_DRIVE=(.*)$", out, re.M)[1] == "local"
 
@@ -1040,8 +1040,8 @@ class TestHostInstructionsAtStart:
         """main-level "A runner.rec that can't be read": plan.start_drive's refusal is the start's, and Flume is not
         asked, so no wait starts."""
         def unread(fleet, label):
-            crew.fail("no main-level role of wldn starts here, since crew can't tell which drive its runner reports: "
-                      "chuck-herdr-alpha's runner can't be read: wldn/runner/chuck-herdr-alpha at 5e1f0c2: runner.rec holds 2 "
+            crew.fail("no main-level role of wrnl starts here, since crew can't tell which drive its runner reports: "
+                      "chuck-herdr-alpha's runner can't be read: wrnl/runner/chuck-herdr-alpha at 5e1f0c2: runner.rec holds 2 "
                       "Runner records, and names one")
 
         def flume():
@@ -1056,7 +1056,7 @@ class TestHostInstructionsAtStart:
         _, one = self.started(monkeypatch, [], "design")
         _, two = self.started(monkeypatch, [], "design", lambda fleet, label: CLOUD)
         launch, drive = re.compile(r"^LAUNCH=(\w+)$", re.M), re.compile(r"^BOOM_DRIVE=(.*)$", re.M)
-        l = dict(self.L, name="wldn-design", defn="design")
+        l = dict(self.L, name="wrnl-design", defn="design")
         assert launch.search(one)[1] == launch.search(two)[1] == crew.launch_digest(l, "The design brief.")
         assert (drive.search(one)[1], drive.search(two)[1]) == ("local", CLOUD)
 
@@ -1070,12 +1070,12 @@ class TestHostInstructionsAtStart:
     def test_a_compaction_gives_the_brief_and_the_instructions_back(self, monkeypatch):
         monkeypatch.setattr(crew, "brief", lambda fleet, scope, defn, name: f"The {defn} brief.")
         monkeypatch.setattr(crew, "flume_values", lambda: [{"key": "kinds.crew-ops.agents.instructions", "value": '"Deploy by hand."'}])
-        assert crew.brief_back(FLEET, "wldn-ops", "main-ops") == f"The main-ops brief.\n\n{crew.HOST_SAID}\n\nDeploy by hand."
+        assert crew.brief_back(FLEET, "wrnl-ops", "main-ops") == f"The main-ops brief.\n\n{crew.HOST_SAID}\n\nDeploy by hand."
 
         def fails():
             crew.fail("crew can't read this host's Flume configuration: flume is not on this host's path")
         monkeypatch.setattr(crew, "flume_values", fails)
-        assert crew.brief_back(FLEET, "wldn-ops", "main-ops") == (
+        assert crew.brief_back(FLEET, "wrnl-ops", "main-ops") == (
             "The main-ops brief.\n\n[crew] This host's own instructions for your role could not be given back: crew can't "
             "read this host's Flume configuration: flume is not on this host's path.")
 
@@ -1083,44 +1083,44 @@ class TestHostInstructionsAtStart:
 class TestIdentityOnItsHost:
     """A main level's agent herdr resumed gets its identity back only on its main level's host (main-level)."""
 
-    @pytest.mark.parametrize("name, role", [("wldn-design", "design"), ("wldn-planner", "planner"), ("wldn-ops", "ops"),
-                                            ("wldn-operator", "operator"), ("wldn-reviewer", "reviewer")])
+    @pytest.mark.parametrize("name, role", [("wrnl-design", "design"), ("wrnl-planner", "planner"), ("wrnl-ops", "ops"),
+                                            ("wrnl-operator", "operator"), ("wrnl-reviewer", "reviewer")])
     def test_a_main_levels_agent_is_told_from_its_record_alone(self, name, role):
-        assert crew.main_named(name, "wldn") == role
+        assert crew.main_named(name, "wrnl") == role
 
-    @pytest.mark.parametrize("name, label", [("swb-1-conductor", "wldn"), ("wldn-dispatch-chuck-herdr-alpha", "wldn"),
-                                             ("madswan-planner", "wldn"), ("wldn-planner", ""), ("wldn-planner", None),
-                                             ("", "wldn")])
+    @pytest.mark.parametrize("name, label", [("swb-1-conductor", "wrnl"), ("wrnl-dispatch-chuck-herdr-alpha", "wrnl"),
+                                             ("madswan-planner", "wrnl"), ("wrnl-planner", ""), ("wrnl-planner", None),
+                                             ("", "wrnl")])
     def test_a_teams_agent_a_dispatcher_another_drives_or_an_unlabelled_record_is_none(self, name, label):
         assert crew.main_named(name, label) is None
 
     def test_on_its_main_levels_host_nothing_is_withheld(self):
-        assert crew.identity_withheld("wldn-planner", "wldn", BOX, BOX) is None
+        assert crew.identity_withheld("wrnl-planner", "wrnl", BOX, BOX) is None
 
     def test_on_another_host_it_is_told_where_the_main_level_runs_and_that_it_is_no_agent_of_crews(self):
-        said = crew.identity_withheld("wldn-planner", "wldn", "mac-studio", BOX)
-        assert said.startswith("[crew] This session was wldn-planner, and crew gives it no identity here: ")
-        assert crew.main_elsewhere_said("wldn-planner", "wldn", BOX, "mac-studio") in said
-        assert "wldn's main level runs on chuck-herdr-alpha, not mac-studio, and crew starts wldn-planner only there" in said
+        said = crew.identity_withheld("wrnl-planner", "wrnl", "mac-studio", BOX)
+        assert said.startswith("[crew] This session was wrnl-planner, and crew gives it no identity here: ")
+        assert crew.main_elsewhere_said("wrnl-planner", "wrnl", BOX, "mac-studio") in said
+        assert "wrnl's main level runs on chuck-herdr-alpha, not mac-studio, and crew starts wrnl-planner only there" in said
         assert "no agent of crew's" in said and "run no crew command" in said and "wait for the user" in said
 
     def test_a_teams_file_crew_cant_read_withholds_it_and_says_why(self):
-        said = crew.identity_withheld("wldn-planner", "wldn", BOX, None, unread="/h/.config/crew/teams.json is missing; the machine's configuration writes it")
-        assert said.startswith("[crew] This session was wldn-planner, and crew gives it no identity here: it can't tell "
-                               "where wldn's main level runs, /h/.config/crew/teams.json is missing; the machine's configuration writes it. ")
+        said = crew.identity_withheld("wrnl-planner", "wrnl", BOX, None, unread="/h/.config/crew/teams.json is missing; the machine's configuration writes it")
+        assert said.startswith("[crew] This session was wrnl-planner, and crew gives it no identity here: it can't tell "
+                               "where wrnl's main level runs, /h/.config/crew/teams.json is missing; the machine's configuration writes it. ")
         assert "no agent of crew's" in said
-        said = crew.identity_withheld("wldn-planner", "wldn", BOX, BOX, unread="crew has done nothing.")
+        said = crew.identity_withheld("wrnl-planner", "wrnl", BOX, BOX, unread="crew has done nothing.")
         assert "runs, crew has done nothing. In this session" in said
 
 
 def test_a_drive_crew_does_not_know_is_refused():
-    with pytest.raises(crew.Refusal, match="no drive 'nope'. drives: wldn"):
+    with pytest.raises(crew.Refusal, match="no drive 'nope'. drives: wrnl"):
         crew.drive_of(FLEET, "nope")
 
 
 def test_a_greeting_never_taken_says_the_tell_that_would_send_it_once_the_agent_is_ready():
-    again = "once it is ready: crew tell wldn-design 'Read where wldn stands.'"
-    assert crew.untaken_said("wldn-design", "its greeting", "never", "sent twice", again) == (
-        "wldn-design did not take its greeting, sent twice; nothing is left typed; " + again)
-    assert crew.untaken_said("wldn-design", "its greeting", "unread", "it went to work") == (
-        "crew could not tell whether wldn-design took its greeting: it went to work; nothing more was sent")
+    again = "once it is ready: crew tell wrnl-design 'Read where wrnl stands.'"
+    assert crew.untaken_said("wrnl-design", "its greeting", "never", "sent twice", again) == (
+        "wrnl-design did not take its greeting, sent twice; nothing is left typed; " + again)
+    assert crew.untaken_said("wrnl-design", "its greeting", "unread", "it went to work") == (
+        "crew could not tell whether wrnl-design took its greeting: it went to work; nothing more was sent")

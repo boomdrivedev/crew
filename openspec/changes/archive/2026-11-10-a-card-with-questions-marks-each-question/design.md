@@ -2,7 +2,7 @@
 
 ## Context
 
-**What Pending You refuses.** A post whose card asks `questions` and carries `highStakes` on the card is refused: "With questions, each question carries its own highStakes; leave the card's highStakes out." This was read on the Willdan box on 2026-11-10, where crew 0.41.11 posted `land/<kit>` for six proven bolts and was refused each time (signals `2026-11-10-wldn-ops-6352d0d6/01` and `2026-11-10-wldn-operator-9599d7fa/01` on WilldanGroup/crew-state `wldn/main`). A card of one list takes `highStakes` on the card, "the same test as risk high" (pendingyou's `post_request` schema, read 2026-10-23, in `one-landings-card-lands-the-proven-bolts-in-order`'s design).
+**What Pending You refuses.** A post whose card asks `questions` and carries `highStakes` on the card is refused: "With questions, each question carries its own highStakes; leave the card's highStakes out." This was read on a client's machine on 2026-11-10, where crew 0.41.11 posted `land/<kit>` for six proven bolts and was refused each time (signals `2026-11-10-wrnl-ops-6352d0d6/01` and `2026-11-10-wrnl-operator-9599d7fa/01` on WrenleyGroup/crew-state `wrnl/main`). A card of one list takes `highStakes` on the card, "the same test as risk high" (pendingyou's `post_request` schema, read 2026-10-23, in `one-landings-card-lands-the-proven-bolts-in-order`'s design).
 
 **Where crew puts `highStakes` beside questions.** Two builders in `plugin/lib/cards.py` pass `highStakes=True` to `built` whatever their form:
 - `landings_card`, whose form is lists of questions past `BOXES` rows (`landings_form`). Rows taking main first are rows, so they count toward the six.

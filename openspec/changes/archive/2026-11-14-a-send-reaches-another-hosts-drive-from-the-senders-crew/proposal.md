@@ -2,11 +2,11 @@
 
 ## Why
 
-wldn's agents run on chuck-herdr-alpha and send to deneb's drives. alpha's teams file names none of those drives, so `crew send` there refuses them. The agents work around it with `ssh deneb crew send …`. That typed the prompt into deneb's operator, but the entry could not reach the drive's branch: macOS keeps an ssh session out of the login keychain, where gh holds deneb's GitHub token (afterthought/crew-state `signals/2026-11-14-afterthought-ops-a2377e97/01` on afterthought/main, "security: SecKeychainCopySettings …: User interaction is not allowed."). alpha's own GitHub sign-in can push afterthought/crew-state from a non-interactive ssh session (`signals/2026-11-14-boomdrive-planner-14f4a237/01` on boomdrive/main).
+wrnl's agents run on chuck-herdr-alpha and send to deneb's drives. alpha's teams file names none of those drives, so `crew send` there refuses them. The agents work around it with `ssh deneb crew send …`. That typed the prompt into deneb's operator, but the entry could not reach the drive's branch: macOS keeps an ssh session out of the login keychain, where gh holds deneb's GitHub token (afterthought/crew-state `signals/2026-11-14-afterthought-ops-a2377e97/01` on afterthought/main, "security: SecKeychainCopySettings …: User interaction is not allowed."). alpha's own GitHub sign-in can push afterthought/crew-state from a non-interactive ssh session (`signals/2026-11-14-boomdrive-planner-14f4a237/01` on boomdrive/main).
 
 Record 0068 (accepted, boomdrive-design's) decides that a send reaches a drive on another host from the sender's own crew. The host's teams file names the drives its agents send to. The prompt is typed into the drive's operator through herdr over ssh. The entry is pushed from the sending host. So no agent runs ssh to send. `briefs.10` already rules out the ssh workaround and allows this way.
 
-crew's send path already works this way for a drive the sending host's teams file names: deneb's file names wldn on alpha, and a send from deneb to wldn types over ssh and pushes from deneb. Nothing proves the box-to-Mac direction, though. The refusal that led wldn's agents to ssh names no way on. And nothing an agent reads says a send runs on its own host.
+crew's send path already works this way for a drive the sending host's teams file names: deneb's file names wrnl on alpha, and a send from deneb to wrnl types over ssh and pushes from deneb. Nothing proves the box-to-Mac direction, though. The refusal that led wrnl's agents to ssh names no way on. And nothing an agent reads says a send runs on its own host.
 
 ## What Changes
 

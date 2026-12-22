@@ -30,17 +30,17 @@ _loader = importlib.machinery.SourceFileLoader("cards_hook", str(HOOK))
 cards = importlib.util.module_from_spec(importlib.util.spec_from_loader("cards_hook", _loader))
 _loader.exec_module(cards)
 
-KIT = {"name": "switchboard-kit", "repo": "WilldanGroup/switchboard-kit", "main": "/kit/main", "dir": "/kit"}
-FLEET = {"drives": {"wldn": BASE["drives"]["wldn"], "madswan": {"label": "madswan", "machine": "mac-studio"}},
+KIT = {"name": "switchboard-kit", "repo": "WrenleyGroup/switchboard-kit", "main": "/kit/main", "dir": "/kit"}
+FLEET = {"drives": {"wrnl": BASE["drives"]["wrnl"], "madswan": {"label": "madswan", "machine": "mac-studio"}},
          "hosts": {"mac-studio": HOSTS["mac-studio"]}, "link_host": "mac-studio.ts.swancloud.net"}
 # Where work ran, as the runner that took it reported (plan.bolt_at, plan.batch_unit_at), by the name a case gives it: a
 # bolt's, or the team a batch entry written before names in its place.
-WHERE = {"swb-1": {"label": "wldn", "machine": "chuck-herdr-alpha", "stream": "wldn", "kit": KIT},
-         "swb-2": {"label": "wldn", "machine": "chuck-herdr-alpha", "stream": "wldn", "kit": KIT},
-         "atl-1": {"label": "wldn", "machine": "mac-studio", "stream": "wldn",
-                   "kit": {"name": "atlas-kit", "repo": "WilldanGroup/atlas-kit", "main": "/a/main", "dir": "/a"}},
-         "brd-1": {"label": "wldn", "machine": "chuck-herdr-alpha", "stream": "wldn",
-                   "kit": {"name": "breadboard-kit", "repo": "WilldanGroup/breadboard-kit", "main": "/b/main", "dir": "/b"}},
+WHERE = {"swb-1": {"label": "wrnl", "machine": "chuck-herdr-alpha", "stream": "wrnl", "kit": KIT},
+         "swb-2": {"label": "wrnl", "machine": "chuck-herdr-alpha", "stream": "wrnl", "kit": KIT},
+         "atl-1": {"label": "wrnl", "machine": "mac-studio", "stream": "wrnl",
+                   "kit": {"name": "atlas-kit", "repo": "WrenleyGroup/atlas-kit", "main": "/a/main", "dir": "/a"}},
+         "brd-1": {"label": "wrnl", "machine": "chuck-herdr-alpha", "stream": "wrnl",
+                   "kit": {"name": "breadboard-kit", "repo": "WrenleyGroup/breadboard-kit", "main": "/b/main", "dir": "/b"}},
          "apk-1": {"label": "madswan", "machine": "mac-studio", "stream": "madswan",
                    "kit": {"name": "flywheel-next", "repo": "agentplot/flywheel-next", "main": "/f/main", "dir": "/f"}}}
 
@@ -48,7 +48,7 @@ WHERE = {"swb-1": {"label": "wldn", "machine": "chuck-herdr-alpha", "stream": "w
 # Where the bolts BATCH_UNITS names ran their work, as a runner reported it (plan.batch_unit_at).
 BUILT = {"tenant-zones": WHERE["swb-1"], "apex-zones": WHERE["swb-2"]}
 # Each drive's kits as its plan and landings name them (plan.drive_kits), which an area's key is checked against.
-DRIVE_KITS = {"wldn": ["atlas-kit", "breadboard-kit", "switchboard-kit"], "madswan": ["flywheel-next"]}
+DRIVE_KITS = {"wrnl": ["atlas-kit", "breadboard-kit", "switchboard-kit"], "madswan": ["flywheel-next"]}
 
 
 @pytest.fixture(autouse=True)
@@ -65,7 +65,7 @@ def kits(monkeypatch):
     monkeypatch.setattr(plan, "batch_unit_at", unit_at)
 
 
-def key(name, k, tool="post_request", label="wldn"):
+def key(name, k, tool="post_request", label="wrnl"):
     return plan.card_refusal(FLEET, name, label, tool, k, DRIVE_KITS.get(label, []))
 
 
@@ -76,13 +76,13 @@ class TestKeys:
     def test_the_users_own_card_is_never_checked(self):
         assert key("chuck@mac-studio", "land/tenant-environments") is None
 
-    @pytest.mark.parametrize("name", ["wldn-planner", "wldn-ops", "wldn-design"])
+    @pytest.mark.parametrize("name", ["wrnl-planner", "wrnl-ops", "wrnl-design"])
     @pytest.mark.parametrize("tool", ["post_request", "update_request", "cancel_request", "ack_answer"])
     def test_the_three_ask_post_change_and_close_a_question_under_a_key_of_their_own_or_none(self, name, tool):
         assert key(name, f"ask/{name}/hold-the-macs", tool) is None and key(name, None, tool) is None
 
     @pytest.mark.parametrize("name, words", [
-        ("wldn-operator", "The user is in your pane: ask them there."),
+        ("wrnl-operator", "The user is in your pane: ask them there."),
         ("crw-9-unit-1", "Tell the drive's operator what you wait on, as your brief says.")])
     def test_any_other_role_asks_nothing_on_a_card_and_is_told_whom_to_ask(self, name, words):
         """The operator agent posts none, the user being in its pane; an agent crew reads no role of, as crw-9-unit-1,
@@ -94,16 +94,16 @@ class TestKeys:
                 f"card. {words}")
 
     @pytest.mark.parametrize("name, k, said", [
-        ("wldn-ops", "land/tenant-environments", "a kit's landings card is crew's, raised in main-level ops's name when a bolt of the kit reads proven, and closed when nothing waits to land on the kit's main"),
-        ("wldn-ops", "land/tenant-environments/abc1234", "a kit's landings card is crew's"),
-        ("wldn-planner", "proposal/4", "a proposal's card is crew's, raised by crew plan propose and closed at its approval or drop"),
-        ("wldn-planner", "proposal/4:2", "a proposal's card is crew's"),
-        ("wldn-planner", "batch/3", "a batch's card is crew's"),
-        ("wldn-design", "batch/2-1", "a batch's card is crew's"),
-        ("wldn-ops", "deploy/dev", "a deploy's card is crew's, raised by crew ops offer"),
-        ("wldn-ops", "op/dev/1", "a step's card is crew's, raised by crew ops step"),
-        ("wldn-design", "record/atlas-kit/0021", "a record's card is crew's, raised by crew record"),
-        ("wldn-design", "proposal/1", "a proposal's card is crew's")])
+        ("wrnl-ops", "land/tenant-environments", "a kit's landings card is crew's, raised in main-level ops's name when a bolt of the kit reads proven, and closed when nothing waits to land on the kit's main"),
+        ("wrnl-ops", "land/tenant-environments/abc1234", "a kit's landings card is crew's"),
+        ("wrnl-planner", "proposal/4", "a proposal's card is crew's, raised by crew plan propose and closed at its approval or drop"),
+        ("wrnl-planner", "proposal/4:2", "a proposal's card is crew's"),
+        ("wrnl-planner", "batch/3", "a batch's card is crew's"),
+        ("wrnl-design", "batch/2-1", "a batch's card is crew's"),
+        ("wrnl-ops", "deploy/dev", "a deploy's card is crew's, raised by crew ops offer"),
+        ("wrnl-ops", "op/dev/1", "a step's card is crew's, raised by crew ops step"),
+        ("wrnl-design", "record/atlas-kit/0021", "a record's card is crew's, raised by crew record"),
+        ("wrnl-design", "proposal/1", "a proposal's card is crew's")])
     def test_none_of_the_three_posts_changes_or_closes_crews_own_card(self, name, k, said):
         for tool, verb in (("post_request", "post"), ("update_request", "change"), ("ack_answer", "close"), ("cancel_request", "close")):
             why = key(name, k, tool)
@@ -112,17 +112,17 @@ class TestKeys:
 
     def test_the_planners_ack_of_a_batchs_card_is_refused_naming_the_read_that_closes_it(self):
         """review-batches "The planner acks the card itself"."""
-        assert "Run crew card read batch/3, which gives what the user sent and closes the card." in key("wldn-planner", "batch/3", "ack_answer")
-        assert "crew card read" not in key("wldn-planner", "batch/3", "post_request")
+        assert "Run crew card read batch/3, which gives what the user sent and closes the card." in key("wrnl-planner", "batch/3", "ack_answer")
+        assert "crew card read" not in key("wrnl-planner", "batch/3", "post_request")
 
-    @pytest.mark.parametrize("name", ["wldn-planner", "wldn-ops", "wldn-design"])
+    @pytest.mark.parametrize("name", ["wrnl-planner", "wrnl-ops", "wrnl-design"])
     def test_an_asker_closes_an_answered_verify_card_and_posts_changes_or_withdraws_none(self, name):
         """A card under verify/<unit>/<stamp>, a row form crew no longer raises (teams.17), was a conductor's own, and
         no event of crew's closes it: its ack passes, so its asker closes it with the user's outcome, and its post,
         change and withdrawal are refused, as is any other role's close (crw-2-conductor's three cards of 2026-10-11,
         signal 2026-10-19-crw-2-conductor-2bec975e/01)."""
         k = "verify/a-card-lost-to-its-owner-is-posted-again/20261011-2238"
-        assert key(name, k, "ack_answer", label="wldn") is None
+        assert key(name, k, "ack_answer", label="wrnl") is None
         for tool, verb in (("post_request", "post"), ("update_request", "change"), ("cancel_request", "close")):
             assert key(name, k, tool).startswith(f"crew refuses {name}'s {verb} of the card under {k}: a verify report has no card")
         for other in ("verify/x", "verify/x/abc1234", "verify/x/20261007-1412/y"):
@@ -133,25 +133,25 @@ class TestKeys:
         """rail-cards: the planner closes an old batch card. A card under batch/<n>-<k> was the planner's own, posted
         before a batch was one card, which crew never raises; its close passes, its post and change are refused."""
         for tool in ("cancel_request", "ack_answer"):
-            assert key("wldn-planner", "batch/2-1", tool) is None
+            assert key("wrnl-planner", "batch/2-1", tool) is None
         for tool, verb in (("post_request", "post"), ("update_request", "change")):
-            assert key("wldn-planner", "batch/2-1", tool).startswith(f"crew refuses wldn-planner's {verb} of the card under batch/2-1: a batch's card is crew's")
-        assert key("wldn-planner", "batch/2", "cancel_request").startswith("crew refuses wldn-planner's close of the card under batch/2")
+            assert key("wrnl-planner", "batch/2-1", tool).startswith(f"crew refuses wrnl-planner's {verb} of the card under batch/2-1: a batch's card is crew's")
+        assert key("wrnl-planner", "batch/2", "cancel_request").startswith("crew refuses wrnl-planner's close of the card under batch/2")
 
     def test_a_key_outside_crews_own_is_a_questions_whatever_it_is(self):
-        for k in ("gateway-check", "review/x/abc1234", "landing-of-y", "ask/wldn-ops/hold"):
-            assert key("wldn-ops", k) is None
+        for k in ("gateway-check", "review/x/abc1234", "landing-of-y", "ask/wrnl-ops/hold"):
+            assert key("wrnl-ops", k) is None
 
     def test_an_area_is_made_only_under_a_kit_of_the_askers_drive(self):
         """A kit of the drive is one its plan or its landings name (plan.drive_kits)."""
-        assert key("wldn-ops", "create-area:WilldanGroup/switchboard-kit", "create_area") is None
-        assert key("wldn-ops", "area:wldn-ops", "create_area") == (
-            "crew refuses an area under area:wldn-ops: wldn-ops makes a kit's area only under create-area:<owner>/atlas-kit, "
+        assert key("wrnl-ops", "create-area:WrenleyGroup/switchboard-kit", "create_area") is None
+        assert key("wrnl-ops", "area:wrnl-ops", "create_area") == (
+            "crew refuses an area under area:wrnl-ops: wrnl-ops makes a kit's area only under create-area:<owner>/atlas-kit, "
             "create-area:<owner>/breadboard-kit or create-area:<owner>/switchboard-kit.")
         assert key("madswan-design", "create-area:agentplot/flywheel-next", "create_area", label="madswan") is None
-        assert key("wldn-planner", "create-area:WilldanGroup/atlas-kit", "create_area") is None
+        assert key("wrnl-planner", "create-area:WrenleyGroup/atlas-kit", "create_area") is None
         assert "only under create-area:<owner>/atlas-kit, create-area:<owner>/breadboard-kit or create-area:<owner>/switchboard-kit" in (
-            key("wldn-planner", "create-area:agentplot/flywheel-next", "create_area"))
+            key("wrnl-planner", "create-area:agentplot/flywheel-next", "create_area"))
 
 
 class TestResult:
@@ -173,7 +173,7 @@ class TestResult:
         import record
         caught = []
         monkeypatch.setenv("CREW_AGENT", "swb-1-conductor")
-        monkeypatch.setenv("CREW_LABEL", "wldn")
+        monkeypatch.setenv("CREW_LABEL", "wrnl")
         monkeypatch.setattr(record, "emit", lambda label, act, on, **fields: caught.append((label, act, on, fields)))
         monkeypatch.setattr(cards, "posted", lambda record, label, card: held)
         monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps(
@@ -184,16 +184,16 @@ class TestResult:
     def test_a_question_posted_is_recorded_on_its_asker_with_its_id_and_key_and_nothing_written_on_it(self, monkeypatch):
         given = {"idempotencyKey": "ask/swb-1-conductor/hold-the-macs", "title": "Hold the Macs?", "summary": "Words."}
         assert self.after(monkeypatch, "post_request", given, {"structuredContent": {"requestId": "req_q1"}}) == [
-            ("wldn", "card.post", ["agent/swb-1-conductor"], dict(Card="req_q1", Key="ask/swb-1-conductor/hold-the-macs", State=None))]
+            ("wrnl", "card.post", ["agent/swb-1-conductor"], dict(Card="req_q1", Key="ask/swb-1-conductor/hold-the-macs", State=None))]
 
     def test_a_reply_that_gives_no_card_is_recorded_unread(self, monkeypatch):
         assert self.after(monkeypatch, "post_request", {"idempotencyKey": "ask/swb-1-conductor/x"}, "Posted.") == [
-            ("wldn", "card.post", ["agent/swb-1-conductor"], dict(Card=None, Key="ask/swb-1-conductor/x", State="unread"))]
+            ("wrnl", "card.post", ["agent/swb-1-conductor"], dict(Card=None, Key="ask/swb-1-conductor/x", State="unread"))]
 
     def test_a_close_is_recorded_under_the_key_its_post_was(self, monkeypatch):
         caught = self.after(monkeypatch, "ack_answer", {"requestId": "req_q1", "outcome": "Held."}, {"structuredContent": {"status": "resolved"}},
                             held="ask/swb-1-conductor/hold-the-macs")
-        assert caught == [("wldn", "card.close", ["agent/swb-1-conductor"], dict(Card="req_q1", Key="ask/swb-1-conductor/hold-the-macs", State=None))]
+        assert caught == [("wrnl", "card.close", ["agent/swb-1-conductor"], dict(Card="req_q1", Key="ask/swb-1-conductor/hold-the-macs", State=None))]
 
     def test_an_error_writes_nothing(self, monkeypatch):
         assert self.after(monkeypatch, "post_request", {"idempotencyKey": "x"}, {"isError": True}) == []
@@ -278,25 +278,25 @@ class TestNames:
     def test_the_hook_refuses_a_card_from_a_role_that_asks_nothing_and_a_card_of_crews_own_and_lets_a_question_through(self, monkeypatch):
         """rail-cards: an agent of no asking role asks; an agent posts a landing card by hand; it closes crew's card; it
         asks."""
-        monkeypatch.setenv("CREW_LABEL", "wldn")
+        monkeypatch.setenv("CREW_LABEL", "wrnl")
         monkeypatch.setattr(plan.crew, "load", lambda: FLEET)
         monkeypatch.setenv("CREW_AGENT", "swb-1-unit-1")
         assert cards.refusal(hooked("post_request", {"idempotencyKey": "ask/swb-1-unit-1/x"})).startswith(
             "crew refuses a card from swb-1-unit-1: only the planner, main-level ops and the design agent ask")
-        monkeypatch.setenv("CREW_AGENT", "wldn-ops")
+        monkeypatch.setenv("CREW_AGENT", "wrnl-ops")
         assert "a kit's landings card is crew's, raised in main-level ops's name" in cards.refusal(
-            hooked("post_request", {"idempotencyKey": "land/tenant-environments", "name": "wldn-ops"}))
+            hooked("post_request", {"idempotencyKey": "land/tenant-environments", "name": "wrnl-ops"}))
         monkeypatch.setattr(cards, "posted", lambda record, label, card: "land/tenant-environments" if card == "req_l1" else None)
         monkeypatch.setattr(cards, "held", lambda record, label, card: True)
         assert "close of the card under land/tenant-environments" in cards.refusal(hooked("cancel_request", {"requestId": "req_l1", "reason": "x"}))
         assert cards.refusal(hooked("cancel_request", {"requestId": "req_q1", "reason": "x"})) is None
-        assert cards.refusal(hooked("post_request", {"idempotencyKey": "ask/wldn-ops/hold", "kind": "text"})) is None
+        assert cards.refusal(hooked("post_request", {"idempotencyKey": "ask/wrnl-ops/hold", "kind": "text"})) is None
 
     def test_the_hook_lets_an_asker_ack_an_answered_verify_card_by_the_key_its_record_holds(self, monkeypatch):
         """An ack like crw-2-conductor's of req_6d9cca5680a84e08abb2, refused on 2026-10-19 under the key its run record
         holds (signal 2026-10-19-crw-2-conductor-2bec975e/01), goes through; its withdrawal is still refused."""
-        monkeypatch.setenv("CREW_LABEL", "wldn")
-        monkeypatch.setenv("CREW_AGENT", "wldn-ops")
+        monkeypatch.setenv("CREW_LABEL", "wrnl")
+        monkeypatch.setenv("CREW_AGENT", "wrnl-ops")
         monkeypatch.setattr(plan.crew, "load", lambda: FLEET)
         k = "verify/a-card-lost-to-its-owner-is-posted-again/20261011-2238"
         monkeypatch.setattr(cards, "posted", lambda record, label, card: k if card == "req_v1" else None)
@@ -310,8 +310,8 @@ class TestNames:
         card though crew's record held req_e75bad1d53b2437fb752 as that key's card since 2026-12-04 and closed it,
         so no event of crew's would close the older card Pending You still held open: its close passes, and its
         change is still refused, as a close of the card crew holds under the key is."""
-        monkeypatch.setenv("CREW_LABEL", "wldn")
-        monkeypatch.setenv("CREW_AGENT", "wldn-ops")
+        monkeypatch.setenv("CREW_LABEL", "wrnl")
+        monkeypatch.setenv("CREW_AGENT", "wrnl-ops")
         monkeypatch.setattr(plan.crew, "load", lambda: FLEET)
         monkeypatch.setattr(cards, "posted", lambda record, label, card: "deploy/chuck-herdr-alpha")
         monkeypatch.setattr(cards, "held", lambda record, label, card: card == "req_now")
@@ -335,40 +335,40 @@ class TestNames:
         assert plan.cards.held_as(entries, "req_1") == held
 
     @pytest.mark.parametrize("agent, row, said", [
-        ("wldn-planner", "batch/7", "a batch's card is crew's"), ("wldn-ops", "land/b1", "a kit's landings card is crew's"),
-        ("wldn-ops", "op/a/1", "a step's card is crew's")])
+        ("wrnl-planner", "batch/7", "a batch's card is crew's"), ("wrnl-ops", "land/b1", "a kit's landings card is crew's"),
+        ("wrnl-ops", "op/a/1", "a step's card is crew's")])
     def test_the_hook_refuses_an_agents_post_under_crews_key_as_crew_sends_it(self, monkeypatch, agent, row, said):
         """rail-cards: an agent posts under a row's key as crew sends it: a row's key qualified
-        by its drive's label (cards.post_key, batch/7 as batch/7@wldn), and its revision."""
-        monkeypatch.setenv("CREW_LABEL", "wldn")
+        by its drive's label (cards.post_key, batch/7 as batch/7@wrnl), and its revision."""
+        monkeypatch.setenv("CREW_LABEL", "wrnl")
         monkeypatch.setenv("CREW_AGENT", agent)
         monkeypatch.setattr(plan.crew, "load", lambda: FLEET)
         closed = [dict(Act="card.post", Key=row, By=agent, Card="req_1"), dict(Act="card.close", Card="req_1")]
-        for sent in (plan.cards.post_key([], row, agent, "wldn"), plan.cards.post_key(closed, row, agent, "wldn")):
+        for sent in (plan.cards.post_key([], row, agent, "wrnl"), plan.cards.post_key(closed, row, agent, "wrnl")):
             assert len(sent) >= plan.cards.KEY_LEAST
             assert cards.refusal(hooked("post_request", {"idempotencyKey": sent, "name": agent})).startswith(
                 f"crew refuses {agent}'s post of the card under {sent}: {said}")
 
     def test_a_close_the_run_record_cannot_key_is_refused_and_a_question_reads_no_plan(self, monkeypatch):
         """rail-cards: crew's record of its cards cannot be read; the plan cannot be read."""
-        monkeypatch.setenv("CREW_LABEL", "wldn")
-        monkeypatch.setenv("CREW_AGENT", "wldn-ops")
+        monkeypatch.setenv("CREW_LABEL", "wrnl")
+        monkeypatch.setenv("CREW_AGENT", "wrnl-ops")
         monkeypatch.setattr(plan.crew, "load", lambda: FLEET)
 
         def unread(*a, **k):
-            raise OSError("wldn's run record on mac-studio can't be read")
+            raise OSError("wrnl's run record on mac-studio can't be read")
         monkeypatch.setattr(cards, "posted", unread)
         assert cards.refusal(hooked("cancel_request", {"requestId": "req_q1", "reason": "x"})) == (
-            "crew could not check this card: wldn's run record on mac-studio can't be read. Try it again later.")
+            "crew could not check this card: wrnl's run record on mac-studio can't be read. Try it again later.")
         monkeypatch.setattr(plan, "tip_of", unread)
         monkeypatch.setattr(plan, "read", unread)
-        assert cards.refusal(hooked("post_request", {"idempotencyKey": "ask/wldn-ops/hold-the-macs"})) is None
+        assert cards.refusal(hooked("post_request", {"idempotencyKey": "ask/wrnl-ops/hold-the-macs"})) is None
 
     def test_the_name_is_checked_before_and_apart_from_the_cards_key(self, monkeypatch):
-        monkeypatch.setenv("CREW_AGENT", "wldn-planner")
-        monkeypatch.setenv("CREW_LABEL", "wldn")
-        given = {"idempotencyKey": "proposal/1", "session": {"label": "wldn-ops"}}
-        assert cards.refusal(hooked("post_request", given)).startswith('crew refuses this post_request: it gives session.label "wldn-ops"')
+        monkeypatch.setenv("CREW_AGENT", "wrnl-planner")
+        monkeypatch.setenv("CREW_LABEL", "wrnl")
+        given = {"idempotencyKey": "proposal/1", "session": {"label": "wrnl-ops"}}
+        assert cards.refusal(hooked("post_request", given)).startswith('crew refuses this post_request: it gives session.label "wrnl-ops"')
 
     def test_the_hook_runs_before_every_pending_you_tool_under_any_server_name_and_no_other(self):
         hooks = json.loads((HOOK.parent / "hooks.json").read_text())["hooks"]["PreToolUse"]
@@ -380,7 +380,7 @@ class TestNames:
 
 
 class TestSessions:
-    def args(self, k, unit=None, sub="session", label="wldn"):
+    def args(self, k, unit=None, sub="session", label="wrnl"):
         return argparse.Namespace(key=k, unit=unit, sub=sub, label=label)
 
     def test_a_cards_session_carries_neither_the_agents_herdr_pane_nor_its_crew_identity(self):
@@ -398,8 +398,8 @@ class TestSessions:
 
     def test_a_card_command_runs_on_a_rails_key_for_its_drive(self):
         label, d = plan.card_of(BASE, self.args("batch/1"))
-        assert (label, d) == ("wldn", plan.CARDS / "wldn" / "batch/1")
-        assert plan.card_of(BASE, self.args("batch/2-1", "x1"))[1] == plan.CARDS / "wldn" / "batch/2-1" / "x1"
+        assert (label, d) == ("wrnl", plan.CARDS / "wrnl" / "batch/1")
+        assert plan.card_of(BASE, self.args("batch/2-1", "x1"))[1] == plan.CARDS / "wrnl" / "batch/2-1" / "x1"
 
     @pytest.mark.parametrize("k, unit, said", [
         ("land/t/HEAD", None, "land/t/HEAD is not a card key"), ("verify/x/HEAD", None, "verify/x/HEAD is not a card key"),
@@ -426,7 +426,7 @@ class TestSessions:
         http://localhost:<port>, and nothing refuses it."""
         assert plan.reading_link("localhost", 19432) == "http://localhost:19432"
         assert plan.reading_listen("localhost") == []
-        assert plan.session_refusal("batch/3", "wldn", "mac-studio", "mac-studio", starts=True, link_host="localhost") is None
+        assert plan.session_refusal("batch/3", "wrnl", "mac-studio", "mac-studio", starts=True, link_host="localhost") is None
 
     def test_a_tailscale_link_host_opens_on_its_name(self):
         """card-sessions, "A host on the tailnet": crit listens on that name, which it asks
@@ -434,25 +434,25 @@ class TestSessions:
         name = "mac-a.tail1234.ts.net"
         assert plan.reading_link(name, 19433) == "http://mac-a.tail1234.ts.net:19433"
         assert plan.reading_listen(name) == ["--host", name, "--allow-unauthenticated-network"]
-        assert plan.session_refusal("land/b1", "wldn", "mac-studio", "box", "box", starts=True, link_host=name) is None
+        assert plan.session_refusal("land/b1", "wrnl", "mac-studio", "box", "box", starts=True, link_host=name) is None
 
     def test_a_host_naming_no_link_host_starts_no_reading_and_says_why(self):
         """card-sessions, "No link host": refused, saying the host's teams file names no link host for review links;
         the refusal of where a reading runs comes first, and a read, which starts nothing, is not refused for it."""
         said = "this host's teams file names no link host for review links (link_host)"
-        assert plan.session_refusal("batch/3", "wldn", "mac-studio", "mac-studio", starts=True, link_host=None) == said
-        assert plan.session_refusal("land/b1", "wldn", "mac-studio", "box", "box", starts=True, link_host=None) == said
-        assert plan.session_refusal("batch/3", "wldn", "mac-studio", "mac-studio") is None
-        assert plan.session_refusal("batch/3", "wldn", "mac-studio", "box", starts=True, link_host=None).startswith(
+        assert plan.session_refusal("batch/3", "wrnl", "mac-studio", "mac-studio", starts=True, link_host=None) == said
+        assert plan.session_refusal("land/b1", "wrnl", "mac-studio", "box", "box", starts=True, link_host=None) == said
+        assert plan.session_refusal("batch/3", "wrnl", "mac-studio", "mac-studio") is None
+        assert plan.session_refusal("batch/3", "wrnl", "mac-studio", "box", starts=True, link_host=None).startswith(
             "batch/3's reading session runs on mac-studio")
 
     def test_a_reading_on_a_host_naming_no_link_host_starts_no_crit(self, monkeypatch):
         """card-sessions, "No link host": reading_open refuses before anything is written or started."""
         monkeypatch.setattr(plan.crew, "this_host", lambda: "mac-studio")
         monkeypatch.setattr(plan, "session_open", lambda *a: pytest.fail("a reading was started"))
-        fleet = {"drives": {"wldn": {"machine": "mac-studio"}}}
+        fleet = {"drives": {"wrnl": {"machine": "mac-studio"}}}
         with pytest.raises(plan.Refusal, match=r"this host's teams file names no link host for review links \(link_host\)"):
-            plan.reading_open(fleet, "wldn", "batch/3", {"n": 3, "units": []})
+            plan.reading_open(fleet, "wrnl", "batch/3", {"n": 3, "units": []})
 
     def test_a_wait_says_the_decision_with_the_users_words_as_they_are(self):
         assert plan.waited("verify/x/1", ("approved", 'Ship it — the "tenant" part reads well.'), True) == (
@@ -486,7 +486,7 @@ class TestSessions:
 
     def test_a_proposal_of_more_than_fifteen_new_units_has_a_reading_whatever_else_it_changes(self):
         def args(*dos):
-            return [plan.do_args("wldn", d) for d in dos]
+            return [plan.do_args("wrnl", d) for d in dos]
         adds = [f'unit add u{i} "U{i}." --bolt t' for i in range(16)]
         assert plan.proposal_reads(args(*adds)) and not plan.proposal_reads(args(*adds[:15]))
         drops = [f'unit drop d{i} "Gone."' for i in range(20)]
@@ -494,12 +494,12 @@ class TestSessions:
 
     def test_the_session_is_started_before_the_card_is_built_and_its_link_handed_to_the_builder(self, capsys):
         acts = ReadingActs()
-        b = plan.card_built(acts, "wldn", built.batch_card, dict(n=3, previous=2, units=BATCH_UNITS, link=None))
-        assert acts.sessions == [("wldn", "batch/3")]
+        b = plan.card_built(acts, "wrnl", built.batch_card, dict(n=3, previous=2, units=BATCH_UNITS, link=None))
+        assert acts.sessions == [("wrnl", "batch/3")]
         assert b["card"]["context"]["links"] == [{"label": "Read batch 3", "url": "http://mac-studio.ts.swancloud.net:19432"}]
         assert b["card"]["context"]["background"].startswith("Read it all in one crit reading: http://mac-studio.ts.swancloud.net:19432")
-        landing = plan.card_built(acts, "wldn", built.landing_card, LANDING)
-        assert acts.sessions == [("wldn", "batch/3"), ("wldn", "land/b1")] and landing["key"] == "land/b1"
+        landing = plan.card_built(acts, "wrnl", built.landing_card, LANDING)
+        assert acts.sessions == [("wrnl", "batch/3"), ("wrnl", "land/b1")] and landing["key"] == "land/b1"
         assert landing["card"]["context"]["links"] == [{"label": "Read bolt b1", "url": "http://mac-studio.ts.swancloud.net:19432"}]
         assert landing["card"]["context"]["background"].startswith("Read the bolt in one crit reading: http://mac-studio.ts.swancloud.net:19432")
         assert capsys.readouterr().err == ""
@@ -508,8 +508,8 @@ class TestSessions:
         """card-sessions "A batch whose reading could not open": tried twice, and named as the planner's to start."""
         why = "crew can't read z1's change: mac-studio, atl-1's host, did not answer (ssh: timed out)"
         acts = ReadingActs(refused=why)
-        c = plan.card_built(acts, "wldn", built.batch_card, dict(n=3, previous=2, units=BATCH_UNITS, link=None))["card"]
-        assert acts.sessions == [("wldn", "batch/3"), ("wldn", "batch/3")]
+        c = plan.card_built(acts, "wrnl", built.batch_card, dict(n=3, previous=2, units=BATCH_UNITS, link=None))["card"]
+        assert acts.sessions == [("wrnl", "batch/3"), ("wrnl", "batch/3")]
         assert c["summary"].startswith("6 changes to read, nothing to approve, since batch 2.\n\nIts reading could not be opened: "
                                        "crew tries it again when the rail is read, and the planner starts it with crew card "
                                        "session batch/3; this card then carries its link.\n\n")
@@ -526,8 +526,8 @@ class TestSessions:
 
     def test_the_first_start_fails_and_the_second_opens(self, capsys):
         acts = ReadingActs(refusals=[self.SLOW, None])
-        b = plan.card_built(acts, "wldn", built.batch_card, dict(n=3, previous=2, units=BATCH_UNITS, link=None))
-        assert acts.sessions == [("wldn", "batch/3"), ("wldn", "batch/3")]
+        b = plan.card_built(acts, "wrnl", built.batch_card, dict(n=3, previous=2, units=BATCH_UNITS, link=None))
+        assert acts.sessions == [("wrnl", "batch/3"), ("wrnl", "batch/3")]
         assert b["card"]["context"]["links"] == [{"label": "Read batch 3", "url": "http://mac-studio.ts.swancloud.net:19432"}]
         assert "unread" not in b and "could not be opened" not in b["card"]["summary"]
         assert capsys.readouterr().err == f"card batch/3: its reading could not be opened: {self.SLOW}; crew tries once more\n"
@@ -540,11 +540,11 @@ class TestSessions:
             def reading(self, label, key, facts):
                 fresh.append(plan.READ.bypass > 0)
                 return super().reading(label, key, facts)
-        plan.card_built(Acts(refusals=[self.SLOW, None]), "wldn", built.batch_card, dict(n=3, previous=2, units=BATCH_UNITS, link=None))
+        plan.card_built(Acts(refusals=[self.SLOW, None]), "wrnl", built.batch_card, dict(n=3, previous=2, units=BATCH_UNITS, link=None))
         assert fresh == [False, True]
 
     def test_both_starts_fail_and_the_card_holds_the_second_reason(self, capsys):
-        b = plan.card_built(ReadingActs(refusals=[self.SLOW, self.ENDED]), "wldn", built.batch_card,
+        b = plan.card_built(ReadingActs(refusals=[self.SLOW, self.ENDED]), "wrnl", built.batch_card,
                             dict(n=3, previous=2, units=BATCH_UNITS, link=None))
         assert b["unread"] == self.ENDED and b["card"]["context"]["links"] == []
         assert b["card"]["context"]["background"].startswith(f"The reading could not be opened: {self.ENDED}\n\n")
@@ -554,13 +554,13 @@ class TestSessions:
     def test_a_landings_facts_carry_its_raises_two_tries_so_its_card_tries_once(self):
         """A landing's raise tries twice itself (landing_opened): card_built makes one start for facts with neither."""
         acts = ReadingActs(refused="crit is not on this host's path, and a card's reading is a crit review")
-        plan.card_built(acts, "wldn", built.landing_card, LANDING)
-        assert acts.sessions == [("wldn", "land/b1")]
+        plan.card_built(acts, "wrnl", built.landing_card, LANDING)
+        assert acts.sessions == [("wrnl", "land/b1")]
 
     def test_a_landing_whose_reading_could_not_open_is_raised_all_the_same_an_approval_as_before(self, capsys):
         """card-sessions "A landing whose reading could not open"."""
         why = "crit is not on this host's path, and a card's reading is a crit review"
-        b = plan.card_built(ReadingActs(refused=why), "wldn", built.landing_card, LANDING)
+        b = plan.card_built(ReadingActs(refused=why), "wrnl", built.landing_card, LANDING)
         c, bare = b["card"], built.landing_card(LANDING)["card"]
         assert c["summary"] == bare["summary"] + ("\n\nIts reading could not be opened: crew tries it again when the "
                                                   "rail is read, and main-level ops starts it with crew card session "
@@ -576,10 +576,10 @@ class TestSessions:
         """A landing's raise opens the reading itself (landing_opened): the card is built from what it found."""
         link = "http://mac-studio.ts.swancloud.net:19432"
         acts = ReadingActs()
-        opened = plan.card_built(acts, "wldn", built.landing_card, dict(LANDING, link=link))
+        opened = plan.card_built(acts, "wrnl", built.landing_card, dict(LANDING, link=link))
         assert opened["card"]["context"]["links"] == [{"label": "Read bolt b1", "url": link}] and "unread" not in opened
         why = "crit gave land/b1's session no link within 10 seconds, so crew ended it"
-        unread = plan.card_built(acts, "wldn", built.landing_card, dict(LANDING, unread=why))
+        unread = plan.card_built(acts, "wrnl", built.landing_card, dict(LANDING, unread=why))
         assert unread["unread"] == why and unread["card"]["context"]["links"] == []
         assert "crew card session land/b1" in unread["card"]["summary"]
         assert acts.sessions == []
@@ -587,13 +587,13 @@ class TestSessions:
                                            "crew card session land/b1 starts it\n")
 
     def test_crews_close_ends_the_keys_session_and_a_refused_close_keeps_it(self, capsys):
-        held = [{"Act": "card.post", "Key": "batch/3", "By": "wldn-planner", "Card": "req_b3", "On": ["batch/3"]}]
+        held = [{"Act": "card.post", "Key": "batch/3", "By": "wrnl-planner", "Card": "req_b3", "On": ["batch/3"]}]
         acts = ReadingActs({"get_request": ({"status": "pending", "version": 1}, None)}, held)
-        assert plan.row_card_close(None, "wldn", "wldn-planner", "batch/3", outcome="Read; no notes", acts=acts) == "req_b3"
-        assert acts.ended == [("wldn", "batch/3")]
+        assert plan.row_card_close(None, "wrnl", "wrnl-planner", "batch/3", outcome="Read; no notes", acts=acts) == "req_b3"
+        assert acts.ended == [("wrnl", "batch/3")]
         assert capsys.readouterr().out.splitlines()[-2:] == ["card batch/3: req_b3 withdrawn", "ended batch/3's reading, crit pid 42 on port 19432"]
         acts = ReadingActs({"get_request": ({"status": "pending", "version": 1}, None), "cancel_request": (None, "Too many requests.")}, held)
-        assert plan.row_card_close(None, "wldn", "wldn-planner", "batch/3", outcome="Read; no notes", acts=acts) is None
+        assert plan.row_card_close(None, "wrnl", "wrnl-planner", "batch/3", outcome="Read; no notes", acts=acts) is None
         assert acts.ended == []
 
     def test_a_landing_cards_close_ends_not_its_reading(self, capsys):
@@ -603,7 +603,7 @@ class TestSessions:
         for answers in ({"get_request": ({"status": "pending", "version": 1}, None)},
                         {"get_request": ({"status": "pending", "version": 1}, None), "cancel_request": (None, "Too many requests.")}):
             acts = ReadingActs(answers, landing)
-            plan.row_card_close(None, "wldn", "swb-1-conductor", "land/b1", reason="held for a fix: The zone list misses one zone.", acts=acts)
+            plan.row_card_close(None, "wrnl", "swb-1-conductor", "land/b1", reason="held for a fix: The zone list misses one zone.", acts=acts)
             assert acts.ended == []
 
     def test_a_batchs_read_gives_the_cards_note_and_the_readings_annotations_as_the_user_wrote_them(self):
@@ -702,19 +702,19 @@ class TestSessions:
         assert plan.card_recorded(tmp_path)["folder"] == str(tmp_path)
 
     def test_the_sweeps_raise_of_a_batch_whose_card_is_lost_posts_it_again_saying_its_older_copy_is_dead(self, monkeypatch, tmp_path):
-        (tmp_path / "batch-wldn-3.md").write_text("## x1 (swb-1)\n\nx1 gives each tenant its own zone.\n")
+        (tmp_path / "batch-wrnl-3.md").write_text("## x1 (swb-1)\n\nx1 gives each tenant its own zone.\n")
         monkeypatch.setattr(plan, "batch_file", lambda label, n: tmp_path / f"batch-{label}-{n}.md")
         monkeypatch.setattr(plan, "plan_of", lambda fleet, label: None)
         held = [{"Act": "review.batch", "Batch": "3", "Units": "x1:swb-1@aaa1", "On": ["batch/3"], "At": "2026-10-12T10:00:00Z"},
-                {"Act": "card.post", "Key": "batch/3", "By": "wldn-planner", "Card": "req_b3", "On": ["batch/3"]}]
+                {"Act": "card.post", "Key": "batch/3", "By": "wrnl-planner", "Card": "req_b3", "On": ["batch/3"]}]
         acts = ReadingActs({"get_request": (None, "Not found: request:req_b3."), "match_area": ({"decision": "use", "suggestions": [{"areaId": "prj_kit"}]}, None),
                             "post_request": ({"requestId": "req_b4", "version": 1}, None)}, held)
-        row = {"label": "wldn", "key": "batch/3", "group": "batches"}
+        row = {"label": "wrnl", "key": "batch/3", "group": "batches"}
         assert plan.raise_batch(FLEET, row, acts) == "req_b4"
         assert [(e["Act"], e.get("State"), e["Card"]) for e in acts.emitted] == [("card.close", "lost", "req_b3"), ("card.post", None, "req_b4")]
         sent = next(a for t, a in acts.calls if t == "post_request")
         assert sent["summary"].startswith("An older copy of this card was lost: dismiss it in the app.\n\n1 change to read")
-        assert acts.sessions == [("wldn", "batch/3")]
+        assert acts.sessions == [("wrnl", "batch/3")]
         assert plan.raise_batch(FLEET, dict(row, key="batch/3-1"), acts) is None
         assert plan.raise_batch(FLEET, dict(row, key="batch/4"), acts) is None
 
@@ -722,13 +722,13 @@ class TestSessions:
         """rail-cards, "The main level moved to another host": batch 3's card is held under another host's sign-in, so
         this host holds none and its raise, handed the older copy, posts one card saying it is dead and closes nothing;
         a raise handed none posts the batch's card as it is."""
-        (tmp_path / "batch-wldn-3.md").write_text("## x1 (swb-1)\n\nx1 gives each tenant its own zone.\n")
+        (tmp_path / "batch-wrnl-3.md").write_text("## x1 (swb-1)\n\nx1 gives each tenant its own zone.\n")
         monkeypatch.setattr(plan, "batch_file", lambda label, n: tmp_path / f"batch-{label}-{n}.md")
         monkeypatch.setattr(plan, "plan_of", lambda fleet, label: None)
         held = [{"Act": "review.batch", "Batch": "3", "Units": "x1:swb-1@aaa1", "On": ["batch/3"], "At": "2026-10-12T10:00:00Z"}]
         answers = {"match_area": ({"decision": "use", "suggestions": [{"areaId": "prj_kit"}]}, None),
                    "post_request": ({"requestId": "req_b4", "version": 1}, None)}
-        row = {"label": "wldn", "key": "batch/3", "group": "batches"}
+        row = {"label": "wrnl", "key": "batch/3", "group": "batches"}
         acts = ReadingActs(answers, held)
         assert plan.raise_batch(FLEET, dict(row, dead="req_b3"), acts) == "req_b4"
         assert [(e["Act"], e["Card"]) for e in acts.emitted] == [("card.post", "req_b4")]
@@ -753,10 +753,10 @@ class TestSessions:
         w = write()
         w.files["proposals.rec"] = proposals_with(("Console first.", ['unit add a-new "A new unit." --bolt console-pages'])).text()
         acts = ReadingActs(self.POSTED)
-        assert plan.raise_proposal_at(CARDED, "wldn", w, 1, "sweep", acts, dead=True) == "req_n2"
+        assert plan.raise_proposal_at(CARDED, "wrnl", w, 1, "sweep", acts, dead=True) == "req_n2"
         assert [(e["Act"], e["Card"]) for e in acts.emitted] == [("card.post", "req_n2")]
         plain = ReadingActs(self.POSTED)
-        assert plan.raise_proposal_at(CARDED, "wldn", w, 1, "sweep", plain) == "req_n2"
+        assert plan.raise_proposal_at(CARDED, "wrnl", w, 1, "sweep", plain) == "req_n2"
         (dead,), (bare,) = self.summaries(acts), self.summaries(plain)
         assert dead == f"{built.DEAD}\n\n{bare}"
 
@@ -842,7 +842,7 @@ class ReadingActs:
         return "mac-studio"
 
     def caller(self):
-        return "wldn-planner"
+        return "wrnl-planner"
 
     def kits(self, label):  # the kits the drive's teams build, which tell land/<kit> from land/<bolt>
         return ("switchboard-kit",)
@@ -852,12 +852,12 @@ class TestBatchRead:
     """crew card read batch/<n>, the planner's on the main level's host (review-batches, card-sessions): the card and
     its one reading read together, the card closed with what was read, and the batch recorded read when no card
     closed."""
-    HELD = [{"Act": "card.post", "Key": "batch/3", "By": "wldn-planner", "Card": "req_b3", "On": ["batch/3"]}]
+    HELD = [{"Act": "card.post", "Key": "batch/3", "By": "wrnl-planner", "Card": "req_b3", "On": ["batch/3"]}]
 
-    def read(self, monkeypatch, tmp_path, acts, result=None, session=True, who="wldn-planner", comments=()):
+    def read(self, monkeypatch, tmp_path, acts, result=None, session=True, who="wrnl-planner", comments=()):
         """batch/3 read with its reading recorded (session), its command still running until crit wrote how it ended
         (result, its last line on err), and crit's comments on it (comments, as crit comments --json gives them)."""
-        d = tmp_path / "wldn" / "batch/3"
+        d = tmp_path / "wrnl" / "batch/3"
         d.mkdir(parents=True)
         if session:
             (d / "session.json").write_text(json.dumps({"pid": 42, "command": None if result else os.getpid(), "port": 19432,
@@ -867,7 +867,7 @@ class TestBatchRead:
         monkeypatch.setattr(plan, "CARDS", tmp_path)
         monkeypatch.setattr(plan, "crit_run", lambda folder, *args, timeout=8: (json.dumps(list(comments)), None)
                             if args == ("comments", "--json") else pytest.fail(f"crit {args} run"))
-        plan.batch_card_read(FLEET, "wldn", "batch/3", who, acts=acts)
+        plan.batch_card_read(FLEET, "wrnl", "batch/3", who, acts=acts)
         return d
 
     def test_a_tap_closes_the_card_with_its_note_whose_close_ends_the_reading(self, monkeypatch, tmp_path, capsys):
@@ -876,12 +876,12 @@ class TestBatchRead:
         acts = ReadingActs({"get_request": (tapped, None)}, self.HELD)
         self.read(monkeypatch, tmp_path, acts)
         assert [(e["Act"], e.get("Outcome")) for e in acts.emitted] == [("card.close", "Read; 1 note for its unit")]
-        assert acts.ended == [("wldn", "batch/3")]
+        assert acts.ended == [("wrnl", "batch/3")]
         assert capsys.readouterr().out.splitlines() == [
             "batch/3: sent back on its card, with a note:", "x1: name the host.", "card batch/3: req_b3 closed",
             "ended batch/3's reading, crit pid 42 on port 19432",
             "batch/3: its notes hold the landing of every bolt its changes are in, on proof or on a send, until you answer them: "
-            'act on them, then run crew answer batch/3 "<what you did with them>" --label wldn']
+            'act on them, then run crew answer batch/3 "<what you did with them>" --label wrnl']
 
     def test_annotations_sent_print_word_for_word_and_close_the_card(self, monkeypatch, tmp_path, capsys):
         """card-sessions "Annotated in a batch's session"."""
@@ -898,8 +898,8 @@ class TestBatchRead:
         """review-batches "Sent with no card on the main level's host"."""
         acts = ReadingActs()
         self.read(monkeypatch, tmp_path, acts, "approved: true\n")
-        assert [(e["Act"], e.get("Outcome"), e.get("by")) for e in acts.emitted] == [("batch.close", "Read; no notes", "wldn-planner")]
-        assert acts.ended == [("wldn", "batch/3")] and acts.calls == []
+        assert [(e["Act"], e.get("Outcome"), e.get("by")) for e in acts.emitted] == [("batch.close", "Read; no notes", "wrnl-planner")]
+        assert acts.ended == [("wrnl", "batch/3")] and acts.calls == []
         assert capsys.readouterr().out.splitlines()[-2:] == ["batch/3: recorded read, Read; no notes", "ended batch/3's reading, crit pid 42 on port 19432"]
 
     def test_a_lost_card_is_recorded_lost_and_the_reading_still_read(self, monkeypatch, tmp_path, capsys):
@@ -908,7 +908,7 @@ class TestBatchRead:
         self.read(monkeypatch, tmp_path, acts, "approved: false\n", comments=[{"body": "a"}, {"body": "b"}])
         assert [(e["Act"], e.get("State"), e.get("Outcome")) for e in acts.emitted] == [
             ("card.close", "lost", "lost to its owner: Not found: req_b3"), ("batch.close", "read", "Read; 2 notes for their units")]
-        assert acts.ended == [("wldn", "batch/3")]
+        assert acts.ended == [("wrnl", "batch/3")]
 
     def test_a_refused_close_records_the_batch_read_and_leaves_the_reading_to_the_cards_withdrawal(self, monkeypatch, tmp_path):
         """review-batches "Sent while the card's close is refused"."""
@@ -920,12 +920,12 @@ class TestBatchRead:
 
     def test_a_batch_answered_in_a_pane_closes_the_card_it_holds_and_ends_the_reading(self, monkeypatch, tmp_path, capsys):
         """review-batches "The planner's wait was running", now the planner's read."""
-        answered = {"Act": "batch.answer", "Batch": "3", "Key": "batch/3", "By": "wldn-operator", "At": "2026-10-22T20:17:03Z"}
+        answered = {"Act": "batch.answer", "Batch": "3", "Key": "batch/3", "By": "wrnl-operator", "At": "2026-10-22T20:17:03Z"}
         acts = ReadingActs({"get_request": ({"status": "pending", "turn": "you", "version": 1}, None)}, self.HELD + [answered])
         self.read(monkeypatch, tmp_path, acts)
-        assert [(e["Act"], e.get("Outcome")) for e in acts.emitted] == [("card.close", "Answered in wldn-operator's pane at 20:17Z")]
-        assert acts.ended == [("wldn", "batch/3")]
-        assert capsys.readouterr().out.splitlines()[0] == "batch/3: answered in wldn-operator's pane at 20:17Z"
+        assert [(e["Act"], e.get("Outcome")) for e in acts.emitted] == [("card.close", "Answered in wrnl-operator's pane at 20:17Z")]
+        assert acts.ended == [("wrnl", "batch/3")]
+        assert capsys.readouterr().out.splitlines()[0] == "batch/3: answered in wrnl-operator's pane at 20:17Z"
 
     def test_nothing_sent_closes_nothing_and_ends_nothing(self, monkeypatch, tmp_path, capsys):
         acts = ReadingActs({"get_request": ({"status": "pending", "turn": "you", "version": 1}, None)}, self.HELD)
@@ -934,16 +934,16 @@ class TestBatchRead:
         assert capsys.readouterr().out == "batch/3: nothing sent yet: the batch waits on the user, on its card or its reading\n"
 
     def test_another_agent_and_a_batch_with_neither_card_nor_reading_are_refused(self, monkeypatch, tmp_path):
-        with pytest.raises(plan.Refusal, match="^batch/3's card and reading are wldn-planner's to read, not wldn-ops's$"):
-            self.read(monkeypatch, tmp_path, ReadingActs(), who="wldn-ops")
+        with pytest.raises(plan.Refusal, match="^batch/3's card and reading are wrnl-planner's to read, not wrnl-ops's$"):
+            self.read(monkeypatch, tmp_path, ReadingActs(), who="wrnl-ops")
         with pytest.raises(plan.Refusal, match="^no card and no reading of batch/3 is open on mac-studio"):
             self.read(monkeypatch, tmp_path / "none", ReadingActs(), session=False)
 
     def test_off_the_main_levels_host_it_is_refused_naming_it(self, monkeypatch, tmp_path):
-        fleet = dict(FLEET, drives=dict(FLEET["drives"], wldn=dict(FLEET["drives"]["wldn"], machine="chuck-herdr-alpha")))
+        fleet = dict(FLEET, drives=dict(FLEET["drives"], wrnl=dict(FLEET["drives"]["wrnl"], machine="chuck-herdr-alpha")))
         monkeypatch.setattr(plan, "CARDS", tmp_path)
         with pytest.raises(plan.Refusal, match="^batch/3's reading session runs on chuck-herdr-alpha"):
-            plan.batch_card_read(fleet, "wldn", "batch/3", "wldn-planner", acts=ReadingActs())
+            plan.batch_card_read(fleet, "wrnl", "batch/3", "wrnl-planner", acts=ReadingActs())
 
 
 BOLT = plan.Rec("Bolt", [("Bolt", "b1"), ("Repo", "switchboard-kit")])
@@ -956,10 +956,10 @@ class TestLandingSession:
     card.reading in main-level ops's name when it started or refused; refused for a bolt that is no row that can land,
     for land/<kit>, which has no reading of its own, and off the host its bolt's work runs on."""
     AT = dict(WHERE["swb-1"], machine="mac-studio")
-    KIT_UNREAD = [{"Act": "card.post", "Key": "land/switchboard-kit", "By": "wldn-ops", "Card": "req_k1", "On": ["kit/switchboard-kit"],
+    KIT_UNREAD = [{"Act": "card.post", "Key": "land/switchboard-kit", "By": "wrnl-ops", "Card": "req_k1", "On": ["kit/switchboard-kit"],
                    "Unread": "b1: plannotator is not on this host's path", "At": "2026-10-12T10:00:00Z"}]
     LINK = "http://mac-studio.ts.swancloud.net:19432"
-    DONE = dict(Act="card.reading", by="wldn-ops", Key="land/b1")
+    DONE = dict(Act="card.reading", by="wrnl-ops", Key="land/b1")
     ROW = dict(bolt="b1", box=True, facts=dict(LANDING, host="mac-studio", base="abc0000"))
 
     def run(self, monkeypatch, acts, row=ROW, why=None, at=AT, key="land/b1", say=None):
@@ -967,7 +967,7 @@ class TestLandingSession:
         monkeypatch.setattr(plan, "land_held", lambda fleet, label, bolt: (None, BOLT, at))
         monkeypatch.setattr(plan, "land_read", lambda fleet, label, p, b, t: (None, why) if why else (row, None))
         monkeypatch.setattr(plan, "land_hand", lambda fleet, label, kit, note=None: handed.append((label, kit, note)))
-        self.got = plan.land_session(FLEET, "wldn", key, acts, say=say)
+        self.got = plan.land_session(FLEET, "wrnl", key, acts, say=say)
         return handed
 
     @pytest.mark.parametrize("started, got, change", [
@@ -979,8 +979,8 @@ class TestLandingSession:
     def test_a_session_started_anew_hands_the_kits_card_its_new_link_and_is_recorded(self, monkeypatch, capsys):
         """card-sessions "Started again after a restart" and "A landing's reading started by hand"."""
         acts = ReadingActs()
-        assert self.run(monkeypatch, acts) == [("wldn", "switchboard-kit", "b1: Its reading is open again at a new link")]
-        assert acts.sessions == [("wldn", "land/b1")] and acts.calls == []
+        assert self.run(monkeypatch, acts) == [("wrnl", "switchboard-kit", "b1: Its reading is open again at a new link")]
+        assert acts.sessions == [("wrnl", "land/b1")] and acts.calls == []
         assert self.got == (self.LINK, False, True) and acts.emitted == [self.DONE]
         assert capsys.readouterr().out == f"{self.LINK}\n"
 
@@ -993,7 +993,7 @@ class TestLandingSession:
     def test_a_running_session_given_again_while_the_kits_card_stands_without_a_rows_reading_hands_it(self, monkeypatch, capsys):
         """card-sessions "A running session whose row never got its link": no new session's try is recorded."""
         acts = ReadingActs(entries=self.KIT_UNREAD, started=False)
-        assert self.run(monkeypatch, acts) == [("wldn", "switchboard-kit", "b1: Its reading is open again at a new link")]
+        assert self.run(monkeypatch, acts) == [("wrnl", "switchboard-kit", "b1: Its reading is open again at a new link")]
         assert acts.emitted == [] and capsys.readouterr().out == f"{self.LINK}\n"
 
     def test_a_reading_that_refuses_is_recorded_with_crews_words_and_raised(self, monkeypatch):
@@ -1035,7 +1035,7 @@ class TestLandingSession:
 
     def test_a_kits_landings_card_has_no_reading_of_its_own(self, monkeypatch):
         acts = ReadingActs()
-        with pytest.raises(plan.Refusal, match="^land/switchboard-kit is switchboard-kit's landings card, wldn-ops's, which has "
+        with pytest.raises(plan.Refusal, match="^land/switchboard-kit is switchboard-kit's landings card, wrnl-ops's, which has "
                                                "no reading of its own"):
             self.run(monkeypatch, acts, key="land/switchboard-kit")
         assert acts.sessions == []
@@ -1043,7 +1043,7 @@ class TestLandingSession:
     def opened(self, monkeypatch, tmp_path, on):
         """reading_open of land/b1 at head def5678, its recorded session serving the bolt's range as it stood at on: what
         it ended, and the folder of the session it opened, on the host's link host."""
-        d = tmp_path / "wldn" / "land/b1"
+        d = tmp_path / "wrnl" / "land/b1"
         (d / on[:7]).mkdir(parents=True)
         (d / "session.json").write_text(json.dumps({"pid": 42, "command": 43, "port": 19432, "document": f"abc0000..{on}",
                                                     "url": self.LINK, "started": "2026-10-19T10:00:00Z", "folder": str(d / on[:7])}))
@@ -1056,14 +1056,14 @@ class TestLandingSession:
                             or (self.LINK, None, True))
         head = "def5678" + "0" * 33
         facts = dict(LANDING, host="mac-studio", base="abc0000", head=head)
-        assert plan.reading_open(FLEET, "wldn", "land/b1", facts) == (self.LINK, None, True)
+        assert plan.reading_open(FLEET, "wrnl", "land/b1", facts) == (self.LINK, None, True)
         assert opened == [(d, "land/b1's session", {"args": ["--range", f"abc0000..{head}"], "folder": str(d / "def5678"),
                                                      "document": f"abc0000..{head}", "files": []}, FLEET["link_host"])]
         return ended
 
     def test_a_merge_that_moves_the_head_ends_the_old_heads_session_and_opens_one_on_the_new(self, monkeypatch, tmp_path, capsys):
         """card-sessions "A merge moves the head"."""
-        assert self.opened(monkeypatch, tmp_path, "abc1234" + "0" * 33) == [("wldn", "land/b1")]
+        assert self.opened(monkeypatch, tmp_path, "abc1234" + "0" * 33) == [("wrnl", "land/b1")]
         assert capsys.readouterr().out == "ended land/b1's reading, crit pid 42 on port 19432\n"
 
     def test_a_session_on_the_head_as_it_stands_is_given_again_and_nothing_is_ended(self, monkeypatch, tmp_path, capsys):
@@ -1076,7 +1076,7 @@ class TestReadingAgain:
     its card", "A later try of a reading is recorded"): its link printed, the planner's card changed in place to carry
     it while it waits on the user when the session started anew or the card stands without its reading, and the try
     recorded as card.reading when it started or refused."""
-    HELD = [{"Act": "card.post", "Key": "batch/3", "By": "wldn-planner", "Card": "req_b3", "On": ["batch/3"]}]
+    HELD = [{"Act": "card.post", "Key": "batch/3", "By": "wrnl-planner", "Card": "req_b3", "On": ["batch/3"]}]
     UNREAD = [dict(HELD[0], Unread="crit ended before batch/3's session was ready: stub: refused to start", At="2026-10-12T10:00:00Z")]
     LINK = "http://mac-studio.ts.swancloud.net:19432"
     WAITING = {"get_request": ({"status": "pending", "turn": "you", "version": 3}, None),
@@ -1085,13 +1085,13 @@ class TestReadingAgain:
     def run(self, monkeypatch, tmp_path, acts, key="batch/3"):
         """crew card session <key> on mac-studio, the main level's host, its rail row read as present."""
         monkeypatch.setattr(crew, "this_host", lambda: "mac-studio")
-        monkeypatch.setattr(plan, "card_row", lambda fleet, label, k: (dict(key=k, doc=("batch", "wldn", 3)), []))
+        monkeypatch.setattr(plan, "card_row", lambda fleet, label, k: (dict(key=k, doc=("batch", "wrnl", 3)), []))
         monkeypatch.setattr(plan, "batch_read", lambda fleet, label, n, acts: dict(n=3, previous=2, units=BATCH_UNITS, link=None))
         monkeypatch.setattr(plan, "plan_of", lambda fleet, label: None)
-        (tmp_path / "batch-wldn-3.md").write_text("# Batch 3\n")
+        (tmp_path / "batch-wrnl-3.md").write_text("# Batch 3\n")
         monkeypatch.setattr(plan, "batch_file", lambda label, n: tmp_path / f"batch-{label}-{n}.md")
-        fleet = dict(FLEET, drives=dict(FLEET["drives"], wldn=dict(FLEET["drives"]["wldn"], machine="mac-studio")))
-        plan.card_session(fleet, argparse.Namespace(key=key, unit=None, sub="session", label="wldn"), acts)
+        fleet = dict(FLEET, drives=dict(FLEET["drives"], wrnl=dict(FLEET["drives"]["wrnl"], machine="mac-studio")))
+        plan.card_session(fleet, argparse.Namespace(key=key, unit=None, sub="session", label="wrnl"), acts)
 
     def test_a_start_anew_changes_the_waiting_card_to_carry_its_link_and_is_recorded(self, monkeypatch, tmp_path, capsys):
         """card-sessions "A batch card raised without its reading"."""
@@ -1131,7 +1131,7 @@ class TestReadingAgain:
         with pytest.raises(plan.Refusal, match=f"^{re.escape(why)}$"):
             self.run(monkeypatch, tmp_path, acts)
         assert acts.calls == []
-        assert acts.emitted == [dict(Act="card.reading", by="wldn-planner", refused=why, Key="batch/3", Card="req_b3")]
+        assert acts.emitted == [dict(Act="card.reading", by="wrnl-planner", refused=why, Key="batch/3", Card="req_b3")]
 
     def test_a_proposals_reading_is_opened_on_the_open_proposal_of_its_chain_and_its_card_changed_by_its_raise(self, monkeypatch, tmp_path):
         seen = []
@@ -1144,11 +1144,11 @@ class TestReadingAgain:
                 return super().reading(label, key, facts)
         held = [dict(self.HELD[0], Key="proposal/4", Card="req_p4", On=["proposal/4"])]
         acts = Acts({"get_request": ({"status": "pending", "turn": "you", "version": 3}, None)}, held)
-        monkeypatch.setattr(plan, "card_row", lambda fleet, label, k: (dict(key=k, doc=("page", "wldn", 6)),
+        monkeypatch.setattr(plan, "card_row", lambda fleet, label, k: (dict(key=k, doc=("page", "wrnl", 6)),
                                                                        [{"proposal": 6, "changes": [{"do": f'unit add u{i} "U{i}." --bolt t'} for i in range(16)]}]))
         monkeypatch.setattr(crew, "this_host", lambda: "mac-studio")
-        fleet = dict(FLEET, drives=dict(FLEET["drives"], wldn=dict(FLEET["drives"]["wldn"], machine="mac-studio")))
-        plan.card_session(fleet, argparse.Namespace(key="proposal/4", unit=None, sub="session", label="wldn"), acts)
+        fleet = dict(FLEET, drives=dict(FLEET["drives"], wrnl=dict(FLEET["drives"]["wrnl"], machine="mac-studio")))
+        plan.card_session(fleet, argparse.Namespace(key="proposal/4", unit=None, sub="session", label="wrnl"), acts)
         assert seen == [dict(n=6, first=4), ("proposal/4", "relink")]
         assert [(e["Act"], e["Key"], e["Card"]) for e in acts.emitted] == [("card.reading", "proposal/4", "req_p4")]
 
@@ -1164,7 +1164,7 @@ class TestLandingPreview:
         monkeypatch.setattr(plan, "land_facts", lambda fleet, label, p, b, t, fixes_hold=True: (None, why) if why else (
             dict(LANDING, host="mac-studio", base="abc0000", **(more or {})), None))
         monkeypatch.setattr(plan, "kit_git", lambda *a, **k: pytest.fail("a row's read reads no kit's policy"))
-        return plan.land_row(FLEET, "wldn", "b1", acts)
+        return plan.land_row(FLEET, "wrnl", "b1", acts)
 
     def test_a_row_that_can_land_carries_no_preview_and_reads_no_policy(self, monkeypatch):
         row = self.row(monkeypatch, ReadingActs())
@@ -1176,28 +1176,28 @@ class TestLandingPreview:
         handed = []
         monkeypatch.setattr(plan, "land_hand", lambda fleet, label, kit, note=None: handed.append(("land", label, kit, note)))
         monkeypatch.setattr(plan, "batch_hand", lambda fleet, label, n, note: handed.append(("batch", label, n, note)))
-        plan.preview_changed(FLEET, "wldn", "land/switchboard-kit", "b1: Its preview of abc1234 is up")
-        plan.preview_changed(FLEET, "wldn", "batch/7", "a/demo: Its preview of abc1234 could not be brought up")
-        assert handed == [("land", "wldn", "switchboard-kit", "b1: Its preview of abc1234 is up"),
-                          ("batch", "wldn", 7, "a/demo: Its preview of abc1234 could not be brought up")]
+        plan.preview_changed(FLEET, "wrnl", "land/switchboard-kit", "b1: Its preview of abc1234 is up")
+        plan.preview_changed(FLEET, "wrnl", "batch/7", "a/demo: Its preview of abc1234 could not be brought up")
+        assert handed == [("land", "wrnl", "switchboard-kit", "b1: Its preview of abc1234 is up"),
+                          ("batch", "wrnl", 7, "a/demo: Its preview of abc1234 could not be brought up")]
 
     def test_a_held_row_ends_its_reading(self, monkeypatch):
         """rail-cards "A fix holds the landing": its preview is put away by the raise that follows."""
         acts = ReadingActs()
         row = self.row(monkeypatch, acts, more=dict(fixes={"fix/b1/gap": "One zone is missing."}))
         assert (row["box"], row["why"]) == (False, "held for a fix: One zone is missing. (fix/b1/gap)")
-        assert acts.ended == [("wldn", "land/b1")] and acts.sessions == []
+        assert acts.ended == [("wrnl", "land/b1")] and acts.sessions == []
 
     def test_a_bolt_that_is_no_row_ends_its_reading(self, monkeypatch):
         acts = ReadingActs()
         assert self.row(monkeypatch, acts, why="unit b has not merged: it is verify") == dict(
             bolt="b1", why="unit b has not merged: it is verify")
-        assert acts.ended == [("wldn", "land/b1")] and acts.sessions == []
+        assert acts.ended == [("wrnl", "land/b1")] and acts.sessions == []
 
     def test_off_its_host_a_row_is_refused_naming_it(self, monkeypatch):
         monkeypatch.setattr(plan, "land_held", lambda fleet, label, bolt: (None, BOLT, WHERE["swb-1"]))
         with pytest.raises(plan.Refusal, match="bolt b1's row is read on chuck-herdr-alpha, where the runner that took its work runs"):
-            plan.land_row(FLEET, "wldn", "b1", ReadingActs())
+            plan.land_row(FLEET, "wrnl", "b1", ReadingActs())
 
 
 class TestLandingReading:
@@ -1231,13 +1231,13 @@ class TestLandingReading:
         monkeypatch.setattr(plan, "land_facts", facts)
         monkeypatch.setattr(plan.gather, "has_origin", lambda main: True)
         monkeypatch.setattr(plan, "host_run", fetch)
-        return plan.land_row(FLEET, "wldn", "b1", acts), reads, fetches
+        return plan.land_row(FLEET, "wrnl", "b1", acts), reads, fetches
 
     def test_a_reading_that_opens_at_once_is_started_once_and_nothing_is_fetched(self, monkeypatch):
         acts = ReadingActs()
         row, reads, fetches = self.read(monkeypatch, acts)
         assert (row["facts"]["link"], reads, fetches) == (self.LINK, [False], [])
-        assert acts.sessions == [("wldn", "land/b1")]
+        assert acts.sessions == [("wrnl", "land/b1")]
 
     def test_the_first_start_fails_and_the_second_opens(self, monkeypatch, capsys):
         """card-sessions "The first start fails and the second opens": the row carries the second try's link, built
@@ -1245,7 +1245,7 @@ class TestLandingReading:
         acts = ReadingActs(refusals=[self.SLOW])
         row, reads, fetches = self.read(monkeypatch, acts)
         assert (reads, fetches) == ([False, True], [("/kit/main", plan.ORIGIN_FETCH)])
-        assert acts.sessions == [("wldn", "land/b1"), ("wldn", "land/b1")]
+        assert acts.sessions == [("wrnl", "land/b1"), ("wrnl", "land/b1")]
         assert (row["facts"]["link"], row["facts"]["head"]) == (self.LINK, "def5678") and "unread" not in row["facts"]
         assert capsys.readouterr().err == (f"card land/b1: its reading could not be opened: {self.SLOW}; crew "
                                            "fetches switchboard-kit's main and tries once more\n")
@@ -1278,7 +1278,7 @@ class TestLandingReading:
         row, reads, fetches = self.read(monkeypatch, acts, fresh=(None, "fix/b1/gap is in flight on it"))
         assert (row, reads) == (dict(bolt="b1", why="read afresh, it no longer reads proven"), [False, True])
         assert fetches == [("/kit/main", plan.ORIGIN_FETCH)]
-        assert acts.sessions == [("wldn", "land/b1")] and acts.calls == [] and acts.emitted == []
+        assert acts.sessions == [("wrnl", "land/b1")] and acts.calls == [] and acts.emitted == []
 
     def test_a_card_whose_readings_opened_records_no_reason_and_several_unread_name_their_bolts(self):
         """card-sessions "A card whose reading opened records no reason"."""
@@ -1292,9 +1292,9 @@ class TestLandingReading:
         monkeypatch.setattr(record, "ROOT", tmp_path / "crew")
         monkeypatch.setattr(record, "_session", None)
         monkeypatch.setattr(crew, "this_host", lambda: "mac-studio")
-        record.emit("wldn", "card.post", ["bolt/b1"], by="swb-1-conductor", Card="req_l2", Key="land/b1", Unread=self.ENDED)
-        record.emit("wldn", "card.post", ["bolt/b2"], by="swb-1-conductor", Card="req_l3", Key="land/b2", Unread=None)
-        f, = (tmp_path / "crew" / "wldn" / "runs" / "mac-studio").glob("*.rec")
+        record.emit("wrnl", "card.post", ["bolt/b1"], by="swb-1-conductor", Card="req_l2", Key="land/b1", Unread=self.ENDED)
+        record.emit("wrnl", "card.post", ["bolt/b2"], by="swb-1-conductor", Card="req_l3", Key="land/b2", Unread=None)
+        f, = (tmp_path / "crew" / "wrnl" / "runs" / "mac-studio").glob("*.rec")
         assert " Unread " in f.read_text().split("%allowed:")[1].splitlines()[0] + " "
         unread, opened = record.parse(f.read_text())
         assert unread["Unread"] == self.ENDED and "Unread" not in opened
@@ -1304,7 +1304,7 @@ class TestLandingReading:
         acts = ReadingActs(refusals=[self.SLOW])
         row, _, fetches = self.read(monkeypatch, acts, fresh="bolt b1's kit could not be read: ssh: timed out")
         assert fetches == [("/kit/main", plan.ORIGIN_FETCH)]
-        assert acts.sessions == [("wldn", "land/b1")]
+        assert acts.sessions == [("wrnl", "land/b1")]
         assert (row["facts"]["head"], row["facts"]["unread"]) == ("abc1234", self.SLOW)
 
 
@@ -1312,21 +1312,21 @@ class TestSessionWords:
     def test_a_landings_session_runs_on_its_bolts_host_and_a_batch_cards_on_the_main_levels(self):
         """card-sessions "A landing's session on another host": refused naming the host the bolt's work runs on, the
         main level's being no matter."""
-        assert plan.session_refusal("land/y", "wldn", "mac-studio", "mac-studio", "box") == (
+        assert plan.session_refusal("land/y", "wrnl", "mac-studio", "mac-studio", "box") == (
             "land/y's reading session runs on box, the host its bolt's work runs on, where the runner that took it keeps its kit: "
             "run crew card session land/y there")
-        assert plan.session_refusal("land/crew", "wldn", "mac-studio", "mac-studio", "box", ("crew",)).startswith(
-            "land/crew is crew's landings card, wldn-ops's, which has no reading of its own")
-        assert plan.session_refusal("land/y", "wldn", "mac-studio", "box", "box") is None
-        assert plan.session_refusal("batch/1", "wldn", "chuck-herdr-alpha", "mac-studio") == (
-            "batch/1's reading session runs on chuck-herdr-alpha, where wldn's main level writes the batch's summary: run crew card session batch/1 there")
-        assert plan.session_refusal("batch/2-1", "wldn", "chuck-herdr-alpha", "mac-studio") is None
-        assert plan.session_refusal("verify/x/20261012-1200", "wldn", "chuck-herdr-alpha", "mac-studio") is None
+        assert plan.session_refusal("land/crew", "wrnl", "mac-studio", "mac-studio", "box", ("crew",)).startswith(
+            "land/crew is crew's landings card, wrnl-ops's, which has no reading of its own")
+        assert plan.session_refusal("land/y", "wrnl", "mac-studio", "box", "box") is None
+        assert plan.session_refusal("batch/1", "wrnl", "chuck-herdr-alpha", "mac-studio") == (
+            "batch/1's reading session runs on chuck-herdr-alpha, where wrnl's main level writes the batch's summary: run crew card session batch/1 there")
+        assert plan.session_refusal("batch/2-1", "wrnl", "chuck-herdr-alpha", "mac-studio") is None
+        assert plan.session_refusal("verify/x/20261012-1200", "wrnl", "chuck-herdr-alpha", "mac-studio") is None
 
     def test_a_key_with_no_row_says_its_row_is_gone_or_which_host_did_not_answer(self):
-        assert plan.no_row("wldn", "verify/x/1", []) == "no row of wldn's rail has the card key verify/x/1: its row is gone, so its card has nothing to read"
-        assert plan.no_row("wldn", "verify/x/1", ["box did not answer (ssh)"]) == (
-            "no row of wldn's rail has the card key verify/x/1, and whether one would can't be known: box did not answer (ssh)")
+        assert plan.no_row("wrnl", "verify/x/1", []) == "no row of wrnl's rail has the card key verify/x/1: its row is gone, so its card has nothing to read"
+        assert plan.no_row("wrnl", "verify/x/1", ["box did not answer (ssh)"]) == (
+            "no row of wrnl's rail has the card key verify/x/1, and whether one would can't be known: box did not answer (ssh)")
 
     def test_an_end_that_ends_nothing_says_why(self):
         """card-sessions, "A process that is not crew's"."""
@@ -1400,7 +1400,7 @@ def test_a_proposal_opens_in_crit_as_crew_plan_proposed_prints_it(tmp_path, monk
     """plan-proposals, "Opened from the rail's shell" and "No crit on the host": the page written as printed, opened by
     crit <file>; refused naming crit and the file where crit is not on the host's path, the page written all the same."""
     import shutil
-    f = tmp_path / "proposals" / "wldn-3.md"
+    f = tmp_path / "proposals" / "wrnl-3.md"
     monkeypatch.setattr(shutil, "which", lambda name: f"/bin/{name}")
     assert plan.proposal_opened(f, "# Proposal 3\n") == ["crit", str(f)] and f.read_text() == "# Proposal 3\n"
     monkeypatch.setattr(shutil, "which", lambda name: None)
@@ -1713,7 +1713,7 @@ class TestLandings:
     @pytest.mark.parametrize("n", [6, 8, 21])
     def test_more_than_five_rows_carry_high_stakes_and_what_follows_on_the_card_and_ask_no_questions(self, n):
         """Pending You refuses a card of questions carrying highStakes, on the card ("With questions, each question
-        carries its own highStakes; leave the card's highStakes out.", the Willdan box, 2026-11-10) or on its
+        carries its own highStakes; leave the card's highStakes out.", a client's machine, 2026-11-10) or on its
         questions (boomdrive's on deneb from 2026-11-11T23:09Z), and has taken one list carrying it on the card."""
         then = ("After you send: crew asks the runner to land them in this order, Flume submits each through the merge queue, "
                 "each closed as it lands, and every host takes them.")
@@ -1750,15 +1750,15 @@ class TestLandings:
     def test_one_row_stopped_says_so_on_its_face_and_keeps_its_approval(self):
         """rail-cards "A landing the runner or Flume stopped keeps its box": the one row's card is today's approve, its
         summary saying what stopped its last landing at its head and that the send of it is spent."""
-        b = built.landings_card(dict(kit="crew", rows=[landings_row("b1", stopped=self.STOP)], ops="wldn-ops"))
+        b = built.landings_card(dict(kit="crew", rows=[landings_row("b1", stopped=self.STOP)], ops="wrnl-ops"))
         c = b["card"]
         assert c["kind"] == "approve" and self.STOPPED in c["summary"] and b["heads"] == ["b1@abc1234"]
-        assert landings(1)["card"]["summary"] == built.landings_card(dict(kit="crew", rows=[landings_row("b1")], ops="wldn-ops"))["card"]["summary"]
+        assert landings(1)["card"]["summary"] == built.landings_card(dict(kit="crew", rows=[landings_row("b1")], ops="wrnl-ops"))["card"]["summary"]
         assert "stopped" not in landings(1)["card"]["summary"]
 
     def test_a_stopped_row_of_three_says_so_on_its_paragraph_and_in_its_boxs_detail(self):
         rows = [landings_row("b1"), landings_row("b2", stopped=self.STOP), landings_row("b3")]
-        c = built.landings_card(dict(kit="crew", rows=rows, ops="wldn-ops"))["card"]
+        c = built.landings_card(dict(kit="crew", rows=rows, ops="wrnl-ops"))["card"]
         assert c["recommendedIds"] == ["land:b1", "land:b2", "land:b3"]
         face = "\n".join(c["artifacts"][0]["lines"])
         assert face.count(self.STOPPED) == 1 and face.index(self.STOPPED) > face.index("**2. b2**")
@@ -2154,7 +2154,7 @@ class TestStranded:
 class TestTheRefusedDeployCards:
     """The run record of 2026-10-19 23:54Z to 2026-10-20 00:16Z on swancloud/main (runs/mac-studio/2026-10-19.rec and
     2026-10-20.rec, signal 2026-10-20-swancloud-planner-c422e742/01): swc-2-conductor's landing card for
-    the-box-works-in-wldn-prod, the landing leaving swancloud's main at ddcf2cb, and the deployer's offers of ddcf2cb to
+    the-box-works-in-wrnl-prod, the landing leaving swancloud's main at ddcf2cb, and the deployer's offers of ddcf2cb to
     five environments, whose every card swancloud-ops posted followed that landing card and was refused as another
     agent's. Each now follows no card; and a post Pending You refuses is recorded refused in its words."""
     OPS, HEAD = "swancloud-ops", "ddcf2cb4e5ad15281a11fe1e636d17dfed9c66b9"
@@ -2165,18 +2165,18 @@ class TestTheRefusedDeployCards:
     ENTRIES = ([dict(Act="card.post", At="2026-10-19T18:02:11Z", On=["env/deneb"], By=OPS, Key="deploy/deneb", Card="req_deneb1"),
                 dict(Act="card.close", At="2026-10-19T18:40:03Z", On=["env/deneb"], By=OPS, Key="deploy/deneb", Card="req_deneb1",
                      State="closed"),
-                dict(Act="card.post", At="2026-10-19T21:50:41Z", On=["bolt/the-box-works-in-wldn-prod"], By="swc-2-conductor",
-                     Key="land/the-box-works-in-wldn-prod", Card=LANDING),
-                dict(Act="bolt.land", At="2026-10-19T23:36:27Z", On=["bolt/the-box-works-in-wldn-prod"], By="swancloud-ops",
+                dict(Act="card.post", At="2026-10-19T21:50:41Z", On=["bolt/the-box-works-in-wrnl-prod"], By="swc-2-conductor",
+                     Key="land/the-box-works-in-wrnl-prod", Card=LANDING),
+                dict(Act="bolt.land", At="2026-10-19T23:36:27Z", On=["bolt/the-box-works-in-wrnl-prod"], By="swancloud-ops",
                      Head=HEAD, Repo="swancloud")]
                + [dict(Act="ops.offer", At=f"2026-10-19T23:5{4 + i}:39Z", On=[f"env/{env}"], By="swancloud-deployer", Head=head,
                        Base="d46500a" + "0" * 33) for i, env, head in zip(range(5), ENVS, [HEAD] * 5)]
-               + [dict(Act="card.close", At="2026-10-19T23:57:19Z", On=["bolt/the-box-works-in-wldn-prod"], By="swc-2-conductor",
-                       Key="land/the-box-works-in-wldn-prod", Card=LANDING, State="closed")])
+               + [dict(Act="card.close", At="2026-10-19T23:57:19Z", On=["bolt/the-box-works-in-wrnl-prod"], By="swc-2-conductor",
+                       Key="land/the-box-works-in-wrnl-prod", Card=LANDING, State="closed")])
 
     def facts(self, follows):
         return dict(env="deneb", head=self.HEAD, base="d46500a" + "0" * 33,
-                    landings=[{"pr": None, "subject": "the-box-works-in-wldn-prod"}], notes=None, steps=[], before=[], after=[],
+                    landings=[{"pr": None, "subject": "the-box-works-in-wrnl-prod"}], notes=None, steps=[], before=[], after=[],
                     follows=follows)
 
     def test_none_of_the_five_environments_deploy_cards_follows_the_conductors_landing_card(self):
@@ -2202,7 +2202,7 @@ class TestTheRefusedDeployCards:
         assert plan.row_card_post(None, "swancloud", self.OPS, built.deploy_card, self.facts(follows), self.WHERE, acts) == "req_deneb2"
         sent = next(a for t, a in acts.calls if t == "post_request")
         assert sent["idempotencyKey"] == "deploy/deneb@swancloud:2" and "follows" not in sent
-        assert sent["artifacts"][0]["lines"] == ["the-box-works-in-wldn-prod"]
+        assert sent["artifacts"][0]["lines"] == ["the-box-works-in-wrnl-prod"]
         assert [(e["Act"], e["Card"], e["Key"], e["by"]) for e in acts.emitted] == [("card.post", "req_deneb2", "deploy/deneb", self.OPS)]
 
 
@@ -2221,7 +2221,7 @@ class TestStep:
         assert [s["command"] for s in c["action"]["steps"]] == ["clan vars generate swancloud-srv --generator kanidm-admin --regenerate",
                                                                 "clan machines update swancloud-srv"]
 
-    RUN = "https://github.com/WilldanGroup/switchboard-kit/actions/runs/38612817613"
+    RUN = "https://github.com/WrenleyGroup/switchboard-kit/actions/runs/38612817613"
 
     def gate(self, **f):
         """swb-4's break-glass stand at dev's gate, 2026-10-14, as ops.step_facts gives it (plan.14)."""
@@ -2367,7 +2367,7 @@ date: 2026-10-16
 
 Status: proposed to the user on 2026-10-16, as `briefs.15` has it; accepted only on their yes.
 
-Deciders: the user, in the design talk (“I don't want a fleet”); wldn-design.
+Deciders: the user, in the design talk (“I don't want a fleet”); wrnl-design.
 
 ## Context and problem statement
 
@@ -2480,7 +2480,7 @@ class TestRecordCommand:
         assert str(e.value) == f"crew refuses the alternatives for record 0032 in switchboard-kit: {said}. Nothing is raised."
 
     @pytest.mark.parametrize("kit, n, status, more, said", [
-        ("flywheel-next", 32, "proposed", {}, "wldn's main level runs on mac-studio, and the teams file keeps no flywheel-next there, so crew can't read its records"),
+        ("flywheel-next", 32, "proposed", {}, "wrnl's main level runs on mac-studio, and the teams file keeps no flywheel-next there, so crew can't read its records"),
         ("atlas-kit", 0, "proposed", {}, "a record's number is its one to four digits, not 0"),
         ("atlas-kit", 21, "accepted", {"settled_in_pane": True}, "--settled-in-pane and --alternatives go with --proposed"),
         ("atlas-kit", 21, "rejected", {"alternatives": "a.md"}, "--settled-in-pane and --alternatives go with --proposed"),
@@ -2490,7 +2490,7 @@ class TestRecordCommand:
         ("atlas-kit", 21, "proposed", {"excerpt": "Yes, accept 21"}, "--excerpt goes with --settled-in-pane")])
     def test_a_kit_its_main_level_host_keeps_none_of_or_flags_that_do_not_go_together_are_refused_reading_nothing(self, kit, n, status, more, said):
         a = argparse.Namespace(**dict(dict(kit=kit, number=n, status=status, settled_in_pane=False, excerpt=None, alternatives=None,
-                                           label="wldn"), **more))
+                                           label="wrnl"), **more))
         with pytest.raises(crew.Refusal, match=re.escape(said)):
             plan.record_status(FLEET, a)
 
@@ -2498,15 +2498,15 @@ class TestRecordCommand:
         assert plan.settled_refusal(32, "switchboard-kit", heard()) is None
         assert plan.settled_refusal(32, "switchboard-kit", heard(uuid=None)) is None
 
-    @pytest.mark.parametrize("caller", ["wldn-design", "wldn-planner", "wldn-operator", "swb-1-conductor", "madswan-design", "chuck@mac-studio"])
+    @pytest.mark.parametrize("caller", ["wrnl-design", "wrnl-planner", "wrnl-operator", "swb-1-conductor", "madswan-design", "chuck@mac-studio"])
     def test_no_caller_is_refused_by_who_it_is_the_users_yes_read_in_its_own_transcript(self, monkeypatch, caller):
         """roles.2: crew records who ran it and in which session, and refuses no caller; the words are still read."""
         asked = []
-        monkeypatch.setattr(crew, "this_host", lambda: FLEET["drives"]["wldn"]["machine"])
+        monkeypatch.setattr(crew, "this_host", lambda: FLEET["drives"]["wrnl"]["machine"])
         monkeypatch.setenv("CREW_AGENT", caller)
         monkeypatch.setattr(plan.CardActs, "heard", lambda self, words: asked.append(words) or (heard(), "s-9"))
         a = argparse.Namespace(kit="switchboard-kit", number=32, status="proposed", settled_in_pane=True, excerpt="Yes, accept 32",
-                               alternatives=None, label="wldn")
+                               alternatives=None, label="wrnl")
         monkeypatch.setattr(plan, "record_read", lambda *args: plan.fail("read in the kit's checkout"))
         with pytest.raises(crew.Refusal, match="^read in the kit's checkout$"):
             plan.record_status(FLEET, a)
@@ -2527,24 +2527,24 @@ class TestRecordCommand:
 
     def test_the_records_card_is_raised_in_the_design_agents_name_changed_at_a_new_commit_and_followed_once_answered(self, capsys):
         from test_card_commands import Acts, MATCHED, POSTED
-        where, f = ("/kit/main", "github.com/WilldanGroup/switchboard-kit"), recorded(MADR, "proposed")
-        acts = Acts({"match_area": (MATCHED, None), "post_request": (POSTED, None)}, caller="wldn-design")
-        assert plan.raise_record(None, "wldn", f, where, "Revised at abc1234: x", acts) == "req_c1"
+        where, f = ("/kit/main", "github.com/WrenleyGroup/switchboard-kit"), recorded(MADR, "proposed")
+        acts = Acts({"match_area": (MATCHED, None), "post_request": (POSTED, None)}, caller="wrnl-design")
+        assert plan.raise_record(None, "wrnl", f, where, "Revised at abc1234: x", acts) == "req_c1"
         sent = acts.calls[1][1]
-        assert (acts.names, sent["idempotencyKey"], sent["session"]["label"]) == (["wldn-design"], "record/switchboard-kit/0032@wldn", "wldn-design")
+        assert (acts.names, sent["idempotencyKey"], sent["session"]["label"]) == (["wrnl-design"], "record/switchboard-kit/0032@wrnl", "wrnl-design")
         assert acts.emitted[0]["On"] == ["record/switchboard-kit/0032"] and acts.told == []
-        held = [dict(Act="card.post", Key="record/switchboard-kit/0032", By="wldn-design", Card="req_c1")]
+        held = [dict(Act="card.post", Key="record/switchboard-kit/0032", By="wrnl-design", Card="req_c1")]
         acts = Acts({"get_request": ({"status": "pending", "version": 2}, None), "update_request": ({"version": 3}, None)}, entries=held,
-                    caller="wldn-design")
-        assert plan.raise_record(None, "wldn", f, where, "Revised at def5678: ops.3 loosened", acts) == "req_c1"
+                    caller="wrnl-design")
+        assert plan.raise_record(None, "wrnl", f, where, "Revised at def5678: ops.3 loosened", acts) == "req_c1"
         assert acts.calls[1][0] == "update_request" and acts.calls[1][1]["changeNote"] == "Revised at def5678: ops.3 loosened"
         assert capsys.readouterr().out.splitlines()[-1] == "card record/switchboard-kit/0032: req_c1 changed, now version 3"
         acts = Acts({"get_request": ({"status": "answered", "version": 3}, None), "ack_answer": ({"version": 4}, None),
-                     "match_area": (MATCHED, None), "post_request": (dict(POSTED, requestId="req_c2"), None)}, entries=held, caller="wldn-design")
-        assert plan.raise_record(None, "wldn", f, where, "Revised at 9ab0123: ops.7 loosened", acts) == "req_c2"
-        assert acts.calls[1] == ("ack_answer", {"requestId": "req_c1", "name": "wldn-design", "expectedVersion": 3,
+                     "match_area": (MATCHED, None), "post_request": (dict(POSTED, requestId="req_c2"), None)}, entries=held, caller="wrnl-design")
+        assert plan.raise_record(None, "wrnl", f, where, "Revised at 9ab0123: ops.7 loosened", acts) == "req_c2"
+        assert acts.calls[1] == ("ack_answer", {"requestId": "req_c1", "name": "wrnl-design", "expectedVersion": 3,
                                                 "outcome": "Revised at 9ab0123: ops.7 loosened"})
-        assert (acts.calls[3][1]["idempotencyKey"], acts.calls[3][1]["follows"]) == ("record/switchboard-kit/0032@wldn:2", "req_c1")
+        assert (acts.calls[3][1]["idempotencyKey"], acts.calls[3][1]["follows"]) == ("record/switchboard-kit/0032@wrnl:2", "req_c1")
         # rail-cards "A record revised after the user's note": the card that follows says first what they answered
         assert re.match(r"You answered the card before this one, by [0-9-]+ [0-9:]+ UTC: crew holds no record of what you answered\. "
                         r"Since then: revised at 9ab0123: ops\.7 loosened\.\n\n", acts.calls[3][1]["summary"])
@@ -2554,42 +2554,42 @@ class TestRecordCommand:
         the kit's main, as crew record reads it, and its card posted in the design agent's name; one raised with
         alternatives refused naming the command that raises it again, nothing read or posted."""
         from test_card_commands import Acts, MATCHED, POSTED
-        where, reads = ("/kit/main", "github.com/WilldanGroup/switchboard-kit"), []
+        where, reads = ("/kit/main", "github.com/WrenleyGroup/switchboard-kit"), []
 
         def read(fleet, label, kit, number, status, alternatives=None):
             reads.append((label, kit, number, status, alternatives))
             return recorded(MADR, status), where, "abc1234" + "0" * 33, "switchboard runs GitHub's workflows itself"
         monkeypatch.setattr(plan, "record_read", read)
-        row = dict(label="wldn", key="record/switchboard-kit/0032", group="records", alternatives=False, dead="req_c0")
-        acts = Acts({"match_area": (MATCHED, None), "post_request": (POSTED, None)}, caller="wldn-design")
+        row = dict(label="wrnl", key="record/switchboard-kit/0032", group="records", alternatives=False, dead="req_c0")
+        acts = Acts({"match_area": (MATCHED, None), "post_request": (POSTED, None)}, caller="wrnl-design")
         assert plan.raise_record_again(None, row, acts) == "req_c1"
-        assert reads == [("wldn", "switchboard-kit", 32, "proposed", None)]
+        assert reads == [("wrnl", "switchboard-kit", 32, "proposed", None)]
         sent = next(a for t, a in acts.calls if t == "post_request")
-        assert (acts.names, sent["idempotencyKey"]) == (["wldn-design"], "record/switchboard-kit/0032@wldn")
+        assert (acts.names, sent["idempotencyKey"]) == (["wrnl-design"], "record/switchboard-kit/0032@wrnl")
         assert sent["summary"] == f"{built.DEAD}\n\n" + built.record_card(recorded(MADR, "proposed"))["card"]["summary"]
-        acts = Acts({}, caller="wldn-design")
+        acts = Acts({}, caller="wrnl-design")
         with pytest.raises(crew.Refusal) as e:
             plan.raise_record_again(None, dict(row, alternatives=True), acts)
-        assert str(e.value) == ("crew keeps no copy of record 0032's alternatives, so wldn-design raises it again with "
+        assert str(e.value) == ("crew keeps no copy of record 0032's alternatives, so wrnl-design raises it again with "
                                 "crew record switchboard-kit 32 --proposed --alternatives <file>")
         assert (acts.calls, len(reads)) == ([], 1)
 
     def test_a_card_pending_you_ended_already_is_recorded_closed_and_followed_never_changed_or_closed_again(self, capsys):
         from test_card_commands import Acts, MATCHED, POSTED
-        where, f = ("/kit/main", "github.com/WilldanGroup/switchboard-kit"), recorded(MADR, "proposed")
-        held = [dict(Act="card.post", Key="record/switchboard-kit/0032", By="wldn-design", Card="req_c1")]
+        where, f = ("/kit/main", "github.com/WrenleyGroup/switchboard-kit"), recorded(MADR, "proposed")
+        held = [dict(Act="card.post", Key="record/switchboard-kit/0032", By="wrnl-design", Card="req_c1")]
         for status, state, follows in (("resolved", "closed", "req_c1"), ("closed", "closed", "req_c1"), ("cancelled", "withdrawn", None),
                                        ("expired", "withdrawn", None)):
             acts = Acts({"get_request": ({"status": status, "version": 4}, None), "match_area": (MATCHED, None),
-                         "post_request": (dict(POSTED, requestId="req_c2"), None)}, entries=held, caller="wldn-design")
-            assert plan.raise_record(None, "wldn", f, where, "Revised at 9ab0123: ops.7 loosened", acts) == "req_c2"
+                         "post_request": (dict(POSTED, requestId="req_c2"), None)}, entries=held, caller="wrnl-design")
+            assert plan.raise_record(None, "wrnl", f, where, "Revised at 9ab0123: ops.7 loosened", acts) == "req_c2"
             assert [c[0] for c in acts.calls] == ["get_request", "match_area", "post_request"]
             assert (acts.emitted[0]["Act"], acts.emitted[0]["State"], acts.emitted[0]["Outcome"]) == ("card.close", state, plan.ENDED_ELSEWHERE)
-            assert acts.calls[2][1]["idempotencyKey"] == "record/switchboard-kit/0032@wldn:2"
+            assert acts.calls[2][1]["idempotencyKey"] == "record/switchboard-kit/0032@wrnl:2"
             assert acts.calls[2][1].get("follows") == follows
         for status in ("resolved", "closed"):
-            acts = Acts({"get_request": ({"status": status, "version": 4}, None)}, entries=held, caller="wldn-design")
-            assert plan.row_card_close(None, "wldn", "wldn-design", "record/switchboard-kit/0032", outcome="Accepted", acts=acts) == "req_c1"
+            acts = Acts({"get_request": ({"status": status, "version": 4}, None)}, entries=held, caller="wrnl-design")
+            assert plan.row_card_close(None, "wrnl", "wrnl-design", "record/switchboard-kit/0032", outcome="Accepted", acts=acts) == "req_c1"
             assert [c[0] for c in acts.calls] == ["get_request"]
             assert (acts.emitted[0]["State"], acts.emitted[0]["Outcome"]) == ("closed", plan.ENDED_ELSEWHERE)
 
@@ -2598,20 +2598,20 @@ class TestRecordCommand:
         before record 0031 under record/swancloud/0029/5eba218 stayed open: crew record closes each card its design
         agent holds open under the record's key or the key with the commit after it, and none of another record's."""
         from test_card_commands import Acts
-        held = [dict(Act="card.post", Key="record/switchboard-kit/0032/5eba218", By="wldn-design", Card="req_c0"),
-                dict(Act="card.post", Key="record/switchboard-kit/0031/abc1234", By="wldn-design", Card="req_c9"),
-                dict(Act="card.post", Key="record/switchboard-kit/0032/def5678", By="wldn-design", Card="req_c8"),
-                dict(Act="card.close", Key="record/switchboard-kit/0032/def5678", By="wldn-design", Card="req_c8"),
-                dict(Act="card.post", Key="record/switchboard-kit/0032", By="wldn-design", Card="req_c1")]
-        acts = Acts({"get_request": ({"status": "pending", "version": 2}, None)}, entries=held, caller="wldn-design")
-        assert plan.record_card_close(None, "wldn", "wldn-design", "record/switchboard-kit/0032", "Rejected at 447980b", acts) == ["req_c0", "req_c1"]
+        held = [dict(Act="card.post", Key="record/switchboard-kit/0032/5eba218", By="wrnl-design", Card="req_c0"),
+                dict(Act="card.post", Key="record/switchboard-kit/0031/abc1234", By="wrnl-design", Card="req_c9"),
+                dict(Act="card.post", Key="record/switchboard-kit/0032/def5678", By="wrnl-design", Card="req_c8"),
+                dict(Act="card.close", Key="record/switchboard-kit/0032/def5678", By="wrnl-design", Card="req_c8"),
+                dict(Act="card.post", Key="record/switchboard-kit/0032", By="wrnl-design", Card="req_c1")]
+        acts = Acts({"get_request": ({"status": "pending", "version": 2}, None)}, entries=held, caller="wrnl-design")
+        assert plan.record_card_close(None, "wrnl", "wrnl-design", "record/switchboard-kit/0032", "Rejected at 447980b", acts) == ["req_c0", "req_c1"]
         assert [(e["Act"], e["On"], e["Card"], e["Key"], e["State"], e["Outcome"]) for e in acts.emitted] == [
             ("card.close", ["record/switchboard-kit/0032"], "req_c0", "record/switchboard-kit/0032/5eba218", "withdrawn", "Rejected at 447980b"),
             ("card.close", ["record/switchboard-kit/0032"], "req_c1", "record/switchboard-kit/0032", "withdrawn", "Rejected at 447980b")]
-        acts = Acts(entries=held[1:4], caller="wldn-design")
-        assert plan.record_card_close(None, "wldn", "wldn-design", "record/switchboard-kit/0032", "Accepted at 447980b", acts) == []
+        acts = Acts(entries=held[1:4], caller="wrnl-design")
+        assert plan.record_card_close(None, "wrnl", "wrnl-design", "record/switchboard-kit/0032", "Accepted at 447980b", acts) == []
         assert (acts.calls, capsys.readouterr().out.splitlines()[-1]) == (
-            [], "card record/switchboard-kit/0032: wldn-design holds none open on this host, so none is closed")
+            [], "card record/switchboard-kit/0032: wrnl-design holds none open on this host, so none is closed")
 
 
 class TestPickedUp:
@@ -2747,19 +2747,19 @@ class TestBatch:
         import runner
         status = {"name": "crew-z1", "branch": "bolt/y", "revision": "abc1234", "state": "up", "addresses": {"web": "http://w"}}
         launch = plan.Rec("Request", runner.request_fields(1, "launch", "unit/z1", dict(
-            Repo="atlas-kit", Kind="change", Name="z1", Base="bolt/atl-1", Priority=1, Intent="wldn/atl-1", Recipient="wldn/planner",
-            Brief="Build z1."), "2026-11-08T11:00:00Z", "wldn-dispatch"))
+            Repo="atlas-kit", Kind="change", Name="z1", Base="bolt/atl-1", Priority=1, Intent="wrnl/atl-1", Recipient="wrnl/planner",
+            Brief="Build z1."), "2026-11-08T11:00:00Z", "wrnl-dispatch"))
         ask = plan.Rec("Request", runner.request_fields(2, "preview", "unit/z1", runner.preview_fields(
-            "mac-studio", "atlas-kit", "bolt/y", "abc1234"), "2026-11-08T12:00:00Z", "wldn-planner"))
+            "mac-studio", "atlas-kit", "bolt/y", "abc1234"), "2026-11-08T12:00:00Z", "wrnl-planner"))
         files = {"runner.rec": plan.Plan(runner.RUNNER + "\nHost: mac-studio\nVersion: 0.6.0\nSince: 2026-11-08T11:00:00Z\n"),
                  "previews.rec": plan.Plan(runner.PREVIEWS + f"\nRequest: 2\nOutcome: done\nStatus: {json.dumps(status)}\n"
                                                              "Listed: yes\nAt: 2026-11-08T12:03:00Z\n")}
         acts = ReadingActs(made={"mac-studio": {"made": {"z1": [["code", [self.DEMO]]]}}},
-                           run=([launch, ask], {"mac-studio": runner.host_read("wldn", "mac-studio", "5" * 40, files, {})}))
+                           run=([launch, ask], {"mac-studio": runner.host_read("wrnl", "mac-studio", "5" * 40, files, {})}))
         facts = dict(n=7, previous=None, link=None, units=[
             dict(unit="x1", bolt="swb-1", subject="x", paragraph="X."), dict(unit="z1", bolt="atl-1", subject="z", paragraph="Z."),
             dict(unit="y1", bolt="swb-2", subject="y", paragraph="Y."), dict(unit="w1", bolt="gone-9", subject="w", paragraph="W.")])
-        assert plan.batch_made(FLEET, "wldn", facts, acts) == {"2": "up"}
+        assert plan.batch_made(FLEET, "wrnl", facts, acts) == {"2": "up"}
         assert acts.read == [("chuck-herdr-alpha", ["x1", "y1"]), ("mac-studio", ["z1"])]
         assert [u.get("made") for u in facts["units"]] == [None, [["code", [self.DEMO]]], None, None]
         up = {"host": "mac-studio", "head": "abc1234", "at": "2026-11-08T12:03:00Z", "state": "up", "name": "crew-z1",
@@ -2800,9 +2800,9 @@ class TestWords:
 
 class TestActDecisions:
     def test_the_line_that_adopts_a_card_and_whom_it_is_told_to(self):
-        assert built.adopt_line("req_abc", "wldn-ops") == "call get_request (requestId req_abc, name wldn-ops)"
-        assert built.told_to("wldn-ops", "chuck@mac-studio") == "wldn-ops"
-        assert built.told_to("wldn-planner", "wldn-planner") is None
+        assert built.adopt_line("req_abc", "wrnl-ops") == "call get_request (requestId req_abc, name wrnl-ops)"
+        assert built.told_to("wrnl-ops", "chuck@mac-studio") == "wrnl-ops"
+        assert built.told_to("wrnl-planner", "wrnl-planner") is None
 
     @pytest.mark.parametrize("key, obj", [("proposal/4", "proposal/4"), ("batch/7", "batch/7"), ("land/b1", "bolt/b1"),
                                           ("deploy/srv", "env/srv"), ("op/srv/2", "env/srv"), ("record/crew/0031", "record/crew/0031"),
@@ -2819,10 +2819,10 @@ class TestActDecisions:
         assert built.declined_outcome("Not before Friday.") == "Declined: Not before Friday."
 
     def test_an_answered_card_is_acked_with_the_outcome_and_a_waiting_one_withdrawn(self):
-        assert built.close_call({"status": "answered", "version": 3}, "req_a", "wldn-ops", outcome="Deployed at 14:20") == (
-            "ack_answer", {"requestId": "req_a", "name": "wldn-ops", "expectedVersion": 3, "outcome": "Deployed at 14:20"}, "closed")
-        assert built.close_call({"status": "pending", "version": 1}, "req_a", "wldn-ops", reason="A newer head") == (
-            "cancel_request", {"requestId": "req_a", "name": "wldn-ops", "reason": "A newer head"}, "withdrawn")
+        assert built.close_call({"status": "answered", "version": 3}, "req_a", "wrnl-ops", outcome="Deployed at 14:20") == (
+            "ack_answer", {"requestId": "req_a", "name": "wrnl-ops", "expectedVersion": 3, "outcome": "Deployed at 14:20"}, "closed")
+        assert built.close_call({"status": "pending", "version": 1}, "req_a", "wrnl-ops", reason="A newer head") == (
+            "cancel_request", {"requestId": "req_a", "name": "wrnl-ops", "reason": "A newer head"}, "withdrawn")
 
     def test_a_card_the_user_answered_is_closed_with_the_reason_as_its_outcome_and_never_withdrawn(self):
         """rail-cards "A card the user answered is closed, never withdrawn": agentplot's land/sluice card, approved,
@@ -2861,8 +2861,8 @@ class TestActDecisions:
 
     def test_a_close_given_an_outcome_and_a_reason_acks_an_answered_card_with_the_outcome_and_withdraws_a_waiting_one_with_the_reason(self):
         both = dict(outcome="Dropped on your note", reason="Why now?")
-        assert built.close_call({"status": "answered", "version": 3}, "req_a", "wldn-planner", **both)[1]["outcome"] == "Dropped on your note"
-        assert built.close_call({"status": "pending", "version": 1}, "req_a", "wldn-planner", **both)[1]["reason"] == "Why now?"
+        assert built.close_call({"status": "answered", "version": 3}, "req_a", "wrnl-planner", **both)[1]["outcome"] == "Dropped on your note"
+        assert built.close_call({"status": "pending", "version": 1}, "req_a", "wrnl-planner", **both)[1]["reason"] == "Why now?"
         assert [built.close_words({"status": s}, **both) for s in ("answered", "pending")] == ["Dropped on your note", "Why now?"]
 
     @pytest.mark.parametrize("got, state", [
@@ -2985,8 +2985,8 @@ class TestClaimsKey:
     """plan.card_refusal, Decision 8 of crews-design-role-keeps-each-decision-in-boom (rail-cards "The claims card is
     crew's"): an agent's post, change or close under claims/waiting is refused before it reaches Pending You."""
 
-    @pytest.mark.parametrize("name", ["wldn-design", "wldn-planner", "wldn-ops"])
-    @pytest.mark.parametrize("k", ["claims/waiting", "claims/waiting@wldn", "claims/waiting:2"])
+    @pytest.mark.parametrize("name", ["wrnl-design", "wrnl-planner", "wrnl-ops"])
+    @pytest.mark.parametrize("k", ["claims/waiting", "claims/waiting@wrnl", "claims/waiting:2"])
     def test_a_claims_key_is_crews_and_no_agent_posts_changes_or_closes_under_it(self, name, k):
         for tool, verb in (("post_request", "post"), ("update_request", "change"), ("ack_answer", "close"), ("cancel_request", "close")):
             assert key(name, k, tool) == (

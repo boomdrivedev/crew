@@ -8,7 +8,7 @@ Wherever crew writes a roles file with an entry, it SHALL make the folder `~/.lo
 - **THEN** `~/.local/share/flume/kinds/crew/bolt@1/kind.toml` holds crew's bolt kind byte for byte, and the folder holds nothing else
 
 #### Scenario: A main level started
-- **WHEN** `crew main up wldn` starts wldn's main level on chuck-herdr-alpha
+- **WHEN** `crew main up wrnl` starts wrnl's main level on chuck-herdr-alpha
 - **THEN** chuck-herdr-alpha's kinds folder holds `bolt@1/kind.toml`
 
 #### Scenario: A host with no main level

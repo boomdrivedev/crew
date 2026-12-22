@@ -105,7 +105,7 @@ In `tests/py/test_rail.py`, `TestSweepJudged`: a batch row whose card (from `car
 
 ### 3.3
 
-In `tests/t-cards.sh`, after the case "a session whose link only the host could open…": batch 4 recorded with `batch 4`, its session started with `planner session batch/4` and no card raised, then decided with `decide` as approved. `planner wait batch/4` prints `batch/4: approved` and the recorded-read line, and `entries batch.close` holds `batch/4 read Read; no notes` in `wldn-planner`'s name. The existing `expect_fail "no card and no session of batch/4…"` line moves to a batch number with neither (batch 5). Then a case where the card is held but its close is refused (the stub's refusal for `ack_answer`/`cancel_request`, as other cases in the file make one) records `batch.close` too. Run `tests/suite t-cards`.
+In `tests/t-cards.sh`, after the case "a session whose link only the host could open…": batch 4 recorded with `batch 4`, its session started with `planner session batch/4` and no card raised, then decided with `decide` as approved. `planner wait batch/4` prints `batch/4: approved` and the recorded-read line, and `entries batch.close` holds `batch/4 read Read; no notes` in `wrnl-planner`'s name. The existing `expect_fail "no card and no session of batch/4…"` line moves to a batch number with neither (batch 5). Then a case where the card is held but its close is refused (the stub's refusal for `ack_answer`/`cancel_request`, as other cases in the file make one) records `batch.close` too. Run `tests/suite t-cards`.
 
 ### 4.1
 

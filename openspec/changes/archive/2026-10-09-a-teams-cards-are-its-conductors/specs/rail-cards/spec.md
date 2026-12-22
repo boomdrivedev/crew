@@ -22,11 +22,11 @@ A card SHALL be asked in the agent's crew name, with its host as the session's m
 
 #### Scenario: A review card
 - **WHEN** swb-1-conductor posts the card for unit `x` of bolt `y` in switchboard-kit
-- **THEN** the card is asked by `swb-1-conductor` on its host, sits in switchboard-kit's area in the `wldn` group, and its title names unit `x` and bolt `y`
+- **THEN** the card is asked by `swb-1-conductor` on its host, sits in switchboard-kit's area in the `wrnl` group, and its title names unit `x` and bolt `y`
 
 #### Scenario: The first card in a kit
-- **WHEN** no area matches the kit `WilldanGroup/switchboard-kit`
-- **THEN** the agent creates it once, with the key `create-area:WilldanGroup/switchboard-kit`, so two agents posting at the same time make one area
+- **WHEN** no area matches the kit `WrenleyGroup/switchboard-kit`
+- **THEN** the agent creates it once, with the key `create-area:WrenleyGroup/switchboard-kit`, so two agents posting at the same time make one area
 
 ## ADDED Requirements
 
@@ -68,7 +68,7 @@ Before a Pending You card is posted from a session crew started, crew SHALL refu
 - **THEN** the call is refused, naming the keys that are brd-2-conductor's
 
 #### Scenario: The planner posts a proposal's card
-- **WHEN** wldn-planner posts a card keyed `proposal/4` while proposal 4 of `wldn` is open
+- **WHEN** wrnl-planner posts a card keyed `proposal/4` while proposal 4 of `wrnl` is open
 - **THEN** the call goes through, and the card is recorded as before
 
 ### Requirement: crew refuses a crew agent's area under any key but the kit's
@@ -76,7 +76,7 @@ Before an area is created from a session crew started, crew SHALL refuse it unle
 
 #### Scenario: An area under the agent's own key
 - **WHEN** brd-2-conductor creates switchboard-kit's area with the key `area:brd-2-conductor`
-- **THEN** the call is refused before it reaches Pending You, naming `create-area:WilldanGroup/switchboard-kit`
+- **THEN** the call is refused before it reaches Pending You, naming `create-area:WrenleyGroup/switchboard-kit`
 
 ### Requirement: The check refuses what it cannot read, and only for crew's sessions
 When crew cannot read the teams file, the plan or the proposals a card's or an area's check depends on, it SHALL refuse the call and name what it could not read. A session crew did not start SHALL NOT be checked.

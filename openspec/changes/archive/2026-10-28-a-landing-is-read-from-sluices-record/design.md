@@ -4,7 +4,7 @@
 
 A landing today lives in one process. `crew bolt submit` (`plan.py` `bolt_submit`) submits the bolt from its landing worktree on the team's host (`landing_submitted`, `SUBMIT`). It waits on the submission a call at a time (`landing_ended`, `WAIT`), judges the outcome by main now (`LANDED`, `landing_end`, `landing_said`), and records it as a `bolt.submit` entry. Then it closes a landed bolt by calling `bolt_land` in-process. When that close is refused, it prints "bolt/<b> landed and was not closed: …; crew bolt land <b> closes it" on standard error, and nothing else. ops runs the command in the background, and if ops's session or that background task ends before sluice decides, the outcome is never recorded. The landing worktree also starts a second, detached `sluice wait <n> --timeout 24h` (`SUBMIT`'s `nohup`), whose process id in `crew-landing` is how `landing_now` tells that a landing is in flight. That process records nothing and makes one day-long call.
 
-What happened on 2026-10-26 (record 0044, outcome 4; `plan.8`'s reading of 2026-10-27): wldn's switchboard-kit bolt landed. Its close was refused because a chore of its own was still at ready (`land_refusal`), and that refusal was said on stderr alone, which ops never read. The bolt was held a day until ops ran `crew bolt land` by hand.
+What happened on 2026-10-26 (record 0044, outcome 4; `plan.8`'s reading of 2026-10-27): wrnl's switchboard-kit bolt landed. Its close was refused because a chore of its own was still at ready (`land_refusal`), and that refusal was said on stderr alone, which ops never read. The bolt was held a day until ops ran `crew bolt land` by hand.
 
 Rules this design rests on:
 

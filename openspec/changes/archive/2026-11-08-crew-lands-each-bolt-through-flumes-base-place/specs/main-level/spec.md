@@ -4,7 +4,7 @@
 A bolt whose verification is green SHALL land by one procedure, main-level ops's (`plan.16` as record 0056 amends it): the user's send on its kit's landings card, which crew raises in ops's name, the word for every bolt they ticked, which crew itself carries to the runner as a land in ops's name, with no agent running anything (record 0056 points 3 and 5). Nothing else SHALL be a word to land: not the planner, not another agent, not a bolt's row appearing on the rail.
 
 #### Scenario: Landing
-- **WHEN** the user sends swb-1's bolt ticked on willdan's landings card
+- **WHEN** the user sends swb-1's bolt ticked on wrenley's landings card
 - **THEN** crew's next raise of the card posts the bolt's land to the runner, no agent running anything for it, and once the runner reports the bolt's base place landed, crew's read closes the bolt and the plan no longer holds it
 
 #### Scenario: No word from the planner

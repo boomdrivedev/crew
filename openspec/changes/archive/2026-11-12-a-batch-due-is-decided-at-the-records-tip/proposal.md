@@ -2,7 +2,7 @@
 
 ## Why
 
-Overnight on 2026-11-11 to 12, wldn's proven bolts waited 400 to 1055 minutes for a landings card, because no batch of their changes was reviewed (signal `2026-11-12-agentplot-planner-237b59c7/01`). The planner was never told the next batch was due.
+Overnight on 2026-11-11 to 12, wrnl's proven bolts waited 400 to 1055 minutes for a landings card, because no batch of their changes was reviewed (signal `2026-11-12-agentplot-planner-237b59c7/01`). The planner was never told the next batch was due.
 
 The cause is in `plugin/lib/plan.py`:
 

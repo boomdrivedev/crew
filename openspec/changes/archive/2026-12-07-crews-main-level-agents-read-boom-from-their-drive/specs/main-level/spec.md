@@ -16,8 +16,8 @@
 - **THEN** `boomdrive-ops` starts with `BOOM_DRIVE=local`
 
 #### Scenario: No runner on the machine carries the drive
-- **WHEN** wldn's main level runs on chuck-herdr-alpha, the state repository holds `wldn/runner/mac-studio` and no `wldn/runner/chuck-herdr-alpha`, and `crew-role wldn operator` runs on chuck-herdr-alpha
-- **THEN** `wldn-operator` starts with `BOOM_DRIVE=local`, and mac-studio's runner is not read for it
+- **WHEN** wrnl's main level runs on chuck-herdr-alpha, the state repository holds `wrnl/runner/mac-studio` and no `wrnl/runner/chuck-herdr-alpha`, and `crew-role wrnl operator` runs on chuck-herdr-alpha
+- **THEN** `wrnl-operator` starts with `BOOM_DRIVE=local`, and mac-studio's runner is not read for it
 
 #### Scenario: A resumed role
 - **WHEN** `boomdrive/runner/deneb`'s `drive.rec` reports `Target: 32eaa027-ca86-8bc8-aaa8-f77481c0a7c1`, and `crew-role boomdrive planner resume` runs on deneb

@@ -134,7 +134,7 @@ def test_a_landing_refused_at_the_bolts_present_head_holds_its_row():
 
 
 def test_a_submit_that_submitted_nothing_at_the_refused_head_leaves_the_row_held_for_its_fix():
-    """The Willdan box's case (signal 2026-11-06-wldn-ops-ea539623/01; bolt-teams "No land is posted again until
+    """The case of a client's machine (signal 2026-11-06-wrnl-ops-ea539623/01; bolt-teams "No land is posted again until
     a fix moves the head sent back"): a stop an older crew recorded at the head sent back, of a submit that submitted nothing,
     leaves the row held for its fix, never given its box back as a stop of the runner's or Flume's."""
     head = "d" * 40
@@ -194,7 +194,7 @@ def test_a_conflict_only_with_a_row_above_holds_nothing():
     assert [r["box"] for r in rows] == [True, True]
 
 
-# The Willdan box's breadboard-kit on 2026-11-06 (signal 2026-11-07-wldn-ops-052d0a47/01): bolt deleting landed its
+# A client's breadboard-kit on 2026-11-06 (signal 2026-11-07-wrnl-ops-052d0a47/01): bolt deleting landed its
 # unit as 214, f5e67f35, merging the unit's commits; the popover unit's coder rebased onto that landing, so the
 # popover bolt's landing 216, b0fdceeb, holds 214 and every commit it merged, while main holds neither bolt.
 UNITS_214 = ["6165532d" + "0" * 32, "c162f231" + "0" * 32, "56e28202" + "0" * 32]
@@ -223,7 +223,7 @@ def test_a_commit_on_the_bolts_own_line_or_one_main_holds_is_carried_from_no_one
 
 
 def test_a_kit_is_read_for_the_bolts_its_plan_holds_open_and_a_dropped_bolt_is_none_of_them():
-    """plan.8 (plan.kits_open, plan.open_bolts): wldn's switchboard-kit, its bolt stack-reshape dropped from the plan and
+    """plan.8 (plan.kits_open, plan.open_bolts): wrnl's switchboard-kit, its bolt stack-reshape dropped from the plan and
     its branch kept, so the kit is asked with the bolts the plan holds open there, started or not, in that repository
     alone, and the dropped bolt's line is read for none (gather.kit); two drives reaching one kit are asked with the
     bolts both hold open; a kit a drive reaches whose plan the command did not read is asked with none, its read then
@@ -234,9 +234,9 @@ def test_a_kit_is_read_for_the_bolts_its_plan_holds_open_and_a_dropped_bolt_is_n
     at = ("deneb", "/crew/main")
     assert plan.kits_open([(CREW_AT, "switchboard")], {"madswan": p}) == {at: ["next", "switchboard"]}
     other = plan.Plan(flume_plan([("stack-reshape", True, "flume")]))
-    assert plan.kits_open([(CREW_AT, "switchboard"), (dict(CREW_AT, label="wldn"), None)], {"madswan": p, "wldn": other}) == {
+    assert plan.kits_open([(CREW_AT, "switchboard"), (dict(CREW_AT, label="wrnl"), None)], {"madswan": p, "wrnl": other}) == {
         at: ["next", "stack-reshape", "switchboard"]}
-    assert plan.kits_open([(CREW_AT, "switchboard"), (dict(CREW_AT, label="wldn"), None)], {"madswan": p}) == {}
+    assert plan.kits_open([(CREW_AT, "switchboard"), (dict(CREW_AT, label="wrnl"), None)], {"madswan": p}) == {}
     assert plan.kits_open([(CREW_AT, None)], None) == {}
 
 
@@ -1583,8 +1583,8 @@ def test_two_proven_bolts_post_one_card_in_ops_name_with_two_boxes(monkeypatch, 
 
 
 # Pending You's refusal of a card of questions carrying highStakes, in its words and with its apostrophe: of the card's own
-# on the Willdan box on 2026-11-10 (signals 2026-11-10-wldn-ops-6352d0d6/01 and 2026-11-10-wldn-operator-9599d7fa/01 on
-# WilldanGroup/crew-state wldn/main), and of each question's on deneb from 2026-11-11T23:09Z, every post of boomdrive's
+# on a client's machine on 2026-11-10 (signals 2026-11-10-wrnl-ops-6352d0d6/01 and 2026-11-10-wrnl-operator-9599d7fa/01 on
+# WrenleyGroup/crew-state wrnl/main), and of each question's on deneb from 2026-11-11T23:09Z, every post of boomdrive's
 # landings card refused (signal 2026-11-12-agentplot-ops-6907cc32/01 on agentplot/main of afterthought/crew-state).
 MARKED_WORDS = "With questions, each question carries its own highStakes; leave the card’s highStakes out."
 
@@ -2109,7 +2109,7 @@ def test_a_bolt_proven_between_a_send_and_its_landing_gets_its_card_in_the_same_
     """rail-cards "The rail's read raises a landings card that does not show a row as it stands": the user sent
     land/crew ticking y, whose land the runner has not answered yet, and z reads proven, main not having moved. The
     rail's read raises the card in the same sweep: the card they sent is closed keeping their send for y, and a card
-    following it asks for z (signal 2026-11-12-agentplot-planner-237b59c7/01: wldn's bolts proven overnight waited
+    following it asks for z (signal 2026-11-12-agentplot-planner-237b59c7/01: wrnl's bolts proven overnight waited
     400 to 1055 minutes for a landings card)."""
     monkeypatch.setattr(plan, "plan_of", lambda fleet, label: plan.Plan(PLAN))
     held = [dict(Act="card.post", Key="land/crew", By="swancloud-ops", Card="req_k1", Heads="y@abc1234")]
@@ -2341,7 +2341,7 @@ TAKE_MAIN_FIX = 'takes main first: take-main-e4f5a6b taking main in: "Take main 
 
 
 def test_a_forecast_that_flips_between_raises_holds_the_card_to_one_request_changed_in_place(monkeypatch):
-    """rail-cards "Taking main in and back, one card": wldn's switchboard-kit on 2026-11-06, whose land/switchboard-kit
+    """rail-cards "Taking main in and back, one card": wrnl's switchboard-kit on 2026-11-06, whose land/switchboard-kit
     was withdrawn and posted six times from 03:11Z to 04:10Z as identity-and-access-reads-as-the-locked-mockups took
     main in beside a-deploy-row-follows-its-stack-to-the-end, each time it came to take main first or came back from it
     (signal 2026-11-06-swancloud-operator-1e1b6c68/01). Here main moves under z, z's take-main fix runs and merges, and

@@ -43,7 +43,7 @@ class TestNew:
         assert w.plan.bolt("last-one").all("Source") == ["books/x.md"]
 
     def test_refuses_a_name_the_plan_has(self):
-        assert refusal(fresh(), 'bolt new console-pages "again" --repo switchboard-kit') == "wldn/main already has bolt console-pages"
+        assert refusal(fresh(), 'bolt new console-pages "again" --repo switchboard-kit') == "wrnl/main already has bolt console-pages"
 
     def test_a_kit_the_plan_does_not_name_enters_it_with_its_first_bolt(self):
         """Decision 3 of the-team-machinery-leaves: there is no registry of repositories in crew."""
@@ -54,7 +54,7 @@ class TestNew:
         """bolt-plan "Planned to stay" (record 0067): --stays marks the bolt Stays: yes in the write that plans it, and
         a bolt planned without it carries no mark."""
         w = fresh()
-        op = plan.op_bolt_new(known(w), plan.do_args("wldn", 'bolt new apex-zones "Each apex is a zone." --repo switchboard-kit --stays'))
+        op = plan.op_bolt_new(known(w), plan.do_args("wrnl", 'bolt new apex-zones "Each apex is a zone." --repo switchboard-kit --stays'))
         op.change(w)
         assert (w.plan.bolt("apex-zones").get("Stays"), op.act, op.on) == ("yes", "bolt.new", ["bolt/apex-zones"])
         w = run(w, 'bolt new last-one "Last." --repo switchboard-kit')
@@ -136,11 +136,11 @@ class TestStart:
         monkeypatch.setattr(plan, "host_run", refused)
 
     def write(self, requests="", refused=None, launched=None, held=()):
-        """wldn's plan of fresh() with requests.rec holding requests (records' text), and its runner on deneb answering
+        """wrnl's plan of fresh() with requests.rec holding requests (records' text), and its runner on deneb answering
         each request in refused, launched and held as facts.ran does."""
         w = fresh()
         w.files["requests.rec"] = runner.REQUESTS + requests
-        reads = ran(label="wldn", refused=refused, held=held) if launched is None else ran(label="wldn", launched=launched, refused=refused, held=held)
+        reads = ran(label="wrnl", refused=refused, held=held) if launched is None else ran(label="wrnl", launched=launched, refused=refused, held=held)
         return FactsWrite(w.plan.text(), files=w.files, runners=reads)
 
     def requests(self, w):
@@ -157,11 +157,11 @@ class TestStart:
             ("3", "launch", "unit/a-console-filter", "bolt/console-pages", None, "change")]
         bolt, = [r for r in plan.Plan(w.files["requests.rec"]).recs("Request") if r.get("Work") == "bolt/console-pages"]
         assert (bolt.get("Name"), bolt.get("Repo"), bolt.get("Intent"), bolt.get("Recipient"), bolt.get("Brief"), bolt.all("After")) == (
-            "console-pages", KIT, "wldn/console-pages", "wldn/ops", None, [])
+            "console-pages", KIT, "wrnl/console-pages", "wrnl/ops", None, [])
 
     def test_a_start_where_the_main_level_host_keeps_no_checkout_of_the_kit_goes_on(self):
         w = self.write()
-        fleet = kept_by(FLEET, "wldn", "/w", f"WilldanGroup/{BOARD}")
+        fleet = kept_by(FLEET, "wrnl", "/w", f"WrenleyGroup/{BOARD}")
         apply(w, "bolt start console-pages", ctx=known(w, fleet=fleet))
         assert [r[2] for r in self.requests(w)] == ["bolt/console-pages", "unit/a-console-page", "unit/a-console-filter"]
 
@@ -169,7 +169,7 @@ class TestStart:
         w = fresh()
         with pytest.raises(plan.Refusal) as e:
             run(w, "bolt start console-pages")
-        assert str(e.value).startswith("no runner answers for wldn: its state repository holds no wldn/runner/<host>")
+        assert str(e.value).startswith("no runner answers for wrnl: its state repository holds no wrnl/runner/<host>")
         assert not plan.started(w.plan.bolt("console-pages")) and "requests.rec" not in w.files
 
     def test_a_bolt_started_before_bolts_were_base_places_is_refused_as_started_already(self):
@@ -178,8 +178,8 @@ class TestStart:
             "bolt tenant-environments is started already, before bolts were base places, and lands under the crew that started it")
         assert self.requests(w) == []
 
-    BOLT = "\nRequest: 1\nAct: launch\nWork: bolt/console-pages\nRepo: switchboard-kit\nKind: crew/bolt\nName: console-pages\nBase: main\nPriority: 2\nIntent: wldn/console-pages\nRecipient: wldn/ops\nDate: 2026-11-08T12:00:00Z\nBy: chuck\n"
-    PIECE = "\nRequest: 2\nAct: launch\nWork: unit/a-console-page\nRepo: switchboard-kit\nKind: change\nName: a-console-page\nBase: bolt/console-pages\nPriority: 2\nIntent: wldn/console-pages\nRecipient: wldn/planner\nBrief: Unit a-console-page.\nDate: 2026-11-08T12:00:00Z\nBy: chuck\n"
+    BOLT = "\nRequest: 1\nAct: launch\nWork: bolt/console-pages\nRepo: switchboard-kit\nKind: crew/bolt\nName: console-pages\nBase: main\nPriority: 2\nIntent: wrnl/console-pages\nRecipient: wrnl/ops\nDate: 2026-11-08T12:00:00Z\nBy: chuck\n"
+    PIECE = "\nRequest: 2\nAct: launch\nWork: unit/a-console-page\nRepo: switchboard-kit\nKind: change\nName: a-console-page\nBase: bolt/console-pages\nPriority: 2\nIntent: wrnl/console-pages\nRecipient: wrnl/planner\nBrief: Unit a-console-page.\nDate: 2026-11-08T12:00:00Z\nBy: chuck\n"
 
     def started_write(self, **answers):
         w = self.write(self.BOLT + self.PIECE, **answers)
@@ -223,7 +223,7 @@ class TestStart:
 class TestLand:
     def land(self, stages, outside=(), of=None):
         return plan.land_refusal("console-pages", ["a-console-page", "a-console-filter"],
-                                 of or (lambda u: {"stage": stages[u], "why": "its host did not answer"}), list(outside), "wldn")
+                                 of or (lambda u: {"stage": stages[u], "why": "its host did not answer"}), list(outside), "wrnl")
 
     def test_lands_once_every_unit_has_landed_and_been_in_a_batch(self):
         assert self.land({"a-console-page": "landed", "a-console-filter": "landed"}) is None
@@ -257,19 +257,19 @@ class TestLand:
 
     def test_a_bolt_never_started_is_read_in_the_checkout_the_main_level_host_keeps_of_its_kit(self):
         """The user's ruling of 2026-11-01: a bolt no runner took work of is read and landed on its drive's main-level host."""
-        t = plan.main_kit(FLEET, "wldn", BOARD)
+        t = plan.main_kit(FLEET, "wrnl", BOARD)
         assert (t["machine"], t["kit"]["main"]) == ("mac-studio", f"/w/{BOARD}/main")
-        assert plan.unheld_refusal(FLEET, "console-pages", ["a-console-page"], KIT, t, "wldn") is None
-        assert plan.unheld_refusal(FLEET, "console-pages", ["a-console-page"], "rocs-kit", None, "wldn") == (
-            "bolt console-pages was never started, and wldn's main level runs on mac-studio, and the teams file keeps no rocs-kit there, "
+        assert plan.unheld_refusal(FLEET, "console-pages", ["a-console-page"], KIT, t, "wrnl") is None
+        assert plan.unheld_refusal(FLEET, "console-pages", ["a-console-page"], "rocs-kit", None, "wrnl") == (
+            "bolt console-pages was never started, and wrnl's main level runs on mac-studio, and the teams file keeps no rocs-kit there, "
             "so crew can't read its main; if it was renamed on its host, crew kit rename rocs-kit <new> names it so in the plan")
-        assert plan.unheld_refusal(FLEET, "console-pages", [], KIT, t, "wldn") == (
+        assert plan.unheld_refusal(FLEET, "console-pages", [], KIT, t, "wrnl") == (
             "bolt console-pages was never started and holds no units or chores, so nothing of it has landed")
 
     def test_a_change_no_batch_has_held_refuses_it(self):
         assert self.land({"a-console-page": "landed", "a-console-filter": "landed"}, ["a-console-page", "a-console-filter"]) == (
             "bolt console-pages lands only once every unit's latest change has been in a batch, and a-console-page or "
-            "a-console-filter have not: a batch is due for them (crew review wldn)")
+            "a-console-filter have not: a batch is due for them (crew review wrnl)")
 
 
 class TestWhereABoltIsRead:
@@ -325,19 +325,19 @@ class TestWhenABoltIsFetched:
     """bolt-plan "A bolt on GitHub is fetched where a decision rests on it" (plan.18, plan.19, design Decision 3): crew
     bolts asks each kit's GitHub fetched first; every other read fetches nothing. b is started, its work running on box,
     where the runner that took it reported the kit in /kit/main (plan.bolt_at)."""
-    FLEET = {"drives": {"wldn": {"label": "wldn", "machine": "mac-studio"}}}
+    FLEET = {"drives": {"wrnl": {"label": "wrnl", "machine": "mac-studio"}}}
     # read for the bolts the plan holds open, b alone (gather's open, plan.kits_open)
     KIT_READ = {"ok": True, "main": [], "chores": [], "places": {}, "chore_places": {}, "fixes": [], "open": ["b"],
                 "bolts": {"b": {"exists": True, "at": "origin/bolt/b", "changes": [], "archived": [], "open": {}, "chores": [],
                                 "head": "d" * 40, "head_at": "2026-10-23T09:00:00Z"}}}
 
-    WHERE = {"label": "wldn", "machine": "box", "stream": "wldn", "kit": {"main": "/kit/main", "dir": "/kit/main", "name": KIT, "repo": KIT}}
+    WHERE = {"label": "wrnl", "machine": "box", "stream": "wrnl", "kit": {"main": "/kit/main", "dir": "/kit/main", "name": KIT, "repo": KIT}}
 
     def asked(self, monkeypatch, kept=None):
         asks = []
         monkeypatch.setattr(plan, "READ", plan.Reading())
         monkeypatch.setattr(plan, "runner_facts", lambda fleet, label: ([], {}))
-        monkeypatch.setattr(plan, "rail_runs", lambda found: {"wldn": ([], {})})
+        monkeypatch.setattr(plan, "rail_runs", lambda found: {"wrnl": ([], {})})
         monkeypatch.setattr(plan, "bolt_at", lambda fleet, label, b, run=None: self.WHERE if plan.started(b) else None)
         monkeypatch.setattr(plan, "drive_entries", lambda fleet, label: [])  # the run record crew bolts reads its landings from
         if kept:
@@ -357,9 +357,9 @@ class TestWhenABoltIsFetched:
         import argparse
         asks = self.asked(monkeypatch)
         p = self.plan()
-        monkeypatch.setattr(plan, "plans", lambda fleet, labels, errors: [("wldn", "o/state", "f" * 40, p)])
+        monkeypatch.setattr(plan, "plans", lambda fleet, labels, errors: [("wrnl", "o/state", "f" * 40, p)])
         with pytest.raises(SystemExit) as e:
-            plan.bolts_view(self.FLEET, argparse.Namespace(label="wldn", bolt=None, json=True))
+            plan.bolts_view(self.FLEET, argparse.Namespace(label="wrnl", bolt=None, json=True))
         assert e.value.code == 0
         assert [[k.get("fetch") for k in a["kits"]] for a in asks] == [[True]]
 
@@ -368,24 +368,24 @@ class TestWhenABoltIsFetched:
         container is the folder its runner reported, so crew bolts asks it read as the runner last fetched it."""
         asks = self.asked(monkeypatch)
         fleet = dict(self.FLEET, repositories={"host": "box", "named": {KIT: {"dir": "/kit/main", "checkout": "/v/kit"}}})
-        plan.stages_for(fleet, "wldn", self.plan(), self.plan().bolts(), fetch=True)
+        plan.stages_for(fleet, "wrnl", self.plan(), self.plan().bolts(), fetch=True)
         assert [[k.get("fetch") for k in a["kits"]] for a in asks] == [[False]]
         other = dict(self.FLEET, repositories={"host": "deneb", "named": {KIT: {"dir": "/kit/main", "checkout": "/v/kit"}}})
         asks.clear()
-        plan.stages_for(other, "wldn", self.plan(), self.plan().bolts(), fetch=True)
+        plan.stages_for(other, "wrnl", self.plan(), self.plan().bolts(), fetch=True)
         assert [[k.get("fetch") for k in a["kits"]] for a in asks] == [[True]]
 
     def test_a_read_on_every_team_read_fetches_nothing(self, monkeypatch):
         """bolt-plan "The board does not fetch"."""
         asks = self.asked(monkeypatch)
-        plan.stages_for(self.FLEET, "wldn", self.plan(), self.plan().bolts())
+        plan.stages_for(self.FLEET, "wrnl", self.plan(), self.plan().bolts())
         assert [("fetch" in a or any("fetch" in k for k in a["kits"])) for a in asks] == [False]
 
     def test_a_fetching_survey_is_asked_though_the_command_has_read_the_kit(self, monkeypatch):
         asks = self.asked(monkeypatch, kept={"/kit/main": self.KIT_READ})
-        plan.stages_for(self.FLEET, "wldn", self.plan(), self.plan().bolts())
+        plan.stages_for(self.FLEET, "wrnl", self.plan(), self.plan().bolts())
         assert asks == []
-        st = plan.stages_for(self.FLEET, "wldn", self.plan(), self.plan().bolts(), fetch=True)
+        st = plan.stages_for(self.FLEET, "wrnl", self.plan(), self.plan().bolts(), fetch=True)
         assert [[k.get("fetch") for k in a["kits"]] for a in asks] == [[True]]
         assert st.kit(self.plan().bolt("b"))[0]["bolts"]["b"]["at"] == "origin/bolt/b"
 
@@ -394,7 +394,7 @@ class TestWhenABoltIsFetched:
         self.asked(monkeypatch)
         why = "cannot fetch /kit/main from GitHub: fatal: unable to access 'https://github.com/o/k/': Could not resolve host"
         monkeypatch.setattr(plan, "gathered", lambda fleet, host, req: ({"/kit/main": {"ok": False, "error": why}}, None))
-        st = plan.stages_for(self.FLEET, "wldn", self.plan(), self.plan().bolts(), fetch=True)
+        st = plan.stages_for(self.FLEET, "wrnl", self.plan(), self.plan().bolts(), fetch=True)
         assert st.kit(self.plan().bolt("b")) == (None, f"box: {why}")
         assert st.bolt_state(self.plan().bolt("b")) == "unknown"
 
@@ -545,7 +545,7 @@ class TestSubmit:
     flumes-base-place, Decision 1): crew bolt submit is kept as a word and refuses at once, with any arguments, before
     it reads anything, naming the card's send as the way."""
 
-    @pytest.mark.parametrize("args", [[], ["y"], ["y", "z", "--label", "wldn"], ["y", "--excerpt", "Land y."]])
+    @pytest.mark.parametrize("args", [[], ["y"], ["y", "z", "--label", "wrnl"], ["y", "--excerpt", "Land y."]])
     def test_it_refuses_with_any_arguments_before_anything_is_read(self, monkeypatch, args):
         import crew
 
@@ -595,9 +595,9 @@ class TestDropOfAStartedBolt:
         monkeypatch.setattr(crew, "on_machine", lambda *a, **k: pytest.fail(f"the drop reached a host: {a[1:]}"))
         monkeypatch.setattr(plan, "host_run", lambda *a, **k: pytest.fail(f"the drop reached a host: {a[1:]}"))
         w = self.started()
-        op = plan.op_bolt_drop(known(w), plan.do_args("wldn", 'bolt drop console-pages "Not now."'))
+        op = plan.op_bolt_drop(known(w), plan.do_args("wrnl", 'bolt drop console-pages "Not now."'))
         op.change(w)
-        op.after("WilldanGroup/crew-state", "a" * 40)
+        op.after("WrenleyGroup/crew-state", "a" * 40)
         assert capsys.readouterr().out == ""
 
 
@@ -618,37 +618,37 @@ class TestUnstay:
         monkeypatch.setenv("CREW_AGENT", "chuck@mac-studio")
         handed = []
         monkeypatch.setattr(plan, "land_hand", lambda fleet, label, kit, note=None: handed.append((label, kit, note)))
-        assert plan.may_write(FLEET, ("bolt", "unstay"), plan.do_args("wldn", "bolt unstay console-pages")) is None
+        assert plan.may_write(FLEET, ("bolt", "unstay"), plan.do_args("wrnl", "bolt unstay console-pages")) is None
         w = self.marked()
-        op = plan.op_bolt_unstay(known(w), plan.do_args("wldn", "bolt unstay console-pages"))
+        op = plan.op_bolt_unstay(known(w), plan.do_args("wrnl", "bolt unstay console-pages"))
         assert op.change(w) == ["console-pages"]
         assert (w.plan.bolt("console-pages").get("Stays"), op.act, op.on) == (None, "bolt.unstay", ["bolt/console-pages"])
-        op.after("WilldanGroup/crew-state", "a" * 40)
-        assert handed == [("wldn", KIT, "console-pages's mark to stay was lifted, so it lands on its next proof")]
+        op.after("WrenleyGroup/crew-state", "a" * 40)
+        assert handed == [("wrnl", KIT, "console-pages's mark to stay was lifted, so it lands on its next proof")]
         handed.clear()
         w = self.marked(started=False)
-        op = plan.op_bolt_unstay(known(w), plan.do_args("wldn", "bolt unstay console-pages"))
+        op = plan.op_bolt_unstay(known(w), plan.do_args("wrnl", "bolt unstay console-pages"))
         op.change(w)
-        op.after("WilldanGroup/crew-state", "a" * 40)
+        op.after("WrenleyGroup/crew-state", "a" * 40)
         assert w.plan.bolt("console-pages").get("Stays") is None and handed == []
 
     def test_a_proposal_lifting_a_mark_is_held_and_named(self):
         """plan-proposals: a proposal may hold bolt unstay, said by name in its subjects."""
-        a = plan.do_args("wldn", "bolt unstay console-pages")
+        a = plan.do_args("wrnl", "bolt unstay console-pages")
         assert ("bolt", "unstay") in plan.PROPOSABLE and plan.summary([a]) == "lift bolt console-pages's mark to stay"
         w = run(self.marked(), "bolt unstay console-pages")
         assert w.plan.bolt("console-pages").get("Stays") is None
 
     @pytest.mark.parametrize("agent, said", [
-        ("wldn-ops", "wldn-ops does not lift a bolt's mark to stay: the user lifts it, or approves wldn-planner's proposal "
-                     "holding crew bolt unstay; tell wldn-planner, who proposes it"),
-        ("wldn-design", "wldn-design does not lift a bolt's mark to stay: the user lifts it, or approves wldn-planner's proposal "
-                        "holding crew bolt unstay; tell wldn-planner, who proposes it"),
-        ("wldn-planner", "the planner changes the plan through a proposal: crew plan propose, not crew bolt unstay")])
+        ("wrnl-ops", "wrnl-ops does not lift a bolt's mark to stay: the user lifts it, or approves wrnl-planner's proposal "
+                     "holding crew bolt unstay; tell wrnl-planner, who proposes it"),
+        ("wrnl-design", "wrnl-design does not lift a bolt's mark to stay: the user lifts it, or approves wrnl-planner's proposal "
+                        "holding crew bolt unstay; tell wrnl-planner, who proposes it"),
+        ("wrnl-planner", "the planner changes the plan through a proposal: crew plan propose, not crew bolt unstay")])
     def test_an_agent_lifting_a_mark_is_refused_naming_the_planner(self, monkeypatch, agent, said):
         monkeypatch.setenv("CREW_AGENT", agent)
         with pytest.raises(plan.Refusal) as e:
-            plan.may_write(FLEET, ("bolt", "unstay"), plan.do_args("wldn", "bolt unstay console-pages"))
+            plan.may_write(FLEET, ("bolt", "unstay"), plan.do_args("wrnl", "bolt unstay console-pages"))
         assert str(e.value) == said
 
     def test_a_bolt_not_marked_has_no_mark_to_lift(self):

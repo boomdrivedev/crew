@@ -248,7 +248,7 @@ def test_a_bolt_on_github_that_merged_another_bolts_landing_carries_that_bolts_w
 
 
 def test_a_dropped_bolts_kept_branch_holds_no_bolt_and_an_open_bolts_still_holds(repo, tmp_path):
-    """bolt-teams "A bolt carrying another bolt's work is asked no land" (plan.8): wldn's switchboard-kit, where bolt
+    """bolt-teams "A bolt carrying another bolt's work is asked no land" (plan.8): wrnl's switchboard-kit, where bolt
     stack-reshape, with a commit of its own, was dropped from the plan and its branch kept as kept work, and bolt
     switchboard-deploys-as-four-boards-by-one-deployer, cut from main, landed a place cut from stack-reshape's branch,
     so it holds stack-reshape's commit off its own first-parent line. Read with the bolts the plan holds open, the
@@ -375,7 +375,7 @@ def test_a_gather_of_a_kit_with_a_held_bolt_runs_no_sluice(repo, tmp_path, monke
     assert got["bolts"]["te"]["head_landing"] == {"submissions": ["1319"], "results": [(
         "passed (0 run, 0 replayed) beside the queue: no required check reads its changes; covered by the "
         f"result at {covering}, passed (141 run, 0 replayed)")]}
-    stamps = gather.read({"kits": [req], "stamp": True, "labels": ["wldn"], "overview": [str(repo.path)]})
+    stamps = gather.read({"kits": [req], "stamp": True, "labels": ["wrnl"], "overview": [str(repo.path)]})
     assert set(stamps) == {"kits", "readings"}
     assert log.read_text() == "", f"the gather ran sluice: {log.read_text()}"
 
@@ -577,7 +577,7 @@ class TestStamp:
         the stamp their read was made at."""
         self.kit(repo, tmp_path)
         s = gather.stamp(self.req)
-        assert gather.read({"kits": [self.req], "stamp": True, "labels": ["wldn"]}) == {"kits": {str(repo.path): s}, "readings": gather.readings_stamp(["wldn"])}
+        assert gather.read({"kits": [self.req], "stamp": True, "labels": ["wrnl"]}) == {"kits": {str(repo.path): s}, "readings": gather.readings_stamp(["wrnl"])}
         got = gather.read({"kits": [self.req], "stamped": True, "board": True})[str(repo.path)]
         assert got["ok"] and got["stamp"] == s and "stamp" not in gather.read({"kits": [self.req]})[str(repo.path)]
 
@@ -591,7 +591,7 @@ class TestReadingsStamp:
     @pytest.fixture
     def cards(self, tmp_path, monkeypatch):
         monkeypatch.setenv("HOME", str(tmp_path))
-        folder = tmp_path / ".local/state/crew/cards/wldn/batch/3"
+        folder = tmp_path / ".local/state/crew/cards/wrnl/batch/3"
         folder.mkdir(parents=True)
         (folder / "session.json").write_text('{"pid": 1}')
         (folder / "err").write_text("Started crit daemon at http://localhost:19432 (session 03bf009f5fae, PID 8238)\n")
@@ -599,32 +599,32 @@ class TestReadingsStamp:
 
     def test_a_reading_ended_moves_it_and_nothing_written_leaves_it(self, cards):
         """crit's `approved: true` appended to the reading's err, as its command writes it at the user's Finish Review."""
-        s = gather.readings_stamp(["wldn"])
-        assert s and gather.readings_stamp(["wldn"]) == s
+        s = gather.readings_stamp(["wrnl"])
+        assert s and gather.readings_stamp(["wrnl"]) == s
         with open(cards / "err", "a") as err:
             err.write("approved: true\n")
-        assert gather.readings_stamp(["wldn"]) not in (s, None)
+        assert gather.readings_stamp(["wrnl"]) not in (s, None)
 
     def test_its_owner_told_moves_it(self, cards):
-        s = gather.readings_stamp(["wldn"])
+        s = gather.readings_stamp(["wrnl"])
         (cards / "told.json").write_text("{}")
-        assert gather.readings_stamp(["wldn"]) != s
+        assert gather.readings_stamp(["wrnl"]) != s
 
     def test_another_drives_folder_moves_it_not(self, cards):
-        s = gather.readings_stamp(["wldn"])
+        s = gather.readings_stamp(["wrnl"])
         other = cards.parents[2] / "swancloud" / "proposal" / "4"
         other.mkdir(parents=True)
         (other / "err").write_text("approved: false\n")
-        assert gather.readings_stamp(["wldn"]) == s and gather.readings_stamp(["wldn", "swancloud"]) != s
+        assert gather.readings_stamp(["wrnl"]) == s and gather.readings_stamp(["wrnl", "swancloud"]) != s
 
     def test_a_missing_folder_stamps_alike_twice(self, tmp_path, monkeypatch):
         monkeypatch.setenv("HOME", str(tmp_path))
-        s = gather.readings_stamp(["wldn"])
-        assert s and gather.readings_stamp(["wldn"]) == s
+        s = gather.readings_stamp(["wrnl"])
+        assert s and gather.readings_stamp(["wrnl"]) == s
 
     def test_it_starts_no_process(self, cards, monkeypatch):
         def refuse(*args, **kwargs):
             raise AssertionError("a readings stamp starts no process")
         for name in ("run", "Popen", "call", "check_call", "check_output"):
             monkeypatch.setattr(subprocess, name, refuse)
-        assert gather.readings_stamp(["wldn"])
+        assert gather.readings_stamp(["wrnl"])

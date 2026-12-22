@@ -15,9 +15,9 @@
 
 ## 3. The operator agent
 
-- [ ] 3.1 `plugin/roles/operator.md`: on request, make the page with `crew page <label>` and open it in terminal-browser beside the pane, saying as of when it is and any host it could not read. Verify the brief prints for the `wldn` fixture with no unfilled token.
+- [ ] 3.1 `plugin/roles/operator.md`: on request, make the page with `crew page <label>` and open it in terminal-browser beside the pane, saying as of when it is and any host it could not read. Verify the brief prints for the `wrnl` fixture with no unfilled token.
 
 ## 4. Proof on real work
 
-- [ ] 4.1 After the flow has run on wldn (`curation-and-agenda`'s proof), ask the operator agent on mac-studio to show the flow. Verify the page opens beside its pane; the proof's two signals each show a line through an item to a unit; selecting each unit lists the same entries `crew trace unit/<unit>` prints; and the header names the time and the commit.
+- [ ] 4.1 After the flow has run on wrnl (`curation-and-agenda`'s proof), ask the operator agent on mac-studio to show the flow. Verify the page opens beside its pane; the proof's two signals each show a line through an item to a unit; selecting each unit lists the same entries `crew trace unit/<unit>` prints; and the header names the time and the commit.
 - [ ] 4.2 Make the page with the box unreachable from the Mac. Verify it is written, complete as far as the box had carried, and names the box.

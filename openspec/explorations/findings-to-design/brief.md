@@ -20,11 +20,11 @@ A brief for a clean-room design pass. This brief and the files it names are ever
   - `plugin/roles/` (conductor, planner, design, dispatcher, main-ops, operator);
   - `plugin/lib/plan.py` (`crew signal`, `crew signal move`, `crew unit add --signal`) and `plugin/bin/crew`;
   - `openspec/changes/bolt-teams/design.md`.
-- **willdan-blueprints** (`~/Code/clients/github_willdan/willdan-blueprints/main`, then `git fetch`):
+- **wrenley-blueprints** (`~/Code/clients/github_wrenley/wrenley-blueprints/main`, then `git fetch`):
   - `signals/README.md`, which defines captures, signals, moves and the daily sweep;
   - `signals/moves.rec` and `.claude/skills/signal-capture/`;
   - the capture crew wrote on 2026-10-03, `signals/2026-10-03-swb-2-conductor/` on `origin/main`;
-  - `plan.rec` on `origin/plan/wldn`.
+  - `plan.rec` on `origin/plan/wrnl`.
 - **zoetrope** (`gh repo view furkankly/zoetrope`): its `README.md`, `docs/DESIGN.md` and `docs/DISCOVERY.md`. It draws a Claude Code or Codex transcript as a live flow graph, and it adds new formats as providers.
 
 ## Invariants

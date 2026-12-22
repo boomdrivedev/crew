@@ -9,7 +9,7 @@ This section records what was read on 2026-11-12, on deneb, so the decisions bel
 - From 23:09:37Z, every post of the card that follows it was refused, about every eleven minutes, seven rows and then eight. Each refusal: "Pending You refused post_request: With questions, each question carries its own highStakes; leave the card’s highStakes out."
 - crew 0.59.0 (tag `v0.59.0`, which holds fix 6f6ff0fe) builds that card as two questions of four boxes. Each question carries `highStakes: true`. The card carries no `highStakes` and no `rationale`. This was read by building it with `v0.59.0`'s `cards.landings_card`, eight rows, one taking main first, following a card. `cards.opened`, `post_args` and the bridge add no field.
 
-**What Pending You has taken.** The run records of agentplot, swancloud, madswan and wldn from 2026-11-04 to 2026-11-12, and agentplot-design's transcript on deneb:
+**What Pending You has taken.** The run records of agentplot, swancloud, madswan and wrnl from 2026-11-04 to 2026-11-12, and agentplot-design's transcript on deneb:
 - A landings card of one row, an `approve` of risk high, many times a day.
 - One list of boxes carrying `highStakes` on the card: `land/boomdrive` with two rows at 2026-11-11T21:25:19Z, `land/switchboard-kit` with four at 2026-11-10T19:40:36Z and with three at 14:28:15Z.
 - A card of two questions carrying no `highStakes` and an `about`: agentplot-design's `ask/agentplot-design/how-boom-fits-six-points-2026-11-11b`, posted at 21:31:43Z and answered.
@@ -203,7 +203,7 @@ Cases in `tests/py/test_landings.py`:
 - `test_six_proven_bolts_post_one_card_of_lists_each_marking_its_stakes_and_the_card_none` becomes `test_eight_proven_bolts_post_one_list_of_five_boxes_and_nothing_is_refused`. Eight rows through `plan.raise_landings` on `marked_post`: posted as `kind` "multi" with `highStakes` true and no `questions`, five options, and one `card.post` emitted with no `refused`, its `Heads` ending `b6@abc1234:next b7@abc1234:next b8@abc1234:next`.
 - `test_rows_leaving_a_card_of_boxes_for_one_that_can_land_follow_it_with_an_approval_never_changed_in_place` and the other cases on `landings_form` still pass unchanged.
 
-**3.2** `tests/stubs/pendingyou`: `post_request` refuses with `MARKED_WORDS` when `args.get("questions")` and `"highStakes"` is in the card or in any of its questions. The docstring says so, citing deneb's boomdrive refusals of 2026-11-11 and 2026-11-12 beside the Willdan box's of 2026-11-10. `t-cards` posts a proposal of six rows as two questions carrying no `highStakes`, which the stub still takes. `t-journey-land` posts a kit's landings cards through the stub.
+**3.2** `tests/stubs/pendingyou`: `post_request` refuses with `MARKED_WORDS` when `args.get("questions")` and `"highStakes"` is in the card or in any of its questions. The docstring says so, citing deneb's boomdrive refusals of 2026-11-11 and 2026-11-12 beside those of the client's machine of 2026-11-10. `t-cards` posts a proposal of six rows as two questions carrying no `highStakes`, which the stub still takes. `t-journey-land` posts a kit's landings cards through the stub.
 
 **4.1** `plugin/roles/main-ops.md`, in the paragraph on the word to land, after "a bolt they cleared waits for a later card": "A row past the card's five boxes waits on its face with no box, no word to land, and the card that follows their send asks for it." `tests/t-briefs.sh` pins "A row past the card's five boxes waits on its face with no box" among main-level ops's phrases (`tests.6`).
 

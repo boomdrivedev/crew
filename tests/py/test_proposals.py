@@ -16,7 +16,7 @@ KIT = "switchboard-kit"
 
 
 def args(*dos):
-    return [plan.do_args("wldn", d) for d in dos]
+    return [plan.do_args("wrnl", d) for d in dos]
 
 
 def refused(fn, *a):
@@ -27,22 +27,22 @@ def refused(fn, *a):
 
 class TestDoLines:
     def test_a_do_line_that_does_not_parse_is_named_in_shlexs_words(self):
-        said, recorded = refused(plan.do_args, "wldn", 'unit add y "Typed ZQXC.')
+        said, recorded = refused(plan.do_args, "wrnl", 'unit add y "Typed ZQXC.')
         assert said == '`unit add y "Typed ZQXC.`: No closing quotation'
         assert "ZQXC" not in recorded
 
     def test_a_proposal_holds_only_the_plans_commands(self):
-        said, recorded = refused(plan.do_args, "wldn", "bolt give swb-1 b")
+        said, recorded = refused(plan.do_args, "wrnl", "bolt give swb-1 b")
         assert said.startswith("a proposal holds only the plan's commands (") and said.endswith(", not `bolt give swb-1 b`")
 
     def test_a_command_naming_another_drive_is_refused_without_its_typed_words(self):
-        said, recorded = refused(plan.do_args, "wldn", f'unit add y "Typed ZQXD." --repo {KIT} --label nope')
-        assert "names drive nope, and the proposal is wldn's" in said
-        assert recorded == "`unit add y` names drive nope, and the proposal is wldn's"
+        said, recorded = refused(plan.do_args, "wrnl", f'unit add y "Typed ZQXD." --repo {KIT} --label nope')
+        assert "names drive nope, and the proposal is wrnl's" in said
+        assert recorded == "`unit add y` names drive nope, and the proposal is wrnl's"
 
     def test_crew_in_front_is_read_as_the_command(self):
-        a = plan.do_args("wldn", f'crew unit add y "Y." --repo {KIT}')
-        assert (a.cmd, a.sub, a.unit, a.label) == ("unit", "add", "y", "wldn")
+        a = plan.do_args("wrnl", f'crew unit add y "Y." --repo {KIT}')
+        assert (a.cmd, a.sub, a.unit, a.label) == ("unit", "add", "y", "wrnl")
 
 
 class TestTouched:
@@ -103,13 +103,13 @@ class TestApplied:
 
     def test_a_unit_added_twice_is_refused(self):
         w = self.write()
-        assert refused(apply, w, 'unit add q-queued "Again." --repo switchboard-kit')[0] == "wldn/main already has unit q-queued"
+        assert refused(apply, w, 'unit add q-queued "Again." --repo switchboard-kit')[0] == "wrnl/main already has unit q-queued"
 
 
 class TestRecordSources:
     """The decision records a source names (plan.record_refs): by their docs/adr/<number> path, of the kit's repository
     or of the <owner>/<name> right before it, and none named only in words."""
-    KIT_REPO = "WilldanGroup/switchboard-kit"
+    KIT_REPO = "WrenleyGroup/switchboard-kit"
 
     def refs(self, source):
         return plan.record_refs(source, self.KIT_REPO)
@@ -143,15 +143,15 @@ class TestRecordSources:
 class TestRestsOnAccepted:
     """A proposal's new work and the records it rests on (plan.record_items, plan.unaccepted): each named record not
     accepted on its main refuses the proposal with one line naming the work, the record and what main holds."""
-    FLEET = {"drives": {"wldn": dict({"label": "wldn", "machine": "mac-studio"}, **keeping("/w", "WilldanGroup/switchboard-kit"))},
+    FLEET = {"drives": {"wrnl": dict({"label": "wrnl", "machine": "mac-studio"}, **keeping("/w", "WrenleyGroup/switchboard-kit"))},
              "hosts": {"mac-studio": {"ssh": "mac-studio", "kind": "darwin"}}}
-    REPO = "WilldanGroup/switchboard-kit"
+    REPO = "WrenleyGroup/switchboard-kit"
     FILE = "docs/adr/0033-a-record.md"
 
     @pytest.fixture(autouse=True)
     def writer(self, monkeypatch):
         """Work moved into a started bolt is launched, and a launch names its writer."""
-        monkeypatch.setenv("CREW_AGENT", "wldn-planner")
+        monkeypatch.setenv("CREW_AGENT", "wrnl-planner")
 
     def said(self, status="proposed", marked=False, files=(FILE,), kit=KIT, repo=REPO):
         return plan.unaccepted([("unit", "u", kit, repo, 33)], {(repo, 33): {"files": list(files), "status": status, "marked": marked}})
@@ -200,7 +200,7 @@ class TestRestsOnAccepted:
 
     def items(self, *dos, units=()):
         w = apply(based(FactsWrite(plan_text(bolts=[("held", KIT, "swb-1")], units=list(units)))), *dos)
-        return plan.record_items(self.FLEET, "wldn", w.plan, args(*dos))
+        return plan.record_items(self.FLEET, "wrnl", w.plan, args(*dos))
 
     def test_new_bolts_and_units_name_their_records_by_kit_or_by_repository(self):
         assert self.items(f'bolt new fresh "Fresh." --repo {KIT} --source docs/adr/0034-x.md',
@@ -211,7 +211,7 @@ class TestRestsOnAccepted:
         text = plan_text(bolts=[("held", KIT, "swb-1")], units=[("q", KIT, None, [])]).replace(
             "Intent: Unit q.\n", "Intent: Unit q.\nSource: docs/adr/0033\n")
         w = apply(based(FactsWrite(text)), "unit move q held")
-        assert plan.record_items(self.FLEET, "wldn", w.plan, args("unit move q held")) == [("unit", "q", KIT, self.REPO, 33)]
+        assert plan.record_items(self.FLEET, "wrnl", w.plan, args("unit move q held")) == [("unit", "q", KIT, self.REPO, 33)]
 
     def test_work_the_proposal_does_not_make_new_is_not_read(self):
         """A planned bolt, since work launched in a started one is never moved out."""
@@ -219,19 +219,19 @@ class TestRestsOnAccepted:
             "Intent: Unit h1.\n", "Intent: Unit h1.\nSource: docs/adr/0033\n")
         dos = ("unit order h2 --first", 'unit amend h1 "Amended."', "unit move h2 queue")
         w = apply(FactsWrite(text), *dos)
-        assert plan.record_items(self.FLEET, "wldn", w.plan, args(*dos)) == []
+        assert plan.record_items(self.FLEET, "wrnl", w.plan, args(*dos)) == []
 
     def test_a_source_read_as_written(self):
-        """bolt-plan "A source read as written": a source naming WilldanGroup/old-board's record, in work whose kit is
-        switchboard-kit, is read in WilldanGroup/old-board as the source names it, beside sluice's."""
-        dos = (f'unit add n "N." --bolt held --source WilldanGroup/old-board:docs/adr/0017 --source agentplot/sluice:docs/adr/0022',)
+        """bolt-plan "A source read as written": a source naming WrenleyGroup/old-board's record, in work whose kit is
+        switchboard-kit, is read in WrenleyGroup/old-board as the source names it, beside sluice's."""
+        dos = (f'unit add n "N." --bolt held --source WrenleyGroup/old-board:docs/adr/0017 --source agentplot/sluice:docs/adr/0022',)
         w = apply(based(FactsWrite(plan_text(bolts=[("held", KIT, "swb-1")]))), *dos)
-        assert plan.record_items(self.FLEET, "wldn", w.plan, args(*dos)) == [
-            ("unit", "n", "WilldanGroup/old-board", "WilldanGroup/old-board", 17), ("unit", "n", "agentplot/sluice", "agentplot/sluice", 22)]
+        assert plan.record_items(self.FLEET, "wrnl", w.plan, args(*dos)) == [
+            ("unit", "n", "WrenleyGroup/old-board", "WrenleyGroup/old-board", 17), ("unit", "n", "agentplot/sluice", "agentplot/sluice", 22)]
 
     def test_work_of_a_kit_its_main_level_host_keeps_no_checkout_of_naming_a_record_is_refused(self):
         said, _ = refused(self.items, 'unit add n "N." --repo breadboard-kit --source docs/adr/0001')
-        assert said == ("unit n names a decision record, and wldn's main level runs on mac-studio, and the teams file keeps no "
+        assert said == ("unit n names a decision record, and wrnl's main level runs on mac-studio, and the teams file keeps no "
                         "breadboard-kit there, so crew can't tell whose it is; if it was renamed on its host, crew kit rename breadboard-kit <new> names it so in the plan")
         assert self.items('unit add m "M." --repo breadboard-kit --source docs/architecture/core.md') == []
 
@@ -247,7 +247,7 @@ class TestRestsOnAcceptedClaims:
 
     @pytest.fixture(autouse=True)
     def writer(self, monkeypatch):
-        monkeypatch.setenv("CREW_AGENT", "wldn-planner")
+        monkeypatch.setenv("CREW_AGENT", "wrnl-planner")
 
     @staticmethod
     def shown(claim, status):
@@ -273,7 +273,7 @@ class TestRestsOnAcceptedClaims:
 
     def said(self, *dos):
         w, argvs = self.items(*dos)
-        return plan.unproven(*plan.proposal_claims(self.FLEET, "wldn", w, argvs))
+        return plan.unproven(*plan.proposal_claims(self.FLEET, "wrnl", w, argvs))
 
     def test_a_source_names_a_claim_at_its_version(self):
         assert plan.claim_refs(f"Boom's decision `{self.CLAIM}`") == [self.CLAIM]
@@ -330,8 +330,8 @@ class TestRestsOnAcceptedClaims:
 
     def test_work_of_a_kit_its_main_level_host_keeps_no_checkout_of_naming_a_claim_is_refused(self):
         w, argvs = self.items(f'unit add n "N." --repo breadboard-kit --source "{self.CLAIM}"')
-        said, _ = refused(plan.claim_items, self.FLEET, "wldn", w.plan, argvs)
-        assert said.startswith("unit n names a Boom claim, and wldn's main level runs on mac-studio, and the teams file keeps no "
+        said, _ = refused(plan.claim_items, self.FLEET, "wrnl", w.plan, argvs)
+        assert said.startswith("unit n names a Boom claim, and wrnl's main level runs on mac-studio, and the teams file keeps no "
                                "breadboard-kit there, so crew can't ask Boom of it")
 
 
@@ -342,12 +342,12 @@ class TestStartProposed:
     (crew-lands-each-bolt-through-flumes-base-place, Decision 3), marks the bolt Path: flume and launches its base place
     and then each unit of it in its repository, naming no host or stream, starting no agent. One naming a bolt started
     already is refused whole. The commit is the cross journey's (t-journey-cross)."""
-    FLEET = FLEET  # wldn's main level on mac-studio, whose folder keeps its kits
+    FLEET = FLEET  # wrnl's main level on mac-studio, whose folder keeps its kits
     DOS = ("bolt start pages",)
 
     @pytest.fixture(autouse=True)
     def host(self, monkeypatch):
-        """wldn's runner answering on chuck-herdr-alpha, and every host read refused."""
+        """wrnl's runner answering on chuck-herdr-alpha, and every host read refused."""
         import crew
         self.read = []
         monkeypatch.setenv("CREW_AGENT", "chuck@mac-studio")
@@ -359,7 +359,7 @@ class TestStartProposed:
         from facts import ran
         return FactsWrite(plan_text(bolts=[("deploys", KIT, "started"), ("pages", KIT, None)],
                                     units=[("d1", KIT, "deploys", []), ("p1", KIT, "pages", []), ("p2", KIT, "pages", ["p1"])]),
-                          files={"requests.rec": runner.REQUESTS}, runners=ran(host="chuck-herdr-alpha", label="wldn"))
+                          files={"requests.rec": runner.REQUESTS}, runners=ran(host="chuck-herdr-alpha", label="wrnl"))
 
     def test_its_do_parses_and_touches_the_bolt(self):
         a, = args(*self.DOS)
@@ -368,12 +368,12 @@ class TestStartProposed:
         assert plan.summary([a]) == "start bolt pages"
 
     def test_its_card_is_checked_reading_no_kit(self):
-        after = plan.check_ops(self.FLEET, "wldn", self.write(), args(*self.DOS), 1, plan.Drawn).plan
+        after = plan.check_ops(self.FLEET, "wrnl", self.write(), args(*self.DOS), 1, plan.Drawn).plan
         assert plan.started(after.bolt("pages")) and self.read == []
 
     def test_its_approval_starts_the_bolt_and_launches_its_work_in_its_repository(self):
         w = self.write()
-        ops, _ = plan.apply_all(self.FLEET, "wldn", w, args(*self.DOS), 1)
+        ops, _ = plan.apply_all(self.FLEET, "wrnl", w, args(*self.DOS), 1)
         assert [op.act for op in ops] == ["bolt.start"] and self.read == []
         assert plan.started(w.plan.bolt("pages")) and w.plan.bolt("pages").get("Team") is None
         assert [(r.get("Act"), r.get("Host"), r.get("Stream"), r.get("Work"), r.get("Base"), r.all("After"))
@@ -382,6 +382,6 @@ class TestStartProposed:
             ("launch", None, None, "unit/p2", "bolt/pages", ["2"])]
 
     def test_one_naming_a_bolt_started_already_is_refused_whole(self):
-        said, _ = refused(plan.check_ops, self.FLEET, "wldn", self.write(), args("bolt start pages", "bolt start deploys"), 1, plan.Drawn)
+        said, _ = refused(plan.check_ops, self.FLEET, "wrnl", self.write(), args("bolt start pages", "bolt start deploys"), 1, plan.Drawn)
         assert said == ("`bolt start deploys`: bolt deploys is started already, before bolts were base places, and lands under "
                         "the crew that started it")

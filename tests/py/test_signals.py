@@ -67,7 +67,7 @@ class TestNumber:
     QUOTE = plan.quoted("beside cfn-lint's validity check", "14:29:01Z")
 
     def number(self, have, names=(), texts=None, slug="beside-cfn-lint", key="session/s-1/u-1"):
-        return plan.signal_number(have, key, CAP, "wldn", list(names), slug, self.QUOTE, lambda n: (texts or {}).get(n))
+        return plan.signal_number(have, key, CAP, "wrnl", list(names), slug, self.QUOTE, lambda n: (texts or {}).get(n))
 
     def test_a_new_capture_takes_its_first_signal(self):
         assert self.number(None) == (1, 1)
@@ -83,7 +83,7 @@ class TestNumber:
         assert self.number(self.HAVE, ["01-beside-cfn-lint.md"], {"01-beside-cfn-lint.md": "other words"}) == (2, 2)
 
     def test_a_capture_of_another_record_under_the_name_is_refused(self):
-        with pytest.raises(Refusal, match=f"signals/{CAP} on wldn/main is another capture \\(session/s-1/u-1\\), not session/s-1/u-2"):
+        with pytest.raises(Refusal, match=f"signals/{CAP} on wrnl/main is another capture \\(session/s-1/u-1\\), not session/s-1/u-2"):
             self.number(self.HAVE, key="session/s-1/u-2")
 
 
@@ -124,17 +124,17 @@ class TestFiles:
 class TestCaptureText:
     PLAN = plan.Plan(plan_text(bolts=[("smoke-2", "breadboard-kit", True)]))  # started, its work run with swb-2, breadboard-kit's
 
-    def text(self, v, name="swb-2-conductor", raw="chuck-herdr-alpha:~/.local/state/crew/wldn/raw/x.jsonl"):
+    def text(self, v, name="swb-2-conductor", raw="chuck-herdr-alpha:~/.local/state/crew/wrnl/raw/x.jsonl"):
         key, cap, date, *_ = named(v, name=name)
         return plan.capture_text(FLEET, name, "chuck-herdr-alpha", v, "s-1", key, cap, date, NOW, raw, self.PLAN)
 
     def test_a_verified_capture_says_where_its_excerpt_came_from_and_how_well_it_was_checked(self):
-        c = self.text(verdict("verified"), name="wldn-planner")
-        for want in ("capture: 2026-10-12-wldn-planner-9f2c1a7e", "source: crew-session", "key: session/s-1/9f2c1a7e-5b6d-4c3e-8f00-112233445566",
-                     "captured_by: wldn-planner", "host: chuck-herdr-alpha", "session: s-1", "record: 9f2c1a7e-5b6d-4c3e-8f00-112233445566",
+        c = self.text(verdict("verified"), name="wrnl-planner")
+        for want in ("capture: 2026-10-12-wrnl-planner-9f2c1a7e", "source: crew-session", "key: session/s-1/9f2c1a7e-5b6d-4c3e-8f00-112233445566",
+                     "captured_by: wrnl-planner", "host: chuck-herdr-alpha", "session: s-1", "record: 9f2c1a7e-5b6d-4c3e-8f00-112233445566",
                      "at: 2026-10-12T14:29:01Z", "excerpt: verified", "asserted_by: user", "where: main level",
-                     "raw: chuck-herdr-alpha:~/.local/state/crew/wldn/raw/x.jsonl", "event_date: 2026-10-12", "status: read", "signals: 1",
-                     "# wldn-planner, 2026-10-12 14:29Z"):
+                     "raw: chuck-herdr-alpha:~/.local/state/crew/wrnl/raw/x.jsonl", "event_date: 2026-10-12", "status: read", "signals: 1",
+                     "# wrnl-planner, 2026-10-12 14:29Z"):
             assert want in c
 
     def test_an_unverified_capture_says_why_and_holds_no_record_time_or_raw(self):
@@ -152,7 +152,7 @@ class TestWhere:
     PLAN = plan.Plan(plan_text(bolts=[("smoke-2", "breadboard-kit", True)]))  # started, its work run with swb-2, breadboard-kit's
 
     def test_a_main_level_role_is_at_the_main_level_and_an_agent_crew_names_no_role_for_is_nowhere(self):
-        for name in ("wldn-planner", "wldn-design", "wldn-ops", "wldn-operator"):
+        for name in ("wrnl-planner", "wrnl-design", "wrnl-ops", "wrnl-operator"):
             assert plan.where_of(FLEET, name, self.PLAN) == "main level"
         assert plan.where_of(FLEET, "stranger", self.PLAN) is None
 
@@ -164,8 +164,8 @@ class TestWhere:
 
 class TestMoves:
     def test_a_curation_move_records_its_target_or_reason_and_names_a_pointer_target_in_its_entry(self):
-        rec, on = plan.curation_move("x/01-a", "answered", "books/atlas-kit/src/tiles.md", None, "2026-10-12", "wldn-design")
-        assert rec.lines() == ["Signal: x/01-a", "Move: answered", "Target: books/atlas-kit/src/tiles.md", "Date: 2026-10-12", "By: wldn-design"]
+        rec, on = plan.curation_move("x/01-a", "answered", "books/atlas-kit/src/tiles.md", None, "2026-10-12", "wrnl-design")
+        assert rec.lines() == ["Signal: x/01-a", "Move: answered", "Target: books/atlas-kit/src/tiles.md", "Date: 2026-10-12", "By: wrnl-design"]
         assert on == ["signals/x/01-a", "books/atlas-kit/src/tiles.md"]
         assert plan.curation_move("x/01-a", "attach", "the intent it lands on", None, "2026-10-12", "d")[1] == ["signals/x/01-a"]
         rec, _ = plan.curation_move("x/01-a", "drop", None, "a duplicate", "2026-10-12", "d")
@@ -185,25 +185,25 @@ class TestMoves:
         plan.unmoved(moves, "x/02-b")
 
     def test_a_route_names_its_unit(self, monkeypatch):
-        monkeypatch.setenv("CREW_AGENT", "wldn-planner")
+        monkeypatch.setenv("CREW_AGENT", "wrnl-planner")
         assert plan.route_move("x/01-a", "the-waf-blocks").lines()[:3] == ["Signal: x/01-a", "Move: route", "Target: unit/the-waf-blocks"]
 
 
 class TestShow:
-    MOVE = plan.Rec("Move", [("Signal", "s/01-a"), ("Move", "drop"), ("Reason", "fixed by the tile cache"), ("Date", "2026-10-12"), ("By", "wldn-design")])
+    MOVE = plan.Rec("Move", [("Signal", "s/01-a"), ("Move", "drop"), ("Reason", "fixed by the tile cache"), ("Date", "2026-10-12"), ("By", "wrnl-design")])
 
     def test_a_signal_on_the_branch_with_its_captures_fields_and_no_move_yet(self):
         cap = "---\ncaptured_by: swb-2-conductor\nexcerpt: verified\n---\n\n# x\n"
-        out = plan.shown_signal("s/01-a", "wldn/main", "WilldanGroup/crew-state", "---\nkind: ask\n---\n\nIt.\n", cap, [("wldn", None)])
-        assert out == ("signals/s/01-a, on wldn/main of WilldanGroup/crew-state\n\n---\nkind: ask\n---\n\nIt.\n\nIts capture, signals/s/capture.md:\n"
-                       "  captured_by: swb-2-conductor\n  excerpt: verified\n\nNo move yet in wldn.")
+        out = plan.shown_signal("s/01-a", "wrnl/main", "WrenleyGroup/crew-state", "---\nkind: ask\n---\n\nIt.\n", cap, [("wrnl", None)])
+        assert out == ("signals/s/01-a, on wrnl/main of WrenleyGroup/crew-state\n\n---\nkind: ask\n---\n\nIt.\n\nIts capture, signals/s/capture.md:\n"
+                       "  captured_by: swb-2-conductor\n  excerpt: verified\n\nNo move yet in wrnl.")
 
     def test_a_meetings_signal_reads_as_it_stands_with_its_move_and_one_with_no_capture_says_so(self):
-        out = plan.shown_signal("s/01-a", "main", "WilldanGroup/willdan-blueprints", "Tiles load slowly.", None, [("wldn", self.MOVE)])
-        assert "No capture.md beside it in WilldanGroup/willdan-blueprints." in out
-        assert out.endswith("Its move in wldn: drop, by wldn-design on 2026-10-12: fixed by the tile cache")
+        out = plan.shown_signal("s/01-a", "main", "WrenleyGroup/wrenley-blueprints", "Tiles load slowly.", None, [("wrnl", self.MOVE)])
+        assert "No capture.md beside it in WrenleyGroup/wrenley-blueprints." in out
+        assert out.endswith("Its move in wrnl: drop, by wrnl-design on 2026-10-12: fixed by the tile cache")
         route = plan.Rec("Move", [("Signal", "s/01-a"), ("Move", "route"), ("Target", "unit/u"), ("Date", "2026-10-12"), ("By", "chuck@laptop")])
-        assert plan.shown_signal("s/01-a", "main", "r", "t", None, [("wldn", route)]).endswith("Its move in wldn: route unit/u, by chuck@laptop on 2026-10-12")
+        assert plan.shown_signal("s/01-a", "main", "r", "t", None, [("wrnl", route)]).endswith("Its move in wrnl: route unit/u, by chuck@laptop on 2026-10-12")
 
 
 class TestShortId:
@@ -218,7 +218,7 @@ class TestShortId:
     def test_a_short_id_is_told_from_a_full_one_which_is_taken_as_it_is(self):
         assert plan.SHORT_ID.match("2026-10-20-swancloud-planner-72efd8ec/01")
         assert not plan.SHORT_ID.match("2026-10-20-swancloud-planner-72efd8ec/01-a-slug")
-        assert plan.signal_id(None, "wldn", "x/01-a") == "x/01-a"
+        assert plan.signal_id(None, "wrnl", "x/01-a") == "x/01-a"
 
     def test_a_short_id_two_signals_answer_to_is_refused_naming_both(self):
         with pytest.raises(Refusal, match=r"^signal x/01 names 2 signals: x/01-a, x/01-b; give the full id of one$"):
@@ -226,14 +226,14 @@ class TestShortId:
 
 
 class TestRefused:
-    FLEET = {"drives": {"wldn": {"label": "wldn", "blueprints": ["WilldanGroup/willdan-blueprints"], "state": "WilldanGroup/crew-state"}},
+    FLEET = {"drives": {"wrnl": {"label": "wrnl", "blueprints": ["WrenleyGroup/wrenley-blueprints"], "state": "WrenleyGroup/crew-state"}},
              "hosts": {}}
 
     def test_a_signal_in_neither_home_is_refused_naming_both(self):
-        with pytest.raises(Refusal, match="^no signal x/01-y on wldn/main of WilldanGroup/crew-state or on main of WilldanGroup/willdan-blueprints"):
-            plan.no_signal(self.FLEET, "wldn", "x/01-y")
-        with pytest.raises(Refusal, match="^no signal x/01 on wldn/main .*: signals/x/ holds no 01-<slug>.md in either$"):
-            plan.no_signal(self.FLEET, "wldn", "x/01")
+        with pytest.raises(Refusal, match="^no signal x/01-y on wrnl/main of WrenleyGroup/crew-state or on main of WrenleyGroup/wrenley-blueprints"):
+            plan.no_signal(self.FLEET, "wrnl", "x/01-y")
+        with pytest.raises(Refusal, match="^no signal x/01 on wrnl/main .*: signals/x/ holds no 01-<slug>.md in either$"):
+            plan.no_signal(self.FLEET, "wrnl", "x/01")
 
     def test_a_route_is_no_curation_move_it_is_written_only_with_its_unit(self, capsys):
         with pytest.raises(SystemExit):

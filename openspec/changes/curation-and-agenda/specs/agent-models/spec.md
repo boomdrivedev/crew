@@ -24,5 +24,5 @@ Every definition SHALL set this model, each with its 1M-token context, and this 
 - **THEN** the code stage's fresh agent starts at xhigh
 
 #### Scenario: A curator starts
-- **WHEN** `crew curate wldn` starts the curator
-- **THEN** it runs on Fable 5.1 at high effort, unless wldn's drive entry overrides `roles.curator`
+- **WHEN** `crew curate wrnl` starts the curator
+- **THEN** it runs on Fable 5.1 at high effort, unless wrnl's drive entry overrides `roles.curator`

@@ -10,7 +10,7 @@ Signals SHALL stay in the drive's first blueprints repo, in the signals model it
 
 #### Scenario: A finding from a bolt
 - **WHEN** ops on swb-1 finds a defect in a shared service the bolt does not own
-- **THEN** it records a signal in willdan-blueprints, and the planner decides whether to route it
+- **THEN** it records a signal in wrenley-blueprints, and the planner decides whether to route it
 
 ### Requirement: Every move is written through crew and never merged
 Every move SHALL be appended to `moves.rec` on the drive's branch of its state repository, through crew: `route` by `crew unit add --signal`, and `attach`, `challenge`, `new-territory`, `answered` and `drop` by `crew signal move <id> <move>`. Each SHALL be fetched over https, applied to the tip of the branch, checked with `recfix --check`, committed, and pushed without force, applied again to the new tip when the push is refused. A signal SHALL have one move; a second is refused.
@@ -103,8 +103,8 @@ A unit the planner proposes from a signal, or the design agent queues from one, 
 When the second sending of a greeting is not taken either, crew SHALL leave nothing typed, record no greeting, and say the agent was not greeted, with the `crew tell` that would greet it. When crew cannot read whether the greeting was taken, it SHALL send nothing more and say what it could not read. A greeting that is not delivered SHALL fail nothing else the command does.
 
 #### Scenario: A greeting never taken
-- **WHEN** neither sending of wldn-design's greeting shows in its transcript within the time
-- **THEN** its input is cleared, crew says wldn-design was not greeted and gives the `crew tell wldn-design "<greeting>"` that would greet it, no greeting is recorded, and `crew main up` goes on with its other agents
+- **WHEN** neither sending of wrnl-design's greeting shows in its transcript within the time
+- **THEN** its input is cleared, crew says wrnl-design was not greeted and gives the `crew tell wrnl-design "<greeting>"` that would greet it, no greeting is recorded, and `crew main up` goes on with its other agents
 
 ### Requirement: A deploy held at a gate whose reviewer is the user waits as the user's step
 A deploy a hosted deployer holds at a gate whose reviewer is the user SHALL be recorded by whoever dispatched it as a step that is the user's, waiting, the gate's link its text and the deploy's commit its `--to` when known, with no offer posted for it. Its rail row, the board's Operation lane and main-level ops's view SHALL say the deploy waits at its gate for the user.
@@ -143,23 +143,23 @@ A gate's step SHALL be recorded done when the deployer's run shows the gate pass
 Before crew starts a role in its pane, it SHALL read what runs in the pane's foreground, and SHALL press and type nothing unless the pane's shell alone runs there. Where the role's start still runs there, or herdr cannot say what runs, crew SHALL say the agent is still starting. `crew main up` SHALL count that agent as up, greet it nothing, and go on with the others.
 
 #### Scenario: A resume still launching
-- **WHEN** `crew go` started `wldn-design`'s resume, herdr reads no agent in its pane yet, and `crew main up wldn` runs
-- **THEN** nothing is pressed or typed in that pane, crew says `wldn-design` is still starting, and the other roles are started
+- **WHEN** `crew go` started `wrnl-design`'s resume, herdr reads no agent in its pane yet, and `crew main up wrnl` runs
+- **THEN** nothing is pressed or typed in that pane, crew says `wrnl-design` is still starting, and the other roles are started
 
 #### Scenario: What runs in the pane cannot be read
-- **WHEN** herdr's answer of what runs in `wldn-ops`'s pane cannot be read, and `crew main up wldn` runs
-- **THEN** nothing is pressed or typed in that pane, crew says it takes `wldn-ops` as still starting and why, and goes on
+- **WHEN** herdr's answer of what runs in `wrnl-ops`'s pane cannot be read, and `crew main up wrnl` runs
+- **THEN** nothing is pressed or typed in that pane, crew says it takes `wrnl-ops` as still starting and why, and goes on
 
 #### Scenario: Something else runs in the pane
-- **WHEN** `less` runs in `wldn-ops`'s pane and `crew main up wldn` runs
+- **WHEN** `less` runs in `wrnl-ops`'s pane and `crew main up wrnl` runs
 - **THEN** nothing is pressed or typed in that pane, and the command fails naming what runs there
 
 ### Requirement: A role is never started twice when its session changes
 `crew main up` SHALL refuse while a role's agent still runs in a session it no longer stands in, naming it, and `crew main down` SHALL end it there. Panes a state folder recorded in another session than the one its agents run in now SHALL be set aside and said, never taken for that session's.
 
 #### Scenario: A role moved while it runs
-- **WHEN** wldn's teams file names a session for its planner while `wldn-planner` still runs in `wldn-2`, and `crew main up wldn` runs
-- **THEN** it refuses, naming `wldn-planner`, its session and pane, and that `crew main down wldn` ends it
+- **WHEN** wrnl's teams file names a session for its planner while `wrnl-planner` still runs in `wrnl-2`, and `crew main up wrnl` runs
+- **THEN** it refuses, naming `wrnl-planner`, its session and pane, and that `crew main down wrnl` ends it
 
 #### Scenario: Panes recorded in another session
 - **WHEN** swancloud's main level moves from `swancloud-2` to `swancloud-1` and a main-level command runs
@@ -218,11 +218,11 @@ Before crew starts a role in its pane, it SHALL read what runs in the pane's for
 A greeting crew sends to any agent it starts SHALL be sent only once the agent is ready for input, and crew SHALL then read the agent's transcript to see that Claude received it within a short time. When it does not, and the agent sits idle or done, crew SHALL clear what was left typed in the agent's input and send the greeting once more. Exactly one greeting SHALL reach the agent per start.
 
 #### Scenario: A greeting taken at once
-- **WHEN** `crew main up wldn` starts `wldn-ops` and its transcript shows the greeting received moments after crew sent it
-- **THEN** crew says wldn-ops was greeted, records one greeting, and sent it once
+- **WHEN** `crew main up wrnl` starts `wrnl-ops` and its transcript shows the greeting received moments after crew sent it
+- **THEN** crew says wrnl-ops was greeted, records one greeting, and sent it once
 
 #### Scenario: A greeting left typed
-- **WHEN** crew greets wldn-planner and the planner's transcript shows nothing received within the time, while it sits idle
+- **WHEN** crew greets wrnl-planner and the planner's transcript shows nothing received within the time, while it sits idle
 - **THEN** crew clears the planner's input, sends the greeting once more, and says it was greeted once the transcript shows it
 
 ### Requirement: A main-level agent resumed off its host is given no identity, and nothing else of crew's is
@@ -252,7 +252,7 @@ When herdr resumes a session without crew's environment and crew's record of it 
 Where no runner answers for the drive, its state repository holding no `<label>/runner/<host>`, `crew main fix` SHALL be refused, naming the kit and a bolt of one chore, proposed first among the planned, as the way.
 
 #### Scenario: No runner answers for the drive
-- **WHEN** wldn's state repository holds no runner's branch and ops runs `crew main fix switchboard-kit gate-word "<words>"`
+- **WHEN** wrnl's state repository holds no runner's branch and ops runs `crew main fix switchboard-kit gate-word "<words>"`
 - **THEN** it is refused, naming switchboard-kit and a bolt of one chore proposed first among the planned
 
 ### Requirement: The design agent's brief names each kept repository's checkout and folder as its host keeps them
@@ -271,10 +271,10 @@ A bolt whose verification is green SHALL land by one procedure, main-level ops's
 
 #### Scenario: Landing
 - **WHEN** swb-1's bolt, not marked to stay, reads proven
-- **THEN** crew's next raise of willdan's landings card posts the bolt's land to the runner, no agent running anything for it, and once the runner reports the bolt's base place landed, crew's read closes the bolt and the plan no longer holds it
+- **THEN** crew's next raise of wrenley's landings card posts the bolt's land to the runner, no agent running anything for it, and once the runner reports the bolt's base place landed, crew's read closes the bolt and the plan no longer holds it
 
 #### Scenario: Landing a bolt marked to stay
-- **WHEN** the user sends swb-1's bolt, marked to stay, ticked on willdan's landings card
+- **WHEN** the user sends swb-1's bolt, marked to stay, ticked on wrenley's landings card
 - **THEN** crew's next raise of the card posts the bolt's land to the runner, no agent running anything for it
 
 #### Scenario: No word from the planner
@@ -363,21 +363,21 @@ A stop SHALL be recorded on each bolt as a `bolt.leave` entry naming its head, t
 - **THEN** crew loads the teams file and its commands run as they would with one
 
 #### Scenario: A session's `partition` in the hosts file
-- **WHEN** a host's `~/.config/swancloud/herdr-hosts.json` gives wldn's session `wldn-2` a `partition`, a folder, an account or an ssh name the teams file does not give
+- **WHEN** a host's `~/.config/swancloud/herdr-hosts.json` gives wrnl's session `wrnl-2` a `partition`, a folder, an account or an ssh name the teams file does not give
 - **THEN** crew loads the teams file the same as with no hosts file, and reads nothing of it
 
 ### Requirement: Each drive's entry names its label, its repositories and where its main level runs
 Each drive's entry SHALL give:
-- its label (`wldn`, `madswan`, `agentplot`), which is its one name;
+- its label (`wrnl`, `madswan`, `agentplot`), which is its one name;
 - its blueprints repos, the first being the one its signals and elaboration go to by default;
 - its state repository (`state`, as `<owner>/<name>`);
 - the machine and session its main level runs in;
 - `folder`, the absolute folder of its herdr session on its machine;
 - `repos`, the repositories that folder keeps on its machine, each by its address, `<owner>/<name>`.
 
-#### Scenario: clients/willdan
-- **WHEN** `teams.json` lists the drive `wldn` with willdan-blueprints and `WilldanGroup/crew-state`, running on chuck-herdr-alpha in `wldn-2`, its folder `/workspace` and its `repos` naming willdan-blueprints, and `hosts` names chuck-herdr-alpha
-- **THEN** `crew main up wldn` starts its main level in `wldn-2` on chuck-herdr-alpha, in `/workspace/willdan-blueprints/main`, and wldn's plan is read from `wldn/main` of `WilldanGroup/crew-state`
+#### Scenario: clients/wrenley
+- **WHEN** `teams.json` lists the drive `wrnl` with wrenley-blueprints and `WrenleyGroup/crew-state`, running on chuck-herdr-alpha in `wrnl-2`, its folder `/workspace` and its `repos` naming wrenley-blueprints, and `hosts` names chuck-herdr-alpha
+- **THEN** `crew main up wrnl` starts its main level in `wrnl-2` on chuck-herdr-alpha, in `/workspace/wrenley-blueprints/main`, and wrnl's plan is read from `wrnl/main` of `WrenleyGroup/crew-state`
 
 ### Requirement: Each drive's entry names the account and the running of each main-level role
 Each drive's entry SHALL also give:
@@ -385,8 +385,8 @@ Each drive's entry SHALL also give:
 - `runs`, naming each of the same five roles with how it runs, `standing` or `on-demand`.
 
 #### Scenario: An account left out
-- **WHEN** wldn's `accounts` names `design`, `planner`, `ops` and `operator`, and no `reviewer`
-- **THEN** crew refuses to load the teams file, naming wldn and the reviewer
+- **WHEN** wrnl's `accounts` names `design`, `planner`, `ops` and `operator`, and no `reviewer`
+- **THEN** crew refuses to load the teams file, naming wrnl and the reviewer
 
 #### Scenario: A role crew has no kind for
 - **WHEN** madswan's `runs` names `dispatcher`, leaves out `operator`, or gives `planner` the value `false`, `true` or `madswan`
@@ -403,8 +403,8 @@ A role its drive's `runs` names `standing` SHALL be kept running by crew, its ag
 Each drive's entry SHALL also give `review`, its batch setting, `after_changes` and `after_hours` (review-batches, "A batch spans the drive's bolts"). A `review` that lacks `after_changes` or `after_hours` or names another key, an `after_changes` that is no whole number of at least 1, and an `after_hours` that is no number above 0 SHALL each be an error naming the drive, the key and the teams file's writer as the fix, never a default.
 
 #### Scenario: A batch setting out of range
-- **WHEN** wldn's `review` gives `after_changes` 0, or `after_hours` 0
-- **THEN** crew refuses to load the teams file, naming wldn and the key, with its unit and range
+- **WHEN** wrnl's `review` gives `after_changes` 0, or `after_hours` 0
+- **THEN** crew refuses to load the teams file, naming wrnl and the key, with its unit and range
 
 ### Requirement: Every refusal of the teams file names its writer as the fix
 Every refusal of the file SHALL name as its fix the teams file's writer: crew's own module, `services.crew`, `crew drive set`, or the machine's configuration that writes the file. A host with no teams file SHALL be refused naming the same writers, and a file that is no JSON naming the file and why, each with nothing done. No refusal of the file SHALL name a module of another repository's as its fix.
@@ -425,8 +425,8 @@ Every refusal of the file SHALL name as its fix the teams file's writer: crew's 
 A drive's first blueprints repo SHALL be kept on its machine: among its `repos`, or named in `repositories` where its machine is the host the file is written on.
 
 #### Scenario: A blueprints repo its machine does not keep
-- **WHEN** wldn's `repos` does not list `WilldanGroup/willdan-blueprints`, and chuck-herdr-alpha's teams file does not name it in `repositories`
-- **THEN** crew refuses to load the teams file, naming wldn, chuck-herdr-alpha and the repository
+- **WHEN** wrnl's `repos` does not list `WrenleyGroup/wrenley-blueprints`, and chuck-herdr-alpha's teams file does not name it in `repositories`
+- **THEN** crew refuses to load the teams file, naming wrnl, chuck-herdr-alpha and the repository
 
 ### Requirement: A drive's entry that lacks a field crew requires is an error, never a default
 A drive whose entry lacks `state`, `folder`, `repos`, `accounts`, `review` or `runs` SHALL be an error naming the drive, the field and the teams file's writer as the fix, never a default.
@@ -451,12 +451,12 @@ A drive whose entry lacks `state`, `folder`, `repos`, `accounts`, `review` or `r
 Each of these SHALL be an error naming the drive, the field and the teams file's writer as the fix, never a default: a `folder` that is not absolute, a `repos` entry that is no `<owner>/<name>`, an `accounts` or a `runs` that leaves a role out or names another key, an account that is no name crew accepts, a `runs` role given anything but `standing` or `on-demand`, and two roles that run in one session and name two accounts, since a herdr session runs under one.
 
 #### Scenario: A relative folder
-- **WHEN** a drive's `folder` is `work/willdan`
+- **WHEN** a drive's `folder` is `work/wrenley`
 - **THEN** crew refuses to load the teams file, naming the drive and its `folder`
 
 #### Scenario: Two accounts in one session
-- **WHEN** wldn's design agent and ops run in `wldn-2`, and its `accounts` gives the design agent `willdan-alex` and ops `credits`
-- **THEN** crew refuses to load the teams file, naming wldn, `wldn-2` and both accounts
+- **WHEN** wrnl's design agent and ops run in `wrnl-2`, and its `accounts` gives the design agent `wrenley-alex` and ops `credits`
+- **THEN** crew refuses to load the teams file, naming wrnl, `wrnl-2` and both accounts
 
 ### Requirement: A drive's entry that names a former key is refused
 A drive's entry that names `flume`, or a `review` that names `every` or `hours`, SHALL be refused naming the drive and the key, saying the file names how each role runs under `runs` and the batch setting by `after_changes` and `after_hours`, with the teams file's writer as the fix, whatever else the entry gives. crew SHALL read no `flume`, `every` or `hours`, and SHALL name no stream for a role: a role that runs on demand runs in the stream its drive's label names.
@@ -466,15 +466,15 @@ A drive's entry that names `flume`, or a `review` that names `every` or `hours`,
 - **THEN** crew refuses to load it, naming madswan and `flume`, saying the file names how each role runs under `runs`, and naming the teams file's writer, and does nothing
 
 #### Scenario: A batch setting by its former names
-- **WHEN** the file is at version 6 and wldn's `review` gives `every` 5 and `hours` 4
-- **THEN** crew refuses to load it, naming wldn and `review.every`, saying the batch setting is `after_changes` and `after_hours`, and naming the teams file's writer, and does nothing
+- **WHEN** the file is at version 6 and wrnl's `review` gives `every` 5 and `hours` 4
+- **THEN** crew refuses to load it, naming wrnl and `review.every`, saying the batch setting is `after_changes` and `after_hours`, and naming the teams file's writer, and does nothing
 
 ### Requirement: The teams file names each host crew reaches by its ssh name and kind
 The file's `hosts` SHALL name each host crew reaches or reads, by the name `hostname -s` gives it, each giving exactly its `ssh` name and its `kind`, `darwin` or `nixos`. A file with no `hosts`, a drive whose `machine` it does not name, a host name crew does not accept, and an entry that lacks either key, gives another, or gives a `kind` that is neither SHALL be refused, naming the file, the host and the fix, with nothing done.
 
 #### Scenario: A machine the file gives no host for
-- **WHEN** wldn's `machine` is `chuck-herdr-alpha` and `hosts` names only `deneb`
-- **THEN** crew refuses to load the teams file, naming wldn, chuck-herdr-alpha and `hosts`
+- **WHEN** wrnl's `machine` is `chuck-herdr-alpha` and `hosts` names only `deneb`
+- **THEN** crew refuses to load the teams file, naming wrnl, chuck-herdr-alpha and `hosts`
 
 #### Scenario: No hosts
 - **WHEN** `teams.json` gives no `hosts`
@@ -500,7 +500,7 @@ crew SHALL read version 6 of the file alone. A file at any other version, versio
 - **THEN** crew refuses to load it, naming its version, that crew reads only version 6, and the teams file's writer, and does nothing
 
 #### Scenario: The box's file at version 2
-- **WHEN** `teams.json` is at version 2, its `partitions` and its `teams` as chuck-herdr-alpha's file holds them for wldn's teams
+- **WHEN** `teams.json` is at version 2, its `partitions` and its `teams` as chuck-herdr-alpha's file holds them for wrnl's teams
 - **THEN** crew refuses to load it, naming its version, that crew reads only version 6, and the teams file's writer, and does nothing
 
 #### Scenario: A version-5 file that lists teams
@@ -519,12 +519,12 @@ crew SHALL read version 6 of the file alone. A file at any other version, versio
 A drive's `roles.<role>` MAY name a `session` of the main level's machine where that role runs while it stands. crew SHALL check it against no list of sessions: herdr runs the session the file names.
 
 #### Scenario: The planner in a session of its own
-- **WHEN** wldn's entry names `roles.planner.session` as `wldn-1`
-- **THEN** `wldn-planner` runs in `wldn-1` and its other main-level roles in the main level's session
+- **WHEN** wrnl's entry names `roles.planner.session` as `wrnl-1`
+- **THEN** `wrnl-planner` runs in `wrnl-1` and its other main-level roles in the main level's session
 
 #### Scenario: A session of another drive
-- **WHEN** wldn's `roles.planner.session` names `madswan`, another drive's session
-- **THEN** crew loads the teams file, and `wldn-planner` runs in the session `madswan` on chuck-herdr-alpha, as the file names it
+- **WHEN** wrnl's `roles.planner.session` names `madswan`, another drive's session
+- **THEN** crew loads the teams file, and `wrnl-planner` runs in the session `madswan` on chuck-herdr-alpha, as the file names it
 
 ### Requirement: A host's kept repositories are named in the teams file with their folder and checkout
 The host's kept repositories, where the file names them, SHALL be its `repositories`. That is an object keyed by each repository's address, `<owner>/<name>`, each giving exactly its `dir`, the folder crew names as the kit's, and its `checkout`, the working tree crew names as the kit's checkout, each an absolute path. crew SHALL check every entry when it loads the file, before any is used. A file with no `repositories` SHALL load, naming no repository.
@@ -548,15 +548,15 @@ Where a host keeps a repository SHALL be read from the file alone: the `reposito
 - **THEN** crew loads it, and names crew's folder on mac-studio `/w/madswan/crew` and its checkout `/w/madswan/crew/main`
 
 #### Scenario: A repository no drive of the host lists
-- **WHEN** mac-studio's teams file names no `WilldanGroup/atlas-kit` in `repositories`, and no drive whose machine is mac-studio lists it in `repos`
+- **WHEN** mac-studio's teams file names no `WrenleyGroup/atlas-kit` in `repositories`, and no drive whose machine is mac-studio lists it in `repos`
 - **THEN** mac-studio keeps no atlas-kit, whatever folder on it holds one
 
 ### Requirement: The teams file names the consoles its host opens
 The file's `consoles` MAY name, for the host it is written on, each drive whose console that host opens, by its label, with the absolute folder the console's tabs open in. A label the file lists no drive by and a folder that is not absolute SHALL be refused, naming the file and the fix. A file with no `consoles` SHALL load, naming no console.
 
 #### Scenario: The consoles of the host
-- **WHEN** deneb's teams file gives `consoles` naming `wldn` with `/Users/chuck/Code/clients/github_willdan` and `agentplot` with `/Users/chuck/Code/github_agentplot`
-- **THEN** crew loads it, and deneb opens the consoles of wldn and agentplot
+- **WHEN** deneb's teams file gives `consoles` naming `wrnl` with `/Users/chuck/Code/clients/github_wrenley` and `agentplot` with `/Users/chuck/Code/github_agentplot`
+- **THEN** crew loads it, and deneb opens the consoles of wrnl and agentplot
 
 #### Scenario: A console of no drive
 - **WHEN** `consoles` names `swancloud`, and the file lists no drive `swancloud`
@@ -566,8 +566,8 @@ The file's `consoles` MAY name, for the host it is written on, each drive whose 
 `crew main up <label>` SHALL open a herdr workspace named `<label>` in the main level's session. It SHALL hold a `design` tab with the design agent, a `planner` tab with the planner, an `ops` tab with the main-level ops and an `operator` tab with the drive's operator, each only while it stands, and start each, and nothing else.
 
 #### Scenario: The main level comes up
-- **WHEN** `crew main up wldn` runs and wldn's `runs` names every role `standing`
-- **THEN** `wldn-design`, `wldn-planner`, `wldn-ops` and `wldn-operator` start in the `wldn` workspace, each is greeted once it is up, and no dispatcher starts on any host
+- **WHEN** `crew main up wrnl` runs and wrnl's `runs` names every role `standing`
+- **THEN** `wrnl-design`, `wrnl-planner`, `wrnl-ops` and `wrnl-operator` start in the `wrnl` workspace, each is greeted once it is up, and no dispatcher starts on any host
 
 ### Requirement: A role that runs as its kind gets no tab, no start and no revive
 A role its drive's `runs` names `on-demand`, which runs as its kind, SHALL get no tab and no start: `crew main up` SHALL instead write its role record to match the teams file, and SHALL end a standing agent of it still running once that agent is not working, leaving one working and saying so. `crew revive` SHALL bring back no role its drive runs as its kind.
@@ -588,16 +588,16 @@ Every agent crew starts, the main level's standing roles, SHALL be greeted once 
 - **THEN** each of its standing agents starts and is greeted, and picks up its role from the rail and the bolts without the user or the operator telling it to
 
 #### Scenario: Brought up again while it is up
-- **WHEN** `crew main up wldn` runs while its agents are up
+- **WHEN** `crew main up wrnl` runs while its agents are up
 - **THEN** none is started and none is greeted
 
 #### Scenario: Revived after a restart
-- **WHEN** a host restarts, `wldn-design`'s pane comes back with no agent in it, and `crew revive` runs there
-- **THEN** `wldn-design` is brought back and greeted once, and no agent that came back by itself is greeted
+- **WHEN** a host restarts, `wrnl-design`'s pane comes back with no agent in it, and `crew revive` runs there
+- **THEN** `wrnl-design` is brought back and greeted once, and no agent that came back by itself is greeted
 
 #### Scenario: An agent waiting on a question
-- **WHEN** `crew main up wldn` starts `wldn-planner` stopped on a question in its pane
-- **THEN** the design agent and ops are greeted without waiting on it, the command says `wldn-planner` waits on a question and will be greeted once it is answered, and it is greeted once, after the answer
+- **WHEN** `crew main up wrnl` starts `wrnl-planner` stopped on a question in its pane
+- **THEN** the design agent and ops are greeted without waiting on it, the command says `wrnl-planner` waits on a question and will be greeted once it is answered, and it is greeted once, after the answer
 
 #### Scenario: An agent that never settles
 - **WHEN** an agent `crew main up` started is still not ready to greet when crew stops waiting for it
@@ -777,53 +777,53 @@ Corrections to a unit whose construct is still running SHALL be held and propose
 `crew tell <agent> "<text>"` SHALL prompt any agent crew starts, by its name alone, in the host and session where it runs. An agent that is not up SHALL be reported and the command SHALL fail, with nothing sent. An agent waiting on a question in its pane SHALL be reported the same way, naming the wait, and nothing SHALL be typed into the question: a tell is delivered as a prompt the agent receives, never as text that lands in a dialog and is lost.
 
 #### Scenario: The planner asks the design agent
-- **WHEN** `wldn-planner` on the box runs `crew tell wldn-design "<question>"`
-- **THEN** the design agent in `wldn-2` receives the question
+- **WHEN** `wrnl-planner` on the box runs `crew tell wrnl-design "<question>"`
+- **THEN** the design agent in `wrnl-2` receives the question
 
 #### Scenario: The agent is waiting on a question
-- **WHEN** `crew tell wldn-ops "<text>"` runs while wldn-ops has a question open in its pane
-- **THEN** the command fails, says wldn-ops is waiting on a question in its pane, and nothing is typed there; the sender tells it again once the question is answered
+- **WHEN** `crew tell wrnl-ops "<text>"` runs while wrnl-ops has a question open in its pane
+- **THEN** the command fails, says wrnl-ops is waiting on a question in its pane, and nothing is typed there; the sender tells it again once the question is answered
 
 #### Scenario: The question is answered
-- **WHEN** the user answers or dismisses wldn-ops' question, and `crew tell wldn-ops "<text>"` runs again
-- **THEN** wldn-ops receives the text as a prompt
+- **WHEN** the user answers or dismisses wrnl-ops' question, and `crew tell wrnl-ops "<text>"` runs again
+- **THEN** wrnl-ops receives the text as a prompt
 
 #### Scenario: A pane crew cannot find
-- **WHEN** herdr on the agent's host lists no agent named wldn-planner in its session
-- **THEN** `crew tell wldn-planner "<text>"` fails saying it is not up, and nothing is sent
+- **WHEN** herdr on the agent's host lists no agent named wrnl-planner in its session
+- **THEN** `crew tell wrnl-planner "<text>"` fails saying it is not up, and nothing is sent
 
 ### Requirement: An agent waits on a question while a question it opened has no answer
 An agent is waiting on a question when herdr reports it blocked, or when it has opened a question or a plan for the user's answer in Claude Code and that call has no answer yet in its session, however the dialog looks on screen. crew's greetings and notices SHALL be delivered on the same terms as a tell.
 
 #### Scenario: A question herdr does not see
-- **WHEN** wldn-ops has a question open in its pane that herdr reports as idle, and `crew tell wldn-ops "<text>"` runs
+- **WHEN** wrnl-ops has a question open in its pane that herdr reports as idle, and `crew tell wrnl-ops "<text>"` runs
 - **THEN** the command fails the same way, and nothing is typed there
 
 #### Scenario: An agent greeted while it waits on a question
-- **WHEN** crew greets `wldn-ops` while it has a question open which herdr reports as idle
+- **WHEN** crew greets `wrnl-ops` while it has a question open which herdr reports as idle
 - **THEN** the greeting waits until the question is answered, as it does for one herdr reports blocked, and is then sent once
 
 ### Requirement: A tell reads the agent's session from herdr or from crew's record
 The agent's session is the one herdr names for its pane, or, when herdr names none, the newest session crew recorded of that agent starting in that pane. When neither names a session, herdr's reading of the pane alone SHALL guard the tell, and a missing session SHALL NOT refuse it.
 
 #### Scenario: A main-level agent herdr names no session for
-- **WHEN** wldn-planner sits idle in `wldn-2` after herdr's own restore resumed its pane, herdr names no Claude session for that pane, and the design agent runs `crew tell wldn-planner "<text>"`
-- **THEN** wldn-planner receives the text as a prompt, marked with who sent it
+- **WHEN** wrnl-planner sits idle in `wrnl-2` after herdr's own restore resumed its pane, herdr names no Claude session for that pane, and the design agent runs `crew tell wrnl-planner "<text>"`
+- **THEN** wrnl-planner receives the text as a prompt, marked with who sent it
 
 #### Scenario: A question open in a pane herdr names no session for
-- **WHEN** herdr names no Claude session for wldn-planner's pane and reports it idle, crew's record names the session that last started in that pane, that session has a question open, and `crew tell wldn-planner "<text>"` runs
-- **THEN** the command fails, says wldn-planner is waiting on a question in its pane, and nothing is typed there
+- **WHEN** herdr names no Claude session for wrnl-planner's pane and reports it idle, crew's record names the session that last started in that pane, that session has a question open, and `crew tell wrnl-planner "<text>"` runs
+- **THEN** the command fails, says wrnl-planner is waiting on a question in its pane, and nothing is typed there
 
 #### Scenario: Neither herdr nor crew names a session
-- **WHEN** herdr names no Claude session for wldn-planner's pane and crew holds no record of a session of wldn-planner starting in that pane
-- **THEN** `crew tell wldn-planner "<text>"` is typed unless herdr reports the agent blocked, and herdr's own refusal of a blocked agent at the moment of typing still fails it with nothing typed
+- **WHEN** herdr names no Claude session for wrnl-planner's pane and crew holds no record of a session of wrnl-planner starting in that pane
+- **THEN** `crew tell wrnl-planner "<text>"` is typed unless herdr reports the agent blocked, and herdr's own refusal of a blocked agent at the moment of typing still fails it with nothing typed
 
 ### Requirement: A tell crew cannot guard is refused, naming what crew could not read
 When crew cannot read whether the agent is waiting on a question, it SHALL refuse the tell as it does one to an agent waiting on a question, naming what it could not read, and type nothing.
 
 #### Scenario: crew cannot read whether a question is open
-- **WHEN** wldn-ops opened a question and crew cannot read its session to learn whether it has been answered
-- **THEN** `crew tell wldn-ops "<text>"` fails naming what it could not read, and nothing is typed there
+- **WHEN** wrnl-ops opened a question and crew cannot read its session to learn whether it has been answered
+- **THEN** `crew tell wrnl-ops "<text>"` fails naming what it could not read, and nothing is typed there
 
 ### Requirement: A tell to a role that runs as its kind is written as an ask of the role
 A tell to a role its drive runs as its kind, `<label>-<role>`, whose standing agent is not up, SHALL NOT fail for it: it SHALL be written as an ask of the role, from the sender, `crew` for crew's own notice, carrying the text, and the command SHALL say it asked the role and type nothing. A standing agent of that role still up SHALL be told as today.
@@ -857,7 +857,7 @@ Where the bolt's row names no landing fix of Flume's: for a check that failed, o
 `crew main status <label>` SHALL say `standing`, the word its drive's `runs` names it by, of each standing main-level role it lists, beside its agent's pane, session and status, `not up` where none runs.
 
 #### Scenario: A standing role
-- **WHEN** wldn's `runs` names its design agent `standing`, its agent is idle, and `crew main status wldn` runs
+- **WHEN** wrnl's `runs` names its design agent `standing`, its agent is idle, and `crew main status wrnl` runs
 - **THEN** the design agent's line gives its pane and session and says `standing` and `idle`
 
 ### Requirement: A decision record holds only how a tool is built or behaves
@@ -973,8 +973,8 @@ A line of `crew ops offer`'s steps file with `before` among its when words SHALL
 - **THEN** `boomdrive-ops` starts with `BOOM_DRIVE=local`
 
 #### Scenario: No runner on the machine carries the drive
-- **WHEN** wldn's main level runs on chuck-herdr-alpha, the state repository holds `wldn/runner/mac-studio` and no `wldn/runner/chuck-herdr-alpha`, and `crew-role wldn operator` runs on chuck-herdr-alpha
-- **THEN** `wldn-operator` starts with `BOOM_DRIVE=local`, and mac-studio's runner is not read for it
+- **WHEN** wrnl's main level runs on chuck-herdr-alpha, the state repository holds `wrnl/runner/mac-studio` and no `wrnl/runner/chuck-herdr-alpha`, and `crew-role wrnl operator` runs on chuck-herdr-alpha
+- **THEN** `wrnl-operator` starts with `BOOM_DRIVE=local`, and mac-studio's runner is not read for it
 
 #### Scenario: A resumed role
 - **WHEN** `boomdrive/runner/deneb`'s `drive.rec` reports `Target: 32eaa027-ca86-8bc8-aaa8-f77481c0a7c1`, and `crew-role boomdrive planner resume` runs on deneb

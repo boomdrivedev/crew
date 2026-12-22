@@ -10,7 +10,7 @@
 - **THEN** it is refused as a key with no row, and no session is started
 
 #### Scenario: A batch's session on another host
-- **WHEN** a conductor on the box runs `crew card session batch/3 --label wldn`, and the partition's main level is on mac-studio
+- **WHEN** a conductor on the box runs `crew card session batch/3 --label wrnl`, and the partition's main level is on mac-studio
 - **THEN** it is refused, naming mac-studio, and no session is started
 
 #### Scenario: A unit's change crew cannot read

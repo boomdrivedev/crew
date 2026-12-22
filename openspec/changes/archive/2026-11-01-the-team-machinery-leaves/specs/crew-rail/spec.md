@@ -52,7 +52,7 @@ Each open proposal on the flywheel's branch SHALL be a row under proposals. The 
 
 #### Scenario: An open proposal
 - **WHEN** proposal 3 is open and touches a bolt in flight
-- **THEN** its row names no agreement it needs and carries `crew plan proposed 3 --label wldn`, `crew plan proposed 3 --label wldn --open` and `crew plan approve 3 --label wldn`
+- **THEN** its row names no agreement it needs and carries `crew plan proposed 3 --label wrnl`, `crew plan proposed 3 --label wrnl --open` and `crew plan approve 3 --label wrnl`
 
 #### Scenario: Approved
 - **WHEN** proposal 3 is approved

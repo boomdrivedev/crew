@@ -205,10 +205,10 @@ class TestBrief:
         git for it."""
         import crew
         from test_teams import BOX, HOSTS, STANDING, every, loaded
-        part = {"state": "WilldanGroup/crew-state", "review": {"after_changes": 5, "after_hours": 4}, "runs": STANDING}
+        part = {"state": "WrenleyGroup/crew-state", "review": {"after_changes": 5, "after_hours": 4}, "runs": STANDING}
         teams = {"version": 6, "hosts": HOSTS, "drives": [
-            dict(part, label="wldn", blueprints=["WilldanGroup/willdan-blueprints"], machine=BOX, session="wldn-3",
-                 folder="/box/willdan", repos=["WilldanGroup/willdan-blueprints", "agentplot/sluice"], accounts=every("ia"))]}
+            dict(part, label="wrnl", blueprints=["WrenleyGroup/wrenley-blueprints"], machine=BOX, session="wrnl-3",
+                 folder="/box/wrenley", repos=["WrenleyGroup/wrenley-blueprints", "agentplot/sluice"], accounts=every("ia"))]}
         fleet = loaded(tmp_path, monkeypatch, teams)
         monkeypatch.setattr(crew, "this_host", lambda: BOX)
         monkeypatch.setattr(plan, "kits_read", lambda fleet, label, fresh=True: ["agentplot/sluice"])
@@ -219,10 +219,10 @@ class TestBrief:
             return [(k["name"], {"name": k["name"]}) for k in kept]
         monkeypatch.setattr(plan, "boom_kits_read", read)
         for role in ("planner", "main-ops", "operator", "reviewer"):
-            assert "BOOM_KITS" not in crew.main_tokens(fleet, crew.drive_of(fleet, "wldn"), role, "")
+            assert "BOOM_KITS" not in crew.main_tokens(fleet, crew.drive_of(fleet, "wrnl"), role, "")
         assert asked == []
-        tok = crew.main_tokens(fleet, crew.drive_of(fleet, "wldn"), "design", "")
+        tok = crew.main_tokens(fleet, crew.drive_of(fleet, "wrnl"), "design", "")
         assert tok["BOOM_KITS"] == "`sluice` (Boom's repository `sluice`); every other keeps its decision records in `docs/adr/`"
-        assert asked == [("wldn", ["sluice"])]
+        assert asked == [("wrnl", ["sluice"])]
         roles = pathlib.Path(plan.__file__).resolve().parents[1] / "roles"
         assert [f.stem for f in sorted(roles.glob("*.md")) if "{{BOOM_KITS}}" in f.read_text()] in ([], ["design"])

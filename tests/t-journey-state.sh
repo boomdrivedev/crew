@@ -16,13 +16,13 @@
 . "${TESTS:?run crew tests through tests/run, which puts stub herdr, ssh and claude first}/lib.sh" || exit 2
 world
 box=chuck-herdr-alpha
-wb=$(blueprints WilldanGroup/willdan-blueprints); ws=$(remote WilldanGroup/crew-state)
-kit chuck-herdr-alpha willdan switchboard-kit >/dev/null
+wb=$(blueprints WrenleyGroup/wrenley-blueprints); ws=$(remote WrenleyGroup/crew-state)
+kit chuck-herdr-alpha wrenley switchboard-kit >/dev/null
 day=$(date -u +%F)
-emit() { local h=$1; shift; as "$h" python3 "$CREW/plugin/lib/record.py" emit --label wldn "$@"; }
+emit() { local h=$1; shift; as "$h" python3 "$CREW/plugin/lib/record.py" emit --label wrnl "$@"; }
 # onbranch <host>: the ids that host's file of the day holds on the branch
-onbranch() { git --git-dir "$ws" show "wldn/main:runs/$1/$day.rec" 2>/dev/null | sed -n 's/^Id: //p'; }
-commits() { git --git-dir "$ws" rev-list --count wldn/main; }
+onbranch() { git --git-dir "$ws" show "wrnl/main:runs/$1/$day.rec" 2>/dev/null | sed -n 's/^Id: //p'; }
+commits() { git --git-dir "$ws" rev-list --count wrnl/main; }
 acts() { awk '{print $3}' <<<"$1" | tr '\n' ' '; }
 
 expect_fail "install the recutils package" env PATH="$(path_without recsel)" bash -c "$(declare -f as crew home_of); $(declare -p CREW T); HOST=$HOST crew bolts"
@@ -30,14 +30,14 @@ has "$out" "recsel is not on PATH"
 ok "a plan command names recutils when recsel is missing"
 
 st=$(home_of mac-studio)/.local/state/crew; mkdir -p "$st"; chmod 555 "$st"
-out=$(crew state init wldn 2>"$T/err") || fail "state init failed when its record could not be written"
+out=$(crew state init wrnl 2>"$T/err") || fail "state init failed when its record could not be written"
 chmod 755 "$st"
-eq "$out" "wldn/main of WilldanGroup/crew-state $(git --git-dir "$ws" rev-parse --short wldn/main): started an empty plan; added moves.rec with 0 moves of WilldanGroup/willdan-blueprints at $(git --git-dir "$wb" rev-parse --short main)"
-eq "$(grep -c "crew: the run record at $st/wldn/runs/mac-studio/.* could not be written" "$T/err") $(wc -l < "$T/err" | tr -d ' ')" "2 2"
-eq "$(git --git-dir "$ws" ls-tree --name-only wldn/main)" $'moves.rec\nplan.rec\nproposals.rec\nruns'
-eq "$(git --git-dir "$ws" show wldn/main:plan.rec | grep '^%allowed: Bolt ')" "%allowed: Bolt Repo Goal Source Path Stays"
-[[ $(git --git-dir "$ws" show wldn/main:proposals.rec) != *Agreed* ]] || fail "a new branch's proposals allow Agreed"
-expect_ok crew state init wldn; has "$out" "nothing to do"
+eq "$out" "wrnl/main of WrenleyGroup/crew-state $(git --git-dir "$ws" rev-parse --short wrnl/main): started an empty plan; added moves.rec with 0 moves of WrenleyGroup/wrenley-blueprints at $(git --git-dir "$wb" rev-parse --short main)"
+eq "$(grep -c "crew: the run record at $st/wrnl/runs/mac-studio/.* could not be written" "$T/err") $(wc -l < "$T/err" | tr -d ' ')" "2 2"
+eq "$(git --git-dir "$ws" ls-tree --name-only wrnl/main)" $'moves.rec\nplan.rec\nproposals.rec\nruns'
+eq "$(git --git-dir "$ws" show wrnl/main:plan.rec | grep '^%allowed: Bolt ')" "%allowed: Bolt Repo Goal Source Path Stays"
+[[ $(git --git-dir "$ws" show wrnl/main:proposals.rec) != *Agreed* ]] || fail "a new branch's proposals allow Agreed"
+expect_ok crew state init wrnl; has "$out" "nothing to do"
 eq "$(commits)" "2"
 ok "a new drive gets an empty plan, moves and proposals, allowing no bolt's team or proposal's agreement, a record that can't be written is said once an entry and changes nothing else, and a second run writes nothing"
 
@@ -94,22 +94,22 @@ has "$out" "added moves.rec"; lacks "$out" "started an empty plan"
 git --git-dir "$as" merge-base madswan/main swancloud/main >/dev/null 2>&1 && fail "madswan's and swancloud's branches share history"
 ok "state init adopts a drive's first old plan with its history, joins another naming where it came from, copies its moves, finishes a stopped run, and keeps two drives' branches apart"
 
-export CREW_LABEL=wldn
+export CREW_LABEL=wrnl
 crew bolt new tenants "Tenants." --repo switchboard-kit >/dev/null
-rec=$(home_of mac-studio)/.local/state/crew/wldn/runs/mac-studio/$day.rec
-eid=$(git --git-dir "$ws" log -1 --format='%(trailers:key=Crew-Entry,valueonly)' wldn/main | sed '/^$/d')
-eq "$(git --git-dir "$ws" log -1 --format=%s wldn/main)" "plan(tenants): add the bolt ($me@mac-studio)"
-eq "$(git --git-dir "$ws" diff-tree --no-commit-id --name-only -r wldn/main)" $'plan.rec\nruns/mac-studio/'"$day.rec"
-git --git-dir "$ws" show "wldn/main:runs/mac-studio/$day.rec" > "$T/carried.rec"
+rec=$(home_of mac-studio)/.local/state/crew/wrnl/runs/mac-studio/$day.rec
+eid=$(git --git-dir "$ws" log -1 --format='%(trailers:key=Crew-Entry,valueonly)' wrnl/main | sed '/^$/d')
+eq "$(git --git-dir "$ws" log -1 --format=%s wrnl/main)" "plan(tenants): add the bolt ($me@mac-studio)"
+eq "$(git --git-dir "$ws" diff-tree --no-commit-id --name-only -r wrnl/main)" $'plan.rec\nruns/mac-studio/'"$day.rec"
+git --git-dir "$ws" show "wrnl/main:runs/mac-studio/$day.rec" > "$T/carried.rec"
 eq "$(recsel -t Entry -e "Id = '$eid'" -P Act,On "$T/carried.rec")" $'bolt.new\nbolt/tenants'
 eq "$(recsel -t Entry -e "Id = '$eid' && #Commit" -c "$T/carried.rec")" "0"
 eq "$(recsel -t Entry -e "Id = '$eid'" -P Act,On "$rec")" $'bolt.new\nbolt/tenants'
 ok "a plan write's one commit changes the plan and its host's day file, carrying its entry, which its trailer names, which names no commit and which the host's file holds"
 n=$(commits)
-tell=$(emit mac-studio --act tell --on agent/wldn-planner --field Chars=5)
+tell=$(emit mac-studio --act tell --on agent/wrnl-planner --field Chars=5)
 has "$(onbranch mac-studio)" "$tell"; eq "$(commits)" "$((n + 1))"
-eq "$(git --git-dir "$ws" diff-tree --no-commit-id --name-only -r wldn/main)" "runs/mac-studio/$day.rec"
-eq "$(git --git-dir "$ws" log -1 --format='%s%n%(trailers:key=Crew-Entry,valueonly)' wldn/main | sed '/^$/d')" "runs(mac-studio): tell agent/wldn-planner ($me@mac-studio)"$'\n'"$tell"
+eq "$(git --git-dir "$ws" diff-tree --no-commit-id --name-only -r wrnl/main)" "runs/mac-studio/$day.rec"
+eq "$(git --git-dir "$ws" log -1 --format='%s%n%(trailers:key=Crew-Entry,valueonly)' wrnl/main | sed '/^$/d')" "runs(mac-studio): tell agent/wrnl-planner ($me@mac-studio)"$'\n'"$tell"
 ok "an entry is on the branch when the command that wrote it returns, in a commit of its own changing its day's file alone and naming it"
 
 # The state repository refuses a push of the run record while refuse-runs is there, as GitHub out of reach would.
@@ -124,44 +124,44 @@ exit 0
 HOOK
 chmod +x "$ws/hooks/pre-receive"; touch "$T/refuse-runs"
 n=$(commits)
-missed=$(emit mac-studio --act tell --on agent/wldn-planner --field Chars=7 2>"$T/err") || fail "a tell's entry failed when it could not be pushed"
+missed=$(emit mac-studio --act tell --on agent/wrnl-planner --field Chars=7 2>"$T/err") || fail "a tell's entry failed when it could not be pushed"
 [[ -n $missed ]] || fail "the tell recorded no entry"
-eq "$(grep -c "^crew: entry $missed did not reach wldn/main of WilldanGroup/crew-state: .*github.com could not be reached.*; mac-studio keeps it and pushes it with its next entry\$" "$T/err") $(wc -l < "$T/err" | tr -d ' ')" "1 1"
+eq "$(grep -c "^crew: entry $missed did not reach wrnl/main of WrenleyGroup/crew-state: .*github.com could not be reached.*; mac-studio keeps it and pushes it with its next entry\$" "$T/err") $(wc -l < "$T/err" | tr -d ' ')" "1 1"
 eq "$(commits)" "$n"; lacks "$(onbranch mac-studio)" "$missed"; has "$(cat "$rec")" "Id: $missed"
 rm "$T/refuse-runs"
 expect_ok crew bolt new billing "Billing." --repo switchboard-kit
 lacks "$out" "did not reach"
 eq "$(commits)" "$((n + 2))"
-write=$(git --git-dir "$ws" log -1 --format='%(trailers:key=Crew-Entry,valueonly)' wldn/main~1 | sed '/^$/d')
-eq "$(git --git-dir "$ws" diff-tree --no-commit-id --name-only -r wldn/main~1)" $'plan.rec\nruns/mac-studio/'"$day.rec"
-has "$(git --git-dir "$ws" show "wldn/main~1:runs/mac-studio/$day.rec")" "Id: $write"
-lacks "$(git --git-dir "$ws" show "wldn/main~1:runs/mac-studio/$day.rec")" "Id: $missed"
-eq "$(git --git-dir "$ws" log -1 --format='%s%n%(trailers:key=Crew-Entry,valueonly)' wldn/main | sed '/^$/d')" "runs(mac-studio): tell agent/wldn-planner ($me@mac-studio)"$'\n'"$missed"
-eq "$(git --git-dir "$ws" diff-tree --no-commit-id --name-only -r wldn/main)" "runs/mac-studio/$day.rec"
+write=$(git --git-dir "$ws" log -1 --format='%(trailers:key=Crew-Entry,valueonly)' wrnl/main~1 | sed '/^$/d')
+eq "$(git --git-dir "$ws" diff-tree --no-commit-id --name-only -r wrnl/main~1)" $'plan.rec\nruns/mac-studio/'"$day.rec"
+has "$(git --git-dir "$ws" show "wrnl/main~1:runs/mac-studio/$day.rec")" "Id: $write"
+lacks "$(git --git-dir "$ws" show "wrnl/main~1:runs/mac-studio/$day.rec")" "Id: $missed"
+eq "$(git --git-dir "$ws" log -1 --format='%s%n%(trailers:key=Crew-Entry,valueonly)' wrnl/main | sed '/^$/d')" "runs(mac-studio): tell agent/wrnl-planner ($me@mac-studio)"$'\n'"$missed"
+eq "$(git --git-dir "$ws" diff-tree --no-commit-id --name-only -r wrnl/main)" "runs/mac-studio/$day.rec"
 eq "$(onbranch mac-studio | grep -c -x -e "$missed" -e "$write")" "2"
-eq "$(git --git-dir "$ws" log --format=%B wldn/main | grep -c -x -e "Crew-Entry: $missed" -e "Crew-Entry: $write")" "2"
+eq "$(git --git-dir "$ws" log --format=%B wrnl/main | grep -c -x -e "Crew-Entry: $missed" -e "Crew-Entry: $write")" "2"
 ok "an entry whose push is refused is said once; the host's next plan write lands with its own entry and not the kept one, which follows as a commit of its own, nothing pushed twice"
 
 touch "$T/refuse-runs"
-left=$(emit mac-studio --act tell --on agent/wldn-planner --field Chars=9 2>/dev/null)
+left=$(emit mac-studio --act tell --on agent/wrnl-planner --field Chars=9 2>/dev/null)
 rm "$T/refuse-runs"
 lacks "$(onbranch mac-studio)" "$left"
-expect_ok crew events --push; eq "$out" "wldn/main: pushed 1 of mac-studio's entries"
+expect_ok crew events --push; eq "$out" "wrnl/main: pushed 1 of mac-studio's entries"
 has "$(onbranch mac-studio)" "$left"
-expect_ok crew events --push; eq "$out" "wldn/main: nothing of mac-studio's run record left to push"
+expect_ok crew events --push; eq "$out" "wrnl/main: nothing of mac-studio's run record left to push"
 ok "crew events --push pushes what a refused push left in the host's record, then says nothing is left"
 
 crew unit add a "Unit a." --bolt tenants >/dev/null
 before=$(grep -c '^Act: unit.drop$' "$rec" || true)
 crew unit drop a "Gone." >/dev/null
-expect_fail "no unit a in the plans of wldn" crew unit drop a "Gone again."
+expect_fail "no unit a in the plans of wrnl" crew unit drop a "Gone again."
 eq "$(grep -c '^Act: unit.drop$' "$rec")" "$((before + 2))"
 eq "$(recsel -t Entry -e "Act = 'unit.drop' && Refused != ''" -P On "$rec")" "unit/a"
 n=$(grep -c '^Id:' "$rec"); crew bolts >/dev/null; eq "$(grep -c '^Id:' "$rec")" "$n"
-p=$(as $box herdr --session wldn-3 workspace create --cwd / --label wldn | jq -r .result.root_pane.pane_id)
-as $box herdr --session wldn-3 stub agent "$p" wldn-planner
-CREW_AGENT=wldn-planner emit $box --act test.agent >/dev/null
-has "$(cat "$(home_of $box)"/.local/state/crew/wldn/runs/$box/$day.rec)" "Session: $box:sid-${p//:/-}"
+p=$(as $box herdr --session wrnl-3 workspace create --cwd / --label wrnl | jq -r .result.root_pane.pane_id)
+as $box herdr --session wrnl-3 stub agent "$p" wrnl-planner
+CREW_AGENT=wrnl-planner emit $box --act test.agent >/dev/null
+has "$(cat "$(home_of $box)"/.local/state/crew/wrnl/runs/$box/$day.rec)" "Session: $box:sid-${p//:/-}"
 ok "a refused write is one entry and a read none, and an agent's entry names its session as herdr has it"
 
 emit $box --act unit.add --on unit/x --on queue/switchboard-kit --why "plan(queue): add x" >/dev/null
@@ -178,17 +178,17 @@ lacks "$(calls)" " ssh "
 ok "crew events and crew trace read the branch alone: a host that does not answer hides none of what it pushed, and no host is asked"
 
 carried=$(onbranch $box)
-mv "$(home_of $box)/.local/state/crew/wldn" "$T/box-record-lost"
+mv "$(home_of $box)/.local/state/crew/wrnl" "$T/box-record-lost"
 emit $box --act unit.add --on unit/y --on queue/switchboard-kit --why "plan(queue): add y" >/dev/null
 HOST=$box expect_ok crew events --push
 eq "$(onbranch $box | wc -l | tr -d ' ')" "$(( $(wc -w <<<"$carried") + 1 ))"
 ok "a host that lost its run record after pushing it keeps its entries on the branch, and adds new ones beside them"
 
-# The follow, with no follower on mac-studio, fetches wldn's branch at its start and on its own clock, which the test
+# The follow, with no follower on mac-studio, fetches wrnl's branch at its start and on its own clock, which the test
 # sets past the test's length so only its signal moves it (tests.8); a shim on git counts its fetches of the branch.
-cache=$(home_of mac-studio)/.cache/crew/git/WilldanGroup/crew-state.git
+cache=$(home_of mac-studio)/.cache/crew/git/WrenleyGroup/crew-state.git
 rm -f "$cache/FETCH_HEAD"; : > "$CREW_TEST_LOG"; : > "$T/fetches"; mkdir -p "$T/shim"
-printf '#!/usr/bin/env bash\nif [[ " $* " == *" fetch "*refs/crew/wldn/main* ]]; then echo fetch >> %q; fi\nexec %q "$@"\n' \
+printf '#!/usr/bin/env bash\nif [[ " $* " == *" fetch "*refs/crew/wrnl/main* ]]; then echo fetch >> %q; fi\nexec %q "$@"\n' \
   "$T/fetches" "$(command -v git)" > "$T/shim/git"; chmod +x "$T/shim/git"
 fetches() { wc -l < "$T/fetches" | tr -d ' '; }
 ( export CREW_TEST_HOST=mac-studio HOME=$(home_of mac-studio) CREW_TEST_PERIOD=3600 PATH="$T/shim:$PATH"
@@ -213,11 +213,11 @@ ok "crew events --follow prints an entry another host pushes once it is told to 
 # commit; once the entry is gone nothing is left to push.
 printf 'Id: 20991231T235959Z-mac-studio-1-1\nAt: 2099-12-31T23:59:59Z\n\n' >> "$rec"
 crew bolt new portals "Portals." --repo switchboard-kit >/dev/null 2>"$T/err" || fail "a write failed for an entry cut short in the host's file"
-has "$(cat "$T/err")" "crew: nothing reached wldn/main of WilldanGroup/crew-state: runs/mac-studio/$day.rec fails recfix --check"
-has "$(git --git-dir "$ws" show wldn/main:plan.rec)" "Bolt: portals"
-eq "$(git --git-dir "$ws" log -1 --format=%s wldn/main)" "plan(portals): add the bolt ($me@mac-studio)"
-eq "$(git --git-dir "$ws" diff-tree --no-commit-id --name-only -r wldn/main)" $'plan.rec\nruns/mac-studio/'"$day.rec"
-lacks "$(git --git-dir "$ws" show "wldn/main:runs/mac-studio/$day.rec")" "20991231T235959Z"
+has "$(cat "$T/err")" "crew: nothing reached wrnl/main of WrenleyGroup/crew-state: runs/mac-studio/$day.rec fails recfix --check"
+has "$(git --git-dir "$ws" show wrnl/main:plan.rec)" "Bolt: portals"
+eq "$(git --git-dir "$ws" log -1 --format=%s wrnl/main)" "plan(portals): add the bolt ($me@mac-studio)"
+eq "$(git --git-dir "$ws" diff-tree --no-commit-id --name-only -r wrnl/main)" $'plan.rec\nruns/mac-studio/'"$day.rec"
+lacks "$(git --git-dir "$ws" show "wrnl/main:runs/mac-studio/$day.rec")" "20991231T235959Z"
 rewrite "$rec" '/^Id: 20991231T235959Z-mac-studio-1-1$/,/^At: 2099-12-31T23:59:59Z$/d'
-expect_ok crew events --push; eq "$out" "wldn/main: nothing of mac-studio's run record left to push"
+expect_ok crew events --push; eq "$out" "wrnl/main: nothing of mac-studio's run record left to push"
 ok "an entry cut short in the host's run record refuses the push of what the host kept, naming the file on standard error, and the write lands with its own entry"

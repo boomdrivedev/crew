@@ -4,23 +4,23 @@
 `crew send <partition> "<text>"` SHALL deliver the text to the operator of the partition it names by its label, `<label>-operator`, wherever that agent runs. The text SHALL arrive marked as every tell is, `[crew tell from <sender>]`, the sender being the agent that ran the command or `<user>@<host>`, followed by `(sent to <partition>)`, then the text. A name that is no partition's label SHALL be refused, naming the partitions there are. A send by the operator to its own partition SHALL be refused, saying it carries with `crew tell`. An operator that is not up, or waits on a question in its pane, SHALL get nothing typed, and the send SHALL fail saying so, as a tell does. To a partition that runs its operator as its kind, with no standing operator up, the send SHALL be written as an ask of the operator from the sender, carrying whom it was sent to and the text, and SHALL not fail for the operator not being up.
 
 #### Scenario: An agent sends to another partition
-- **WHEN** `swancloud-planner` runs `crew send wldn "The zone check fails on tenants with no region"`
-- **THEN** `wldn-operator` is prompted with `[crew tell from swancloud-planner] (sent to wldn) The zone check fails on tenants with no region`
+- **WHEN** `swancloud-planner` runs `crew send wrnl "The zone check fails on tenants with no region"`
+- **THEN** `wrnl-operator` is prompted with `[crew tell from swancloud-planner] (sent to wrnl) The zone check fails on tenants with no region`
 
 #### Scenario: A partition by its label
-- **WHEN** the user, at a shell on mac-studio, runs `crew send wldn "<text>"`
-- **THEN** `wldn-operator` is prompted with `[crew tell from <user>@mac-studio] (sent to wldn) <text>`
+- **WHEN** the user, at a shell on mac-studio, runs `crew send wrnl "<text>"`
+- **THEN** `wrnl-operator` is prompted with `[crew tell from <user>@mac-studio] (sent to wrnl) <text>`
 
 #### Scenario: A name crew does not know
 - **WHEN** an agent runs `crew send swb-1 "<text>"`, a team's name from before teams left
 - **THEN** nothing is sent, and crew says it sends to a partition by its label, naming each
 
 #### Scenario: The door sends to itself
-- **WHEN** `wldn-operator` runs `crew send wldn "<text>"`
-- **THEN** nothing is sent, and crew says it is wldn's door and carries with `crew tell`
+- **WHEN** `wrnl-operator` runs `crew send wrnl "<text>"`
+- **THEN** nothing is sent, and crew says it is wrnl's door and carries with `crew tell`
 
 #### Scenario: The operator waits on a question
-- **WHEN** an agent sends to wldn while `wldn-operator` waits on a question in its pane
+- **WHEN** an agent sends to wrnl while `wrnl-operator` waits on a question in its pane
 - **THEN** nothing is typed, and the send fails saying the operator waits on a question and to send again once it is answered
 
 #### Scenario: An operator that runs as its kind
@@ -31,8 +31,8 @@
 The operator SHALL carry what reaches it by `crew send` on to the agent whose job it is, in the sender's words and naming the sender: a finding becomes a signal it records, quoting the words as sent; a design question goes to the design agent; work to build, or a message about a bolt's work, to the planner; a landing, a deploy or an operation to main-level ops. It SHALL NOT answer it in the sender's place or reason it out itself. A request to change the teams file, from an operator whose main level runs on a box, SHALL be sent with `crew send` to a partition whose main level runs on a Mac that keeps swancloud's checkout.
 
 #### Scenario: A message about a bolt's work
-- **WHEN** `wldn-operator` receives `[crew tell from swancloud-planner] (sent to wldn) <text about a wldn bolt>`
-- **THEN** it tells `wldn-planner` the text, saying it is from `swancloud-planner`
+- **WHEN** `wrnl-operator` receives `[crew tell from swancloud-planner] (sent to wrnl) <text about a wrnl bolt>`
+- **THEN** it tells `wrnl-planner` the text, saying it is from `swancloud-planner`
 
 #### Scenario: A finding
 - **WHEN** what is sent reports a defect, with no request
@@ -42,7 +42,7 @@ The operator SHALL carry what reaches it by `crew send` on to the agent whose jo
 Every brief SHALL say in one line, beside its roster, that anything for another partition is sent with `crew send <partition> "<text>"`, which reaches that partition's operator, and that it is sent nowhere else. A main level's brief SHALL count every partition but its own. No brief SHALL tell an agent to tell another partition's operator by name.
 
 #### Scenario: The planner's brief
-- **WHEN** `crew brief wldn planner` prints
+- **WHEN** `crew brief wrnl planner` prints
 - **THEN** it says beside the roster that anything for another partition goes with `crew send`, and names no team
 
 #### Scenario: The operator's brief on a box

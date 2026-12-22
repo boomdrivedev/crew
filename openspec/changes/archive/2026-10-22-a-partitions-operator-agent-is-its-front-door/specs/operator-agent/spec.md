@@ -5,29 +5,29 @@
 
 #### Scenario: A team's agent sends to another partition's team
 - **WHEN** `crw-5-unit-1` runs `crew send swb-1 "The zone check fails on tenants with no region"`
-- **THEN** `wldn-operator` is prompted with `[crew tell from crw-5-unit-1] (sent to swb-1) The zone check fails on tenants with no region`
+- **THEN** `wrnl-operator` is prompted with `[crew tell from crw-5-unit-1] (sent to swb-1) The zone check fails on tenants with no region`
 
 #### Scenario: A partition by its label
-- **WHEN** the user, at a shell on mac-studio, runs `crew send wldn "<text>"`
-- **THEN** `wldn-operator` is prompted with `[crew tell from <user>@mac-studio] (sent to wldn) <text>`
+- **WHEN** the user, at a shell on mac-studio, runs `crew send wrnl "<text>"`
+- **THEN** `wrnl-operator` is prompted with `[crew tell from <user>@mac-studio] (sent to wrnl) <text>`
 
 #### Scenario: A name crew does not know
 - **WHEN** an agent runs `crew send swb-1-conductor "<text>"`
 - **THEN** nothing is sent, and crew says it sends to a team or a partition, naming each
 
 #### Scenario: The door sends to itself
-- **WHEN** `wldn-operator` runs `crew send swb-1 "<text>"` for a team of wldn
-- **THEN** nothing is sent, and crew says it is wldn's door and carries with `crew tell`
+- **WHEN** `wrnl-operator` runs `crew send swb-1 "<text>"` for a team of wrnl
+- **THEN** nothing is sent, and crew says it is wrnl's door and carries with `crew tell`
 
 #### Scenario: The operator waits on a question
-- **WHEN** an agent sends to wldn while `wldn-operator` waits on a question in its pane
+- **WHEN** an agent sends to wrnl while `wrnl-operator` waits on a question in its pane
 - **THEN** nothing is typed, and the send fails saying the operator waits on a question and to send again once it is answered
 
 ### Requirement: The operator carries what is sent to it
 The operator SHALL carry what reaches it by `crew send` on to the agent whose job it is, in the sender's words and naming the sender: a finding becomes a signal it records, quoting the words as sent; a design question goes to the design agent; work to build to the planner; a message for a team to that team's conductor. It SHALL NOT answer it in the sender's place or reason it out itself. A request to change the teams, from an operator whose main level runs on a box, SHALL be sent with `crew send` to a partition whose main level runs on a Mac that keeps swancloud's checkout.
 
 #### Scenario: A message for a team
-- **WHEN** `wldn-operator` receives `[crew tell from crw-5-unit-1] (sent to swb-1) <text>`
+- **WHEN** `wrnl-operator` receives `[crew tell from crw-5-unit-1] (sent to swb-1) <text>`
 - **THEN** it tells `swb-1-conductor` the text, saying it is from `crw-5-unit-1`
 
 #### Scenario: A finding

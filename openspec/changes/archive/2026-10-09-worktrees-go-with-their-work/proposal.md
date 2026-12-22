@@ -2,7 +2,7 @@
 
 ## Why
 
-Worktrees crew makes stay behind after the work they were made for is over (signal `2026-10-06-swancloud-planner-dc4c1137/02-worktrees-outlive-their-work`). On wldn's box, two are still in switchboard-kit's checkout:
+Worktrees crew makes stay behind after the work they were made for is over (signal `2026-10-06-swancloud-planner-dc4c1137/02-worktrees-outlive-their-work`). On wrnl's box, two are still in switchboard-kit's checkout:
 
 - `bolts/one-cfn-lint-pass`. The dispatcher gave that bolt to swb-2 at 22:25:55Z on 2026-10-05, which made the worktree. The planner dropped it three minutes later. **Dropping a bolt never touches the team's host.** It changes the plan and nothing else, so the bolt's worktree, its branch and any slots of the team stay.
 - `places/the-real-deploy-finishes-in-the-local-world`. Its unit merged into its bolt at 02:51:30Z on 2026-10-06, and its slot was freed at 02:52:14Z. So crew did try to remove the worktree, and git refused. **crew gives up after one try.** When git refuses, crew prints "was kept: it has changes of its own" once, to whoever read the team. Nothing holds the place any more, so nothing ever tries again.

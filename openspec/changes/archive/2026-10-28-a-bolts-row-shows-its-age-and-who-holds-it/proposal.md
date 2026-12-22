@@ -2,7 +2,7 @@
 
 ## Why
 
-On 2026-10-27 the user asked why bolts take so long, then corrected the aim: bolts coded for hours are welcome, but no team may sit idle and nothing may slow down in a gate (signal 2026-10-27-swancloud-operator-694a2442/01). wldn's swb-2 sat seventeen hours on a hold nobody could see, and swb-3's landing waited overnight on cards, and nothing on the rail or the board said where any bolt's time had gone. Record 0044, accepted by the user on 2026-10-27, settles it in its fifth outcome, now rule `plan.20`: a bolt's row shows its age since its give and who held that time, and its landing's entry keeps the split, so an idle team, a hold or a slow gate is read in minutes.
+On 2026-10-27 the user asked why bolts take so long, then corrected the aim: bolts coded for hours are welcome, but no team may sit idle and nothing may slow down in a gate (signal 2026-10-27-swancloud-operator-694a2442/01). wrnl's swb-2 sat seventeen hours on a hold nobody could see, and swb-3's landing waited overnight on cards, and nothing on the rail or the board said where any bolt's time had gone. Record 0044, accepted by the user on 2026-10-27, settles it in its fifth outcome, now rule `plan.20`: a bolt's row shows its age since its give and who held that time, and its landing's entry keeps the split, so an idle team, a hold or a slow gate is read in minutes.
 
 ## What Changes
 

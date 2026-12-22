@@ -16,11 +16,11 @@ TE = "tenant-environments"
 @pytest.fixture(autouse=True)
 def writer(monkeypatch):
     """A write to a started bolt appends its launches, which name their writer."""
-    monkeypatch.setenv("CREW_AGENT", "wldn-planner")
+    monkeypatch.setenv("CREW_AGENT", "wrnl-planner")
 
 
 def fresh(units=None, bolts=BOLTS):
-    """wldn's plan, tenant-environments and console-pages started, each with its base place launched as its start leaves
+    """wrnl's plan, tenant-environments and console-pages started, each with its base place launched as its start leaves
     it (based), and apex-zones planned, unless bolts says otherwise."""
     return based(FactsWrite(plan_text(bolts=bolts, units=units if units is not None else [
         ("a", KIT, TE, []), ("b", KIT, TE, ["a"]), ("c", KIT, TE, []), ("elsewhere", KIT, "console-pages", []), ("later", KIT, None, [])])))
@@ -52,7 +52,7 @@ class TestAdd:
     def test_a_name_the_kits_main_has_or_the_plan_has_is_refused(self):
         assert refusal(fresh(), f'unit add taken "x" --bolt {TE}', taken={"taken"}) == (
             "switchboard-kit's main already has a change named taken, open or archived; pick another name")
-        assert refusal(fresh(), f'unit add a "again" --bolt {TE}') == "wldn/main already has unit a"
+        assert refusal(fresh(), f'unit add a "again" --bolt {TE}') == "wrnl/main already has unit a"
 
 
 class TestAfter:

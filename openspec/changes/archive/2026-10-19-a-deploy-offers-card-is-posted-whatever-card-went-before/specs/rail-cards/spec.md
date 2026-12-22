@@ -4,8 +4,8 @@
 A card crew posts SHALL follow only a card the run record shows posted in the same owner's name, since Pending You takes `follows` only to a card of the asker's own. When the card its thing would follow is another owner's, it SHALL follow nothing and be posted all the same. A deploy's card SHALL never follow a landing's card; the landings it carries are named on its face.
 
 #### Scenario: A deploy of the head a landing left
-- **WHEN** swc-2-conductor's landing card for `the-box-works-in-wldn-prod` is closed, its landing left swancloud's main at `ddcf2cb`, and the deployer offers deneb `ddcf2cb`
-- **THEN** crew posts deneb's deploy card in swancloud-ops's name under `deploy/deneb`'s key, following no card, and its face names the landings it carries, the-box-works-in-wldn-prod's among them
+- **WHEN** swc-2-conductor's landing card for `the-box-works-in-wrnl-prod` is closed, its landing left swancloud's main at `ddcf2cb`, and the deployer offers deneb `ddcf2cb`
+- **THEN** crew posts deneb's deploy card in swancloud-ops's name under `deploy/deneb`'s key, following no card, and its face names the landings it carries, the-box-works-in-wrnl-prod's among them
 
 #### Scenario: Five environments offered that head
 - **WHEN** the deployer offers deneb, mac-studio, macbook-pro, chuck-herdr-alpha and swancloud-srv `ddcf2cb`, as it did from 23:54Z on 2026-10-19

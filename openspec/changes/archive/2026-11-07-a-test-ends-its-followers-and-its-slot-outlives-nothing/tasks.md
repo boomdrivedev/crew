@@ -9,7 +9,7 @@ Each check is a moon task of the `tests` project, run through `tests/suite`. Bui
 
 ## 2. A quiet tick counted from its own first read
 
-- [x] 2.1 `t-journey-board` waits for each of the follower's ticks until every frame is new since the tick's fetch of wldn's state branch, and counts the tick's reads from that fetch on (design Decision 4; Task notes 1.3). Verify `tests/suite t-journey-board` ends with "0 failed".
+- [x] 2.1 `t-journey-board` waits for each of the follower's ticks until every frame is new since the tick's fetch of wrnl's state branch, and counts the tick's reads from that fetch on (design Decision 4; Task notes 1.3). Verify `tests/suite t-journey-board` ends with "0 failed".
 
 ## 3. What a slot holds, said
 

@@ -101,15 +101,15 @@ When `--requeue` names a bolt a team holds, `op_bolt_drop` reads the stages of t
 
 ## Migration Plan
 
-Land, then pull on every host. The first read of each team after that removes the leftovers in its checkout, including the two on wldn's box, or names them as kept. Conductors, main-level ops and the planner read their new briefs at their next fresh start or when told. Rollback: revert. Worktrees removed meanwhile stay removed, and the commits of their branches were printed.
+Land, then pull on every host. The first read of each team after that removes the leftovers in its checkout, including the two on wrnl's box, or names them as kept. Conductors, main-level ops and the planner read their new briefs at their next fresh start or when told. Rollback: revert. Worktrees removed meanwhile stay removed, and the commits of their branches were printed.
 
 ## Proof on real work
 
-Before this is built, ops reads on wldn's box why git refused `places/the-real-deploy-finishes-in-the-local-world`: `git -C <that place> status --porcelain`, `git -C <switchboard-kit main> worktree list --porcelain` (is it locked?), and whether switchboard-kit has a `.gitmodules`. If the place is clean, submodules are why, and `--force` is what removes it.
+Before this is built, ops reads on wrnl's box why git refused `places/the-real-deploy-finishes-in-the-local-world`: `git -C <that place> status --porcelain`, `git -C <switchboard-kit main> worktree list --porcelain` (is it locked?), and whether switchboard-kit has a `.gitmodules`. If the place is clean, submodules are why, and `--force` is what removes it.
 
 Once the bolt has landed and every host has pulled:
 
-1. On wldn's box, `crew status swb-2` removes `bolts/one-cfn-lint-pass` with `bolt/one-cfn-lint-pass`, and `places/the-real-deploy-finishes-in-the-local-world` with its branch. If either has uncommitted changes, crew names it as kept and the user decides. `git -C <switchboard-kit main> worktree list` then lists neither.
+1. On wrnl's box, `crew status swb-2` removes `bolts/one-cfn-lint-pass` with `bolt/one-cfn-lint-pass`, and `places/the-real-deploy-finishes-in-the-local-world` with its branch. If either has uncommitted changes, crew names it as kept and the user decides. `git -C <switchboard-kit main> worktree list` then lists neither.
 2. On mac-studio, `crew status crw-1` leaves crew's hand-made worktrees beside `main` and the bolt crw-1 holds, and removes nothing that is in flight.
 3. The next unit that merges on any team has no place left after its conductor's next `crew status`. The next bolt the planner drops has no worktree left on its team's host once the drop returns.
 

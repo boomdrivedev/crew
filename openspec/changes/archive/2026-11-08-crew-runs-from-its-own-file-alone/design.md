@@ -20,7 +20,7 @@
 
 Only `ssh`, `kind`, a session's folder and its account are in record 0064's list. The rest is read today and has to come from somewhere too: which repositories a host keeps and their addresses, which hosts open a drive's console and in what folder, and a host's `home`.
 
-**Which hosts run this crew.** deneb runs crew's main at version 6. Its teams file names all 27 of its repositories in `repositories`, the runner's. chuck-herdr-alpha (wldn), mac-studio and macbook-pro still hold version-2 files and a pinned older crew (read over ssh 2026-11-09). A person's Mac set up by Boomdrive runs a runner. deneb opens consoles of afterthought, agentplot, madswan and of wldn, whose main level runs on the box. swancloud's `lib/herdr-operator.nix` (03ca21db) runs `crew console up <session>` for each of a host's sessions that names a partition.
+**Which hosts run this crew.** deneb runs crew's main at version 6. Its teams file names all 27 of its repositories in `repositories`, the runner's. chuck-herdr-alpha (wrnl), mac-studio and macbook-pro still hold version-2 files and a pinned older crew (read over ssh 2026-11-09). A person's Mac set up by Boomdrive runs a runner. deneb opens consoles of afterthought, agentplot, madswan and of wrnl, whose main level runs on the box. swancloud's `lib/herdr-operator.nix` (03ca21db) runs `crew console up <session>` for each of a host's sessions that names a partition.
 
 **Area pages this change touches:** `core.md` (`code.3`, `code.5`, `code.7`, `code.8`, `read.1`, `read.2`, `roles.9`), `teams.md` (`teams.2`, `teams.6`, `teams.10`), `plan.md` (`plan.18`, `plan.22`), `flake.md` (`flake.1`, `flake.2`, `flake.3`), `tests.md` (`tests.4`, `tests.10`, `tests.11`) and `docs.md` (`docs.2`, `docs.4`, `docs.7`). No rule page or record is edited here (`docs.7`, Decision 11).
 
@@ -70,7 +70,7 @@ Each drive gains three keys, each required:
 
 `load` checks each and refuses as the main-level spec says. The first blueprints repo must be kept on the drive's machine: among its `repos`, or named in `repositories` where the machine is this host. That keeps `repo_in`'s check, now on the file's own facts. Two roles whose sessions (`role_session`) are one and whose accounts differ are refused. A herdr session runs under one account, and the page shows one account per session. The drive's entry keeps `ssh` from its machine's `hosts` entry, and `folder` in place of the session's `dir`. Its `checkout` is the first blueprints repo where its machine keeps it (Decision 4).
 
-`repos` is not in record 0064's list. It is the one fact of the hosts file's spaces crew cannot do without: which repositories a drive's folder keeps, and each one's owner, for a kit the plan names by its name alone. Without it, crew could not name wldn's kits on chuck-herdr-alpha from deneb, or find crew's checkout there (Decision 5). It is what Boomdrive's record 0028 already gives ("each drive its repositories").
+`repos` is not in record 0064's list. It is the one fact of the hosts file's spaces crew cannot do without: which repositories a drive's folder keeps, and each one's owner, for a kit the plan names by its name alone. Without it, crew could not name wrnl's kits on chuck-herdr-alpha from deneb, or find crew's checkout there (Decision 5). It is what Boomdrive's record 0028 already gives ("each drive its repositories").
 
 Not taken:
 - **Reading the folder from disk**, each `<folder>/*/main` a kept repository, with its address read from its `origin`. That reads only this host, so another host's kits could not be named, and a git process per checkout runs on every view's read.
@@ -82,7 +82,7 @@ Not taken:
 
 `kept_at(fleet, host, drive, repo)` is the `repositories` entry where the file names the repository and the host is this one. Otherwise it is `<folder>/<name>` and `<folder>/<name>/main` in that drive's folder. `kept(fleet, host)` lists the `repositories` entries first, where the host is this one, then each repository in the `repos` of each drive whose machine is the host, in the file's order, at its first drive. `kept_on`, `kit_kept` (and its two-by-one-name refusal), `kits_kept` and `blueprints_on` read `kept` as before. `session_checkouts` goes. `ops.kit_range` reads the checkouts `kept` gives the drive's machine. The rename (`plan.py` near 6710) gives `rename_kept` each host's `kept` addresses: for this host, and for any host a drive runs on, and `None` for any other. Its words name the teams file where they named spaces. This is record 0061's structure, its spaces fallback replaced by the drives' folders.
 
-A repository that only a session with no drive kept (the hosts file's `willdan` session on deneb, `agentplot-2` on mac-studio) is no longer kept by crew. No drive works in it.
+A repository that only a session with no drive kept (the hosts file's `wrenley` session on deneb, `agentplot-2` on mac-studio) is no longer kept by crew. No drive works in it.
 
 ### 5. crew on another host
 
@@ -96,12 +96,12 @@ Not taken:
 
 `consoles` is an optional object, written for the host the file is written on as `repositories` is. It maps a drive's label to the absolute folder its console's tabs open in on this host. `load` refuses a label no drive has, and a folder that is not absolute. `operator_session` becomes the console's place on this host: the session named for the label, as today, and the folder `consoles` gives. A drive this host's `consoles` does not name is refused, naming the drive, the host and `consoles`. `standing` takes that folder as the console's `cwd`. `board.labels_here(fleet, host)` and `hold.labels_here` become the drives `consoles` names, in the file's order, where the host is this one, and none elsewhere. The follower, `record.follow` and `crew go` read them unchanged.
 
-deneb keeps wldn's console, whose main level runs on chuck-herdr-alpha. swancloud's timer opens one console per session that names a partition, and fills `consoles` from the same sessions. A person's Mac gets its drive's console from setup.
+deneb keeps wrnl's console, whose main level runs on chuck-herdr-alpha. swancloud's timer opens one console per session that names a partition, and fills `consoles` from the same sessions. A person's Mac gets its drive's console from setup.
 
 Not taken:
-- **A console on the drive's machine alone, in its `session`.** deneb would lose wldn's console, rail and board, the user's only view of wldn from a crew that reads drives.
+- **A console on the drive's machine alone, in its `session`.** deneb would lose wrnl's console, rail and board, the user's only view of wrnl from a crew that reads drives.
 - **Asking herdr which sessions run** (`herdr --session <label> status server`). `record.follow` reads `labels_here` every second, so herdr would be asked once a second per drive. The console's folder on a host that is not the drive's machine would still be unknown.
-- **The drive's `folder` on every host.** That is a path on the drive's machine. deneb's wldn console opens in `/Users/chuck/Code/clients/github_willdan`, not wldn's `/workspace`.
+- **The drive's `folder` on every host.** That is a path on the drive's machine. deneb's wrnl console opens in `/Users/chuck/Code/clients/github_wrenley`, not wrnl's `/workspace`.
 
 ### 7. A batch report on another host is opened by a path under its home
 
@@ -163,9 +163,9 @@ None: every scenario is proved by a check in crew's tiers. Moving each host's fi
 - afterthought: folder `/Users/chuck/Code/github_afterthought`, repos `afterthought/blueprints`, `afterthought/paymaster`, `afterthought/swancloud`, every account `madswan`.
 - agentplot: folder `/Users/chuck/Code/github_agentplot`, repos the 24 of deneb's `agentplot` session, `agentplot/agentplot` to `agentplot/weir` as the hosts file lists them, every account `madswan`.
 - madswan: folder `/Users/chuck/Code/github_afterthought`, repos as afterthought's, every account `madswan`.
-- wldn: folder `/workspace`, repos `agentplot/crew`, `WilldanGroup/atlas-kit`, `WilldanGroup/aws-bootstrap`, `WilldanGroup/breadboard-kit`, `WilldanGroup/switchboard-kit`, `WilldanGroup/willdan-blueprints`, `WilldanGroup/willdan-sandbox`; `planner` and `reviewer` `ia` (session `wldn-1`), `design`, `ops` and `operator` `willdan-alex` (`wldn-2`).
+- wrnl: folder `/workspace`, repos `agentplot/crew`, `WrenleyGroup/atlas-kit`, `WrenleyGroup/aws-bootstrap`, `WrenleyGroup/breadboard-kit`, `WrenleyGroup/switchboard-kit`, `WrenleyGroup/wrenley-blueprints`, `WrenleyGroup/wrenley-sandbox`; `planner` and `reviewer` `ia` (session `wrnl-1`), `design`, `ops` and `operator` `wrenley-alex` (`wrnl-2`).
 - `hosts`: `deneb` (`ssh` `deneb`, `kind` `darwin`) and `chuck-herdr-alpha` (`ssh` `chuck-herdr-alpha`, `kind` `nixos`).
-- `consoles`: `afterthought` and `madswan` at `/Users/chuck/Code/github_afterthought`, `agentplot` at `/Users/chuck/Code/github_agentplot`, `wldn` at `/Users/chuck/Code/clients/github_willdan`.
+- `consoles`: `afterthought` and `madswan` at `/Users/chuck/Code/github_afterthought`, `agentplot` at `/Users/chuck/Code/github_agentplot`, `wrnl` at `/Users/chuck/Code/clients/github_wrenley`.
 
 The host's settings in the "from two modules" case give the new drive keys, `hosts` and `consoles`, as that case says. `nix/tests/file.nix` gains the crew-flake delta's failing cases (no hosts; a `kind` of `macos`; a `home` beside `ssh` and `kind`; a drive with no `folder`, `repos` or `accounts`; a relative folder; an account left out; a relative console folder) and its no-consoles case. Write `nix/tests/files/deneb.json` and `runner.json` again as the module renders them, one line each, the bytes `nix:test` compares.
 
@@ -173,7 +173,7 @@ The host's settings in the "from two modules" case give the new drive keys, `hos
 
 **2.3–2.4** The nix files 2.1 and 2.2 touched, as nixfmt, statix and deadnix leave them.
 
-**2.5** `tests/py/test_module_file.py`: its `hosts` fixture goes, and it loads `deneb.json` and `runner.json` with no hosts file, asserting wldn's accounts as crew-flake's scenario says and the four consoles.
+**2.5** `tests/py/test_module_file.py`: its `hosts` fixture goes, and it loads `deneb.json` and `runner.json` with no hosts file, asserting wrnl's accounts as crew-flake's scenario says and the four consoles.
 
 **3.1** `plugin/lib/page.py`: Decision 8. `NO_ACCOUNT` and `account_said`'s none case go. `where`, `subscriptions`, `on_subscription` and the drive page's `sessions` read `p["accounts"]` through one helper giving a session's account from its roles. `tests/py/test_page.py` and `test_fleet.py`: fleet-page's and board-page's scenarios as modified.
 
@@ -189,8 +189,8 @@ The host's settings in the "from two modules" case give the new drive keys, `hos
 
 **3.7** `tests/contract/test_git.py` and `test_record.py` build their fleets the same way.
 
-**4.1** `tests/lib.sh`: `hosts_json` and the hosts file go. `teams_json <host>` writes each simulated host's file: `hosts` for both hosts (`kind` `nixos` for the box, `darwin` for mac-studio; `ssh` their names); each drive's `folder` and `repos` as its session's `dir` and `repos` were; `accounts` from the sessions' accounts, chosen so the fleet page's subscriptions are still credits, ia, madswan and willdan-alex (`t-journey-board` 330); `consoles` for the drives with a session named for their label on that host (mac-studio: wldn, madswan, swancloud; the box: wldn) at that session's `dir`. `fixtures` writes each host's own. `teams_old` builds on `teams_json mac-studio`. `kit()` reads a kit's owner from the drives' `repos` in the host's teams file. `edit()` loses its `hosts` case. `tests/run`'s header comment. `tests/t-teams.sh`: its hosts-file edits (62 to 69) become a hosts file present and read for nothing, a blueprints repo dropped from wldn's `repos` refused, and a missing `folder` refused.
+**4.1** `tests/lib.sh`: `hosts_json` and the hosts file go. `teams_json <host>` writes each simulated host's file: `hosts` for both hosts (`kind` `nixos` for the box, `darwin` for mac-studio; `ssh` their names); each drive's `folder` and `repos` as its session's `dir` and `repos` were; `accounts` from the sessions' accounts, chosen so the fleet page's subscriptions are still credits, ia, madswan and wrenley-alex (`t-journey-board` 330); `consoles` for the drives with a session named for their label on that host (mac-studio: wrnl, madswan, swancloud; the box: wrnl) at that session's `dir`. `fixtures` writes each host's own. `teams_old` builds on `teams_json mac-studio`. `kit()` reads a kit's owner from the drives' `repos` in the host's teams file. `edit()` loses its `hosts` case. `tests/run`'s header comment. `tests/t-teams.sh`: its hosts-file edits (62 to 69) become a hosts file present and read for nothing, a blueprints repo dropped from wrnl's `repos` refused, and a missing `folder` refused.
 
-**4.2–4.23** Each end-to-end test named proves its case with the new fixture. In `t-journey-board` and `t-journey-review`, the mac-studio checkout of atlas-kit at `work/willdan`, which no drive on mac-studio keeps, is named in mac-studio's `repositories` or made under a drive's folder there, whichever keeps what the test proves. `t-journey-plan`'s `edit hosts` near 297 becomes the teams file's edit of the same fact. `t-hold` and `t-journey-main` open consoles `consoles` names. `t-briefs` expects each role's account. The rest need only the fixture.
+**4.2–4.23** Each end-to-end test named proves its case with the new fixture. In `t-journey-board` and `t-journey-review`, the mac-studio checkout of atlas-kit at `work/wrenley`, which no drive on mac-studio keeps, is named in mac-studio's `repositories` or made under a drive's folder there, whichever keeps what the test proves. `t-journey-plan`'s `edit hosts` near 297 becomes the teams file's edit of the same fact. `t-hold` and `t-journey-main` open consoles `consoles` names. `t-briefs` expects each role's account. The rest need only the fixture.
 
 **5.1** `README.md`: its opening list and *The main level* name the teams file as the one file, its `hosts`, each drive's `folder`, `repos` and `accounts`, and `consoles`, with no hosts file. *The flake* lists the new options. One sentence tells `repos` from `repositories`. `plugin/skills/crew/SKILL.md` likewise (line 84). `openspec/config.yaml`'s context drops "hosts and sessions come from swancloud's ~/.config/swancloud/herdr-hosts.json". `docs.2`: README, the skill and the usage say the same.

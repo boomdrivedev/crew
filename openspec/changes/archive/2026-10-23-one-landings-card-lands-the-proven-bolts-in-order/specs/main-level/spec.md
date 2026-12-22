@@ -4,7 +4,7 @@
 The main-level ops SHALL land bolts whose verification is green on the user's word: their send on a kit's landings card, which crew raises in ops's name, the word for every bolt they ticked, in the card's order unless their note moves one; or their words in ops's own pane. It SHALL submit them with one `crew bolt submit <bolt>...` in that order, which queues each in sluice behind the one before and closes each with `crew bolt land` as it lands. It SHALL push nothing, level no host and move no branch by git. A bolt that does not land SHALL be told to its conductor in sluice's words, the rest going on. A landing SHALL deploy nothing. Until a kit's deployer records its deploys through crew, the main-level ops SHALL deploy that kit's main only on the user's word for that deploy. A failure after landing SHALL be a fix on main.
 
 #### Scenario: Landing
-- **WHEN** the user sends swb-1's bolt ticked on willdan's landings card
+- **WHEN** the user sends swb-1's bolt ticked on wrenley's landings card
 - **THEN** the main-level ops runs `crew bolt submit` on it, which lands it through sluice and closes it with `crew bolt land`, and the plan no longer holds the bolt
 
 #### Scenario: Several bolts in order

@@ -2,16 +2,16 @@
 
 ## Why
 
-On the Willdan box (wldn, crew main), crew deadlocked itself twice on 2026-11-06 while closing a landing, for landings #1394 and #1395. Each time a parent held `landings/<bolt>.lock` in team state while its own `crew _tidy` child blocked on that lock:
+On a client's machine (wrnl, crew main), crew deadlocked itself twice on 2026-11-06 while closing a landing, for landings #1394 and #1395. Each time a parent held `landings/<bolt>.lock` in team state while its own `crew _tidy` child blocked on that lock:
 
-- wldn-ops's `crew bolt submit`, pid 4029933, for switchboard-kit's `production-takes-14-10`;
+- wrnl-ops's `crew bolt submit`, pid 4029933, for switchboard-kit's `production-takes-14-10`;
 - crew's `_landing-read`, pid 2538257, for `everyone-on-the-host-reaches-its-units`.
 
-wldn-ops freed both by SIGTERM'ing the `_tidy` children. The report came from wldn-planner through swancloud's operator. The user ruled that the box's crew faults are fixed on crew main: "Yes: fix them on crew main, for the box".
+wrnl-ops freed both by SIGTERM'ing the `_tidy` children. The report came from wrnl-planner through swancloud's operator. The user ruled that the box's crew faults are fixed on crew main: "Yes: fix them on crew main, for the box".
 
 The lock is `landing_read`'s: one read of a bolt at a time on its team's host, so a landing's outcome is recorded once (bolt-teams "A landing is recorded by whatever reads the bolt after it"). Under it, a read that finds the bolt landed closes it with `crew bolt land`'s code (`landing_close`, `bolt_land`). That code runs the team's tidy on the team's host, `crew _tidy <team> --landed <bolt>` (`tidy_after`), and waits on it with no timeout. The tidy is the team's read (`team_tidy`, `reap`), and the team's read reads the landing of each bolt the team holds that may have an outcome or a close nothing recorded (`reap_landings`). That read is `landing_read`, which waits on the same lock.
 
-The tidy finds the bolt still held when it reads the plan as it stood before the close. A decision reads the flywheel's branch below any commit whose run-record entry has not reached it (`read.5`, `decision_at`). The close's `bolt.land` entry reaches the branch as the commit after the close's plan write, and only once its push is taken. On a branch as busy as wldn's, that can be after the tidy has read the plan. The bolt then reads held, with every unit landed, so its landing read is due, and the tidy waits on its parent's lock for as long as the parent waits on it.
+The tidy finds the bolt still held when it reads the plan as it stood before the close. A decision reads the flywheel's branch below any commit whose run-record entry has not reached it (`read.5`, `decision_at`). The close's `bolt.land` entry reaches the branch as the commit after the close's plan write, and only once its push is taken. On a branch as busy as wrnl's, that can be after the tidy has read the plan. The bolt then reads held, with every unit landed, so its landing read is due, and the tidy waits on its parent's lock for as long as the parent waits on it.
 
 ## What Changes
 

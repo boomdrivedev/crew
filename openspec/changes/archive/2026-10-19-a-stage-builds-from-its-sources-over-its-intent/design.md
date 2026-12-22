@@ -7,7 +7,7 @@ See proposal.md for why. The rule is decided in `docs/adr/0004-rulings-rest-on-r
 What happened on madswan, read from its records:
 
 - Signal `2026-10-10-madswan-planner-f05265a3/01` (on `madswan/main` of afterthought/crew-state) quotes the user asking for an example measurement page and pasting session `55ff2a52-fb91-41f6-981c-3bfe06ab8024`. Its sentence says "the measurement-page idea from the site-design session" and names nothing else.
-- That session's transcript is on mac-studio under `~/.claude/projects/-Users-chuck-Code-clients-github-willdan-switchboard-kit-main/`: it ran in switchboard-kit, wrote `agentplot/flywheel-web:docs/site-design.md` and `docs/measurement-roadmap.md` among others, and published the site design and decks as claude.ai artifacts.
+- That session's transcript is on mac-studio under `~/.claude/projects/-Users-chuck-Code-clients-github-wrenley-switchboard-kit-main/`: it ran in switchboard-kit, wrote `agentplot/flywheel-web:docs/site-design.md` and `docs/measurement-roadmap.md` among others, and published the site design and decks as claude.ai artifacts.
 - Unit `an-example-measurement-page` in madswan's `plan.rec` names the signal, those two pages and `src/content.config.ts` as its sources; no artifact, and nothing saying what the session made.
 - The user, afterwards: "I don't want to build it exactly the way it was in the artifact" (signal `2026-10-10-madswan-planner-a0cf66a9/01`), and on the result (signal `2026-10-10-madswan-design-3d7ef799/01`): "You knew what I wanted: my measurement page was meant to show fleet utilization ... something got lost."
 
@@ -126,7 +126,7 @@ In *Committing*, the sentence "Commit, then end with a short message in plain En
 In `tests/t-briefs.sh`:
 
 - In the loop over the six briefs that record signals (the one that checks "Copy the excerpt, never reword it"), check with `has`: "When the words point at something made elsewhere" and "A conversation's id alone is not enough".
-- Beside the `wldn planner` checks, `has`: "and with \`--source\` what the signal points at". Beside the `wldn design` checks, `has`: "\`--source\` also names what the signal points at".
+- Beside the `wrnl planner` checks, `has`: "and with \`--source\` what the signal points at". Beside the `wrnl design` checks, `has`: "\`--source\` also names what the signal points at".
 - Beside the existing `swb-1 construct` checks (the "## Writing a change again" block), `has`: "as it stands on main now, and what each points at", "never the copy in this worktree", "signal show <id>", "A source you cannot open stops you", "don't write the change from the intent in its place", "The sources govern how the unit is built", "write the change from the sources", "open your final message with the difference", "first any difference between the intent and its sources", "An intent that differs from its sources is not a wrong premise"; and `lacks`: "If the intent can't be built as written".
 
 End with an `ok` line saying a signal names where what it points at lives, a unit carries it as a source, and the construct reads it, stops when it can't, and builds from its sources over its intent. The test reads only `plugin/`, so `tests/moon.yml` does not change.

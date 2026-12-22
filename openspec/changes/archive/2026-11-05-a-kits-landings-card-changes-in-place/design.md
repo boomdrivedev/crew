@@ -50,7 +50,7 @@ A row that stays taking main first, its words alone changing (a forecast's confl
 
 ## After deploy
 
-None. Each behaviour is code proven in crew's tiers. wldn's box gets it when swancloud moves its crew pin.
+None. Each behaviour is code proven in crew's tiers. wrnl's box gets it when swancloud moves its crew pin.
 
 ## Task notes
 
@@ -58,7 +58,7 @@ None. Each behaviour is code proven in crew's tiers. wldn's box gets it when swa
 
 **1.2** `landings_step`'s waiting branch reads `card_rows`, compares taking main first against the card's `taking`, and counts the shown rows for the form. The answered branch leaves the card's `taking` out of `cleared` and reads one that can land now as `anew`. `left_now` skips the card's `taking`. `rows_unsent` marks a taking row an earlier send lands `sent`. Cases: `test_a_row_coming_to_take_main_first_and_back_changes_the_card_in_place` and `test_a_row_shown_taking_main_first_and_left_unticked_is_no_bolt_the_user_left`. The helpers `waiting` and `answered` carry `taking`.
 
-**1.3** `card_heads` reads `:main`, `heads_taking` gives the set, `kit_card_state` returns `taking`, and `landings_raised` builds the card's rows from `card_rows`, with `taking` set to the row's words. Its follow and close paths build the next card from those rows, less those the send lands. `offered` leaves the card's `taking` out. Cases: the raise's "One of two", "One of three", "A wait found it first" and "cannot be told", updated, and the wldn reproduction `test_a_forecast_that_flips_between_raises_holds_the_card_to_one_request_changed_in_place`.
+**1.3** `card_heads` reads `:main`, `heads_taking` gives the set, `kit_card_state` returns `taking`, and `landings_raised` builds the card's rows from `card_rows`, with `taking` set to the row's words. Its follow and close paths build the next card from those rows, less those the send lands. `offered` leaves the card's `taking` out. Cases: the raise's "One of two", "One of three", "A wait found it first" and "cannot be told", updated, and the wrnl reproduction `test_a_forecast_that_flips_between_raises_holds_the_card_to_one_request_changed_in_place`.
 
 **1.4** `cards.landings_card`: `:main` in the heads, the row's detail, consequence, paragraph and background, the summary's sentence, and no recommendation. `taking_said` and `row_said`. `tests/py/test_cards.py` `test_a_row_taking_main_first_is_an_unticked_box_saying_why_and_what_a_tick_does`.
 

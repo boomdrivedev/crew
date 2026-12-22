@@ -48,7 +48,7 @@ def adds(prefix, k):
 def built(n, case, *dos, session=None, state="open", applied=None):
     """The card of a proposal of dos on fresh's plan, the plan it leaves built from applied, dos unless given: a start
     asks a runner the fixture has not."""
-    argvs = [plan.do_args("wldn", d) for d in dos]
+    argvs = [plan.do_args("wrnl", d) for d in dos]
     return cards.proposal_card(dict(n=n, state=state, case=case, before=fresh().plan,
                                     after=apply(fresh(), *(dos if applied is None else applied)).plan, argvs=argvs, session=session))
 
@@ -215,7 +215,7 @@ def test_a_lone_unit_moved_into_a_bolt_the_proposal_starts_starts_now_or_stays_q
         return FactsWrite(plan_text(bolts=[("deploys", KIT, None)], units=[("a-first", KIT, "deploys", []), ("q-one", KIT, None, [])]))
     dos = ('bolt new y "Commands stop freezing." --repo switchboard-kit', "unit move q-one y", "bolt start y")
     b = cards.proposal_card(dict(n=73, state="open", case="The queued unit starts now in a bolt of its own.", before=queued().plan,
-                                 after=apply(queued(), *dos[:2]).plan, argvs=[plan.do_args("wldn", d) for d in dos], session=None))
+                                 after=apply(queued(), *dos[:2]).plan, argvs=[plan.do_args("wrnl", d) for d in dos], session=None))
     c = b["card"]
     assert (c["kind"], [o["id"] for o in c["options"]], c["recommendedIds"]) == ("choice", ["add:q-one", "unticked"], ["add:q-one"])
     assert [(o["label"], o["consequence"]) for o in c["options"]] == [
@@ -281,11 +281,11 @@ def test_a_long_proposal_whose_reading_could_not_open_is_raised_naming_crew_card
     """card-sessions "Both starts fail": the card says so after its first paragraph, within Pending You's budget, and
     names crew card session proposal/<n> as the planner's act, after two starts."""
     why = "crit ended before proposal/7's session was ready: stub: refused to start"
-    argvs = [plan.do_args("wldn", d) for d in adds("x", 16)]
+    argvs = [plan.do_args("wrnl", d) for d in adds("x", 16)]
     facts = dict(n=7, state="open", case="Sixteen units for the queue.", before=fresh().plan, after=apply(fresh(), *adds("x", 16)).plan,
                  argvs=argvs, session=None)
     acts = Unopened(why)
-    b = plan.card_built(acts, "wldn", cards.proposal_card, facts)
+    b = plan.card_built(acts, "wrnl", cards.proposal_card, facts)
     c = b["card"]
     assert acts.starts == 2 and b["unread"] == why and c["context"]["links"] == []
     assert ("Its reading could not be opened: crew tries it again when the rail is read, and the planner starts it "
@@ -303,7 +303,7 @@ def test_a_long_proposal_whose_reading_could_not_open_is_raised_naming_crew_card
 def test_a_proposals_card_form_is_read_from_its_commands_alone_as_its_card_is_built(dos, form):
     """cards.proposal_form, which a rewrite compares with the replaced proposal's, agrees with the card proposal_card
     builds: a hold-to-approve, a choice, one list or lists of questions."""
-    assert cards.proposal_form([plan.do_args("wldn", d) for d in dos]) == form
+    assert cards.proposal_form([plan.do_args("wrnl", d) for d in dos]) == form
     c = built(3, "Case.", *dos)["card"]
     assert {"approve": c.get("kind") == "approve", "choice": c.get("kind") == "choice", "multi": c.get("kind") == "multi",
             "lists": "questions" in c and "kind" not in c}[form]
@@ -330,7 +330,7 @@ def test_a_list_box_says_both_outcomes(monkeypatch):
                                     units=[("a-first", KIT, "deploys", []), ("m-move", KIT, "pages", [])]))
     dos = ('unit add b-new "The new thing." --bolt deploys', "unit move m-move deploys")
     c = cards.proposal_card(dict(n=12, state="open", case="Both join the running bolt.", before=started().plan,
-                                 after=apply(based(started()), *dos).plan, argvs=[plan.do_args("wldn", d) for d in dos], session=None))["card"]
+                                 after=apply(based(started()), *dos).plan, argvs=[plan.do_args("wrnl", d) for d in dos], session=None))["card"]
     assert [(o["label"], o["consequence"]) for o in c["options"]] == [
         ("Start b-new now", "It joins bolt deploys, which is running, and is built now. Left out, it is not added to the plan."),
         ("Start m-move now", "It moves into bolt deploys, which is running, and is built now. Left out, it stays in bolt pages.")]
@@ -346,7 +346,7 @@ def test_a_box_too_long_keeps_its_left_out_whole():
                                     units=[("a-first", KIT, to, []), ("m-move", KIT, src, [])]))
     dos = (f'unit add b-new "The new thing." --bolt {to}', f"unit move m-move {to}")
     c = cards.proposal_card(dict(n=13, state="open", case="Long names.", before=long().plan, after=apply(long(), *dos).plan,
-                                 argvs=[plan.do_args("wldn", d) for d in dos], session=None))["card"]
+                                 argvs=[plan.do_args("wrnl", d) for d in dos], session=None))["card"]
     moved = c["options"][1]["consequence"]
     assert moved.endswith(f"… Left out, it stays in bolt {src}.") and len(moved) <= cards.DETAIL
     assert all(len(o["consequence"]) <= cards.DETAIL for o in c["options"])
@@ -403,7 +403,7 @@ def test_a_closed_proposal_has_no_card_drawn_again():
 
 
 def dos(*lines):
-    return [plan.do_args("wldn", d) for d in lines]
+    return [plan.do_args("wrnl", d) for d in lines]
 
 
 class TestWhatARewriteChanged:
@@ -448,11 +448,11 @@ def test_a_reading_opened_after_the_card_was_raised_changes_the_planners_card_to
     assert plan.proposal_act("relink", 4, mine=False) is None
 
 
-# The rail's sweep raises a proposal's card again on the plan as it stands, not on the plan its read holds: wldn's
+# The rail's sweep raises a proposal's card again on the plan as it stands, not on the plan its read holds: wrnl's
 # proposal 538 was approved at 9b8c8c1 and its card closed, and the sweep, on a read from before, posted it again 15 s
 # after (signal 2026-10-23-swancloud-planner-727dc1ea/01).
-SWEPT_FLEET = dict(FLEET, drives={"wldn": dict(FLEET["drives"]["wldn"], state="WilldanGroup/crew-state",
-                                                   checkout="/w/willdan-blueprints/main", blueprints=["WilldanGroup/willdan-blueprints"])})
+SWEPT_FLEET = dict(FLEET, drives={"wrnl": dict(FLEET["drives"]["wrnl"], state="WrenleyGroup/crew-state",
+                                                   checkout="/w/wrenley-blueprints/main", blueprints=["WrenleyGroup/wrenley-blueprints"])})
 TODAY = "2026-10-23"
 
 
@@ -460,12 +460,12 @@ def chain(*closes):
     """proposals.rec with proposal 1 opened by the planner, then each close (n, state) or rewrite (n, "rewritten") in
     turn, a rewrite of n opening n + 1 in its place."""
     pl = plan.Plan(plan.PROPOSALS)
-    plan.open_proposal(pl, 1, "Order first.", ["unit order d-fourth --first"], "wldn-planner", TODAY)
+    plan.open_proposal(pl, 1, "Order first.", ["unit order d-fourth --first"], "wrnl-planner", TODAY)
     for n, state in closes:
         if state == "rewritten":
-            plan.open_proposal(pl, n + 1, "Order last.", ["unit order d-fourth --last"], "wldn-planner", TODAY, n, "wldn")
+            plan.open_proposal(pl, n + 1, "Order last.", ["unit order d-fourth --last"], "wrnl-planner", TODAY, n, "wrnl")
         else:
-            plan.close(plan.proposal(pl, n, "wldn"), state, TODAY, "Not now." if state == "dropped" else None)
+            plan.close(plan.proposal(pl, n, "wrnl"), state, TODAY, "Not now." if state == "dropped" else None)
     return pl
 
 
@@ -523,14 +523,14 @@ class TestSweptOnThePlanAsItStands(OnTheTip):
     it stands open there."""
 
     def swept(self, held=(), event="sweep"):
-        acts = self.Acts([{"Act": "card.post", "Key": "proposal/1", "By": "wldn-planner", "Card": c} for c in held])
-        return plan.raise_proposal(SWEPT_FLEET, {"label": "wldn", "key": "proposal/1", "group": "proposals"}, acts, event), acts
+        acts = self.Acts([{"Act": "card.post", "Key": "proposal/1", "By": "wrnl-planner", "Card": c} for c in held])
+        return plan.raise_proposal(SWEPT_FLEET, {"label": "wrnl", "key": "proposal/1", "group": "proposals"}, acts, event), acts
 
     def test_a_proposal_approved_since_the_read_raises_no_card_and_its_card_left_open_is_closed_as_applied(self, capsys):
         self.now = chain((1, "approved"))
         got, acts = self.swept(held=["req_1"])
         assert (got, self.fetched) == (None, [True])
-        assert self.called == [("row_card_close", (SWEPT_FLEET, "wldn", "wldn-planner", "proposal/1", "its proposal was applied", None),
+        assert self.called == [("row_card_close", (SWEPT_FLEET, "wrnl", "wrnl-planner", "proposal/1", "its proposal was applied", None),
                                 {"acts": acts})]
         assert capsys.readouterr().out == "card proposal/1 not raised: its proposal was applied, as the plan stands\n"
 
@@ -599,7 +599,7 @@ def test_a_bolt_planned_to_stay_says_it_waits_for_the_send():
     assert c["summary"] == ("The console's pages are a bolt of their own, kept open once done. Approved, all of it applies. "
                             "console-pages stays unlanded until you say to land it.")
     assert " ".join(" ".join(c["artifacts"][-1]["lines"]).split()).count("stays unlanded until you say to land it") == 1
-    argvs = [plan.do_args("wldn", "bolt start pages --stays")]
+    argvs = [plan.do_args("wrnl", "bolt start pages --stays")]
     assert "stays unlanded until you say to land it" in " ".join(" ".join(cards.drawn(fresh().plan, fresh().plan, argvs)["lines"]).split())
     plain = built(6, "Pages.", 'bolt new console-pages "Console pages" --repo switchboard-kit')["card"]
     assert "unlanded" not in plain["summary"] and "unlanded" not in "\n".join(plain["artifacts"][-1]["lines"])

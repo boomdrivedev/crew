@@ -10,11 +10,11 @@ Decides what each signal means, in batches and against the design as it stands, 
 `crew curate <label>` SHALL start a curator session for one batch, in a `curator` tab of the main level's workspace, on the main level's host. It SHALL be run only when the user asks for it. One curator SHALL run per drive at a time. The curator SHALL be a session of its own, never the design agent or the planner, and its tab SHALL be closed once its batch is delivered and its agent is no longer working.
 
 #### Scenario: The user asks for curation
-- **WHEN** the user tells the operator agent to curate wldn's signals
-- **THEN** `crew curate wldn` starts `wldn-curator` in the `wldn` workspace on the main level's host, with its batch
+- **WHEN** the user tells the operator agent to curate wrnl's signals
+- **THEN** `crew curate wrnl` starts `wrnl-curator` in the `wrnl` workspace on the main level's host, with its batch
 
 #### Scenario: A curator is already running
-- **WHEN** `crew curate wldn` runs while wldn's curator is up
+- **WHEN** `crew curate wrnl` runs while wrnl's curator is up
 - **THEN** it is refused, naming the batch in hand
 
 #### Scenario: Nothing to curate
@@ -29,7 +29,7 @@ A batch SHALL be every signal with no standing move, in the drive's state and in
 - **THEN** the batch and its delivery do not include it, and it is unmoved afterwards
 
 #### Scenario: Choosing captures
-- **WHEN** `crew curate wldn --only <capture>` runs while 192 meeting signals are also unmoved
+- **WHEN** `crew curate wrnl --only <capture>` runs while 192 meeting signals are also unmoved
 - **THEN** the batch is that capture's signals alone
 
 ### Requirement: The work order is everything the curator needs

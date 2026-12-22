@@ -10,7 +10,7 @@ import record
 
 STANDING = dict.fromkeys(crew.KIND_ROLES, "standing")
 FLEET = {"drives": {"madswan": {"label": "madswan", "machine": "deneb", "roles": {}, "runs": dict(STANDING, planner="on-demand", operator="on-demand")},
-                        "wldn": {"label": "wldn", "machine": "chuck-herdr-alpha", "roles": {}, "runs": STANDING}}, "hosts": {}}
+                        "wrnl": {"label": "wrnl", "machine": "chuck-herdr-alpha", "roles": {}, "runs": STANDING}}, "hosts": {}}
 
 
 class TestAsksInstead:
@@ -91,9 +91,9 @@ class TestTell:
                                            "tell whether a standing agent of it is up or its role is to be asked; nothing was sent or asked\n")
 
     def test_a_role_that_stands_is_refused_when_not_up_and_never_asked(self, herdr, capsys):
-        """role-runs, A role still standing: wldn's planner stands, so a tell to it is today's."""
+        """role-runs, A role still standing: wrnl's planner stands, so a tell to it is today's."""
         _, typed, asked, _ = herdr
-        assert crew.tell(FLEET, "wldn-planner", "hello") is False
+        assert crew.tell(FLEET, "wrnl-planner", "hello") is False
         assert asked == [] and typed == [] and "it is not up" in capsys.readouterr().err
 
     def test_an_ask_crew_could_not_write_fails_the_tell_saying_so(self, herdr, monkeypatch, capsys):

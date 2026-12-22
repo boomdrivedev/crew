@@ -52,14 +52,14 @@ Each scenario of the two deltas has a case, and every case passed in the run abo
   - `host_read` takes `Target` as written and reads no place's status for it.
   - The follower reads `drive.rec` with the other runner files, because it is in `runner.FILES`.
 - **main-level**, "A main-level role starts with BOOM_DRIVE set to its drive as the runner reports it":
-  - "The runner reports a cloud drive" is in `t-roles` (`wldn-design`, `boom <cloud>`), `test_boom_drive.py` and `test_teams.py`.
+  - "The runner reports a cloud drive" is in `t-roles` (`wrnl-design`, `boom <cloud>`), `test_boom_drive.py` and `test_teams.py`.
   - "The runner reports local" is in `test_boom_drive.py`.
-  - "The runner reports no drive" is in `t-roles` (`wldn-ops` after the box's `drive.rec` is removed) and `test_boom_drive.py`.
-  - "No runner on the machine carries the drive" is in `t-roles`: `wldn-operator` starts with `local` while only mac-studio's runner reports a drive. It is also in `test_boom_drive.py`, and `test_recfix.py` proves that another host's runner is not read.
-  - "A resumed role" is in `t-roles` (`wldn-design resume`, `boom <cloud>`).
+  - "The runner reports no drive" is in `t-roles` (`wrnl-ops` after the box's `drive.rec` is removed) and `test_boom_drive.py`.
+  - "No runner on the machine carries the drive" is in `t-roles`: `wrnl-operator` starts with `local` while only mac-studio's runner reports a drive. It is also in `test_boom_drive.py`, and `test_recfix.py` proves that another host's runner is not read.
+  - "A resumed role" is in `t-roles` (`wrnl-design resume`, `boom <cloud>`).
   - `test_recfix.py` proves the read happens at the tip that the start's own fetch brought, with no fetch of its own (`plan.12`).
 - **main-level**, "A main-level role whose runner crew cannot read is not started":
-  - "A runner.rec that can't be read" is in `t-roles`: two Runner records refuse the start, naming `wldn/runner/chuck-herdr-alpha` at its tip, and no claude starts. It is also in `test_recfix.py` and `test_boom_drive.py`.
+  - "A runner.rec that can't be read" is in `t-roles`: two Runner records refuse the start, naming `wrnl/runner/chuck-herdr-alpha` at its tip, and no claude starts. It is also in `test_recfix.py` and `test_boom_drive.py`.
   - "A drive.rec that can't be read" is in `test_boom_drive.py`, for two Drive records, another drive, and recfix's refusal. It is also in `test_recfix.py`, for a missing `Target`.
   - "A drive that is no name" is in `test_boom_drive.py`, for `Boom Drive` and the rule `code.4`.
   - `test_teams.py` proves the refusal comes before Flume is asked.

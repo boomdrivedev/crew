@@ -121,8 +121,8 @@ def script(name, *args, cwd=None):
 
 
 def two_bolts(repo, tmp_path):
-    """A kit whose bolts live on GitHub, as the Willdan box's breadboard-kit stood on 2026-11-06 (signal
-    2026-11-07-wldn-ops-052d0a47/01): bolt/deleting and bolt/popover made from main there, deleting holding one landing,
+    """A kit whose bolts live on GitHub, as a client's breadboard-kit stood on 2026-11-06 (signal
+    2026-11-07-wrnl-ops-052d0a47/01): bolt/deleting and bolt/popover made from main there, deleting holding one landing,
     #214, of its unit's commit, pushed from another clone as sluice lands from any host, the host's own copies of both
     left at main. Returns (git run in the other clone, its folder, landing 214's sha)."""
     policy = '[branches."bolt/*"]\nrequired = ["#check-full"]\nremote = "origin"\n'
@@ -419,8 +419,8 @@ def test_the_followers_fetch_brings_every_branch_of_a_repository_in_one_and_a_br
     assert len(fetches) == 1 and "+refs/heads/swancloud/runner/*:refs/crew/swancloud/runner/*" in fetches[0]
     assert plan.tip_here(state.REPO, "swancloud/main") == swan and plan.runner_tips(state.REPO, "swancloud", fetch=False) == {"deneb": ran}
     fetches.clear()
-    assert plan.tips_of(state.REPO, ["madswan/main", "wldn/main"]) == {"madswan/main": mad, "wldn/main": None}
-    assert len(fetches) == 2 and "+refs/heads/wldn/main:refs/crew/wldn/main" not in fetches[1], "a branch not made yet was asked again"
+    assert plan.tips_of(state.REPO, ["madswan/main", "wrnl/main"]) == {"madswan/main": mad, "wrnl/main": None}
+    assert len(fetches) == 2 and "+refs/heads/wrnl/main:refs/crew/wrnl/main" not in fetches[1], "a branch not made yet was asked again"
 
 
 def change_files(out):

@@ -5,7 +5,7 @@
 See proposal.md for why. The current state, after `state-repository`:
 
 - `crew signal <slug> "<what it asserts>" [--kind K] [--subject a,b] [--excerpt "<text>"]` (`plan.py signal`) writes, on main of the drive's first blueprints repo, `signals/<date>-<agent>/capture.md` and `signals/<date>-<agent>/NN-<slug>.md`: one capture per agent and day, `source: crew`, `status: read`, no pointer to any source, the excerpt optional and unchecked.
-- The shape of a capture and a signal is the blueprints' `signals/README.md` (read it in `WilldanGroup/willdan-blueprints`): a directory per capture with `capture.md` and one markdown file per signal; a signal has frontmatter (`signal`, `kind`, `who`, `subject`, `claims`), one or two sentences of assertion, and the excerpt as a blockquote with its position. Raw material is never committed (`.raw/` is gitignored); the capture cites its source so that anyone with access re-fetches it.
+- The shape of a capture and a signal is the blueprints' `signals/README.md` (read it in `WrenleyGroup/wrenley-blueprints`): a directory per capture with `capture.md` and one markdown file per signal; a signal has frontmatter (`signal`, `kind`, `who`, `subject`, `claims`), one or two sentences of assertion, and the excerpt as a blockquote with its position. Raw material is never committed (`.raw/` is gitignored); the capture cites its source so that anyone with access re-fetches it.
 - The daily pass (`signals/bin/sweep` and the `signal-capture` skill, in the blueprints repo) writes meeting captures and signals there, by committing in a checkout. It is not touched by this change.
 - A drive's state is the branch `<label>/main` of its state repository, written by `plan.py`'s `write`, several files in one commit, with the run record carried.
 - crew can find an agent's Claude session from herdr and its transcript on the host, as `crew status` and `run-record` do: `~/.claude*/projects/*/<session id>.jsonl`. The glob matters: accounts keep their own directories (`~/.claude-sub-<name>/`).
@@ -87,7 +87,7 @@ at: 2026-10-05T14:21:07Z
 excerpt: verified
 asserted_by: user
 where: team swb-2, bolt smoke-2, unit cfn-lint-treefmt
-raw: chuck-herdr-alpha:~/.local/state/crew/wldn/raw/2026-10-05-swb-2-conductor-9f2c1a7e.jsonl
+raw: chuck-herdr-alpha:~/.local/state/crew/wrnl/raw/2026-10-05-swb-2-conductor-9f2c1a7e.jsonl
 event_date: 2026-10-05
 imported: 2026-10-05
 status: read

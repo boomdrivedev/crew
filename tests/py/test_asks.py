@@ -189,11 +189,11 @@ class TestRoleRecords:
         assert asks.role_record(madswan(), "planner", PLANNER) is None
 
     def test_a_runs_model_is_its_definitions_after_the_teams_files_override(self):
-        """role-runs, An override: wldn sets roles.planner.model; main-ops's override is read for ops."""
-        wldn = dict(madswan(planner="on-demand", ops="on-demand"), label="wldn", machine="chuck-herdr-alpha",
+        """role-runs, An override: wrnl sets roles.planner.model; main-ops's override is read for ops."""
+        wrnl = dict(madswan(planner="on-demand", ops="on-demand"), label="wrnl", machine="chuck-herdr-alpha",
                     roles={"planner": {"model": "claude-opus-5-5"}, "main-ops": {"effort": "max"}})
-        assert (asks.role_record(wldn, "planner", PLANNER)["Model"], asks.role_record(wldn, "planner", PLANNER)["Effort"]) == ("claude-opus-5-5", "xhigh")
-        assert (asks.role_record(wldn, "ops", OPS)["Model"], asks.role_record(wldn, "ops", OPS)["Effort"]) == ("claude-opus-5-5[1m]", "max")
+        assert (asks.role_record(wrnl, "planner", PLANNER)["Model"], asks.role_record(wrnl, "planner", PLANNER)["Effort"]) == ("claude-opus-5-5", "xhigh")
+        assert (asks.role_record(wrnl, "ops", OPS)["Model"], asks.role_record(wrnl, "ops", OPS)["Effort"]) == ("claude-opus-5-5[1m]", "max")
         assert asks.role_record(madswan(planner="on-demand"), "planner", PLANNER)["Model"] == "claude-opus-5-5[1m]"
         assert asks.definition_of("ops") == "main-ops" and asks.definition_of("design") == "design"
 

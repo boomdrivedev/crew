@@ -10,14 +10,14 @@ decision-makers:
 
 # Rulings rest on readings, and intents name outcomes
 
-Deciders: the user, through swancloud-operator-mac-studio, on an exchange in wldn's operator pane; swancloud-design.
-Sources: wldn-operator's account of the boundary takeover (proposals 84, 90, 93, 103, 125 to 128 on `wldn/main`); wldn-design's and wldn-planner's own words there; swancloud's fix-places bolt, which grew from two units to four in a day with units amended in flight; `plugin/roles/design.md`, `planner.md`, `conductor.md`.
+Deciders: the user, through swancloud-operator-mac-studio, on an exchange in wrnl's operator pane; swancloud-design.
+Sources: wrnl-operator's account of the boundary takeover (proposals 84, 90, 93, 103, 125 to 128 on `wrnl/main`); wrnl-design's and wrnl-planner's own words there; swancloud's fix-places bolt, which grew from two units to four in a day with units amended in flight; `plugin/roles/design.md`, `planner.md`, `conductor.md`.
 
 ## Context and problem statement
 
-On wldn, the design agent ruled on how a takeover of an AWS boundary should work, step by step, from what it believed about CloudFormation and IAM, within minutes of each conductor's question and without reading the service. The construct then met the real behaviour, and each fact that broke a step produced a new ruling and a new proposal for the user to approve: an import works only on the stack itself; the boundary forbids reading IAM; the live policy already allowed nine services the template did not; an import needs a retain-on-delete policy in the template first; a prerelease cannot rebuild dev. Each was one short check against AWS. The planner, for its part, wrote the mechanism into each unit's intent, so a changed mechanism meant an amended intent, and proposed each correction the minute it arrived. On swancloud the same day, fix-places went from two units to four with several amended mid-flight, from intents that named mechanisms.
+On wrnl, the design agent ruled on how a takeover of an AWS boundary should work, step by step, from what it believed about CloudFormation and IAM, within minutes of each conductor's question and without reading the service. The construct then met the real behaviour, and each fact that broke a step produced a new ruling and a new proposal for the user to approve: an import works only on the stack itself; the boundary forbids reading IAM; the live policy already allowed nine services the template did not; an import needs a retain-on-delete policy in the template first; a prerelease cannot rebuild dev. Each was one short check against AWS. The planner, for its part, wrote the mechanism into each unit's intent, so a changed mechanism meant an amended intent, and proposed each correction the minute it arrived. On swancloud the same day, fix-places went from two units to four with several amended mid-flight, from intents that named mechanisms.
 
-wldn's agents wrote the fixes into switchboard-kit and their memories. The user wants them in crew, so that every partition's design agent and planner work this way.
+wrnl's agents wrote the fixes into switchboard-kit and their memories. The user wants them in crew, so that every partition's design agent and planner work this way.
 
 ## Decision drivers
 
@@ -49,12 +49,12 @@ The rules below go into the briefs, and so into every partition's agents at thei
 
 ### Consequences
 
-- One unit in crew amends `design.md`, `planner.md` and `conductor.md`; the kit-level rule wldn wrote in switchboard-kit can then go, or stay as that kit's restatement.
+- One unit in crew amends `design.md`, `planner.md` and `conductor.md`; the kit-level rule wrnl wrote in switchboard-kit can then go, or stay as that kit's restatement.
 - The design agents' own intents follow the planner's rule when they queue work: outcome and record, not mechanism.
 
 ## Considered options
 
 1. The rules in crew's briefs, for every partition.
-2. The rules in each kit's constitution, as wldn did, and in each agent's memory.
+2. The rules in each kit's constitution, as wrnl did, and in each agent's memory.
 
 Option 1. A kit's constitution governs changes to that kit; how a design agent rules and how a planner writes an intent are crew's roles, the same in every partition, and a memory lasts one agent's life.

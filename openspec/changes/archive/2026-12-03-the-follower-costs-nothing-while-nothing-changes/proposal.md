@@ -4,7 +4,7 @@
 
 crew's follower costs about a third of a core on deneb when nothing changes. On 2026-12-03, `board.py _rail boomdrive` (crew 0.68.1) used 51.8 s of CPU in its first 164 s, in bursts up to 95%. The same process held about 30% on chuck-herdr-alpha. Sampled with py-spy on deneb that night, it ran at 99% CPU with no child process, and each refresh of its four drives took 76 to 95 s. deneb's runner branch moves every 30 to 60 s, so the follower never rested.
 
-Read on deneb's own data, one refresh of afterthought, boomdrive, madswan and wldn cost about 120 s of CPU:
+Read on deneb's own data, one refresh of afterthought, boomdrive, madswan and wrnl cost about 120 s of CPU:
 
 - About 70% went to `landing_phases`. For each of 728 bolts it scanned the whole run record (33,000 to 80,000 entries a drive over 60 days) through `stops`, `sent_back`, `last_submits` and `landing_pending`. `landings_sent`, `send_spent`, `stopped_lands` and `told_on` did the same for each card and kit.
 - Every refresh parsed every day of every drive's run record again, and again for each kit a sweep raised (`drive_entries`). It also re-read and re-parsed this host's own run record files (21 MB for afterthought) for each card the sweeps judged (`cards.host_entries`, `ops.entries`).

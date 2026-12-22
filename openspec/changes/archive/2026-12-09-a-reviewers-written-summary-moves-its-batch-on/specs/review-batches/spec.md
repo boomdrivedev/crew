@@ -4,15 +4,15 @@
 When the second sending of a standing reviewer's batch is not taken either, crew SHALL clear what was left typed in its input, record the start refused, and refuse, naming `crew review <label>`. A refused start no reviewer takes SHALL be no batch, its number taken by the next start. After a refused start, `crew review <label> --wait` SHALL refuse only while no reviewer is up for it, or on a reviewer that took no batch, naming `crew review <label>` and ending nothing.
 
 #### Scenario: A batch taken at neither sending
-- **WHEN** the planner runs `crew review wldn` and wldn-reviewer's transcript shows batch 3 received after neither sending, while it sits idle
-- **THEN** crew cleared its input after each sending, nothing is left typed, the start is recorded refused, and the command refuses, saying wldn-reviewer did not take batch 3 and that `crew review wldn` ends it and starts the batch's reviewer afresh
+- **WHEN** the planner runs `crew review wrnl` and wrnl-reviewer's transcript shows batch 3 received after neither sending, while it sits idle
+- **THEN** crew cleared its input after each sending, nothing is left typed, the start is recorded refused, and the command refuses, saying wrnl-reviewer did not take batch 3 and that `crew review wrnl` ends it and starts the batch's reviewer afresh
 
 #### Scenario: Waiting on a reviewer that took no batch
-- **WHEN** wldn-reviewer is up and idle having taken no batch and `crew review wldn --wait` runs
-- **THEN** it refuses, naming `crew review wldn`, and ends nothing
+- **WHEN** wrnl-reviewer is up and idle having taken no batch and `crew review wrnl --wait` runs
+- **THEN** it refuses, naming `crew review wrnl`, and ends nothing
 
 #### Scenario: A refused start the reviewer took after all
-- **WHEN** batch 3's start is recorded refused, and wldn-reviewer's transcript now holds batch 3 while herdr reads it working, and `crew review wldn --wait` runs
+- **WHEN** batch 3's start is recorded refused, and wrnl-reviewer's transcript now holds batch 3 while herdr reads it working, and `crew review wrnl --wait` runs
 - **THEN** it waits for batch 3's summary, as for any batch started
 
 ## ADDED Requirements
@@ -25,16 +25,16 @@ A summary written to a batch's report path since its last start SHALL be the rev
 - **THEN** `crew review` refuses, saying the reviewer is still reviewing and that `--wait` waits for its summary. `--wait` records batch 152 with the refused start's units, and raises its card
 
 #### Scenario: No batch over a summary not yet recorded
-- **WHEN** no reviewer is up, batch 7's summary is written since its start, no `review.batch` records it, and the planner runs `crew review wldn`
-- **THEN** crew refuses, naming `crew review wldn --wait`, and starts no batch
+- **WHEN** no reviewer is up, batch 7's summary is written since its start, no `review.batch` records it, and the planner runs `crew review wrnl`
+- **THEN** crew refuses, naming `crew review wrnl --wait`, and starts no batch
 
 ### Requirement: A batch taken late is never sent again, and a reviewer at work is pressed nothing
 Before crew sends a standing reviewer's batch a second time, it SHALL read the reviewer's transcript for the first sending, past where the transcript ended when that sending was made. A first sending received there SHALL be taken and never sent again. A stop whose `/exit` the reviewer took as a message and went to work on SHALL press nothing more into it, and SHALL leave it running, saying so.
 
 #### Scenario: A batch taken after crew's read of it
-- **WHEN** crew's read of wldn-reviewer's transcript finds batch 3 not received after its first sending, and the reviewer takes it a second later
+- **WHEN** crew's read of wrnl-reviewer's transcript finds batch 3 not received after its first sending, and the reviewer takes it a second later
 - **THEN** crew reads batch 3 taken before it sends again, and sends it no second time
 
 #### Scenario: An ending /exit taken as a message
-- **WHEN** `crew review wldn` ends wldn-reviewer while batch 3's text is still in its input, and Claude takes the text and the `/exit` as one message and goes to work
+- **WHEN** `crew review wrnl` ends wrnl-reviewer while batch 3's text is still in its input, and Claude takes the text and the `/exit` as one message and goes to work
 - **THEN** crew presses nothing more into it, leaves it running, says so, and starts no reviewer over it

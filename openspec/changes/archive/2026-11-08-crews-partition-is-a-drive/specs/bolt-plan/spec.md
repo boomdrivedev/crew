@@ -103,22 +103,22 @@ A crew command SHALL read each kit once and fetch the state branch once on each 
 `crew bolt start <bolt>` SHALL make `bolt/<bolt>` through sluice from the kit's main, in the checkout the drive's main-level host keeps of the kit, mark the bolt `Path: flume` and request a launch of each unit and chore of it in its repository, with its `After` and priority and naming no host or stream, for a runner whose configuration names the repository to take, in one plan write, starting no agent, and record `bolt.start`. A proposal MAY hold it; the user runs it directly; no other agent SHALL. It SHALL be refused, with the plan unchanged and no branch made, while that host keeps no checkout of the kit or is held, or no runner answers for the drive.
 
 #### Scenario: A bolt is started
-- **WHEN** the user approves a proposal holding `crew bolt start b`, a bolt of switchboard-kit with two units, and a runner answers for wldn
+- **WHEN** the user approves a proposal holding `crew bolt start b`, a bolt of switchboard-kit with two units, and a runner answers for wrnl
 - **THEN** `bolt/b` is made on GitHub by sluice, `b` is marked `Path: flume`, two launch requests name switchboard-kit and no host or stream, no agent starts, and the run record has `bolt.start` on `bolt/b`
 
 #### Scenario: A drive no runner answers for
-- **WHEN** `crew bolt start b` runs and wldn's state repository holds no runner's branch
-- **THEN** it is refused, naming that no runner answers for wldn, the plan is unchanged and no branch is made
+- **WHEN** `crew bolt start b` runs and wrnl's state repository holds no runner's branch
+- **THEN** it is refused, naming that no runner answers for wrnl, the plan is unchanged and no branch is made
 
 #### Scenario: An agent starts a bolt directly
-- **WHEN** `wldn-ops` runs `crew bolt start b` outside a proposal
+- **WHEN** `wrnl-ops` runs `crew bolt start b` outside a proposal
 - **THEN** it is refused, naming the planner and the user, and the plan is unchanged
 
 ### Requirement: A fix names its bolt, and a fix of main its kit alone
 `crew fix <bolt> <name> "<words>"` SHALL request a fix place on `bolt/<bolt>`, and `crew main fix <kit> <name> "<words>"` one on the kit's main, each in the kit's repository and naming no host or stream, for a runner whose configuration names it to take, in the stream its host maps it to. Neither SHALL take a team; `--drop` SHALL drop either's launch, and `crew fix` SHALL take no `--merge`, `--wait` or `--bolt`. A fix of main where no runner answers for the drive SHALL be refused, naming it.
 
 #### Scenario: A fix on a bolt
-- **WHEN** wldn-planner runs `crew fix b zone-check "the zone check fails on tenants with no region"`
+- **WHEN** wrnl-planner runs `crew fix b zone-check "the zone check fails on tenants with no region"`
 - **THEN** a launch request of a fix on `bolt/b` names its kit's repository and the words and no host or stream, and no slot or agent of crew's is involved
 
 #### Scenario: A team's name where the bolt goes
@@ -168,8 +168,8 @@ crew SHALL read a kit by the name each of its records gives it: a `Repo` in the 
 - **THEN** it is shown on `tailrace`'s landings row, and `crew main fix timber x --send` is refused as no launch of `fix/main/timber/x` standing
 
 #### Scenario: A source read as written
-- **WHEN** a unit's source names `WilldanGroup/old-board:docs/adr/0017`, and the work's kit is `switchboard-kit`
-- **THEN** a proposal resting on it reads record 0017 of `WilldanGroup/old-board`, as the source names it
+- **WHEN** a unit's source names `WrenleyGroup/old-board:docs/adr/0017`, and the work's kit is `switchboard-kit`
+- **THEN** a proposal resting on it reads record 0017 of `WrenleyGroup/old-board`, as the source names it
 
 ### Requirement: A rename waits until no host keeps the old name
 `crew kit rename <old> <new>` SHALL be refused while any host still keeps `<old>`, naming the host and what keeps it. The hosts read SHALL be each host with a runner branch of the drive, and the drive's main-level host. A host's keeping SHALL be its runner's `repositories.rec` where that runner reports one, and otherwise the host's spaces in the hosts file. Where crew can't read something this depends on, it SHALL be refused naming what it could not read. No host needs to keep `<new>`.

@@ -2,9 +2,9 @@
 
 ## Why
 
-On the Willdan box (wldn, chuck-herdr-alpha), crew withdrew switchboard-kit's landings card, `land/switchboard-kit`, and posted it again six times between 03:11Z and 04:10Z on 2026-11-06 (Pending You requests req_0fa38f08, req_7c72f476, req_94993350, req_38682903, req_28e96a3b and req_12486acd). Each time the card flipped between `a-deploy-row-follows-its-stack-to-the-end` alone and that bolt plus `identity-and-access-reads-as-the-locked-mockups`, and each new post interrupted the user (signal `afterthought/crew-state:swancloud/main signals/2026-11-06-swancloud-operator-1e1b6c68/01-crew-churns-a-kits-landings-card`). Record 0031 §3 says one card per thing, changed in place, and Pending You's guide says a card whose content changed is updated with a change note, never withdrawn and posted again.
+On a client's machine (wrnl, chuck-herdr-alpha), crew withdrew switchboard-kit's landings card, `land/switchboard-kit`, and posted it again six times between 03:11Z and 04:10Z on 2026-11-06 (Pending You requests req_0fa38f08, req_7c72f476, req_94993350, req_38682903, req_28e96a3b and req_12486acd). Each time the card flipped between `a-deploy-row-follows-its-stack-to-the-end` alone and that bolt plus `identity-and-access-reads-as-the-locked-mockups`, and each new post interrupted the user (signal `afterthought/crew-state:swancloud/main signals/2026-11-06-swancloud-operator-1e1b6c68/01-crew-churns-a-kits-landings-card`). Record 0031 §3 says one card per thing, changed in place, and Pending You's guide says a card whose content changed is updated with a change note, never withdrawn and posted again.
 
-wldn's run record on the box shows what moved each time:
+wrnl's run record on the box shows what moved each time:
 
 | At | The card | What moved |
 |---|---|---|

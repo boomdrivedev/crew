@@ -2,7 +2,7 @@
 
 ## Why
 
-On the Willdan box, in WilldanGroup/breadboard-kit, the bolt `breadboards-access-choice-is-one-popover` landed on main at `99c0e88` on 2026-11-06 carrying the bolt `breadboard-shows-a-deleted-app-as-deleting`, which was held (signal `WilldanGroup/crew-state:wldn/main signals/2026-11-07-wldn-ops-052d0a47/01`). A coder in the popover bolt's unit rebased its branch onto the deleting bolt's landing 214, `f5e67f35`, and landing 216 merged that into the popover bolt. Nothing of crew's saw the carried work, not the landings card nor `crew bolt submit`. crew main fixed it on 2026-11-07, b79d1d86 and d44832bc, released in v0.41.9.
+On a client's machine, in WrenleyGroup/breadboard-kit, the bolt `breadboards-access-choice-is-one-popover` landed on main at `99c0e88` on 2026-11-06 carrying the bolt `breadboard-shows-a-deleted-app-as-deleting`, which was held (signal `WrenleyGroup/crew-state:wrnl/main signals/2026-11-07-wrnl-ops-052d0a47/01`). A coder in the popover bolt's unit rebased its branch onto the deleting bolt's landing 214, `f5e67f35`, and landing 216 merged that into the popover bolt. Nothing of crew's saw the carried work, not the landings card nor `crew bolt submit`. crew main fixed it on 2026-11-07, b79d1d86 and d44832bc, released in v0.41.9.
 
 agentplot-design ruled that `teamless/deneb` takes the fix's behavior: "deneb's crew lands bolts through sluice until the base-place retrofit ships, so the defect is live there." On this line a bolt's work is Flume's places, launched through the host's runner and merged into the bolt by Flume, so an agent in a place can carry another bolt's work into its bolt as the box's coder did, and only crew's landing stands between that bolt and main.
 

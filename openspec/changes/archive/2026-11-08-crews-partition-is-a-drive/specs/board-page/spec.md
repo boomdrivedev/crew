@@ -46,20 +46,20 @@ With the board view and the dock, the page SHALL still be one file that holds it
 The page's header SHALL name every drive in the teams file, in its order, with the page's own drive marked as current. Each other drive SHALL be a link to that drive's page in the layout of this page's own file: `<label>.html` beside it when this page's file is named for its drive, `../<label>/` with the same file name when this page's folder is named for its drive, both when both are. When neither names its drive, the other drives SHALL be named and not linked, and `crew page` SHALL say so. Before the drives the header SHALL link to the fleet page in the same layout: `index.html` beside a page whose file alone is named for its drive, as the board is served, and `../page.html` from a page written as `page.html` in a folder named for its drive, as crew writes them; a page in any other layout SHALL have no link to the fleet page, since crew cannot tell where the fleet page is.
 
 #### Scenario: Three drives
-- **WHEN** the teams file holds madswan, swancloud and wldn and `crew page swancloud` writes `~/.local/state/crew/swancloud/page.html`
-- **THEN** the header links to the fleet page at `../page.html`, then shows madswan, swancloud marked as current, and wldn, and madswan links to `../madswan/page.html` and wldn to `../wldn/page.html`
+- **WHEN** the teams file holds madswan, swancloud and wrnl and `crew page swancloud` writes `~/.local/state/crew/swancloud/page.html`
+- **THEN** the header links to the fleet page at `../page.html`, then shows madswan, swancloud marked as current, and wrnl, and madswan links to `../madswan/page.html` and wrnl to `../wrnl/page.html`
 
 #### Scenario: Pages written side by side as they are served
 - **WHEN** `crew page swancloud --out <folder>/swancloud.html` writes the page, as swancloud's board asks for it
-- **THEN** the header links to the fleet page at `index.html`, madswan links to `madswan.html` and wldn to `wldn.html`, so on the board served as `<label>.html` side by side each link opens that drive's page
+- **THEN** the header links to the fleet page at `index.html`, madswan links to `madswan.html` and wrnl to `wrnl.html`, so on the board served as `<label>.html` side by side each link opens that drive's page
 
 #### Scenario: A folder and a file both named for the drive
-- **WHEN** the page is written to `<folder>/wldn/wldn.html`
+- **WHEN** the page is written to `<folder>/wrnl/wrnl.html`
 - **THEN** madswan links to `../madswan/madswan.html`, and the header has no link to the fleet page
 
 #### Scenario: A page written where its layout names no drive
-- **WHEN** `crew page wldn --out <folder>/board.html` writes the page
-- **THEN** the header has no link to the fleet page and names madswan and swancloud without linking them, and `crew page` prints a line saying the other drives are not linked because the page's file and folder are not named for wldn
+- **WHEN** `crew page wrnl --out <folder>/board.html` writes the page
+- **THEN** the header has no link to the fleet page and names madswan and swancloud without linking them, and `crew page` prints a line saying the other drives are not linked because the page's file and folder are not named for wrnl
 
 ### Requirement: Every item on the board opens its dock
 A click on an item of the board view, or Enter on it, SHALL open that item's dock: a signal's quote, a proposal's sheet, a planned or started bolt's ledger, a unit's or chore's link in a chain or its queued slip, a fix's row, a landing's record, a deploy's record and a waiting operation's record. Each deploy of the deploys view SHALL open the same dock as its record on the board. Every item the page draws SHALL have a dock, and no team SHALL have one.
@@ -91,14 +91,14 @@ Every dock SHALL end with a one-line field for a word to the item's agent, a Sen
 The agent a dock's word goes to SHALL be decided from the item's kind: a bolt, a unit or chore, a fix, a proposal or a batch to the drive's planner; a signal or a record to its design agent; a landing, a deploy or an operation to its main-level ops; and a subscription or a drive to the drive's operator.
 
 #### Scenario: Each kind's agent
-- **WHEN** the page is written for wldn with a bolt in flight with a unit and a fix, a planned bolt, a proposal, a signal, a landing, a deploy, an operation and a subscription
-- **THEN** the bolt, unit, fix, planned bolt and proposal go to wldn-planner, the signal to wldn-design, the landing, deploy and operation to wldn-ops, and the subscription to wldn-operator
+- **WHEN** the page is written for wrnl with a bolt in flight with a unit and a fix, a planned bolt, a proposal, a signal, a landing, a deploy, an operation and a subscription
+- **THEN** the bolt, unit, fix, planned bolt and proposal go to wrnl-planner, the signal to wrnl-design, the landing, deploy and operation to wrnl-ops, and the subscription to wrnl-operator
 
 ### Requirement: A word reaches its agent as the user's tell from the board, naming the item
 Sending a word SHALL post it, with the drive, the item's key and the agent, to the page's own address, whose listener hands it to `crew tell --board` on its standard input. crew SHALL check it and tell the agent `[crew tell from <user>@board] (on <kind> <name>) <text>`, `<user>` being the user the listener runs as, and record the tell with its length and never its text. On delivery it SHALL print `sent to <agent>` and exit zero.
 
 #### Scenario: A word on a unit
-- **WHEN** the listener running as chuck pipes `{"label": "wldn", "key": "unit:a", "to": "swb-1-conductor", "text": "Keep the zone check"}` to `crew tell --board`
+- **WHEN** the listener running as chuck pipes `{"label": "wrnl", "key": "unit:a", "to": "swb-1-conductor", "text": "Keep the zone check"}` to `crew tell --board`
 - **THEN** swb-1-conductor is prompted with `[crew tell from chuck@board] (on unit a) Keep the zone check`, the command prints `sent to swb-1-conductor`, and the run record holds a tell of 31 characters, the length of what was typed after the mark, and not the words
 
 #### Scenario: The agent reads it as the user's
@@ -110,7 +110,7 @@ Sending a word SHALL post it, with the drive, the item's key and the agent, to t
 
 #### Scenario: An agent the kind does not go to
 - **WHEN** a word on `proposal:4` is posted for swb-1-conductor
-- **THEN** nothing is typed, and the command exits non-zero saying a word on a proposal goes to wldn-planner
+- **THEN** nothing is typed, and the command exits non-zero saying a word on a proposal goes to wrnl-planner
 
 #### Scenario: A word of two lines
 - **WHEN** the posted text holds a line break
@@ -120,5 +120,5 @@ Sending a word SHALL post it, with the drive, the item's key and the agent, to t
 The Claude account a session of the drive's main level runs on SHALL have a dock on the drive's page, opened from the fleet page's subscription by the drive's link, which SHALL list the drive's sessions on that account, as the hosts file names them: each main-level agent on it, with its host and session. A session whose entry names no account SHALL have no such dock.
 
 #### Scenario: One account for three roles
-- **WHEN** wldn's design agent, planner and reviewer run in mac-studio's session wldn on account madswan-2, and its ops in session ops on account willdan
-- **THEN** madswan-2's dock lists wldn-design, wldn-planner and wldn-reviewer with mac-studio and session wldn, and willdan's lists wldn-ops
+- **WHEN** wrnl's design agent, planner and reviewer run in mac-studio's session wrnl on account madswan-2, and its ops in session ops on account wrenley
+- **THEN** madswan-2's dock lists wrnl-design, wrnl-planner and wrnl-reviewer with mac-studio and session wrnl, and wrenley's lists wrnl-ops

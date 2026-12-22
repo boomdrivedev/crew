@@ -4,8 +4,8 @@
 On a host that is no drive's machine, crew SHALL keep the roles file with no entry: it SHALL write one already there with no entry, and make one with no entry where none is, so the source the host declares reads and declares no role (record 0057 as amended 2026-12-11, `teams.25`).
 
 #### Scenario: A main level moved away
-- **WHEN** the teams file moves wldn's main level from chuck-herdr-alpha to mac-studio's session `wldn-5`, and the follower runs on chuck-herdr-alpha
-- **THEN** chuck-herdr-alpha's roles file, where its follower wrote wldn's entries before, holds no entry; and where it had none, one is made that holds no entry
+- **WHEN** the teams file moves wrnl's main level from chuck-herdr-alpha to mac-studio's session `wrnl-5`, and the follower runs on chuck-herdr-alpha
+- **THEN** chuck-herdr-alpha's roles file, where its follower wrote wrnl's entries before, holds no entry; and where it had none, one is made that holds no entry
 
 #### Scenario: Read as Flume reads it with no entry
 - **WHEN** crew keeps the roles file on a host that is no drive's machine
@@ -19,7 +19,7 @@ Wherever crew keeps the roles file, with an entry or with none, it SHALL make th
 - **THEN** `~/.local/share/flume/kinds/crew/bolt@1/kind.toml` holds crew's bolt kind byte for byte, and the folder holds nothing else
 
 #### Scenario: A main level started
-- **WHEN** `crew main up wldn` starts wldn's main level on chuck-herdr-alpha
+- **WHEN** `crew main up wrnl` starts wrnl's main level on chuck-herdr-alpha
 - **THEN** chuck-herdr-alpha's kinds folder holds `bolt@1/kind.toml`
 
 #### Scenario: A host with no main level

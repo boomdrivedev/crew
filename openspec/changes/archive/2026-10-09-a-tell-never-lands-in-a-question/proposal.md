@@ -2,9 +2,9 @@
 
 ## Why
 
-On 2026-10-07 the operator agent sent wldn-ops a request with `crew tell` while wldn-ops had a question open in its pane. crew said "told", but the text went into the question's form and wldn-ops never received it; the user noticed and the request was sent again by hand ("i don't think it got it since it had a userquestion tool open", signal 2026-10-07-swancloud-operator-mac-studio-09fca02b/01). A tell that says it was delivered when it was not is worse than one that fails: nobody knows to send it again.
+On 2026-10-07 the operator agent sent wrnl-ops a request with `crew tell` while wrnl-ops had a question open in its pane. crew said "told", but the text went into the question's form and wrnl-ops never received it; the user noticed and the request was sent again by hand ("i don't think it got it since it had a userquestion tool open", signal 2026-10-07-swancloud-operator-mac-studio-09fca02b/01). A tell that says it was delivered when it was not is worse than one that fails: nobody knows to send it again.
 
-herdr already refuses to type into an agent it sees waiting at a question (`agent_blocked`), and crew relied on that. It did not see this one: the box ran herdr 0.9.3, wldn-ops' question was open from 18:56 to 19:29, and herdr took the 19:26 prompt. herdr reads Claude Code's state from the screen alone, so crew needs a reading of its own that does not depend on how a dialog looks.
+herdr already refuses to type into an agent it sees waiting at a question (`agent_blocked`), and crew relied on that. It did not see this one: the box ran herdr 0.9.3, wrnl-ops' question was open from 18:56 to 19:29, and herdr took the 19:26 prompt. herdr reads Claude Code's state from the screen alone, so crew needs a reading of its own that does not depend on how a dialog looks.
 
 ## What Changes
 

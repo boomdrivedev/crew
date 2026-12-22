@@ -21,18 +21,18 @@ A batch SHALL hold the changes due across every bolt of a partition. A partition
 - **THEN** no batch is due
 
 #### Scenario: Swept on another host
-- **WHEN** the rail's sweep runs on a host that is not wldn's main-level host
-- **THEN** it reckons no batch for wldn
+- **WHEN** the rail's sweep runs on a host that is not wrnl's main-level host
+- **THEN** it reckons no batch for wrnl
 
 ### Requirement: A batch is reckoned from the partition's branch, never a host
 Whether a batch is due, what a review holds, and whether every unit's latest change of a bolt has been in a batch, SHALL be read from the run record on the partition's branch alone, asking no host for it. A host that does not answer SHALL hold none of them. When the branch cannot be read, each SHALL be refused naming the branch, as crew can't tell then which changes have been in a batch.
 
 #### Scenario: The laptop asleep at the rail's sweep
-- **WHEN** the rail's sweep on chuck-herdr-alpha, wldn's main-level host, runs while macbook-pro, which holds a wldn operator session, does not answer, and five changes are due
+- **WHEN** the rail's sweep on chuck-herdr-alpha, wrnl's main-level host, runs while macbook-pro, which holds a wrnl operator session, does not answer, and five changes are due
 - **THEN** the sweep finds the batch due and the planner is told, and macbook-pro is not asked
 
 #### Scenario: A review while the laptop is asleep
-- **WHEN** the planner runs `crew review wldn` while macbook-pro does not answer and a batch is due
+- **WHEN** the planner runs `crew review wrnl` while macbook-pro does not answer and a batch is due
 - **THEN** the reviewer is started on the batch's due changes, and no earlier batch's summary is returned in its place
 
 #### Scenario: A landing while the laptop is off
@@ -40,8 +40,8 @@ Whether a batch is due, what a review holds, and whether every unit's latest cha
 - **THEN** the bolt is closed as landed, and nothing names macbook-pro
 
 #### Scenario: The branch cannot be read
-- **WHEN** the rail's sweep runs while `wldn/main` cannot be fetched
-- **THEN** whether a batch is due is not reckoned, and the sweep says crew can't tell which changes have been in a batch, naming `wldn/main` and why
+- **WHEN** the rail's sweep runs while `wrnl/main` cannot be fetched
+- **THEN** whether a batch is due is not reckoned, and the sweep says crew can't tell which changes have been in a batch, naming `wrnl/main` and why
 
 ## MODIFIED Requirements
 

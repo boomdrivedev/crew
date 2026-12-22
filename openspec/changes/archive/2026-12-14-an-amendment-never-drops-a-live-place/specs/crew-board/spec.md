@@ -5,4 +5,4 @@ The planner's band SHALL draw, after the open proposals, a line for each work ma
 
 #### Scenario: A unit waiting on its cancel card
 - **WHEN** unit `a` of bolt `x` is marked `Cancel: proposal/4` and its card `cancel/a` is open
-- **THEN** `wldn-planner`'s band has a line naming `x`, `unit a`, "proposal 4 drops it" and "waits on your word: cancel its place, or keep it", its card's marker in its gutter
+- **THEN** `wrnl-planner`'s band has a line naming `x`, `unit a`, "proposal 4 drops it" and "waits on your word: cancel its place, or keep it", its card's marker in its gutter

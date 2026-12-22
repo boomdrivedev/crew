@@ -2,7 +2,7 @@
 
 ## Why
 
-`plan.15` as amended 2026-10-13 and `code.9`. An approved amendment runs its unit's construct again by the approval's own act, and today the approval's command waits for it over ssh: the old agent ended, the new one's session up, its prompt sent and taken. wldn's `crew plan approve 276` answered 3 min 19 s after its plan write, past the two minutes an agent's shell gives a command, so the planner did not know what had been done and approved the next proposal by hand meanwhile (signal 2026-10-13-swancloud-planner-6eabf8e7/01).
+`plan.15` as amended 2026-10-13 and `code.9`. An approved amendment runs its unit's construct again by the approval's own act, and today the approval's command waits for it over ssh: the old agent ended, the new one's session up, its prompt sent and taken. wrnl's `crew plan approve 276` answered 3 min 19 s after its plan write, past the two minutes an agent's shell gives a command, so the planner did not know what had been done and approved the next proposal by hand meanwhile (signal 2026-10-13-swancloud-planner-6eabf8e7/01).
 
 ## What Changes
 

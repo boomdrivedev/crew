@@ -134,7 +134,7 @@ crew SHALL put the reading session's link in the card's words first and among it
 crew SHALL start no session, and SHALL say why, when a landing's bolt is not started or does not read proven, when the document is not on the host the session would run on or crew cannot read it whole, and when the host's teams file names no `link_host`.
 
 #### Scenario: A landing card
-- **WHEN** wldn-ops runs `crew card session land/y` while unit `b` of `y` has not merged
+- **WHEN** wrnl-ops runs `crew card session land/y` while unit `b` of `y` has not merged
 - **THEN** it is refused, saying `y` does not read proven and why, so its landing card is not raised and has no session
 
 #### Scenario: No link host
@@ -266,11 +266,11 @@ Each try of a batch's, a long proposal's or a bolt's reading that is not part of
 - **THEN** no entry is appended
 
 #### Scenario: A landing's reading started by hand
-- **WHEN** wldn-ops runs `crew card session land/y`, no session of `land/y` runs, and the reading opens
-- **THEN** a done `card.reading` entry for `land/y` is appended in wldn-ops's name
+- **WHEN** wrnl-ops runs `crew card session land/y`, no session of `land/y` runs, and the reading opens
+- **THEN** a done `card.reading` entry for `land/y` is appended in wrnl-ops's name
 
 #### Scenario: A landing's try off the host its work runs on
-- **WHEN** the planner on mac-studio runs `crew card session land/y --label wldn`, and the runner that took `y`'s work runs on the box
+- **WHEN** the planner on mac-studio runs `crew card session land/y --label wrnl`, and the runner that took `y`'s work runs on the box
 - **THEN** it is refused as before, and no entry is appended, since no reading was tried
 
 ## RENAMED Requirements

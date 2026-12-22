@@ -27,7 +27,7 @@
 
 ## 6. Proof on real work
 
-- [ ] 6.1 Pull on every host and restart wldn's agents. While a unit is in code, raise with its conductor something small that changes how it is built. Verify the conductor asks you, amends the unit by running construct again, and records no signal.
+- [ ] 6.1 Pull on every host and restart wrnl's agents. While a unit is in code, raise with its conductor something small that changes how it is built. Verify the conductor asks you, amends the unit by running construct again, and records no signal.
 - [ ] 6.2 On another unit in flight, tell the conductor a question is one for design. Verify `crew signal … --blocks` is one commit with the hold; `crew bolts` shows the unit held; its merge is refused; and you were told it is held.
 - [ ] 6.3 Have the question put on the agenda by your word, and settle it with the design agent by a direct answer. Verify the close lifts the hold in its own commit, the conductor is told the decision record, and it amends the unit with it.
 - [ ] 6.4 Repeat with a finding whose answer is a new unit: the design session queues it, the planner proposes it into the held unit's bolt, the conductor agrees and you approve. Verify the held unit comes `After` the new one, cannot merge before it, and merges after; and that `crew trace unit/<held unit>` shows the whole detour in order.

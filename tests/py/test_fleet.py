@@ -23,17 +23,17 @@ def main(label, machine, session, account, sessions=None, accounts=None):
             "accounts": dict(dict.fromkeys(ROLES, account), **(accounts or {}))}
 
 
-# madswan, swancloud and wldn, in the teams file's order, each a main level, the one kind of agent crew starts
+# madswan, swancloud and wrnl, in the teams file's order, each a main level, the one kind of agent crew starts
 # (the-team-machinery-leaves), each role on the account its drive's `accounts` gives it. swancloud's main level runs on
-# deneb in its session swancloud, on madswan, its operator in swancloud-3 on madswan-2; wldn's on mac-studio in wldn on
-# willdan-alex, its planner and reviewer in wldn-1 on ia; chuck-herdr-alpha, where wldn's runner takes its work, holds no
+# deneb in its session swancloud, on madswan, its operator in swancloud-3 on madswan-2; wrnl's on mac-studio in wrnl on
+# wrenley-alex, its planner and reviewer in wrnl-1 on ia; chuck-herdr-alpha, where wrnl's runner takes its work, holds no
 # agent of crew's. deneb's herdr may run other sessions, agentplot-2 among them, which crew knows nothing of.
 FLEET = {
     "hosts": {"deneb": {"ssh": "deneb", "kind": "darwin"}, "mac-studio": {"ssh": "mac-studio", "kind": "darwin"},
               "chuck-herdr-alpha": {"ssh": "chuck-herdr-alpha", "kind": "nixos"}},
     "drives": {"madswan": main("madswan", "deneb", "madswan", "madswan"),
                "swancloud": main("swancloud", "deneb", "swancloud", "madswan", {"operator": "swancloud-3"}, {"operator": "madswan-2"}),
-               "wldn": main("wldn", "mac-studio", "wldn", "willdan-alex", {"planner": "wldn-1", "reviewer": "wldn-1"},
+               "wrnl": main("wrnl", "mac-studio", "wrnl", "wrenley-alex", {"planner": "wrnl-1", "reviewer": "wrnl-1"},
                             {"planner": "ia", "reviewer": "ia"})},
 }
 
@@ -68,7 +68,7 @@ LOGS = {"swancloud": [
     entry("bolt.land", ["bolt/old"], "2026-10-15T09:00:00Z", Repo="crew", Head="0" * 40, By="swancloud-ops"),
     entry("bolt.land", ["bolt/z", "unit/q"], "2026-10-20T09:00:00Z", Repo="crew", Head="1" * 40, By="swancloud-ops"),
     entry("bolt.land", ["bolt/a", "unit/p"], "2026-10-21T09:00:00Z", Repo="crew", Head="3f2c1d0" + "0" * 33, By="swancloud-ops"),
-    entry("bolt.land", ["bolt/s"], "2026-10-21T10:00:00Z", Repo="switchboard-kit", Head="5" * 40, By="wldn-ops"),
+    entry("bolt.land", ["bolt/s"], "2026-10-21T10:00:00Z", Repo="switchboard-kit", Head="5" * 40, By="wrnl-ops"),
     entry("bolt.land", ["bolt/r"], "2026-10-22T09:00:00Z", Repo="crew", Head="9" * 40, By="swancloud-ops", Refused="the bolt holds a unit not merged")]}
 
 BOARD = {"read_at": "2026-10-23T12:00:00Z", "from": "deneb", "unread": {"the plan of madswan": "fetch failed: timed out"},
@@ -83,7 +83,7 @@ BOARD = {"read_at": "2026-10-23T12:00:00Z", "from": "deneb", "unread": {"the pla
                   planned=[("d", "crew"), ("e", "swancloud")], queue=[("q1", "crew"), ("q2", "swancloud"), ("q3", "swancloud")],
                   attention=[{"what": "host", "name": "mac-studio", "why": "its kits: ssh: timed out"},
                              {"what": "landed", "name": "old", "why": "every unit has landed on main, and the bolt is still in the plan"}], cards=2),
-             part("wldn", {"chuck-herdr-alpha": True}, kits=["switchboard-kit"])]}
+             part("wrnl", {"chuck-herdr-alpha": True}, kits=["switchboard-kit"])]}
 
 
 def fleet(board=BOARD, logs=LOGS, usage=None):
@@ -98,13 +98,13 @@ class TestWhereItRuns:
     def test_every_drive_in_the_teams_files_order_with_its_plans_commit_and_what_could_not_be_read(self):
         """fleet-page "Three drives": a block for each, in order, as of when and which commit of each plan."""
         d = fleet()
-        assert [p["label"] for p in d["drives"]] == ["madswan", "swancloud", "wldn"]
+        assert [p["label"] for p in d["drives"]] == ["madswan", "swancloud", "wrnl"]
         assert d["made"] == {"at": "2026-10-23T12:00:00Z", "since": SINCE}
         assert [(p["plan"], p["commit"]) for p in d["drives"]] == [(None, "madswan/main not read"), ("c" * 40, "swancloud/main ccccccc"),
-                                                                       ("c" * 40, "wldn/main ccccccc")]
-        assert of(d, "madswan")["unread"] == {"the plan of madswan": "fetch failed: timed out"} and of(d, "wldn")["unread"] == {}
-        b = dict(BOARD, drives=[part("wldn", {"chuck-herdr-alpha": True}, plan=None)], unread={})
-        assert of(fleet(b), "wldn")["commit"] == "wldn/main not started"
+                                                                       ("c" * 40, "wrnl/main ccccccc")]
+        assert of(d, "madswan")["unread"] == {"the plan of madswan": "fetch failed: timed out"} and of(d, "wrnl")["unread"] == {}
+        b = dict(BOARD, drives=[part("wrnl", {"chuck-herdr-alpha": True}, plan=None)], unread={})
+        assert of(fleet(b), "wrnl")["commit"] == "wrnl/main not started"
         # Each drive is named by its label alone (main-level "Each drive's entry names its label, its repositories and where its main level runs"): no grouping of a
         # session's is carried, and the page's block draws the label, its plan's commit and its cards.
         assert all("partition" not in p for p in d["drives"]) and of(d, "madswan")["label"] == "madswan"
@@ -130,13 +130,13 @@ class TestWhereItRuns:
             ("swancloud-3", ["swancloud-operator"], "madswan-2", "account madswan-2")]
 
     def test_the_main_levels_host_is_listed_when_the_board_did_not_ask_it_and_said_not_asked(self):
-        """wldn's main level runs on mac-studio, which the board did not ask; chuck-herdr-alpha, where its runner takes
+        """wrnl's main level runs on mac-studio, which the board did not ask; chuck-herdr-alpha, where its runner takes
         its work, holds none of its agents."""
-        hosts = {h["host"]: h for h in of(fleet(), "wldn")["hosts"]}
+        hosts = {h["host"]: h for h in of(fleet(), "wrnl")["hosts"]}
         assert list(hosts) == ["chuck-herdr-alpha", "mac-studio"]
         assert (hosts["mac-studio"]["answered"], hosts["mac-studio"]["said"]) == (None, "not asked")
         assert [(s["session"], s["agents"], s["account"]) for s in hosts["mac-studio"]["sessions"]] == [
-            ("wldn", ["wldn-design", "wldn-ops", "wldn-operator"], "willdan-alex"), ("wldn-1", ["wldn-planner", "wldn-reviewer"], "ia")]
+            ("wrnl", ["wrnl-design", "wrnl-ops", "wrnl-operator"], "wrenley-alex"), ("wrnl-1", ["wrnl-planner", "wrnl-reviewer"], "ia")]
         assert hosts["chuck-herdr-alpha"]["sessions"] == []
 
 
@@ -167,11 +167,11 @@ class TestKits:
         assert sc["said"][1] == "c in construction; 1 bolt planned; 2 units queued"
 
     def test_a_bolt_waiting_with_no_card_open_and_a_kit_with_nothing_queued_say_so(self):
-        b = dict(BOARD, drives=[part("wldn", {"chuck-herdr-alpha": True}, kits=["switchboard-kit"],
+        b = dict(BOARD, drives=[part("wrnl", {"chuck-herdr-alpha": True}, kits=["switchboard-kit"],
                                          construction=[ledger("s", "switchboard-kit", "waits", [unit("s1", "merged")])])])
-        k, = of(fleet(b), "wldn")["kits"]
+        k, = of(fleet(b), "wrnl")["kits"]
         assert k["said"] == ["no landing since 2026-10-16", "s waits to land, no card open"]
-        assert of(fleet(dict(BOARD, drives=[part("wldn", {"chuck-herdr-alpha": True}, kits=["switchboard-kit"])])), "wldn")["kits"][0]["said"][1] == "nothing queued"
+        assert of(fleet(dict(BOARD, drives=[part("wrnl", {"chuck-herdr-alpha": True}, kits=["switchboard-kit"])])), "wrnl")["kits"][0]["said"][1] == "nothing queued"
 
 
 class TestNoTeams:
@@ -193,26 +193,26 @@ class TestAttention:
         assert (sc["cards"], sc["cards_said"]) == (2, "2 cards open")
 
     def test_nothing_needing_attention_says_so(self):
-        w = of(fleet(), "wldn")
+        w = of(fleet(), "wrnl")
         assert (w["attention"], w["attention_said"], w["cards_said"]) == ([], ["nothing needs attention"], "0 cards open")
 
 
 class TestLinks:
-    LABELS = ["madswan", "swancloud", "wldn"]
+    LABELS = ["madswan", "swancloud", "wrnl"]
 
     def test_served_as_index_html_each_drive_is_its_label_html_and_a_subscriptions_its_dock_there(self):
-        """fleet-page "Served beside the drives' pages": wldn's name links to wldn.html, and swancloud on the
+        """fleet-page "Served beside the drives' pages": wrnl's name links to wrnl.html, and swancloud on the
         madswan subscription to swancloud's page with madswan's dock open."""
         links = page.fleet_links(PurePath("/srv/board/index.html"), self.LABELS)
-        assert links == {"madswan": "madswan.html", "swancloud": "swancloud.html", "wldn": "wldn.html"}
+        assert links == {"madswan": "madswan.html", "swancloud": "swancloud.html", "wrnl": "wrnl.html"}
         d = fleet()
         page.linked(d, links)
         m = next(s for s in d["subscriptions"]["items"] if s["account"] == "madswan")
-        assert of(d, "wldn")["link"] == "wldn.html" and {"label": "swancloud", "link": "swancloud.html#dock=subscription:madswan"} in m["drives"]
+        assert of(d, "wrnl")["link"] == "wrnl.html" and {"label": "swancloud", "link": "swancloud.html#dock=subscription:madswan"} in m["drives"]
 
     def test_written_as_page_html_each_drive_is_its_folders_page(self):
-        """fleet-page "Crew's own layout": wldn's name links to wldn/page.html."""
-        assert page.fleet_links(PurePath("/h/.local/state/crew/page.html"), self.LABELS)["wldn"] == "wldn/page.html"
+        """fleet-page "Crew's own layout": wrnl's name links to wrnl/page.html."""
+        assert page.fleet_links(PurePath("/h/.local/state/crew/page.html"), self.LABELS)["wrnl"] == "wrnl/page.html"
 
     def test_a_name_that_says_no_layout_links_no_drive_and_no_subscriptions_dock(self):
         """fleet-page "A name that says no layout": crew cannot tell where the pages are (read.1)."""
@@ -321,7 +321,7 @@ class TestSubscriptions:
     def test_every_account_of_the_drives_roles_and_of_the_readings_by_name(self):
         """fleet-page "Accounts from sessions and from readings": fable-test is published for and no role's account
         names it."""
-        assert list(subs(("deneb", MADSWAN), ("deneb", made("fable-test", ago(3))))) == ["fable-test", "ia", "madswan", "madswan-2", "willdan-alex"]
+        assert list(subs(("deneb", MADSWAN), ("deneb", made("fable-test", ago(3))))) == ["fable-test", "ia", "madswan", "madswan-2", "wrenley-alex"]
 
     def test_the_madswan_reading_as_published_with_a_model_the_server_names_and_no_opus_line(self):
         """fleet-page "Use with a model the server names"."""
@@ -394,8 +394,8 @@ class TestOnASubscription:
         s = subs()
         assert [(x["host"], x["session"], x["said"]) for x in s["madswan-2"]["sessions"]] == [("deneb", "swancloud-3", "swancloud-operator")]
         assert (s["madswan-2"]["drives"], s["madswan-2"]["drives_said"]) == ([{"label": "swancloud", "link": None}], None)
-        assert [(x["host"], x["session"], x["agents"]) for x in s["ia"]["sessions"]] == [("mac-studio", "wldn-1", ["wldn-planner", "wldn-reviewer"])]
-        assert [(x["host"], x["session"]) for x in s["willdan-alex"]["sessions"]] == [("mac-studio", "wldn")]
+        assert [(x["host"], x["session"], x["agents"]) for x in s["ia"]["sessions"]] == [("mac-studio", "wrnl-1", ["wrnl-planner", "wrnl-reviewer"])]
+        assert [(x["host"], x["session"]) for x in s["wrenley-alex"]["sessions"]] == [("mac-studio", "wrnl")]
         assert all(x["session"] != "agentplot-2" for v in s.values() for x in v["sessions"])
 
     def test_a_subscription_no_session_runs_on_says_so(self):
@@ -419,7 +419,7 @@ class TestTheSection:
         assert list(d) == ["made", "subscriptions", "unread_usage", "drives"]
         assert d["subscriptions"]["said"] == "as published by deneb"
         assert [(s["account"], s["state"]) for s in d["subscriptions"]["items"]] == [
-            ("credits", "unread"), ("ia", "none"), ("madswan", "read"), ("madswan-2", "none"), ("willdan-alex", "none")]
+            ("credits", "unread"), ("ia", "none"), ("madswan", "read"), ("madswan-2", "none"), ("wrenley-alex", "none")]
         assert d["unread_usage"] == [{"host": "mac-studio", "file": "/u/mac-studio.json", "why": "it is not JSON: Expecting value: line 1 column 1 (char 0)"}]
 
     def test_with_nothing_published_each_subscription_says_no_host_published_its_use(self):
@@ -431,7 +431,7 @@ class TestTheSection:
 
     def test_a_subscriptions_drives_link_to_their_pages_at_its_dock(self):
         d = fleet()
-        page.linked(d, page.fleet_links(PurePath("/srv/board/index.html"), ["madswan", "swancloud", "wldn"]))
+        page.linked(d, page.fleet_links(PurePath("/srv/board/index.html"), ["madswan", "swancloud", "wrnl"]))
         m = next(s for s in d["subscriptions"]["items"] if s["account"] == "madswan")
         assert m["drives"] == [{"label": "madswan", "link": "madswan.html#dock=subscription:madswan"},
                                    {"label": "swancloud", "link": "swancloud.html#dock=subscription:madswan"}]
@@ -478,7 +478,7 @@ class TestFile:
         """fleet-page "Offline": every block draws from the file alone, and the browser makes no request."""
         assert page.FLEET.read_text().count(page.DATA) == 1
         out, block, rest = self.rendered()
-        assert [p["label"] for p in json.loads(block)["drives"]] == ["madswan", "swancloud", "wldn"]
+        assert [p["label"] for p in json.loads(block)["drives"]] == ["madswan", "swancloud", "wrnl"]
         for no in ("<script src", "<link", "@import", "http://", "https://", "src=", "url(", "{{DATA}}", "innerHTML", "outerHTML",
                    "insertAdjacentHTML", "document.write", "fetch(", "XMLHttpRequest", "WebSocket", "EventSource", "<button", "<input",
                    "<select", "<textarea", "<form", "onclick", "addEventListener"):
@@ -498,8 +498,8 @@ class TestFile:
     def test_typed_words_are_kept_as_text_and_cannot_end_the_data_block(self):
         """fleet-page "Typed words": an attention item holding </script><b>here</b>, a host's error as it was read."""
         said = "mac-studio did not answer (its kits: </script><b>here</b> & more)"
-        b = dict(BOARD, drives=[part("wldn", {"chuck-herdr-alpha": True},
+        b = dict(BOARD, drives=[part("wrnl", {"chuck-herdr-alpha": True},
                                          attention=[{"what": "host", "name": "mac-studio", "why": "its kits: </script><b>here</b> & more"}])])
         out, block, rest = self.rendered(fleet(b))
-        assert "<b>here</b>" not in block and of(json.loads(block), "wldn")["attention"] == [said]
+        assert "<b>here</b>" not in block and of(json.loads(block), "wrnl")["attention"] == [said]
         assert out.count("</script>") == 2

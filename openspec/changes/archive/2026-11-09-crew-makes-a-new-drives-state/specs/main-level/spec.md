@@ -4,7 +4,7 @@
 `teams.json` SHALL list each drive with a main level, under `drives`, and SHALL give every fact crew reads of a host's drives and of the hosts that serve them. crew SHALL read no other file for them, swancloud's `~/.config/swancloud/herdr-hosts.json` among them, and SHALL start with no such file present.
 
 Each drive's entry gives:
-- its label (`wldn`, `madswan`, `agentplot`), which is its one name;
+- its label (`wrnl`, `madswan`, `agentplot`), which is its one name;
 - its blueprints repos, the first being the one its signals and elaboration go to by default;
 - its state repository (`state`, as `<owner>/<name>`);
 - the machine and session its main level runs in;
@@ -27,16 +27,16 @@ Where a host keeps a repository SHALL be read from the file alone: the `reposito
 
 The file's `consoles` MAY name, for the host it is written on, each drive whose console that host opens, by its label, with the absolute folder the console's tabs open in. A label the file lists no drive by and a folder that is not absolute SHALL be refused, naming the file and the fix. A file with no `consoles` SHALL load, naming no console.
 
-#### Scenario: clients/willdan
-- **WHEN** `teams.json` lists the drive `wldn` with willdan-blueprints and `WilldanGroup/crew-state`, running on chuck-herdr-alpha in `wldn-2`, its folder `/workspace` and its `repos` naming willdan-blueprints, and `hosts` names chuck-herdr-alpha
-- **THEN** `crew main up wldn` starts its main level in `wldn-2` on chuck-herdr-alpha, in `/workspace/willdan-blueprints/main`, and wldn's plan is read from `wldn/main` of `WilldanGroup/crew-state`
+#### Scenario: clients/wrenley
+- **WHEN** `teams.json` lists the drive `wrnl` with wrenley-blueprints and `WrenleyGroup/crew-state`, running on chuck-herdr-alpha in `wrnl-2`, its folder `/workspace` and its `repos` naming wrenley-blueprints, and `hosts` names chuck-herdr-alpha
+- **THEN** `crew main up wrnl` starts its main level in `wrnl-2` on chuck-herdr-alpha, in `/workspace/wrenley-blueprints/main`, and wrnl's plan is read from `wrnl/main` of `WrenleyGroup/crew-state`
 
 #### Scenario: No hosts file
 - **WHEN** a host has a teams file giving every key and no `~/.config/swancloud/herdr-hosts.json`
 - **THEN** crew loads the teams file and its commands run as they would with one
 
 #### Scenario: A session's `partition` in the hosts file
-- **WHEN** a host's `~/.config/swancloud/herdr-hosts.json` gives wldn's session `wldn-2` a `partition`, a folder, an account or an ssh name the teams file does not give
+- **WHEN** a host's `~/.config/swancloud/herdr-hosts.json` gives wrnl's session `wrnl-2` a `partition`, a folder, an account or an ssh name the teams file does not give
 - **THEN** crew loads the teams file the same as with no hosts file, and reads nothing of it
 
 #### Scenario: A drive with no state repository
@@ -48,24 +48,24 @@ The file's `consoles` MAY name, for the host it is written on, each drive whose 
 - **THEN** crew refuses to load the teams file, naming the drive, the missing field and the teams file's writer, and does nothing
 
 #### Scenario: A relative folder
-- **WHEN** a drive's `folder` is `work/willdan`
+- **WHEN** a drive's `folder` is `work/wrenley`
 - **THEN** crew refuses to load the teams file, naming the drive and its `folder`
 
 #### Scenario: An account left out
-- **WHEN** wldn's `accounts` names `design`, `planner`, `ops` and `operator`, and no `reviewer`
-- **THEN** crew refuses to load the teams file, naming wldn and the reviewer
+- **WHEN** wrnl's `accounts` names `design`, `planner`, `ops` and `operator`, and no `reviewer`
+- **THEN** crew refuses to load the teams file, naming wrnl and the reviewer
 
 #### Scenario: Two accounts in one session
-- **WHEN** wldn's design agent and ops run in `wldn-2`, and its `accounts` gives the design agent `willdan-alex` and ops `credits`
-- **THEN** crew refuses to load the teams file, naming wldn, `wldn-2` and both accounts
+- **WHEN** wrnl's design agent and ops run in `wrnl-2`, and its `accounts` gives the design agent `wrenley-alex` and ops `credits`
+- **THEN** crew refuses to load the teams file, naming wrnl, `wrnl-2` and both accounts
 
 #### Scenario: A blueprints repo its machine does not keep
-- **WHEN** wldn's `repos` does not list `WilldanGroup/willdan-blueprints`, and chuck-herdr-alpha's teams file does not name it in `repositories`
-- **THEN** crew refuses to load the teams file, naming wldn, chuck-herdr-alpha and the repository
+- **WHEN** wrnl's `repos` does not list `WrenleyGroup/wrenley-blueprints`, and chuck-herdr-alpha's teams file does not name it in `repositories`
+- **THEN** crew refuses to load the teams file, naming wrnl, chuck-herdr-alpha and the repository
 
 #### Scenario: A machine the file gives no host for
-- **WHEN** wldn's `machine` is `chuck-herdr-alpha` and `hosts` names only `deneb`
-- **THEN** crew refuses to load the teams file, naming wldn, chuck-herdr-alpha and `hosts`
+- **WHEN** wrnl's `machine` is `chuck-herdr-alpha` and `hosts` names only `deneb`
+- **THEN** crew refuses to load the teams file, naming wrnl, chuck-herdr-alpha and `hosts`
 
 #### Scenario: No hosts
 - **WHEN** `teams.json` gives no `hosts`
@@ -76,12 +76,12 @@ The file's `consoles` MAY name, for the host it is written on, each drive whose 
 - **THEN** crew refuses to load the teams file, naming deneb and the key
 
 #### Scenario: The planner in a session of its own
-- **WHEN** wldn's entry names `roles.planner.session` as `wldn-1`
-- **THEN** `wldn-planner` runs in `wldn-1` and its other main-level roles in the main level's session
+- **WHEN** wrnl's entry names `roles.planner.session` as `wrnl-1`
+- **THEN** `wrnl-planner` runs in `wrnl-1` and its other main-level roles in the main level's session
 
 #### Scenario: A session of another drive
-- **WHEN** wldn's `roles.planner.session` names `madswan`, another drive's session
-- **THEN** crew loads the teams file, and `wldn-planner` runs in the session `madswan` on chuck-herdr-alpha, as the file names it
+- **WHEN** wrnl's `roles.planner.session` names `madswan`, another drive's session
+- **THEN** crew loads the teams file, and `wrnl-planner` runs in the session `madswan` on chuck-herdr-alpha, as the file names it
 
 #### Scenario: A drive with no flume
 - **WHEN** a drive's entry has no `flume`
@@ -104,7 +104,7 @@ The file's `consoles` MAY name, for the host it is written on, each drive whose 
 - **THEN** crew refuses to load it, naming its version, that crew reads only version 6, and the teams file's writer, and does nothing
 
 #### Scenario: The box's file at version 2
-- **WHEN** `teams.json` is at version 2, its `partitions` and its `teams` as chuck-herdr-alpha's file holds them for wldn's teams
+- **WHEN** `teams.json` is at version 2, its `partitions` and its `teams` as chuck-herdr-alpha's file holds them for wrnl's teams
 - **THEN** crew refuses to load it, naming its version, that crew reads only version 6, and the teams file's writer, and does nothing
 
 #### Scenario: A version-5 file that lists teams
@@ -144,12 +144,12 @@ The file's `consoles` MAY name, for the host it is written on, each drive whose 
 - **THEN** crew loads it, and names crew's folder on mac-studio `/w/madswan/crew` and its checkout `/w/madswan/crew/main`
 
 #### Scenario: A repository no drive of the host lists
-- **WHEN** mac-studio's teams file names no `WilldanGroup/atlas-kit` in `repositories`, and no drive whose machine is mac-studio lists it in `repos`
+- **WHEN** mac-studio's teams file names no `WrenleyGroup/atlas-kit` in `repositories`, and no drive whose machine is mac-studio lists it in `repos`
 - **THEN** mac-studio keeps no atlas-kit, whatever folder on it holds one
 
 #### Scenario: The consoles of the host
-- **WHEN** deneb's teams file gives `consoles` naming `wldn` with `/Users/chuck/Code/clients/github_willdan` and `agentplot` with `/Users/chuck/Code/github_agentplot`
-- **THEN** crew loads it, and deneb opens the consoles of wldn and agentplot
+- **WHEN** deneb's teams file gives `consoles` naming `wrnl` with `/Users/chuck/Code/clients/github_wrenley` and `agentplot` with `/Users/chuck/Code/github_agentplot`
+- **THEN** crew loads it, and deneb opens the consoles of wrnl and agentplot
 
 #### Scenario: A console of no drive
 - **WHEN** `consoles` names `swancloud`, and the file lists no drive `swancloud`

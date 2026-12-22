@@ -4,7 +4,7 @@
 With `services.crew.enable`, the module SHALL write crew's teams file from `services.crew.settings`, each key named as the file names it: `drives`, given as an attribute set keyed by each drive's label and written as the file's list of drives in the order of their labels, each with its `label`; `repositories`, where the host gives its kept repositories; and `version`, which the module SHALL set to the version `plugin/lib/crew.py` reads and which no host SHALL set. The file SHALL be the settings as JSON with every unset key left out, so that for the same drives, listed in the order of their labels, and the same repositories it holds the same bytes the fleet's writer gives.
 
 #### Scenario: deneb's drives
-- **WHEN** `services.crew.settings.drives` names afterthought, agentplot and madswan on deneb and wldn on chuck-herdr-alpha, with its planner in `wldn-1`, as deneb's teams file held them on 2026-11-07
+- **WHEN** `services.crew.settings.drives` names afterthought, agentplot and madswan on deneb and wrnl on chuck-herdr-alpha, with its planner in `wrnl-1`, as deneb's teams file held them on 2026-11-07
 - **THEN** the module's file holds, byte for byte, `nix/tests/files/deneb.json`, the bytes of deneb's `~/.config/crew/teams.json` read that day as version 6 holds them, its drives listed under `drives` in the order of their labels, each with its `label` and none naming a `partition`, and a drive that gives no `roles` has no `roles` key, and the file has no `repositories` key
 
 #### Scenario: A runner host's kept repositories
@@ -13,7 +13,7 @@ With `services.crew.enable`, the module SHALL write crew's teams file from `serv
 
 #### Scenario: crew reads the file the module writes
 - **WHEN** crew loads `nix/tests/files/deneb.json` as its teams file, beside a hosts file naming those sessions
-- **THEN** it loads four drives, afterthought, agentplot, madswan and wldn, wldn's planner and reviewer in `wldn-1`, and every role of every drive standing
+- **THEN** it loads four drives, afterthought, agentplot, madswan and wrnl, wrnl's planner and reviewer in `wrnl-1`, and every role of every drive standing
 
 #### Scenario: crew reads the kept repositories the module writes
 - **WHEN** crew loads `nix/tests/files/runner.json` as its teams file on deneb, beside the same hosts file
@@ -35,7 +35,7 @@ With `services.crew.enable`, the module SHALL write crew's teams file from `serv
 A drive's `machine` and `state` SHALL each be written once: by the host's own settings, or by another module that gives them under the drive's label in `services.crew.settings.drives`, the drive's other keys staying in the host's settings under that label. Where either is written more than once at the same priority, the values equal or not, evaluation SHALL fail.
 
 #### Scenario: deneb's drives from two modules
-- **WHEN** one module gives each of deneb's four drives its `machine` and its `state`, and the host's settings give each drive its `blueprints`, `session`, `review` and `flume`, and wldn its `roles`, and neither gives a key the other gives
+- **WHEN** one module gives each of deneb's four drives its `machine` and its `state`, and the host's settings give each drive its `blueprints`, `session`, `review` and `flume`, and wrnl its `roles`, and neither gives a key the other gives
 - **THEN** the module's file holds, byte for byte, `nix/tests/files/deneb.json`, and no assertion fails
 
 #### Scenario: A machine written twice

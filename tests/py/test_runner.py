@@ -210,7 +210,7 @@ class TestConfirmRequest:
         assert r.fields == [("Request", "8"), ("Act", "confirm"), ("Work", "unit/a"), ("Recipient", "madswan/planner"), ("Of", "1"),
                             ("Delivery", KEYS[0]), ("Delivery", KEYS[1]), ("Date", AT), ("By", BY)]
         assert runner.request_refusal(have, r) is None
-        assert runner.request_refusal(have, rec(8, "confirm", Of=1, Recipient="wldn-2/ops", Delivery=KEYS[:1])) is None
+        assert runner.request_refusal(have, rec(8, "confirm", Of=1, Recipient="wrnl-2/ops", Delivery=KEYS[:1])) is None
 
     def test_a_confirm_with_no_key_or_no_recipient_is_refused_naming_what_it_lacks(self):
         """drive-state, A confirm with no key, or for no role."""

@@ -4,8 +4,8 @@
 
 See proposal.md for why. The current state, after the changes this one depends on:
 
-- **Signals.** An agent's capture and signals are files under `signals/<capture>/` on the drive's branch (`<label>/main` of its state repository), each signal with a checked excerpt and a grade (`checked-capture`). Meeting and channel signals are in the drive's first blueprints repo's `signals/`, written by the daily pass. crew looks a signal up in the state first, then the blueprints. wldn has 194 signals, 192 with no move, nearly all from meetings.
-- **Moves.** `moves.rec` on the drive's branch, `%key: Signal`, one move per signal, the enum `attach challenge new-territory answered drop route`. `crew signal move <id> <move>` writes curation's five; `crew unit add --signal` writes `route` with the unit (`state-repository`). Only two moves exist, both `route`, By `wldn-planner`.
+- **Signals.** An agent's capture and signals are files under `signals/<capture>/` on the drive's branch (`<label>/main` of its state repository), each signal with a checked excerpt and a grade (`checked-capture`). Meeting and channel signals are in the drive's first blueprints repo's `signals/`, written by the daily pass. crew looks a signal up in the state first, then the blueprints. wrnl has 194 signals, 192 with no move, nearly all from meetings.
+- **Moves.** `moves.rec` on the drive's branch, `%key: Signal`, one move per signal, the enum `attach challenge new-territory answered drop route`. `crew signal move <id> <move>` writes curation's five; `crew unit add --signal` writes `route` with the unit (`state-repository`). Only two moves exist, both `route`, By `wrnl-planner`.
 - **Briefs.** The design agent's brief has a "Curating signals" section. The conductor's and main-level ops' briefs say to record a finding as a signal "and tell the planner in one line". The planner's says "a signal becomes work only through you, with `--signal`".
 - **The plan.** The planner changes it only by a proposal the user approves (`plan-proposals`); each plan command is `checks`, `change`, `after`. The design agent may add a unit to a kit's queue directly.
 - **Roles** are agent definitions in `plugin/roles/`, started by `crew-role`; the main level is a herdr workspace `<label>` with `design`, `planner` and `ops` tabs on the host and session the teams file names; `crew main` is forwarded to that host.
@@ -81,7 +81,7 @@ Repo: switchboard-kit
 Subject: How agents find out what nixpkgs and treefmt-nix offer before choosing a tool for the dev shell.
 State: open
 Opened: 2026-10-06
-By: wldn-curator
+By: wrnl-curator
 ```
 
 - `Kind` is for design items: `intent` (something to work out and probably build) or `question` (something to answer). `Repo` is the kit; a plan item must have one, since the planner needs it.
@@ -199,7 +199,7 @@ The commit's subject is `curate(<batch>): <m> moves, <i> items (<curator>)`. Ent
 
 ## Risks / Trade-offs
 
-- [The first batch on wldn is 192 meeting signals] → `--only` scopes the proof; the backlog is a batch the user starts when they choose, and most of it should land as `answered`.
+- [The first batch on wrnl is 192 meeting signals] → `--only` scopes the proof; the backlog is a batch the user starts when they choose, and most of it should land as `answered`.
 - [The curator routes what the user would have wanted to decide] → the planner's proposal still needs the user's approval, with the excerpts on its page, and both the planner and the user can send an item to design.
 - [A curator holds a large batch in context] → the work order is files it reads as needed; a batch can be split with `--only`.
 - [An agent moves a signal by hand without the user] → the same exposure as approvals; the entry names the session.

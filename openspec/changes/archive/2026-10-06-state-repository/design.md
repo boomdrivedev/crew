@@ -30,7 +30,7 @@ Flywheel Next's layout is the model: one state repository per instance (`<instan
 
 ### One repository per organisation, one branch per flywheel
 
-The partition entry gains `state: "<owner>/<name>"`. The flywheel's branch is `<label>/main`, an orphan line. `wldn` uses `WilldanGroup/crew-state`; `madswan` and `swancloud` use `afterthought/crew-state` (the user confirms this in the rollout; see Open Questions).
+The partition entry gains `state: "<owner>/<name>"`. The flywheel's branch is `<label>/main`, an orphan line. `wrnl` uses `WrenleyGroup/crew-state`; `madswan` and `swancloud` use `afterthought/crew-state` (the user confirms this in the rollout; see Open Questions).
 
 A branch per flywheel gives each its own history, which is that flywheel's audit record. A push to `madswan/main` can never be refused because `swancloud/main` moved, crew's cache fetches one ref, and nothing in one branch names another. Pushed as `main` of a new repository, a branch is exactly a Flywheel Next state repository, so the namespace is an interim and costs nothing to leave.
 
@@ -91,7 +91,7 @@ Every read of the plan or the moves fetches `<label>/main` into the cache of the
 
 ### The teams file
 
-`crew.py` reads `state` on each partition and refuses a file where one is missing: "partition wldn names no state repository (`state`): regenerate teams.json from the machine's configuration." The file stays version 2; the field is required. A team's `repos` are unchanged.
+`crew.py` reads `state` on each partition and refuses a file where one is missing: "partition wrnl names no state repository (`state`): regenerate teams.json from the machine's configuration." The file stays version 2; the field is required. A team's `repos` are unchanged.
 
 ### What must not break
 
@@ -113,7 +113,7 @@ Every read of the plan or the moves fetches `<label>/main` into the cache of the
 
 1. Build on a `state-repository` branch of crew. Main keeps today's crew.
 2. Outside crew: create the state repositories; confirm the box can reach them; swancloud's deploy writes `state` for every partition.
-3. With every team idle (no plan write in flight), run `crew state init` for `wldn`, `madswan` and `swancloud` from the branch's checkout.
+3. With every team idle (no plan write in flight), run `crew state init` for `wrnl`, `madswan` and `swancloud` from the branch's checkout.
 4. Merge to crew's main and pull on every host. Restart the standing agents so their briefs name the state.
 5. Check `crew bolts` shows the same bolts, units and stages as before. Then delete `plan/<label>` in each blueprints repo and remove `signals/moves.rec` there, with the README edit.
 

@@ -4,12 +4,12 @@
 The partition's operator, `<label>-operator`, SHALL be a role of its main level: while it stands, `crew main up <label>` SHALL start it in an `operator` tab of the `<label>` workspace, beside the design agent, the planner and ops, and greet it once it is up as it greets them; `crew main down <label>` SHALL end it; `crew revive` SHALL bring it back as it brings them back. While its partition runs it as its kind, it SHALL run as a role's run does, on an ask, and none of these SHALL start it. Every brief SHALL name it as the partition's operator, and crew SHALL start no other operator agent for the partition.
 
 #### Scenario: The main level comes up with its operator
-- **WHEN** `crew main up wldn` runs
-- **THEN** `wldn-operator` starts in the `wldn` workspace's `operator` tab and is greeted once, beside `wldn-design`, `wldn-planner` and `wldn-ops`
+- **WHEN** `crew main up wrnl` runs
+- **THEN** `wrnl-operator` starts in the `wrnl` workspace's `operator` tab and is greeted once, beside `wrnl-design`, `wrnl-planner` and `wrnl-ops`
 
 #### Scenario: A conductor waits on the user with no card
-- **WHEN** a conductor of wldn stops on a question asked only in its pane
-- **THEN** its brief has it tell `wldn-operator`, the partition's one operator
+- **WHEN** a conductor of wrnl stops on a question asked only in its pane
+- **THEN** its brief has it tell `wrnl-operator`, the partition's one operator
 
 #### Scenario: The operator runs as its kind
 - **WHEN** madswan's `flume` names a stream for its operator and `crew main up madswan` runs
@@ -20,22 +20,22 @@ The partition's operator, `<label>-operator`, SHALL be a role of its main level:
 
 #### Scenario: A team's agent sends to another partition's team
 - **WHEN** `crw-5-unit-1` runs `crew send swb-1 "The zone check fails on tenants with no region"`
-- **THEN** `wldn-operator` is prompted with `[crew tell from crw-5-unit-1] (sent to swb-1) The zone check fails on tenants with no region`
+- **THEN** `wrnl-operator` is prompted with `[crew tell from crw-5-unit-1] (sent to swb-1) The zone check fails on tenants with no region`
 
 #### Scenario: A partition by its label
-- **WHEN** the user, at a shell on mac-studio, runs `crew send wldn "<text>"`
-- **THEN** `wldn-operator` is prompted with `[crew tell from <user>@mac-studio] (sent to wldn) <text>`
+- **WHEN** the user, at a shell on mac-studio, runs `crew send wrnl "<text>"`
+- **THEN** `wrnl-operator` is prompted with `[crew tell from <user>@mac-studio] (sent to wrnl) <text>`
 
 #### Scenario: A name crew does not know
 - **WHEN** an agent runs `crew send swb-1-conductor "<text>"`
 - **THEN** nothing is sent, and crew says it sends to a team or a partition, naming each
 
 #### Scenario: The door sends to itself
-- **WHEN** `wldn-operator` runs `crew send swb-1 "<text>"` for a team of wldn
-- **THEN** nothing is sent, and crew says it is wldn's door and carries with `crew tell`
+- **WHEN** `wrnl-operator` runs `crew send swb-1 "<text>"` for a team of wrnl
+- **THEN** nothing is sent, and crew says it is wrnl's door and carries with `crew tell`
 
 #### Scenario: The operator waits on a question
-- **WHEN** an agent sends to wldn while `wldn-operator` waits on a question in its pane
+- **WHEN** an agent sends to wrnl while `wrnl-operator` waits on a question in its pane
 - **THEN** nothing is typed, and the send fails saying the operator waits on a question and to send again once it is answered
 
 #### Scenario: An operator that runs as its kind

@@ -48,8 +48,8 @@ A step an agent can do that the change marked held for the user's word SHALL be 
 A step that is the user's whose words are one link alone SHALL be read as a deploy waiting at its gate. Its card, keyed `op/<env>/<n>` and raised by crew in main-level ops's name as every step's card is, SHALL be a `do` asking the user to approve the deploy at its gate, naming the environment and, when the step names one, the commit; its one step and its *where* SHALL be the gate's link, and it SHALL say the approval at the gate is the word to deploy. A link past Pending You's budget for a step's words SHALL stay its *where*, its one step saying to open the gate at the card's link and approve the deploy there.
 
 #### Scenario: swb-4's break-glass stand at dev's gate
-- **WHEN** the step `gate-38612817613` on dev, for the commit `4f2a9c1`, is recorded waiting with doer user and the text `https://github.com/WilldanGroup/switchboard-kit/actions/runs/38612817613`
-- **THEN** crew raises the card `op/dev/<n>` in wldn-ops's name, a `do` titled "Approve the deploy of 4f2a9c1 to dev at its gate", its one step and its *where* that link, its summary saying the approval at the gate is the word to deploy and nothing else asks for it, with Done, Skip and Later
+- **WHEN** the step `gate-38612817613` on dev, for the commit `4f2a9c1`, is recorded waiting with doer user and the text `https://github.com/WrenleyGroup/switchboard-kit/actions/runs/38612817613`
+- **THEN** crew raises the card `op/dev/<n>` in wrnl-ops's name, a `do` titled "Approve the deploy of 4f2a9c1 to dev at its gate", its one step and its *where* that link, its summary saying the approval at the gate is the word to deploy and nothing else asks for it, with Done, Skip and Later
 
 #### Scenario: A gate whose step names no commit
 - **WHEN** the gate's step is recorded with no commit

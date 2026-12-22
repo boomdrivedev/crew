@@ -2,7 +2,7 @@
 
 ## Why
 
-Before swancloud's Willdan cutover deployed, it named one step of the user's for four hosts. crew asked for it four times: as a card of its own on each of three hosts (`op/mac-studio/7`, `op/macbook-pro/8`, `op/deneb/42`) and as tick boxes on chuck-herdr-alpha's deploy card. The user couldn't tell what any of them asked, or why a deploy card had Done boxes (signal `afterthought/crew-state afterthought/main signals/2026-11-16-afterthought-ops-b1d70d4c/01-one-event-gets-one-plain-card`).
+Before swancloud's cutover of a client's machine deployed, it named one step of the user's for four hosts. crew asked for it four times: as a card of its own on each of three hosts (`op/mac-studio/7`, `op/macbook-pro/8`, `op/deneb/42`) and as tick boxes on chuck-herdr-alpha's deploy card. The user couldn't tell what any of them asked, or why a deploy card had Done boxes (signal `afterthought/crew-state afterthought/main signals/2026-11-16-afterthought-ops-b1d70d4c/01-one-event-gets-one-plain-card`).
 
 Two choices of crew's made that. A step is keyed by its environment, so a step four hosts wait on is four steps. And a step the open deploy waits on is asked as boxes on that deploy's card (record 0059). Record 0070, boomdrive-design's, replaces both, and `plan.14` is amended with it. swancloud's deployer is unchanged: it already records one step on every host under one key, made from the step's words.
 

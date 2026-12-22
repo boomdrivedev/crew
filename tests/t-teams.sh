@@ -10,21 +10,21 @@
 . "${TESTS:?run crew tests through tests/run, which puts stub herdr, ssh and claude first}/lib.sh" || exit 2
 world
 
-expect_ok crewpy labels; eq "$out" $'wldn\nmadswan\nswancloud'
+expect_ok crewpy labels; eq "$out" $'wrnl\nmadswan\nswancloud'
 
-edit teams "$(part wldn)['roles'] = {'planner': {'effort': 'max'}, 'operator': {'model': 'claude-opus-5-5'}}"
+edit teams "$(part wrnl)['roles'] = {'planner': {'effort': 'max'}, 'operator': {'model': 'claude-opus-5-5'}}"
 expect_ok crewpy labels
 ok "roles overrides on a drive"
 
-edit teams "$(part wldn)['roles'] = {'conductor': {'effort': 'max'}}"
+edit teams "$(part wrnl)['roles'] = {'conductor': {'effort': 'max'}}"
 expect_fail "overrides role 'conductor', which it has no definition for" crewpy labels
-edit teams "$(part wldn)['roles'] = {'dispatcher': {'effort': 'high'}}"
+edit teams "$(part wrnl)['roles'] = {'dispatcher': {'effort': 'high'}}"
 expect_fail "overrides role 'dispatcher', which it has no definition for. roles: design planner main-ops operator reviewer" crewpy labels
-edit teams "$(part wldn)['roles'] = {'planner': {'effort': 'extreme'}}"
+edit teams "$(part wrnl)['roles'] = {'planner': {'effort': 'extreme'}}"
 expect_fail "roles.planner.effort is 'extreme', which is no effort level" crewpy labels
-edit teams "$(part wldn)['roles'] = {'fable': {'effort': 'high'}}"
+edit teams "$(part wrnl)['roles'] = {'fable': {'effort': 'high'}}"
 expect_fail "overrides role 'fable'" crewpy labels
-edit teams "$(part wldn)['roles'] = {}"
+edit teams "$(part wrnl)['roles'] = {}"
 ok "an override naming a role crew has no definition for, the dispatcher's or a team's among them, or an unknown effort, is refused"
 
 edit teams "del $(part madswan)['session']"
@@ -32,8 +32,8 @@ expect_fail "drive madswan in" crewpy labels; has "$out" "has no 'session'"
 fixtures
 ok "a missing field is an error"
 
-edit teams "del $(part wldn)['state']"
-expect_fail "drive wldn in" crewpy labels
+edit teams "del $(part wrnl)['state']"
+expect_fail "drive wrnl in" crewpy labels
 has "$out" "names no state repository ('state')"; has "$out" "crew's own module, services.crew, crew drive set, or the machine's configuration that writes it"
 fixtures
 edit teams "$(part madswan)['state'] = 'crew-state'"
@@ -42,8 +42,8 @@ fixtures
 expect_ok crewpy labels
 ok "a drive without a state repository, or with one not named owner/name, is refused, naming the fix"
 
-edit teams "del $(part wldn)['review']"
-expect_fail "drive wldn in" crewpy labels
+edit teams "del $(part wrnl)['review']"
+expect_fail "drive wrnl in" crewpy labels
 has "$out" "has no batch setting ('review', with 'after_changes' and 'after_hours')"; has "$out" "crew's own module, services.crew, crew drive set, or the machine's configuration that writes it"
 fixtures
 edit teams "del $(part madswan)['review']['after_hours']"
@@ -65,22 +65,22 @@ expect_fail "drive swancloud in" crewpy labels; has "$out" "has no 'runs'"; has 
 fixtures
 ok "a drive without its runs is refused, naming the field and the fix"
 
-expect_ok crewpy brief wldn planner; brief=$out
+expect_ok crewpy brief wrnl planner; brief=$out
 for h in mac-studio chuck-herdr-alpha; do
   mkdir -p "$(home_of $h)/.config/swancloud"
-  printf '{"version": 1, "hosts": {"chuck-herdr-alpha": {"ssh": "elsewhere", "kind": "darwin", "sessions": {"wldn-3": {"dir": "/nowhere", "account": "ia", "partition": "business", "repos": []}}}}}\n' \
+  printf '{"version": 1, "hosts": {"chuck-herdr-alpha": {"ssh": "elsewhere", "kind": "darwin", "sessions": {"wrnl-3": {"dir": "/nowhere", "account": "ia", "partition": "business", "repos": []}}}}}\n' \
     > "$(home_of $h)/.config/swancloud/herdr-hosts.json"
 done
-expect_ok crewpy labels; eq "$out" $'wldn\nmadswan\nswancloud'
-expect_ok crewpy brief wldn planner; eq "$out" "$brief"
+expect_ok crewpy labels; eq "$out" $'wrnl\nmadswan\nswancloud'
+expect_ok crewpy brief wrnl planner; eq "$out" "$brief"
 lacks "$out" "/nowhere"; lacks "$out" "account ia"
 echo "not json" > "$(home_of mac-studio)/.config/swancloud/herdr-hosts.json"
 expect_ok crewpy labels
 for h in mac-studio chuck-herdr-alpha; do rm -r "$(home_of $h)/.config/swancloud"; done
 ok "a hosts file present, whatever it gives a drive's session, is read for nothing"
 
-edit teams "$(part wldn)['repos'].remove('WilldanGroup/willdan-blueprints')"
-expect_fail "drive wldn: chuck-herdr-alpha keeps no WilldanGroup/willdan-blueprints, its first blueprints repo" crewpy labels
+edit teams "$(part wrnl)['repos'].remove('WrenleyGroup/wrenley-blueprints')"
+expect_fail "drive wrnl: chuck-herdr-alpha keeps no WrenleyGroup/wrenley-blueprints, its first blueprints repo" crewpy labels
 has "$out" "crew's own module, services.crew, crew drive set, or the machine's configuration that writes it"
 fixtures
 ok "a drive whose machine keeps none of its first blueprints repo is refused, naming the fix"

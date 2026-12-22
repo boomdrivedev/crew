@@ -2,7 +2,7 @@
 
 ## Context
 
-**What went wrong.** Overnight on 2026-11-11 to 12, wldn's proven bolts waited 400 to 1055 minutes for a landings card (signal `2026-11-12-agentplot-planner-237b59c7/01`). A bolt is offered for landing only once each unit's latest change has been in a batch the user answered (`briefs.12`), and no next batch was reviewed.
+**What went wrong.** Overnight on 2026-11-11 to 12, wrnl's proven bolts waited 400 to 1055 minutes for a landings card (signal `2026-11-12-agentplot-planner-237b59c7/01`). A bolt is offered for landing only once each unit's latest change has been in a batch the user answered (`briefs.12`), and no next batch was reviewed.
 
 **The code**, `plugin/lib/plan.py` on main at `461c2f6e`:
 
@@ -14,7 +14,7 @@
 
 1. The read still counts the batch's own changes as due, so the planner is told, and a `batch.due` is written after the batch.
 2. `told_since_last_batch` reads that entry as a tell since the last batch, and every later tell is kept back until the next `review.batch`.
-3. The planner, told of changes a batch already holds, finds none due: `crew review` refuses, "no change of wldn is due".
+3. The planner, told of changes a batch already holds, finds none due: `crew review` refuses, "no change of wrnl is due".
 4. So no next batch comes, and the drive's later changes are never told.
 
 **Where else this is done.** No other tool of the Boomdrive family tells a planner of a batch. The review batch is crew's alone (`briefs.12`). The pattern this design takes is crew's own write protocol: a write is applied at the tip it lands on, and its change function re-checks every precondition there (`state.1`, `plan.1`).

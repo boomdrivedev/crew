@@ -192,7 +192,7 @@ Their docstrings name `runs` where they name `flume` now. `plan.batch_due` reads
 
 Fixtures in `tests/py/`:
 - Every drive naming `flume` names `runs` instead, a stream's name becoming `"on-demand"` and `False` becoming `"standing"`.
-- Every expected `Stream`, stream word or run view's `stream` becomes the drive's label: `madswan-main` and `madswan-roles` become `madswan`, `wldn-main` becomes `wldn`, `swancloud-main` becomes `swancloud`.
+- Every expected `Stream`, stream word or run view's `stream` becomes the drive's label: `madswan-main` and `madswan-roles` become `madswan`, `wrnl-main` becomes `wrnl`, `swancloud-main` becomes `swancloud`.
 - Every `review` names `after_changes` and `after_hours`. The expected batch words in `test_batches.py` and `test_review.py` follow.
 - The files: `facts.py`, `test_asks.py`, `test_tell_asks.py`, `test_batches.py`, `test_board.py`, `test_card_commands.py`, `test_hold.py`, `test_kit_rename.py`, `test_repository_rename.py`, `test_landing.py`, `test_plan_roles.py`, `test_proposal_card.py`, `test_review.py`, `test_signals.py`, `test_source.py`, `test_release.py`, `test_rail.py`, `test_module_file.py` (each drive's `runs` all `"standing"`, its docstring following), and any other the logic tier finds.
 
@@ -203,7 +203,7 @@ Fixtures in `tests/py/`:
 - `role_stream` becomes `role_runs <label> <role> standing|on-demand`, writing `['runs']['<role>']`, with its comment saying so.
 
 `t-roles.sh`, `t-journey-roles.sh` and `t-journey-main.sh` call `role_runs`, a stream's name becoming `on-demand` and `false` becoming `standing`. Where they read the stream, they read the drive's label:
-- `t-journey-main.sh` 256 and 263 to 274: `wldn`.
+- `t-journey-main.sh` 256 and 263 to 274: `wrnl`.
 - `t-journey-roles.sh` 39, 137, 140 and 163: `madswan`.
 
 No test's `# Reads:` line changes, so `tests/moon.yml` stays as `tests/moon-tasks` writes it.

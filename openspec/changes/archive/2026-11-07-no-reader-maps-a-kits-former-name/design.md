@@ -21,9 +21,9 @@ Elsewhere:
 - `page.deploys`, whose entries at 185 to 189 take `kit.rename` beside `bolt.land`, and `page.fleet_kits` (266 to 275);
 - docstrings in `plugin/lib/runner.py`: `kept_folder` (365), `where` (387), `main_fixes_waiting` (1079), and the descriptor comment at 194.
 
-**What the live partitions hold.** Read from crew's cache of afterthought/crew-state: `refs/crew/madswan/main` at 12127bbe, `agentplot/main` at 78c4a3a8, `afterthought/main` at ed16e640 and `swancloud/main` at d4a494b4; and of WilldanGroup/crew-state, `wldn/main`.
+**What the live partitions hold.** Read from crew's cache of afterthought/crew-state: `refs/crew/madswan/main` at 12127bbe, `agentplot/main` at 78c4a3a8, `afterthought/main` at ed16e640 and `swancloud/main` at d4a494b4; and of WrenleyGroup/crew-state, `wrnl/main`.
 - **madswan.** It holds two `kit.rename` entries, written at 2026-11-06 00:09Z by the approval of proposal 241: `flywheel-cloud` to `boomdrive-cloud` (Count 2) and `tailrace` to `timber` (Count 21). Its plan holds no bolt or unit. Its landings not refused are under the names they were made in: `tailrace` 4, `timber` 2, `flywheel-web` 4, `boomdrive-cloud` 1, and `sluice`, `paymaster`, `flume` and `weir`. Its `requests.rec` names `flywheel-cloud` twice, `boomdrive-cloud` twice and `timber` six times.
-- **agentplot, afterthought, swancloud and wldn.** None holds a `kit.rename` entry.
+- **agentplot, afterthought, swancloud and wrnl.** None holds a `kit.rename` entry.
 - **Proposals.** No open proposal holds `kit rename`.
 
 **The bolt.** `crew-reads-a-kit-by-its-name-alone` holds two units. This one comes first. Then `a-repository-is-renamed-by-one-explicit-command` makes `crew kit rename` record 0060's command: refused while the repository's work stands, and renaming every record a reader matches by. Its work starts from `fix/a-kit-rename-renames-every-record-naming-it` (a31916d7), which takes the same readers out.
@@ -215,7 +215,7 @@ In `tests/py/test_landings.py`, the stub context's `renames` method at its line 
 
 In `tests/py/test_rail.py`, drop `test_a_renamed_kits_landings_card_closes_saying_so_and_its_new_card_is_raised_for_its_rows` and `test_a_records_card_under_a_renamed_kit_is_settled_by_the_record_under_its_new_name` (rail-cards' requirement is removed).
 
-**1.4** Sources as written (Decision 1): `record_items` and `proposal_records` lose `renames` and their docstrings' former-name sentence, and `plan_propose` passes none. In `tests/py/test_proposals.py`, `test_a_source_naming_the_works_kit_by_a_former_name_is_read_in_the_kits_checkout` (line 221) becomes bolt-plan's "A source read as written". It keeps the assertion that `WilldanGroup/old-board:docs/adr/0017` reads as `("unit", "n", "WilldanGroup/old-board", "WilldanGroup/old-board", 17)` beside sluice's, and drops the call that passed renames.
+**1.4** Sources as written (Decision 1): `record_items` and `proposal_records` lose `renames` and their docstrings' former-name sentence, and `plan_propose` passes none. In `tests/py/test_proposals.py`, `test_a_source_naming_the_works_kit_by_a_former_name_is_read_in_the_kits_checkout` (line 221) becomes bolt-plan's "A source read as written". It keeps the assertion that `WrenleyGroup/old-board:docs/adr/0017` reads as `("unit", "n", "WrenleyGroup/old-board", "WrenleyGroup/old-board", 17)` beside sluice's, and drops the call that passed renames.
 
 **1.5** Landings and deploys as written (Decision 1):
 - `ops.landings` reads each `Repo` as written, with no `import plan`, `plan.renames_in` or `plan.kit_now`, and `ops.raise_deploy`'s landings at 705 take `bolt.land` alone.

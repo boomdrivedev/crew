@@ -4,8 +4,8 @@
 When a batch is due, crew SHALL tell the partition's planner once, and the planner SHALL start the reviewer: a main-level role, run fresh for each batch in its own tab of the main level's workspace, beside the planner, on the main level's host. Where the partition runs its reviewer as its kind, `crew review <label>` SHALL instead write an ask of the reviewer carrying the batch, as the reviewer's first message carries it today, open no tab and start no agent, and `crew review <label> --wait` SHALL refuse, saying the batch's delivery reaches the planner as an ask.
 
 #### Scenario: A batch is due
-- **WHEN** a conductor's wait finds a batch due in the wldn partition
-- **THEN** wldn-planner is told once, and starts `wldn-reviewer` in the `wldn` workspace
+- **WHEN** a conductor's wait finds a batch due in the wrnl partition
+- **THEN** wrnl-planner is told once, and starts `wrnl-reviewer` in the `wrnl` workspace
 
 #### Scenario: A reviewer that runs as its kind
 - **WHEN** madswan runs its reviewer as its kind and the planner's run runs `crew review madswan`

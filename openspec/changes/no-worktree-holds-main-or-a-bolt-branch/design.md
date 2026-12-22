@@ -8,7 +8,7 @@ Record 0032 (proposed 2026-10-16) rules the whole: no worktree of crew's holds `
 
 Goals: nothing of crew's and no agent works in a folder sluice's landings move; crew moves no anchor and levels no checkout; a landing on any host is seen by every host through GitHub; a bolt's branch has one writer; crew's code reaches a host by a mode the fleet sets, not by the folder it happens to run from.
 
-Non-goals: the timer, the views, the detached clone, the plugin's toggle, `crew/live`, the catalog entry and the release-sources line (swancloud's); `branch create`, `branch delete`, the statement amendment and the refusal's words (sluice's); the `bolt/*` rulesets (the user's, per repository); a shared queue for one bolt across hosts (sluice's records seam, later); moving wldn off `box-hold` (the recovery session's).
+Non-goals: the timer, the views, the detached clone, the plugin's toggle, `crew/live`, the catalog entry and the release-sources line (swancloud's); `branch create`, `branch delete`, the statement amendment and the refusal's words (sluice's); the `bolt/*` rulesets (the user's, per repository); a shared queue for one bolt across hosts (sluice's records seam, later); moving wrnl off `box-hold` (the recovery session's).
 
 ## Decisions
 

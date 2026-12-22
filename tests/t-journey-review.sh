@@ -22,20 +22,20 @@
 . "${TESTS:?run crew tests through tests/run, which puts stub herdr, ssh and claude first}/lib.sh" || exit 2
 bolt_world
 box=chuck-herdr-alpha
-bk=$(kit $box willdan breadboard-kit) ak=$(kit mac-studio willdan atlas-kit)
-kit $box willdan atlas-kit >/dev/null  # wldn's main level's checkout of it, where a start makes m1's branch
-export CREW_LABEL=wldn
+bk=$(kit $box wrenley breadboard-kit) ak=$(kit mac-studio wrenley atlas-kit)
+kit $box wrenley atlas-kit >/dev/null  # wrnl's main level's checkout of it, where a start makes m1's branch
+export CREW_LABEL=wrnl
 now=$(date +%s)
 shown() { python3 -c 'import sys, time; print(time.strftime(sys.argv[2], time.localtime(int(sys.argv[1]))))' "$((now - $1 * 60))" "$2"; }
 real() { (cd "$1" && pwd -P); }
 entries() {
   as "$1" python3 -c 'import glob, json, os, sys; sys.path.insert(0, sys.argv[1]); import record
-for f in sorted(glob.glob(os.path.expanduser("~/.local/state/crew/wldn/runs/*/*.rec"))):
+for f in sorted(glob.glob(os.path.expanduser("~/.local/state/crew/wrnl/runs/*/*.rec"))):
     for e in record.parse(open(f).read()):
         if e["Act"] == sys.argv[2]:
             print(json.dumps(e))' "$CREW/plugin/lib" "$2"
 }
-cards=.local/state/crew/cards/wldn
+cards=.local/state/crew/cards/wrnl
 rec() { jq -r "$3" "$(home_of "$1")/$cards/$2/session.json"; }
 # stub <host> <pid> <jq>: what crit's stub registered of the review it serves as pid on the host
 stub() { jq -r "$3" "$(home_of "$1")/.stub-crit/$2.json"; }
@@ -58,8 +58,8 @@ decide() { printf '%s\n' "$3" > "$(home_of "$1")/.stub-crit/$2.decision"; until_
 archived() { git -C "$1" ls-tree -d --name-only "$2" openspec/changes/archive/ | grep -- "-$3\$"; }
 # The plan, by hand: b1, given to swb-1, holds x1 and v1, and d1, given to brd-1, holds y1 and y2, both teams on the box;
 # m1, given to atl-1 on mac-studio once the first batch is read, holds z1. Every give is through Flume, the runner on
-# each host serving wldn.
-w=$T/hand; git clone -q -b wldn/main "$ws" "$w"
+# each host serving wrnl.
+w=$T/hand; git clone -q -b wrnl/main "$ws" "$w"
 python3 - "$CREW/plugin/lib" "$w/plan.rec" <<'PY'
 import sys
 sys.path.insert(0, sys.argv[1])
@@ -77,103 +77,103 @@ flume_world
 keeps $box breadboard-kit "$bk"  # the box's runner keeps breadboard-kit beside switchboard-kit
 crew bolt start b1 >/dev/null; crew bolt start d1 >/dev/null
 base_made $box b1; base_made $box d1 "$bk"  # the box's runner launches each base place, which has sluice make its branch
-mkdir -p "$(space mac-studio willdan)/willdan-blueprints/main"
-crew main up wldn >/dev/null 2>&1
+mkdir -p "$(space mac-studio wrenley)/wrenley-blueprints/main"
+crew main up wrnl >/dev/null 2>&1
 # A batch due after two changes. The runner's records carry each place at 12:01Z on 2026-10-31, so the drive's clock is
 # set past any day this test runs on, and the count alone makes the batch due.
-edit teams "$(part wldn)['review'] = {'after_changes': 2, 'after_hours': 100000}"
-planner_told() { grep -c "^$box wldn-3 agent prompt wldn-planner '\[crew\] A batch of wldn" "$CREW_TEST_LOG" || true; }
+edit teams "$(part wrnl)['review'] = {'after_changes': 2, 'after_hours': 100000}"
+planner_told() { grep -c "^$box wrnl-3 agent prompt wrnl-planner '\[crew\] A batch of wrnl" "$CREW_TEST_LOG" || true; }
 : > "$CREW_TEST_LOG"
 # y1's place lands on d1, cut from it in breadboard-kit's checkout on the box; the box's rail read reckons the batch,
 # which neither b1 nor d1, each holding a unit unmerged, makes due at once.
 k=$bk flume_lands $box unit y1 d1
-HOST=$box expect_ok crew rail --label wldn
+HOST=$box expect_ok crew rail --label wrnl
 eq "$(planner_told)" "0"
 # mac-studio, a host of the drive where atl-1 runs and holding none of the batch's work, does not answer the box
-# from here on: the batch is reckoned from wldn/main and the kits on the box.
+# from here on: the batch is reckoned from wrnl/main and the kits on the box.
 echo mac-studio > "$T/down"
 flume_lands $box unit x1 b1
-HOST=$box expect_ok crew rail --label wldn
-HOST=$box expect_ok crew rail --label wldn
+HOST=$box expect_ok crew rail --label wrnl
+HOST=$box expect_ok crew rail --label wrnl
 eq "$(planner_told)" "1"
-has "$(grep "agent prompt wldn-planner" "$CREW_TEST_LOG")" "s changes is due: x1 (b1), y1 (d1); 2 changes are due, and a batch is due after 2. Start its reviewer with crew review wldn"
-eq "$(entries $box batch.due | jq -r '[.Count, (.On | join(" "))] | join(" ")')" "2 agent/wldn-planner unit/x1 unit/y1"
+has "$(grep "agent prompt wrnl-planner" "$CREW_TEST_LOG")" "s changes is due: x1 (b1), y1 (d1); 2 changes are due, and a batch is due after 2. Start its reviewer with crew review wrnl"
+eq "$(entries $box batch.due | jq -r '[.Count, (.On | join(" "))] | join(" ")')" "2 agent/wrnl-planner unit/x1 unit/y1"
 ok "changes two teams' places landed on their bolts make a batch due at the drive's setting, told to its planner once, on the rail's read, while a host of the drive holding none of them does not answer"
 
 x1at=$(git -C "$k" rev-parse origin/bolt/b1) y1at=$(git -C "$bk" rev-parse origin/bolt/d1)
 : > "$CREW_TEST_LOG"; : > "$CREW_TEST_CLAUDE_LOG"
-CREW_AGENT=wldn-planner expect_ok crew review wldn
+CREW_AGENT=wrnl-planner expect_ok crew review wrnl
 lacks "$(grep " ssh mac-studio " "$CREW_TEST_LOG")" "ssh mac-studio"
 rm "$T/down"
-summary=$(home_of $box)/.local/state/crew/wldn-main/reports/batch-wldn-1.md
-has "$out" "wldn-reviewer is reviewing batch 1 of wldn, into $summary"
-eq "$(jq -r '"\(.agent) \(.argv[3])"' "$CREW_TEST_CLAUDE_LOG")" "wldn-reviewer high"
-eq "$(herdr_state $box wldn-3 '[.tabs[] | select(.workspace == "w1") | .label] | join(",")')" "design,planner,ops,operator,review"
-rpane=$(herdr_state $box wldn-3 '.agents | to_entries[] | select(.value.name == "wldn-reviewer") | .key')
-grep -q "agent prompt \($rpane\|wldn-reviewer\) '\[crew\]" "$CREW_TEST_LOG" && fail "the reviewer was greeted"
-CREW_AGENT=wldn-planner expect_fail "wldn-reviewer is still reviewing a batch" crew review wldn
-CREW_AGENT=wldn-planner expect_fail "batch 1's review is still running after the wait's 0 ms" crew review wldn --wait --timeout 0
-eq "$(grep -c "agent prompt wldn-reviewer 'Review batch 1 " "$CREW_TEST_LOG")" "1"
-has "$(grep "agent prompt wldn-reviewer 'Review batch 1 " "$CREW_TEST_LOG")" "y1 (d1, breadboard-kit on $box, at $y1at): its change is archived at that commit: find its folder with \`git -C $bk ls-tree -d --name-only $y1at openspec/changes/archive/\`"
+summary=$(home_of $box)/.local/state/crew/wrnl-main/reports/batch-wrnl-1.md
+has "$out" "wrnl-reviewer is reviewing batch 1 of wrnl, into $summary"
+eq "$(jq -r '"\(.agent) \(.argv[3])"' "$CREW_TEST_CLAUDE_LOG")" "wrnl-reviewer high"
+eq "$(herdr_state $box wrnl-3 '[.tabs[] | select(.workspace == "w1") | .label] | join(",")')" "design,planner,ops,operator,review"
+rpane=$(herdr_state $box wrnl-3 '.agents | to_entries[] | select(.value.name == "wrnl-reviewer") | .key')
+grep -q "agent prompt \($rpane\|wrnl-reviewer\) '\[crew\]" "$CREW_TEST_LOG" && fail "the reviewer was greeted"
+CREW_AGENT=wrnl-planner expect_fail "wrnl-reviewer is still reviewing a batch" crew review wrnl
+CREW_AGENT=wrnl-planner expect_fail "batch 1's review is still running after the wait's 0 ms" crew review wrnl --wait --timeout 0
+eq "$(grep -c "agent prompt wrnl-reviewer 'Review batch 1 " "$CREW_TEST_LOG")" "1"
+has "$(grep "agent prompt wrnl-reviewer 'Review batch 1 " "$CREW_TEST_LOG")" "y1 (d1, breadboard-kit on $box, at $y1at): its change is archived at that commit: find its folder with \`git -C $bk ls-tree -d --name-only $y1at openspec/changes/archive/\`"
 mkdir -p "$(dirname "$summary")"; printf '# Batch 1\n' > "$summary"
 refusals=$(home_of $box)/.stub-crit/refuse-starts
 mkdir -p "${refusals%/*}"; echo 1 > "$refusals"  # the reading's first start fails, and its second opens
-CREW_AGENT=wldn-planner expect_ok crew review wldn --wait
+CREW_AGENT=wrnl-planner expect_ok crew review wrnl --wait
 has "$out" "card batch/1: its reading could not be opened: crit ended before batch/1's session was ready: stub: refused to start; crew tries once more"
 eq "$(grep -v '^card batch/1: its reading' <<<"$out")" "card batch/1: req_stub-1 https://www.pendingyou.com/app/r/req_stub-1
-call get_request (requestId req_stub-1, name wldn-planner)
+call get_request (requestId req_stub-1, name wrnl-planner)
 batch summary: $summary"
 eq "$(entries $box review.batch | jq -r '[.Batch, (.On | join(" ")), .Units] | join(" ")')" "1 batch/1 unit/x1 unit/y1 x1:b1@$x1at y1:d1@$y1at"
-eq "$(entries $box card.post | jq -r '[(.On | join(" ")), .Card, .Key, .By, .Unread // "opened"] | join(" ")')" "batch/1 req_stub-1 batch/1 wldn-planner opened"
-CREW_AGENT=wldn-planner expect_ok crew review wldn --wait
+eq "$(entries $box card.post | jq -r '[(.On | join(" ")), .Card, .Key, .By, .Unread // "opened"] | join(" ")')" "batch/1 req_stub-1 batch/1 wrnl-planner opened"
+CREW_AGENT=wrnl-planner expect_ok crew review wrnl --wait
 eq "$out" "batch summary: $summary"
 eq "$(entries $box card.post | jq -r .Card)" "req_stub-1"
-eq "$(herdr_state $box wldn-3 '[.tabs[] | select(.workspace == "w1") | .label] | join(",")')" "design,planner,ops,operator"
+eq "$(herdr_state $box wrnl-3 '[.tabs[] | select(.workspace == "w1") | .label] | join(",")')" "design,planner,ops,operator"
 ok "the planner starts the reviewer fresh in a review tab, not greeted, sent once each change archived at its bolt's commit and how to read it on its team's host, while a host of the drive holding none of them does not answer, and no second while it reviews; its summary ends the batch, recorded at those commits, raises its card in the planner's name once, its reading tried twice, and closes its tab"
 
-records() { cat "$(home_of mac-studio)"/.local/state/crew/wldn/runs/*/*.rec "$(home_of $box)"/.local/state/crew/wldn/runs/*/*.rec 2>/dev/null | wc -l || true; }
-tip=$(git --git-dir "$ws" rev-parse wldn/main) n=$(records)
-expect_ok crew rail --label wldn; r=$out
-eq "$(git --git-dir "$ws" rev-parse wldn/main) $(records)" "$tip $n"
+records() { cat "$(home_of mac-studio)"/.local/state/crew/wrnl/runs/*/*.rec "$(home_of $box)"/.local/state/crew/wrnl/runs/*/*.rec 2>/dev/null | wc -l || true; }
+tip=$(git --git-dir "$ws" rev-parse wrnl/main) n=$(records)
+expect_ok crew rail --label wrnl; r=$out
+eq "$(git --git-dir "$ws" rev-parse wrnl/main) $(records)" "$tip $n"
 eq "$(grep -E '^[a-z]+$' <<<"$r" | tr '\n' ' ')" "proposals cancels batches land operations "
-has "$r" "batch 1 (wldn): x1 (b1), y1 (d1)"
-has "$r" "    card:   batch/1, open, asked by wldn-planner (req_stub-1)"
+has "$r" "batch 1 (wrnl): x1 (b1), y1 (d1)"
+has "$r" "    card:   batch/1, open, asked by wrnl-planner (req_stub-1)"
 ok "crew rail lists a batch as one row with its card key, and it writes nothing"
 
 # The planner's own Pending You calls: refused under crew's own key, or one the hook can't check.
 deny=$(jq -nc '{session_id: "sid-1", hook_event_name: "PreToolUse", cwd: "/work", tool_name: "mcp__pendingyou__post_request",
-  tool_input: {name: "wldn-planner", title: "Batch", idempotencyKey: "proposal/9"}}' | CREW_AGENT=wldn-planner as $box python3 "$CREW/plugin/hooks/cards" --before)
+  tool_input: {name: "wrnl-planner", title: "Batch", idempotencyKey: "proposal/9"}}' | CREW_AGENT=wrnl-planner as $box python3 "$CREW/plugin/hooks/cards" --before)
 eq "$(jq -r '.hookSpecificOutput.permissionDecision' <<<"$deny")" "deny"
-has "$(jq -r '.hookSpecificOutput.permissionDecisionReason' <<<"$deny")" "crew refuses wldn-planner's post of the card under proposal/9: a proposal's card is crew's"
-eq "$(echo 'not json' | CREW_AGENT=wldn-planner as $box python3 "$CREW/plugin/hooks/cards" 2>&1 >/dev/null)" "crew cards: Expecting value: line 1 column 1 (char 0)"
-has "$(echo 'not json' | CREW_AGENT=wldn-planner as $box python3 "$CREW/plugin/hooks/cards" --before | jq -r .hookSpecificOutput.permissionDecisionReason)" \
+has "$(jq -r '.hookSpecificOutput.permissionDecisionReason' <<<"$deny")" "crew refuses wrnl-planner's post of the card under proposal/9: a proposal's card is crew's"
+eq "$(echo 'not json' | CREW_AGENT=wrnl-planner as $box python3 "$CREW/plugin/hooks/cards" 2>&1 >/dev/null)" "crew cards: Expecting value: line 1 column 1 (char 0)"
+has "$(echo 'not json' | CREW_AGENT=wrnl-planner as $box python3 "$CREW/plugin/hooks/cards" --before | jq -r .hookSpecificOutput.permissionDecisionReason)" \
   "crew could not check this call:"
 ok "crew's card hook refuses a card under crew's own key, or one it can't check, before it is posted, and never fails the tool"
 
 # The batch card's one reading session, started with its card on the main level's host: the summary, then each unit's
 # change as the batch read it, archived at its bolt's commit, from its team's host.
-HOST=$box CREW_AGENT=wldn-planner expect_ok crew card session batch/1; u1=$out
+HOST=$box CREW_AGENT=wrnl-planner expect_ok crew card session batch/1; u1=$out
 eq "$(jq -r '.["req_stub-1"].posted.context.links[0].url' "$(home_of $box)/.stub-pendingyou/cards.json")" "$u1"
 [[ $u1 =~ ^http://chuck-herdr-alpha\.tail1234\.ts\.net:194[3-5][0-9]$ ]] || fail "not a link on the main level's host's link host: $u1"
 p1=$(rec $box batch/1 .pid) port1=$(rec $box batch/1 .port)
-folder=$(real "$(dirname "$summary")")/batch-wldn-1
+folder=$(real "$(dirname "$summary")")/batch-wrnl-1
 order="00-summary.md 01-x1-proposal.md 01-x1-design.md 01-x1-specs-x-spec.md 01-x1-tasks.md 02-y1-proposal.md 02-y1-design.md 02-y1-specs-x-spec.md 02-y1-tasks.md"
 eq "$(stub $box "$p1" '.argv | map(select(endswith(".md"))) | join(" ")')" "$(for f in $order; do printf '%s ' "$folder/$f"; done | sed 's/ $//')"
 eq "$(cat "$folder/02-y1-tasks.md")" "$(git -C "$bk" show "$y1at:$(archived "$bk" "$y1at" y1)/tasks.md")"
 eq "$(stub $box "$p1" '.argv | index("--no-open") != null')" "true"
-HOST=$box CREW_AGENT=wldn-planner expect_ok crew card session batch/1; eq "$out" "$u1"; eq "$(listed $box)" "$p1"
+HOST=$box CREW_AGENT=wrnl-planner expect_ok crew card session batch/1; eq "$out" "$u1"; eq "$(listed $box)" "$p1"
 notes="02-y1-design.md:4: Say what z means."
 decide $box "$p1" '[{"scope": "line", "path": "02-y1-design.md", "start_line": 4, "end_line": 4, "body": "Say what z means."}]' batch/1
-told() { grep -c "^$box wldn-3 agent prompt wldn-planner '\[crew\] The user sent batch/1'\"'\"'s reading. Run crew card read batch/1 for what they sent.'\$" "$CREW_TEST_LOG" || true; }
+told() { grep -c "^$box wrnl-3 agent prompt wrnl-planner '\[crew\] The user sent batch/1'\"'\"'s reading. Run crew card read batch/1 for what they sent.'\$" "$CREW_TEST_LOG" || true; }
 : > "$CREW_TEST_LOG"
-expect_ok crew rail --label wldn
-has "$out" "readings sent:"$'\n'"  batch/1 (wldn) on $box: its reading was sent; the user sent its reading, and wldn-planner was told to run crew card read batch/1"
-lacks "$(grep "agent prompt wldn-planner" "$CREW_TEST_LOG")" "Say what z means"
-expect_ok crew rail --label wldn
+expect_ok crew rail --label wrnl
+has "$out" "readings sent:"$'\n'"  batch/1 (wrnl) on $box: its reading was sent; the user sent its reading, and wrnl-planner was told to run crew card read batch/1"
+lacks "$(grep "agent prompt wrnl-planner" "$CREW_TEST_LOG")" "Say what z means"
+expect_ok crew rail --label wrnl
 lacks "$out" "readings sent:"
 eq "$(told)" "1"
-HOST=$box CREW_AGENT=wldn-planner expect_fail "crew card wait is gone: crew keeps no process waiting on a card or its reading. Run crew card read batch/1" crew card wait batch/1
-HOST=$box CREW_AGENT=wldn-planner expect_ok crew card read batch/1
+HOST=$box CREW_AGENT=wrnl-planner expect_fail "crew card wait is gone: crew keeps no process waiting on a card or its reading. Run crew card read batch/1" crew card wait batch/1
+HOST=$box CREW_AGENT=wrnl-planner expect_ok crew card read batch/1
 eq "$out" "batch/1: annotated
 $notes
 card batch/1: req_stub-1 withdrawn
@@ -193,16 +193,16 @@ z1at=$(git -C "$ak" rev-parse origin/bolt/m1)
 # A batch posted as cards of five before a batch was one card, which read z1's change at its place's own commit: its
 # sessions are its units', each on its team's host, on the unit's change as that commit holds it.
 z1was=$(git -C "$ak" rev-parse unit/z1)
-CREW_AGENT=wldn-reviewer as $box python3 "$CREW/plugin/lib/record.py" emit --label wldn --act review.batch --on batch/2 --field Batch=2 \
+CREW_AGENT=wrnl-reviewer as $box python3 "$CREW/plugin/lib/record.py" emit --label wrnl --act review.batch --on batch/2 --field Batch=2 \
   --field "Units=x1:swb-1@$x1at z1:atl-1@$z1was" >/dev/null
-CREW_AGENT=wldn-planner as $box python3 "$CREW/plugin/lib/record.py" emit --label wldn --act card.post --on batch/2 \
+CREW_AGENT=wrnl-planner as $box python3 "$CREW/plugin/lib/record.py" emit --label wrnl --act card.post --on batch/2 \
   --field Card=req_bat-2 --field Key=batch/2-1 >/dev/null  # as the card hook recorded the planner's post then
-HOST=$box CREW_AGENT=wldn-planner expect_ok crew card session batch/2-1 z1
+HOST=$box CREW_AGENT=wrnl-planner expect_ok crew card session batch/2-1 z1
 p3=$(rec mac-studio batch/2-1/z1 .pid)
 c=$(real "$(home_of mac-studio)/$cards/batch/2-1/z1/change")
 eq "$(stub mac-studio "$p3" '.argv | map(select(endswith(".md"))) | join(" ")')" "$c/proposal.md $c/design.md $c/specs/x/spec.md $c/tasks.md"
 eq "$(cat "$c/tasks.md")" "$(git -C "$ak" show "$z1was:$(archived "$ak" "$z1was" z1)/tasks.md")"
-HOST=$box CREW_AGENT=wldn-planner expect_ok crew card end batch/2-1 z1
+HOST=$box CREW_AGENT=wrnl-planner expect_ok crew card end batch/2-1 z1
 gone "$p3"
 ok "an old batch card's session of a unit is started on that unit's team's host, on its change as the batch read it, and crew card end ends it there"
 
@@ -215,32 +215,32 @@ ok "an old batch card's session of a unit is started on that unit's team's host,
 # afresh, its batch taken at the second sending.
 export CREW_TAKEN_WITHIN=1  # how long crew reads a sending's transcript: the stub writes a taken prompt at once (tests.8)
 : > "$CREW_TEST_LOG"
-as $box herdr --session wldn-3 stub leave wldn-reviewer 2
-untaken="wldn-reviewer did not take batch 3, sent twice; nothing is left typed"
-CREW_AGENT=wldn-planner expect_fail "$untaken; once it is idle, crew review wldn ends it and starts the batch's reviewer afresh" crew review wldn
+as $box herdr --session wrnl-3 stub leave wrnl-reviewer 2
+untaken="wrnl-reviewer did not take batch 3, sent twice; nothing is left typed"
+CREW_AGENT=wrnl-planner expect_fail "$untaken; once it is idle, crew review wrnl ends it and starts the batch's reviewer afresh" crew review wrnl
 eq "$(entries $box review.start | jq -r 'select(.Batch == "3") | .Refused // "taken"')" "$untaken"
-eq "$(grep -c "agent prompt wldn-reviewer 'Review batch 3 " "$CREW_TEST_LOG") $(grep -c "agent send-keys wldn-reviewer ctrl+c" "$CREW_TEST_LOG")" "2 2"
-eq "$(herdr_state $box wldn-3 '.agents[] | select(.name == "wldn-reviewer") | [.status, .typed // "nothing typed"] | join(" ")')" "idle nothing typed"
-CREW_AGENT=wldn-planner expect_fail "wldn-reviewer took no batch, so no summary is coming: crew review wldn ends it and starts the batch's reviewer afresh" crew review wldn --wait
+eq "$(grep -c "agent prompt wrnl-reviewer 'Review batch 3 " "$CREW_TEST_LOG") $(grep -c "agent send-keys wrnl-reviewer ctrl+c" "$CREW_TEST_LOG")" "2 2"
+eq "$(herdr_state $box wrnl-3 '.agents[] | select(.name == "wrnl-reviewer") | [.status, .typed // "nothing typed"] | join(" ")')" "idle nothing typed"
+CREW_AGENT=wrnl-planner expect_fail "wrnl-reviewer took no batch, so no summary is coming: crew review wrnl ends it and starts the batch's reviewer afresh" crew review wrnl --wait
 [[ -z $(entries $box review.end) ]] || fail "crew review --wait ended a reviewer that took no batch"
 ok "a reviewer that takes its batch at neither sending is left nothing typed, its start recorded refused and the command refused, and --wait on it refuses, naming crew review"
 
-as $box herdr --session wldn-3 stub leave wldn-reviewer 1
-rpane=$(herdr_state $box wldn-3 '.agents | to_entries[] | select(.value.name == "wldn-reviewer") | .key')
+as $box herdr --session wrnl-3 stub leave wrnl-reviewer 1
+rpane=$(herdr_state $box wrnl-3 '.agents | to_entries[] | select(.value.name == "wrnl-reviewer") | .key')
 : > "$CREW_TEST_LOG"
-CREW_AGENT=wldn-planner expect_ok crew review wldn
-has "$out" "wldn-reviewer sat idle having taken no batch and written no summary: crew ends it and starts the batch's reviewer afresh"
-has "$out" "wldn-reviewer is reviewing batch 3 of wldn"
-eq "$(entries $box review.end | jq -r '[(.On | join(" ")), .Why] | join(" ")')" "agent/wldn-reviewer review(wldn): end wldn-reviewer, which took no batch"
-eq "$(grep -c "agent prompt $rpane /exit\$" "$CREW_TEST_LOG") $(grep -c "agent prompt wldn-reviewer 'Review batch 3 " "$CREW_TEST_LOG")" "1 2"
+CREW_AGENT=wrnl-planner expect_ok crew review wrnl
+has "$out" "wrnl-reviewer sat idle having taken no batch and written no summary: crew ends it and starts the batch's reviewer afresh"
+has "$out" "wrnl-reviewer is reviewing batch 3 of wrnl"
+eq "$(entries $box review.end | jq -r '[(.On | join(" ")), .Why] | join(" ")')" "agent/wrnl-reviewer review(wrnl): end wrnl-reviewer, which took no batch"
+eq "$(grep -c "agent prompt $rpane /exit\$" "$CREW_TEST_LOG") $(grep -c "agent prompt wrnl-reviewer 'Review batch 3 " "$CREW_TEST_LOG")" "1 2"
 eq "$(entries $box review.start | jq -r 'select(.Batch == "3") | .Refused // "taken"' | tr '\n' '|')" "$untaken|taken|"
 unset CREW_TAKEN_WITHIN
 ok "crew review ends a reviewer up and idle that took no batch, recording the end and saying so, and starts the batch's reviewer afresh, its batch left typed once and sent once more"
-has "$(grep "agent prompt wldn-reviewer 'Review batch 3 " "$CREW_TEST_LOG" | tail -1)" "z1 (m1, atlas-kit on mac-studio, at $z1at): its change is archived at that commit: find its folder with \`ssh -o BatchMode=yes mac-studio git -C $ak ls-tree -d --name-only $z1at openspec/changes/archive/\`"
-printf '# Batch 3\n\n## z1 (atl-1)\n\nz1 gives each tenant its own zone.\n' > "$(dirname "$summary")/batch-wldn-3.md"
+has "$(grep "agent prompt wrnl-reviewer 'Review batch 3 " "$CREW_TEST_LOG" | tail -1)" "z1 (m1, atlas-kit on mac-studio, at $z1at): its change is archived at that commit: find its folder with \`ssh -o BatchMode=yes mac-studio git -C $ak ls-tree -d --name-only $z1at openspec/changes/archive/\`"
+printf '# Batch 3\n\n## z1 (atl-1)\n\nz1 gives each tenant its own zone.\n' > "$(dirname "$summary")/batch-wrnl-3.md"
 echo 2 > "$refusals"
 : > "$CREW_TEST_LOG"
-CREW_AGENT=wldn-planner expect_ok crew review wldn --wait
+CREW_AGENT=wrnl-planner expect_ok crew review wrnl --wait
 c3=$(grep -o "^card batch/3: req_stub-[0-9]*" <<<"$out" | cut -d' ' -f3)
 [[ -n $c3 ]] || fail "crew review --wait raised no card for batch 3:"$'\n'"$out"
 has "$out" "card batch/3: its reading could not be opened: crit ended before batch/3's session was ready: stub: refused to start; crew card session batch/3 starts it"
@@ -252,10 +252,10 @@ eq "$(entries $box card.post | jq -r --arg c "$c3" 'select(.Card == $c) | .Unrea
 [[ ! -e $(home_of $box)/$cards/batch/3/session.json ]] || fail "a session of batch/3 is recorded though neither start opened"
 ok "a batch's card whose reading will not open at either start is raised without it, saying so and naming crew card session as the planner's, with why in the run record"
 rm "$refusals"
-HOST=$box CREW_AGENT=wldn-planner expect_ok crew card session batch/3
+HOST=$box CREW_AGENT=wrnl-planner expect_ok crew card session batch/3
 p6=$(rec $box batch/3 .pid); u3=$(rec $box batch/3 .url)
 eq "$(head -1 <<<"$out")" "$u3"
-folder=$(real "$(dirname "$summary")")/batch-wldn-3
+folder=$(real "$(dirname "$summary")")/batch-wrnl-3
 eq "$(stub $box "$p6" '.argv | map(select(endswith(".md"))) | join(" ")')" \
   "$folder/00-summary.md $folder/01-z1-proposal.md $folder/01-z1-design.md $folder/01-z1-specs-x-spec.md $folder/01-z1-tasks.md"
 eq "$(cat "$folder/01-z1-tasks.md")" "$(git -C "$ak" show "$z1at:$(archived "$ak" "$z1at" z1)/tasks.md")"
@@ -264,9 +264,9 @@ has "$changed" "\"requestId\": \"$c3\""; has "$changed" "\"changeNote\": \"Its r
 eq "$(entries $box card.reading | jq -r '[.Key, .Card, .Refused // "done"] | join(" ")')" "batch/3 $c3 done"
 decide $box "$p6" approved batch/3
 : > "$CREW_TEST_LOG"
-expect_ok crew rail --label wldn
-has "$out" "  batch/3 (wldn) on $box: its reading was sent; the user approved its reading with no notes, so crew recorded it read, Read; no notes: card batch/3: $c3 withdrawn"
-lacks "$(grep "agent prompt wldn-planner" "$CREW_TEST_LOG")" "batch/3"
+expect_ok crew rail --label wrnl
+has "$out" "  batch/3 (wrnl) on $box: its reading was sent; the user approved its reading with no notes, so crew recorded it read, Read; no notes: card batch/3: $c3 withdrawn"
+lacks "$(grep "agent prompt wrnl-planner" "$CREW_TEST_LOG")" "batch/3"
 eq "$(entries $box card.close | jq -r --arg c "$c3" 'select(.Card == $c) | [.Key, .State, .Outcome] | join(" ")')" "batch/3 withdrawn Read; no notes"
 [[ ! -e $(home_of $box)/$cards/batch/3 ]] || fail "batch/3's reading outlived its card"
 ok "the planner's crew card session on a batch card raised without its reading starts the reading, its change read from its team's host over ssh, records the try and changes the card to carry its link; the user's approval with no words is recorded read at the next refresh, its card closed, with nobody told"
@@ -275,10 +275,10 @@ ok "the planner's crew card session on a batch card raised without its reading s
 # starts no session.
 stamp=$(shown 50 %Y%m%d-%H%M)
 deny=$(jq -nc --arg k "verify/v1/$stamp" '{session_id: "sid-1", hook_event_name: "PreToolUse", cwd: "/work", tool_name: "mcp__pendingyou__post_request",
-  tool_input: {name: "wldn-planner", title: "Verify v1", idempotencyKey: $k}}' | CREW_AGENT=wldn-planner as $box python3 "$CREW/plugin/hooks/cards" --before)
+  tool_input: {name: "wrnl-planner", title: "Verify v1", idempotencyKey: $k}}' | CREW_AGENT=wrnl-planner as $box python3 "$CREW/plugin/hooks/cards" --before)
 eq "$(jq -r '.hookSpecificOutput.permissionDecision' <<<"$deny")" "deny"
-has "$(jq -r '.hookSpecificOutput.permissionDecisionReason' <<<"$deny")" "crew refuses wldn-planner's post of the card under verify/v1/$stamp: a verify report has no card"
-HOST=$box CREW_AGENT=wldn-planner expect_fail "verify/v1/$stamp is not a card key" crew card session "verify/v1/$stamp"
+has "$(jq -r '.hookSpecificOutput.permissionDecisionReason' <<<"$deny")" "crew refuses wrnl-planner's post of the card under verify/v1/$stamp: a verify report has no card"
+HOST=$box CREW_AGENT=wrnl-planner expect_fail "verify/v1/$stamp is not a card key" crew card session "verify/v1/$stamp"
 ok "a verify report's card is refused before it is posted, and its key starts no session, since it is no row's"
 
 # A proposal of more than fifteen new units: its page opened, its session started, and its row gone once approved:
@@ -286,9 +286,9 @@ ok "a verify report's card is refused before it is posted, and its key starts no
 { printf '%s\n' 'Case: The console gets a bolt of its own.' 'Do: bolt new console-pages "The console lists them." --repo switchboard-kit'
   for i in $(seq 1 16); do echo "Do: unit add page-$i \"Page $i.\" --bolt console-pages"; done; } > "$T/p.rec"
 crew plan propose "$T/p.rec" >/dev/null
-f=$(home_of mac-studio)/.local/state/crew/proposals/wldn-1.md
+f=$(home_of mac-studio)/.local/state/crew/proposals/wrnl-1.md
 : > "$CREW_TEST_LOG"
-(crew plan proposed 1 --label wldn --open > "$T/open.out" 2>&1; echo $? > "$T/open.rc") &
+(crew plan proposed 1 --label wrnl --open > "$T/open.out" 2>&1; echo $? > "$T/open.rc") &
 until_ok grep -q "^mac-studio crit opened a browser on http://localhost:[0-9]* for $f\$" "$CREW_TEST_LOG" ||
   fail "crit did not open $f in the caller's terminal:"$'\n'"$(calls)"
 eq "$(cat "$f")" "$(crew plan proposed 1)"
@@ -299,8 +299,8 @@ eq "$(cat "$(stub mac-studio "$p5" '.argv[0]')")" "$(crew plan proposed 1)"
 s=$(home_of mac-studio)/$cards/proposal/1/session.json
 jq -c '.started = "2026-01-01T00:00:00Z"' "$s" > "$s.new" && mv "$s.new" "$s"
 crew plan approve 1 >/dev/null
-expect_ok crew rail --label wldn
-has "$out" "card sessions ended:"$'\n'"  proposal/1 (wldn) on mac-studio: its row is gone; ended proposal/1's reading, crit pid $p5 on port $port5"
+expect_ok crew rail --label wrnl
+has "$out" "card sessions ended:"$'\n'"  proposal/1 (wrnl) on mac-studio: its row is gone; ended proposal/1's reading, crit pid $p5 on port $port5"
 gone "$p5"
 ok "a proposal opens in crit in the caller's terminal as crew plan proposed prints it; its card's reading is on its page, and once its row is gone a rail read ends it on its host"
 
@@ -309,53 +309,53 @@ ok "a proposal opens in crit in the caller's terminal as crew plan proposed prin
 : > "$CREW_TEST_LOG"
 crew bolt new edge-signins "Sign-ins at the edge." --repo switchboard-kit >/dev/null
 grep -q "agent prompt" "$CREW_TEST_LOG" && fail "a bolt added told an agent"
-CREW_AGENT=wldn-design expect_ok crew tell wldn-planner "The tenant's zone is its own."
-grep -q "^$box wldn-3 agent prompt wldn-planner '\[crew tell from wldn-design\] The tenant'\"'\"'s zone is its own.'" "$CREW_TEST_LOG" || fail "crew tell sent nothing"
-as $box herdr --session wldn-3 stub status wldn-planner blocked
+CREW_AGENT=wrnl-design expect_ok crew tell wrnl-planner "The tenant's zone is its own."
+grep -q "^$box wrnl-3 agent prompt wrnl-planner '\[crew tell from wrnl-design\] The tenant'\"'\"'s zone is its own.'" "$CREW_TEST_LOG" || fail "crew tell sent nothing"
+as $box herdr --session wrnl-3 stub status wrnl-planner blocked
 : > "$CREW_TEST_LOG"
-expect_fail "wldn-planner is waiting on a question in its pane: nothing was sent" crew tell wldn-planner "Hold the zone work."
-grep -q "agent prompt wldn-planner" "$CREW_TEST_LOG" && fail "a tell was typed to an agent herdr reads blocked"
-as $box herdr --session wldn-3 stub status wldn-planner idle
+expect_fail "wrnl-planner is waiting on a question in its pane: nothing was sent" crew tell wrnl-planner "Hold the zone work."
+grep -q "agent prompt wrnl-planner" "$CREW_TEST_LOG" && fail "a tell was typed to an agent herdr reads blocked"
+as $box herdr --session wrnl-3 stub status wrnl-planner idle
 # The planner opens a question for the user, which crew's own hook marks though herdr reads it idle.
-sid=$(as $box herdr --session wldn-3 agent get wldn-planner | jq -r .result.agent.agent_session.value)
+sid=$(as $box herdr --session wrnl-3 agent get wrnl-planner | jq -r .result.agent.agent_session.value)
 tx=$(transcript $box "$sid" <<<'{"type":"user","message":{"role":"user","content":"Which zone first?"}}')
 printf '{"session_id":"%s","transcript_path":"%s","tool_name":"AskUserQuestion","tool_use_id":"toolu_q1","tool_input":{}}' "$sid" "$tx" |
-  as $box env CREW_AGENT=wldn-planner python3 "$CREW/plugin/hooks/questions"
-expect_fail "wldn-planner is waiting on a question in its pane: nothing was sent" crew tell wldn-planner "Hold the zone work."
+  as $box env CREW_AGENT=wrnl-planner python3 "$CREW/plugin/hooks/questions"
+expect_fail "wrnl-planner is waiting on a question in its pane: nothing was sent" crew tell wrnl-planner "Hold the zone work."
 echo '{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_q1","content":"User has answered your questions"}]}}' >> "$tx"
 : > "$CREW_TEST_LOG"
-expect_ok crew tell wldn-planner "Hold the zone work."
-eq "$(grep "^$box wldn-3 agent prompt wldn-planner " "$CREW_TEST_LOG")" "$box wldn-3 agent prompt wldn-planner '[crew tell from $me@mac-studio] Hold the zone work.'"
+expect_ok crew tell wrnl-planner "Hold the zone work."
+eq "$(grep "^$box wrnl-3 agent prompt wrnl-planner " "$CREW_TEST_LOG")" "$box wrnl-3 agent prompt wrnl-planner '[crew tell from $me@mac-studio] Hold the zone work.'"
 ok "a bolt added tells no agent; crew tell marks its sender, types nothing to an agent herdr reads blocked or crew's hook saw open a question, and is delivered once the question is answered"
 
-# wldn's reviewer and planner run as their kinds: crew review asks the reviewer the batch, opening no tab; the
+# wrnl's reviewer and planner run as their kinds: crew review asks the reviewer the batch, opening no tab; the
 # reviewer's run takes it with crew role start and hands it back with crew review delivered once its summary is
 # written, which records the batch, raises its card in the planner's name and asks the planner, typing into no pane.
-role_runs wldn reviewer on-demand; role_runs wldn planner on-demand
+role_runs wrnl reviewer on-demand; role_runs wrnl planner on-demand
 flume_lands $box unit v1 b1
 : > "$CREW_TEST_LOG"; : > "$CREW_TEST_CLAUDE_LOG"
-CREW_AGENT=wldn-planner expect_ok crew review wldn
-summary4=$(dirname "$summary")/batch-wldn-4.md
-has "$out" "wldn-reviewer is asked batch 4 of wldn, into $summary4"
-asks() { git --git-dir "$ws" show wldn/main:asks.rec | recsel -t Ask "$@"; }
+CREW_AGENT=wrnl-planner expect_ok crew review wrnl
+summary4=$(dirname "$summary")/batch-wrnl-4.md
+has "$out" "wrnl-reviewer is asked batch 4 of wrnl, into $summary4"
+asks() { git --git-dir "$ws" show wrnl/main:asks.rec | recsel -t Ask "$@"; }
 eq "$(asks -e "Role = 'reviewer'" -P What,Names,Key | tr '\n' ' ')" "batch batch/4 batch/4 "
-has "$(asks -e "Role = 'reviewer'" -P Words)" "Review batch 4 of wldn, 1 change, and write its summary to $summary4. v1 (b1, switchboard-kit on $box"
+has "$(asks -e "Role = 'reviewer'" -P Words)" "Review batch 4 of wrnl, 1 change, and write its summary to $summary4. v1 (b1, switchboard-kit on $box"
 [[ -s $CREW_TEST_CLAUDE_LOG ]] && fail "crew review started a reviewer that runs as its kind"
-eq "$(herdr_state $box wldn-3 '[.tabs[] | select(.workspace == "w1") | .label] | join(",")')" "design,planner,ops,operator"
-CREW_AGENT=wldn-planner expect_fail "wldn runs its reviewer as its kind, so crew review --wait waits on nothing" crew review wldn --wait
-reviewer() { HOST=$box FLUME_PLACE=$T/flume/places/crew-reviewer--wldn "$@"; }
-reviewer expect_fail "wldn-reviewer has no open turn: crew role start takes the batches asked of it first" crew review delivered
+eq "$(herdr_state $box wrnl-3 '[.tabs[] | select(.workspace == "w1") | .label] | join(",")')" "design,planner,ops,operator"
+CREW_AGENT=wrnl-planner expect_fail "wrnl runs its reviewer as its kind, so crew review --wait waits on nothing" crew review wrnl --wait
+reviewer() { HOST=$box FLUME_PLACE=$T/flume/places/crew-reviewer--wrnl "$@"; }
+reviewer expect_fail "wrnl-reviewer has no open turn: crew role start takes the batches asked of it first" crew review delivered
 reviewer expect_ok crew role start
-has "$out" "ask $(asks -e "Role = 'reviewer'" -P Id): batch from wldn-planner on batch/4"
+has "$out" "ask $(asks -e "Role = 'reviewer'" -P Id): batch from wrnl-planner on batch/4"
 reviewer expect_fail "batch 4's summary $summary4 is not written since its start, so it is not delivered" crew review delivered
 printf '# Batch 4\n\n## v1 (swb-1)\n\nv1 does its part.\n' > "$summary4"
 reviewer expect_ok crew review delivered
-has "$out" "batch 4 of wldn is delivered: $summary4"
-eq "$(entries $box review.batch | jq -r 'select(.Batch == "4") | [(.On | join(" ")), .By] | join(" ")')" "batch/4 unit/v1 wldn-reviewer"
+has "$out" "batch 4 of wrnl is delivered: $summary4"
+eq "$(entries $box review.batch | jq -r 'select(.Batch == "4") | [(.On | join(" ")), .By] | join(" ")')" "batch/4 unit/v1 wrnl-reviewer"
 c4=$(entries $box card.post | jq -r 'select(.Key == "batch/4") | .Card')
 [[ -n $c4 ]] || fail "no card of batch 4 was raised"
-eq "$(entries $box card.post | jq -r 'select(.Key == "batch/4") | .By')" "wldn-planner"
-eq "$(asks -e "Role = 'planner' && What = 'delivered'" -P From,Names,Key | tr '\n' ' ')" "wldn-reviewer batch/4 delivered/4 "
-has "$(asks -e "Role = 'planner' && What = 'delivered'" -P Words)" "call get_request (requestId $c4, name wldn-planner)"
-grep -q "agent prompt wldn-planner" "$CREW_TEST_LOG" && fail "the delivery typed into the planner's pane"
+eq "$(entries $box card.post | jq -r 'select(.Key == "batch/4") | .By')" "wrnl-planner"
+eq "$(asks -e "Role = 'planner' && What = 'delivered'" -P From,Names,Key | tr '\n' ' ')" "wrnl-reviewer batch/4 delivered/4 "
+has "$(asks -e "Role = 'planner' && What = 'delivered'" -P Words)" "call get_request (requestId $c4, name wrnl-planner)"
+grep -q "agent prompt wrnl-planner" "$CREW_TEST_LOG" && fail "the delivery typed into the planner's pane"
 ok "a reviewer that runs as its kind is asked its batch with no tab, crew review --wait refuses for it, and its run hands the batch its turn took back once its summary is written, recorded, its card raised in the planner's name and the planner asked with the line that adopts it"

@@ -32,13 +32,13 @@ class TestListed:
 
     def test_any_other_failure_is_refused_in_herdrs_words(self):
         with pytest.raises(crew.Refusal) as e:
-            crew.listed("pane", 1, "", '{"error":{"code":"internal","message":"boom"}}\n', "in session wldn-1 on mac-studio")
-        assert str(e.value) == 'herdr\'s pane list in session wldn-1 on mac-studio failed: {"error":{"code":"internal","message":"boom"}}'
+            crew.listed("pane", 1, "", '{"error":{"code":"internal","message":"boom"}}\n', "in session wrnl-1 on mac-studio")
+        assert str(e.value) == 'herdr\'s pane list in session wrnl-1 on mac-studio failed: {"error":{"code":"internal","message":"boom"}}'
 
     def test_an_answer_crew_cannot_read_is_refused(self):
         with pytest.raises(crew.Refusal) as e:
-            crew.listed("agent", 0, '{"result": {"agents": null}}', "", "in session wldn-1 on mac-studio")
-        assert str(e.value) == "herdr's agent list in session wldn-1 on mac-studio can't be read"
+            crew.listed("agent", 0, '{"result": {"agents": null}}', "", "in session wrnl-1 on mac-studio")
+        assert str(e.value) == "herdr's agent list in session wrnl-1 on mac-studio can't be read"
 
 
 class TestNameBack:
@@ -136,25 +136,25 @@ class TestMade:
         class Herdr:
             def run(self, *args):
                 acts.append(args[:2])
-                return types.SimpleNamespace(returncode=0, stdout=created(workspace_id="", label="wldn"), stderr="")
+                return types.SimpleNamespace(returncode=0, stdout=created(workspace_id="", label="wrnl"), stderr="")
 
-        agents = crew.Agents(None, "main", "wldn", "wldn", "wldn-3", tmp_path, (), "/w", None)
+        agents = crew.Agents(None, "main", "wrnl", "wrnl", "wrnl-3", tmp_path, (), "/w", None)
         agents.herdr = Herdr()
         agents.ensure()
         with pytest.raises(crew.Refusal):
-            agents.workspace("wldn", "/w")
-        assert (tmp_path / "layout").read_text() == "" and agents.get("layout", crew.ws_key("wldn")) == ""
+            agents.workspace("wrnl", "/w")
+        assert (tmp_path / "layout").read_text() == "" and agents.get("layout", crew.ws_key("wrnl")) == ""
         assert acts == [("workspace", "create")]
 
 
 class TestRefused:
 
     def test_a_working_agent_is_ended_only_with_force(self):
-        assert crew.working_said("wldn-planner") == "wldn-planner is working; add --force to end it anyway."
+        assert crew.working_said("wrnl-planner") == "wrnl-planner is working; add --force to end it anyway."
 
-    @pytest.mark.parametrize("stage, said", [(None, "wldn-ops started in w1:p2"), ("resume", "wldn-ops resumed in w1:p2")])
+    @pytest.mark.parametrize("stage, said", [(None, "wrnl-ops started in w1:p2"), ("resume", "wrnl-ops resumed in w1:p2")])
     def test_a_role_started_says_how(self, stage, said):
-        assert crew.started_said("wldn-ops", "w1:p2", stage) == said
+        assert crew.started_said("wrnl-ops", "w1:p2", stage) == said
 
 
 class Panes:
@@ -183,7 +183,7 @@ class Panes:
         return types.SimpleNamespace(returncode=0, stdout="", stderr="")
 
 
-ROLE = ["bash", "/c/plugin/bin/crew-role", "wldn", "design"]
+ROLE = ["bash", "/c/plugin/bin/crew-role", "wrnl", "design"]
 
 
 class TestStartsOnlyInAClearPane:
@@ -195,7 +195,7 @@ class TestStartsOnlyInAClearPane:
         monkeypatch.setattr(crew, "held", lambda: None)
         monkeypatch.setattr(crew, "keep_roles", lambda fleet: None)
         monkeypatch.setattr(crew, "resolve", lambda fleet, scope, role, stage: ({"name": f"{scope}-{role}", "cwd": "/w"}, None))
-        agents = crew.Agents(None, "main", "wldn", "wldn", "wldn-3", tmp_path, ("design", "ops"), "/w", None)
+        agents = crew.Agents(None, "main", "wrnl", "wrnl", "wrnl-3", tmp_path, ("design", "ops"), "/w", None)
         agents.herdr = Panes({"w1:p1": design, "w1:p2": ["-zsh"]})
         agents.ensure()
         agents.put("panes", "design", "w1:p1")
@@ -207,7 +207,7 @@ class TestStartsOnlyInAClearPane:
     def test_a_start_into_a_pane_where_one_launches_or_herdr_cannot_tell_types_nothing(self, monkeypatch, tmp_path, capsys, runs, stage):
         agents = self.agents(monkeypatch, tmp_path, runs)
         assert agents.start("design", stage) is False
-        assert agents.herdr.acts == [] and "wldn-design as still starting" in capsys.readouterr().err.replace("wldn-design is", "wldn-design as")
+        assert agents.herdr.acts == [] and "wrnl-design as still starting" in capsys.readouterr().err.replace("wrnl-design is", "wrnl-design as")
 
     @pytest.mark.parametrize("runs", [ROLE + ["resume"], None])
     def test_main_up_counts_it_as_up_and_starts_the_others(self, monkeypatch, tmp_path, runs):
@@ -219,4 +219,4 @@ class TestStartsOnlyInAClearPane:
         agents = self.agents(monkeypatch, tmp_path, ["less", "notes"])
         with pytest.raises(crew.Stopped):
             agents.start_standing()
-        assert agents.herdr.acts == [] and "w1:p1 runs less notes; crew does not start wldn-design over it" in capsys.readouterr().err
+        assert agents.herdr.acts == [] and "w1:p1 runs less notes; crew does not start wrnl-design over it" in capsys.readouterr().err

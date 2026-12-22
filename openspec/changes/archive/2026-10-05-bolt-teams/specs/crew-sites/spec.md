@@ -11,7 +11,7 @@ Lists every host's bolts, units and running dev servers in one place, with the U
 
 #### Scenario: A unit's server is running
 - **WHEN** `devurl-serve` runs in `places/an-installs-apex-is-its-own-zone` on the box
-- **THEN** `crew sites wldn` lists that unit under its bolt with the server's URL
+- **THEN** `crew sites wrnl` lists that unit under its bolt with the server's URL
 
 #### Scenario: A worktree with no server
 - **WHEN** a unit's worktree has no dev server running
@@ -21,7 +21,7 @@ Lists every host's bolts, units and running dev servers in one place, with the U
 On the host that runs the server, the URL SHALL be its local name: `.local` on a publishing host, `.localhost` otherwise. On another host, it SHALL be the server's `dev.swancloud.net` name when its host publishes. A box SHALL NOT be given a `dev.swancloud.net` URL to open, since a box cannot resolve those names. It SHALL be shown that name marked to open from a Mac.
 
 #### Scenario: From mac-studio
-- **WHEN** `crew sites wldn` runs on mac-studio and the server runs on the box
+- **WHEN** `crew sites wrnl` runs on mac-studio and the server runs on the box
 - **THEN** its URL is `https://<branch>--<project>--chuck-herdr-alpha.dev.swancloud.net`
 
 #### Scenario: From the box

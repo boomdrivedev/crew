@@ -31,7 +31,7 @@ def here(tmp_path, monkeypatch):
     monkeypatch.setattr(crew, "this_host", lambda: "mac-studio")
     monkeypatch.setenv("CREW_SESSION", "")
     monkeypatch.delenv("CREW_AGENT", raising=False)
-    return tmp_path / "crew" / "wldn" / "runs" / "mac-studio"
+    return tmp_path / "crew" / "wrnl" / "runs" / "mac-studio"
 
 
 def entry(eid, at, act, on=(), frm=(), **f):
@@ -40,19 +40,19 @@ def entry(eid, at, act, on=(), frm=(), **f):
 
 class TestEmit:
     def test_an_entry_goes_in_the_hosts_file_of_the_day_after_the_descriptor_naming_who_asked(self, here, monkeypatch):
-        monkeypatch.setenv("CREW_AGENT", "wldn-planner")
+        monkeypatch.setenv("CREW_AGENT", "wrnl-planner")
         monkeypatch.setenv("CREW_SESSION", "chuck-herdr-alpha:sid-1")
-        eid = record.emit("wldn", "unit.add", ["unit/a", "queue/switchboard-kit"], frm=["signals/x/01-y"], commit=["r@abc"], why="plan(queue): add a")
+        eid = record.emit("wrnl", "unit.add", ["unit/a", "queue/switchboard-kit"], frm=["signals/x/01-y"], commit=["r@abc"], why="plan(queue): add a")
         f, = here.glob("*.rec")
         text = f.read_text()
         assert text.startswith(record.DESCRIPTOR) and f.name == f"{eid[:4]}-{eid[4:6]}-{eid[6:8]}.rec" and "-mac-studio-" in eid
         e, = record.parse(text)
         assert (e["By"], e["Session"], e["Host"], e["Act"], e["On"], e["From"], e["Commit"], e["Why"]) == (
-            "wldn-planner", "chuck-herdr-alpha:sid-1", "mac-studio", "unit.add", ["unit/a", "queue/switchboard-kit"], ["signals/x/01-y"], ["r@abc"],
+            "wrnl-planner", "chuck-herdr-alpha:sid-1", "mac-studio", "unit.add", ["unit/a", "queue/switchboard-kit"], ["signals/x/01-y"], ["r@abc"],
             "plan(queue): add a")
 
     def test_a_landings_submission_number_is_kept_on_its_entry_and_read_back(self, here):
-        record.emit("wldn", "bolt.submit", ["bolt/z"], Outcome="queued", Submission="412", Head="a" * 40, Base="b" * 40)
+        record.emit("wrnl", "bolt.submit", ["bolt/z"], Outcome="queued", Submission="412", Head="a" * 40, Base="b" * 40)
         text = next(here.glob("*.rec")).read_text()
         e, = record.parse(text)
         assert (e["Outcome"], e["Submission"], e["Head"], e["Base"]) == ("queued", "412", "a" * 40, "b" * 40)
@@ -62,7 +62,7 @@ class TestEmit:
         """run-record "A land crew posts is one entry naming its request"
         (crew-lands-each-bolt-through-flumes-base-place, Decision 4): the land crew posted on the user's send, on its
         bolt.submit marked asked with the card and the head it ticked."""
-        record.emit("wldn", "bolt.submit", ["bolt/z"], Outcome="asked", Request="57", Card="req_1", Head="a" * 7)
+        record.emit("wrnl", "bolt.submit", ["bolt/z"], Outcome="asked", Request="57", Card="req_1", Head="a" * 7)
         text = next(here.glob("*.rec")).read_text()
         e, = record.parse(text)
         assert (e["Outcome"], e["Request"], e["Card"], e["Head"]) == ("asked", "57", "req_1", "a" * 7)
@@ -74,17 +74,17 @@ class TestEmit:
         (cards.DAYS), oldest first, every other key's entries left out, land/b10's among them."""
         here.mkdir(parents=True)
         (here / "2026-09-01.rec").write_text(record.DESCRIPTOR + "\n\n".join([
-            "Id: 1\nAt: 2026-09-01T00:00:00Z\nHost: mac-studio\nBy: wldn-ops\nAct: card.post\nKey: land/b1\nCard: req_1",
-            "Id: 2\nAt: 2026-09-01T00:01:00Z\nHost: mac-studio\nBy: wldn-ops\nAct: card.post\nKey: land/b10\nCard: req_x",
-            "Id: 3\nAt: 2026-09-01T00:02:00Z\nHost: mac-studio\nBy: wldn-ops\nAct: card.close\nCard: req_1\nKey: land/b1\n"]))
-        record.emit("wldn", "card.post", ["bolt/b1"], by="wldn-ops", Card="req_2", Key="land/b1", Revision=2)
-        assert [(e["Act"], e["Card"], e.get("Revision")) for e in record.key_entries("wldn", "mac-studio", "land/b1")] == [
+            "Id: 1\nAt: 2026-09-01T00:00:00Z\nHost: mac-studio\nBy: wrnl-ops\nAct: card.post\nKey: land/b1\nCard: req_1",
+            "Id: 2\nAt: 2026-09-01T00:01:00Z\nHost: mac-studio\nBy: wrnl-ops\nAct: card.post\nKey: land/b10\nCard: req_x",
+            "Id: 3\nAt: 2026-09-01T00:02:00Z\nHost: mac-studio\nBy: wrnl-ops\nAct: card.close\nCard: req_1\nKey: land/b1\n"]))
+        record.emit("wrnl", "card.post", ["bolt/b1"], by="wrnl-ops", Card="req_2", Key="land/b1", Revision=2)
+        assert [(e["Act"], e["Card"], e.get("Revision")) for e in record.key_entries("wrnl", "mac-studio", "land/b1")] == [
             ("card.post", "req_1", None), ("card.close", "req_1", None), ("card.post", "req_2", "2")]
         assert "Revision" in next(here.glob("2026-1*.rec")).read_text().split("%allowed:", 1)[1].splitlines()[0].split()
-        assert record.key_entries("wldn", "deneb", "land/b1") == []
+        assert record.key_entries("wrnl", "deneb", "land/b1") == []
 
     def test_a_failed_deploys_words_of_what_the_user_does_are_kept_on_its_entry_and_read_back(self, here):
-        record.emit("wldn", "ops.deploy", ["env/srv"], Head="a" * 40, Phase="end", Outcome="failed", Does="read the log; ask ops to offer it again")
+        record.emit("wrnl", "ops.deploy", ["env/srv"], Head="a" * 40, Phase="end", Outcome="failed", Does="read the log; ask ops to offer it again")
         text = next(here.glob("*.rec")).read_text()
         e, = record.parse(text)
         assert (e["Phase"], e["Outcome"], e["Does"]) == ("end", "failed", "read the log; ask ops to offer it again")
@@ -103,7 +103,7 @@ class TestEmit:
 
     def test_the_users_entry_names_them_at_this_host_with_no_session(self, here):
         import getpass
-        record.emit("wldn", "test.user")
+        record.emit("wrnl", "test.user")
         e, = record.parse(next(here.glob("*.rec")).read_text())
         assert e["By"] == f"{getpass.getuser()}@mac-studio" and "Session" not in e
 
@@ -111,34 +111,34 @@ class TestEmit:
         (tmp_path / "crew").mkdir()
         (tmp_path / "crew").chmod(0o555)
         try:
-            assert record.emit("wldn", "state.init", ["plan/wldn"]) is None
+            assert record.emit("wrnl", "state.init", ["plan/wrnl"]) is None
         finally:
             (tmp_path / "crew").chmod(0o755)
         err = capsys.readouterr().err.strip().splitlines()
-        assert len(err) == 1 and err[0].startswith(f"crew: the run record at {tmp_path}/crew/wldn/runs/mac-studio/") and "could not be written" in err[0]
+        assert len(err) == 1 and err[0].startswith(f"crew: the run record at {tmp_path}/crew/wrnl/runs/mac-studio/") and "could not be written" in err[0]
 
     def test_an_entry_is_pushed_to_its_branch_before_emit_returns(self, here, pushed):
-        assert record.emit("wldn", "tell", ["agent/wldn-planner"], Chars="5") and pushed == ["wldn"]
-        assert record.emit(None, "tell") is None and pushed == ["wldn"]
+        assert record.emit("wrnl", "tell", ["agent/wrnl-planner"], Chars="5") and pushed == ["wrnl"]
+        assert record.emit(None, "tell") is None and pushed == ["wrnl"]
 
     def test_a_push_that_is_refused_is_said_once_and_emit_still_returns_its_id(self, here, monkeypatch, capsys):
         monkeypatch.setattr(record, "reach", REACH)
         monkeypatch.setattr(crew, "load", lambda: FLEET)
-        monkeypatch.setattr(plan, "state_of", lambda fleet, label: ("WilldanGroup/crew-state", f"{label}/main"))
+        monkeypatch.setattr(plan, "state_of", lambda fleet, label: ("WrenleyGroup/crew-state", f"{label}/main"))
 
         def unreachable(repo, ref, fresh=False):
             raise crew.Refusal(f"could not fetch {ref} of {repo} over https: fatal: unable to access\n'https://github.com/': timed out")
         monkeypatch.setattr(plan, "tip_of", unreachable)
-        eid = record.emit("wldn", "stage.start", ["stage/a/construct"])
+        eid = record.emit("wrnl", "stage.start", ["stage/a/construct"])
         assert eid and [e["Id"] for e in record.parse(next(here.glob("*.rec")).read_text())] == [eid]
         assert capsys.readouterr().err.splitlines() == [
-            f"crew: entry {eid} did not reach wldn/main of WilldanGroup/crew-state: could not fetch wldn/main of WilldanGroup/crew-state "
+            f"crew: entry {eid} did not reach wrnl/main of WrenleyGroup/crew-state: could not fetch wrnl/main of WrenleyGroup/crew-state "
             "over https: fatal: unable to access 'https://github.com/': timed out; mac-studio keeps it and pushes it with its next entry"]
 
     def test_an_entry_emitted_without_its_push_is_in_the_hosts_file_and_nothing_is_pushed(self, here, pushed):
         """crew drive set's drive.set, appended before the drive's branch exists (a-drive-set-loses-no-drive-and-no-record,
         Decision 3): the entry is written and its id returned, and no push is asked."""
-        eid = record.emit("wldn", "drive.set", ["drive/wldn"], why="set drives.wldn", push=False)
+        eid = record.emit("wrnl", "drive.set", ["drive/wrnl"], why="set drives.wrnl", push=False)
         assert eid and [e["Id"] for e in record.parse(next(here.glob("*.rec")).read_text())] == [eid]
         assert pushed == []
 
@@ -147,14 +147,14 @@ class TestEmit:
         standard error, naming the branch and that the host keeps what it holds, and returns None, raising nothing."""
         monkeypatch.setattr(record, "reach", REACH)
         monkeypatch.setattr(crew, "load", lambda: FLEET)
-        monkeypatch.setattr(plan, "state_of", lambda fleet, label: ("WilldanGroup/crew-state", f"{label}/main"))
+        monkeypatch.setattr(plan, "state_of", lambda fleet, label: ("WrenleyGroup/crew-state", f"{label}/main"))
 
         def unreachable(repo, ref, fresh=False):
             raise crew.Refusal(f"could not fetch {ref} of {repo} over https: fatal: unable to access\n'https://github.com/': timed out")
         monkeypatch.setattr(plan, "tip_of", unreachable)
-        assert record.reach("wldn", None, said=True) is None
+        assert record.reach("wrnl", None, said=True) is None
         assert capsys.readouterr().err.splitlines() == [
-            "crew: nothing reached wldn/main of WilldanGroup/crew-state: could not fetch wldn/main of WilldanGroup/crew-state "
+            "crew: nothing reached wrnl/main of WrenleyGroup/crew-state: could not fetch wrnl/main of WrenleyGroup/crew-state "
             "over https: fatal: unable to access 'https://github.com/': timed out; mac-studio keeps what it holds and pushes it "
             "with its next entry"]
 
@@ -164,8 +164,8 @@ class TestEmit:
         def missing():
             raise crew.Refusal("/x/teams.json is missing; the machine's configuration writes it")
         monkeypatch.setattr(crew, "load", missing)
-        with pytest.raises(crew.Refusal, match="^nothing reached wldn/main: /x/teams.json is missing"):
-            record.reach("wldn")
+        with pytest.raises(crew.Refusal, match="^nothing reached wrnl/main: /x/teams.json is missing"):
+            record.reach("wrnl")
 
     def test_a_refused_writes_waits_grow_from_half_a_second_and_stay_within_their_bound(self):
         """plan.replay_wait (state.1, code.9): each replay waits at least as long as the one before, from half a second
@@ -186,7 +186,7 @@ class TestEmit:
         import types
         monkeypatch.setattr(record, "reach", REACH)
         monkeypatch.setattr(crew, "load", lambda: FLEET)
-        monkeypatch.setattr(plan, "state_of", lambda fleet, label: ("WilldanGroup/crew-state", f"{label}/main"))
+        monkeypatch.setattr(plan, "state_of", lambda fleet, label: ("WrenleyGroup/crew-state", f"{label}/main"))
         monkeypatch.setattr(plan, "READ", plan.Reading())
         events, branch, made = [], {"tip": "t0", "busy": True}, []
 
@@ -200,7 +200,7 @@ class TestEmit:
             if args[0] == "push":
                 events.append("push")
                 return types.SimpleNamespace(returncode=1 if branch["busy"] else 0, stdout="",
-                                             stderr="! [rejected] wldn/main (fetch first)" if branch["busy"] else "")
+                                             stderr="! [rejected] wrnl/main (fetch first)" if branch["busy"] else "")
             return ""
         monkeypatch.setattr(plan, "tip_of", tip_of)
         monkeypatch.setattr(plan, "git", git)
@@ -209,18 +209,18 @@ class TestEmit:
         monkeypatch.setattr(plan, "commit", lambda repo, parent, files, message: made.append(files) or f"c-{parent}")
         monkeypatch.setattr(plan.time, "sleep", lambda s: events.append(s))
         monkeypatch.setattr("random.random", lambda: 0.5)
-        eid = record.emit("wldn", "card.close", ["proposal/170"])
+        eid = record.emit("wrnl", "card.close", ["proposal/170"])
         waits = [w * 0.75 for w in plan.REPLAY_WAITS]
         # the entry's push reads the branch once it has its turn (plan.land without wait), then pushes
         assert events == ["read", *[e for w in waits for e in ("push", w, "fetch")], "push", "fetch"]
         assert capsys.readouterr().err.splitlines() == [
-            f"crew: entry {eid} did not reach wldn/main of WilldanGroup/crew-state: wldn/main of WilldanGroup/crew-state kept moving: "
+            f"crew: entry {eid} did not reach wrnl/main of WrenleyGroup/crew-state: wrnl/main of WrenleyGroup/crew-state kept moving: "
             f"the write was applied 7 times, waiting {sum(waits):.1f} s in all between them, and each push was refused; mac-studio keeps "
             "it and pushes it with its next entry"]
         assert [e["Id"] for e in record.parse(next(here.glob("*.rec")).read_text())] == [eid]
         branch["busy"], events[:], made[:] = False, [], []
         # after its push, the push looks once more, at the tip it pushed, for entries appended meanwhile (record.reach)
-        assert record.reach("wldn") == 1 and events == ["read", "read", "push", "read"]
+        assert record.reach("wrnl") == 1 and events == ["read", "read", "push", "read"]
         (files,) = made
         assert [e["Id"] for e in record.parse(next(iter(files.values())))] == [eid]
 
@@ -229,14 +229,14 @@ class TestEmit:
         (plan.tip_here), so the clock's fetch starts nothing beside git's fetch (plan.12's reading of 2026-10-28)."""
         import types
         calls = []
-        (tmp_path / "WilldanGroup/crew-state.git/refs/crew/wldn").mkdir(parents=True)
-        (tmp_path / "WilldanGroup/crew-state.git/HEAD").write_text("ref: refs/heads/main\n")
-        (tmp_path / "WilldanGroup/crew-state.git/refs/crew/wldn/main").write_text("d" * 40 + "\n")
+        (tmp_path / "WrenleyGroup/crew-state.git/refs/crew/wrnl").mkdir(parents=True)
+        (tmp_path / "WrenleyGroup/crew-state.git/HEAD").write_text("ref: refs/heads/main\n")
+        (tmp_path / "WrenleyGroup/crew-state.git/refs/crew/wrnl/main").write_text("d" * 40 + "\n")
         monkeypatch.setattr(plan, "CACHE", tmp_path)
         monkeypatch.setattr(plan, "git", lambda repo, *args, input=None, env=None, check=True: calls.append(args[0]) or types.SimpleNamespace(
             returncode=0, stdout="", stderr=""))
         monkeypatch.setattr(plan, "READ", plan.Reading())
-        assert plan.tip_of("WilldanGroup/crew-state", "wldn/main") == "d" * 40 and calls == ["fetch"]
+        assert plan.tip_of("WrenleyGroup/crew-state", "wrnl/main") == "d" * 40 and calls == ["fetch"]
 
     def test_a_fetch_that_lost_the_caches_ref_to_another_command_on_this_host_is_made_again(self, monkeypatch, tmp_path):
         """Every act pushes its entry, so two commands on one host fetch the branch into crew's cache side by side, and
@@ -251,27 +251,27 @@ class TestEmit:
                 return "c" * 40
             lost = calls.count("fetch") < 3
             return types.SimpleNamespace(returncode=1 if lost else 0, stdout="", stderr=(
-                "error: cannot lock ref 'refs/crew/wldn/main': is at aaaa but expected bbbb" if lost else ""))
+                "error: cannot lock ref 'refs/crew/wrnl/main': is at aaaa but expected bbbb" if lost else ""))
         monkeypatch.setattr(plan, "git", git)
         monkeypatch.setattr(plan, "READ", plan.Reading())
         monkeypatch.setattr(plan.time, "sleep", lambda s: None)
-        assert plan.tip_of("WilldanGroup/crew-state", "wldn/main") == "c" * 40 and calls == ["fetch", "fetch", "fetch", "rev-parse"]
+        assert plan.tip_of("WrenleyGroup/crew-state", "wrnl/main") == "c" * 40 and calls == ["fetch", "fetch", "fetch", "rev-parse"]
 
         def refused(repo, *args, input=None, env=None, check=True):
             calls.append(args[0])
             return types.SimpleNamespace(returncode=128, stdout="", stderr="fatal: unable to access 'https://github.com/': timed out")
         calls.clear()
         monkeypatch.setattr(plan, "git", refused)
-        with pytest.raises(crew.Refusal, match="^could not fetch wldn/main of WilldanGroup/crew-state over https: fatal: unable"):
-            plan.tip_of("WilldanGroup/crew-state", "wldn/main", fresh=True)
+        with pytest.raises(crew.Refusal, match="^could not fetch wrnl/main of WrenleyGroup/crew-state over https: fatal: unable"):
+            plan.tip_of("WrenleyGroup/crew-state", "wrnl/main", fresh=True)
         assert calls == ["fetch"]
 
     def test_the_entries_of_one_second_sort_as_they_were_made_whichever_process_made_each(self):
         import datetime
         t = datetime.datetime(2026, 10, 19, 1, 49, 46, 120000, tzinfo=datetime.timezone.utc)
-        post = entry(record.entry_id(t, BOX, 99891, 1), "2026-10-19T01:49:46Z", "card.post", Card="req_1", Key="batch/2", By="wldn-planner")
+        post = entry(record.entry_id(t, BOX, 99891, 1), "2026-10-19T01:49:46Z", "card.post", Card="req_1", Key="batch/2", By="wrnl-planner")
         close = entry(record.entry_id(t + datetime.timedelta(milliseconds=400), BOX, 352, 1), "2026-10-19T01:49:46Z", "card.close",
-                      Card="req_1", Key="batch/2", By="wldn-planner")
+                      Card="req_1", Key="batch/2", By="wrnl-planner")
         assert post["Id"].startswith("20261019T014946Z-120000-")
         assert [e["Act"] for e in sorted([close, post], key=lambda e: (e["At"], e["Id"]))] == ["card.post", "card.close"]
 
@@ -289,7 +289,7 @@ class TestUnpushed:
     def test_the_entries_the_branch_lacks_come_oldest_first_each_file_holding_those_before_it(self, here):
         self.write(here, "2026-10-12", self.C, self.A, self.B)
         branch = record.DESCRIPTOR + f"\nId: {self.A}\nAt: 2026-10-12T10:00:00Z\nAct: x\n"
-        chain, newest = record.unpushed("wldn", lambda path: branch if path == "runs/mac-studio/2026-10-12.rec" else None)
+        chain, newest = record.unpushed("wrnl", lambda path: branch if path == "runs/mac-studio/2026-10-12.rec" else None)
         assert [(eid, path) for eid, _, path, _ in chain] == [(self.B, "runs/mac-studio/2026-10-12.rec"), (self.C, "runs/mac-studio/2026-10-12.rec")]
         assert newest == self.C and chain[0][1].startswith(f"Id: {self.B}\n")
         assert [[e["Id"] for e in record.parse(text)] for *_, text in chain] == [[self.A, self.B], [self.A, self.B, self.C]]
@@ -297,32 +297,32 @@ class TestUnpushed:
 
     def test_nothing_is_left_when_the_branch_holds_every_entry(self, here):
         self.write(here, "2026-10-12", self.A, self.B)
-        assert record.unpushed("wldn", lambda path: (here / "2026-10-12.rec").read_text())[0] == []
+        assert record.unpushed("wrnl", lambda path: (here / "2026-10-12.rec").read_text())[0] == []
 
     def test_days_before_the_newest_pushed_are_not_looked_at(self, here):
         self.write(here, "2026-10-10", "20261010T100000Z-mac-studio-1-1")
         self.write(here, "2026-10-12", self.A)
-        record.mark_carried("wldn", "20261011T000000Z-mac-studio-9-9")
-        assert [eid for eid, *_ in record.unpushed("wldn", lambda path: None)[0]] == [self.A]
+        record.mark_carried("wrnl", "20261011T000000Z-mac-studio-9-9")
+        assert [eid for eid, *_ in record.unpushed("wrnl", lambda path: None)[0]] == [self.A]
 
     def test_a_host_that_lost_its_record_keeps_the_branchs_entries_beside_its_new_ones(self, here):
         branch = record.DESCRIPTOR + "".join(f"\nId: 20261012T09000{i}Z-mac-studio-1-1\nAt: 2026-10-12T09:00:00Z\nAct: x\n" for i in range(3))
         self.write(here, "2026-10-12", "20261012T100000Z-mac-studio-2-1")
-        (_, _, _, text), = record.unpushed("wldn", lambda path: branch)[0]
+        (_, _, _, text), = record.unpushed("wrnl", lambda path: branch)[0]
         assert len(record.parse(text)) == 4
 
     def test_an_entrys_text_is_emits(self, here, monkeypatch):
         """an-act-carries-its-entry-in-its-own-commit, Decision 2: a write's commit and emit make one shape of entry."""
         import datetime
-        monkeypatch.setenv("CREW_AGENT", "wldn-planner")
-        eid = record.emit("wldn", "unit.add", ["unit/a", "queue/switchboard-kit"], frm=["signals/x/01-y"], why="plan(queue): add a",
+        monkeypatch.setenv("CREW_AGENT", "wrnl-planner")
+        eid = record.emit("wrnl", "unit.add", ["unit/a", "queue/switchboard-kit"], frm=["signals/x/01-y"], why="plan(queue): add a",
                           Chars="5")
         e, = record.parse(next(here.glob("*.rec")).read_text())
         now = datetime.datetime.strptime(e["At"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=datetime.timezone.utc)
         lines = record.entry_text(record.fields_of(eid, now, "unit.add", ["unit/a", "queue/switchboard-kit"], ["signals/x/01-y"],
                                                    why="plan(queue): add a", Chars="5"))
         assert next(here.glob("*.rec")).read_text() == record.DESCRIPTOR + lines + "\n"
-        assert lines == (f"Id: {eid}\nAt: {e['At']}\nHost: mac-studio\nBy: wldn-planner\nAct: unit.add\nOn: unit/a\n"
+        assert lines == (f"Id: {eid}\nAt: {e['At']}\nHost: mac-studio\nBy: wrnl-planner\nAct: unit.add\nOn: unit/a\n"
                          "On: queue/switchboard-kit\nFrom: signals/x/01-y\nWhy: plan(queue): add a\nChars: 5\n")
         assert record.entry_text([("Why", "two\n  lines")]) == "Why: two lines\n"
 
@@ -341,19 +341,19 @@ class TestUnpushed:
         assert record.with_entries(None, {self.A: lines}) == record.DESCRIPTOR + lines
 
     def test_an_entrys_own_commit_names_it_its_act_and_what_it_acted_on(self):
-        text = f"Id: {self.A}\nAt: 2026-10-12T10:00:00Z\nHost: mac-studio\nBy: wldn-planner\nAct: tell\nOn: agent/wldn-planner\nOn: unit/a\nChars: 5\n"
-        assert record.entry_message(text, "wldn-planner") == f"runs(mac-studio): tell agent/wldn-planner (wldn-planner)\n\nCrew-Entry: {self.A}\n"
-        assert plan.message("runs(mac-studio): tell agent/wldn-planner (wldn-planner)", "", self.A) == record.entry_message(text, "wldn-planner")
+        text = f"Id: {self.A}\nAt: 2026-10-12T10:00:00Z\nHost: mac-studio\nBy: wrnl-planner\nAct: tell\nOn: agent/wrnl-planner\nOn: unit/a\nChars: 5\n"
+        assert record.entry_message(text, "wrnl-planner") == f"runs(mac-studio): tell agent/wrnl-planner (wrnl-planner)\n\nCrew-Entry: {self.A}\n"
+        assert plan.message("runs(mac-studio): tell agent/wrnl-planner (wrnl-planner)", "", self.A) == record.entry_message(text, "wrnl-planner")
 
     def test_an_entry_with_no_object_and_a_refusal_say_so_in_their_subject(self):
         bare = f"Id: {self.A}\nAt: 2026-10-12T10:00:00Z\nHost: mac-studio\nBy: chuck@mac-studio\nAct: state.init\n"
         assert record.entry_message(bare, "chuck@mac-studio").split("\n")[0] == "runs(mac-studio): state.init (chuck@mac-studio)"
-        refused = bare.replace("Act: state.init\n", "Act: unit.drop\nOn: unit/a\nRefused: no unit a in the plans of wldn\n")
+        refused = bare.replace("Act: state.init\n", "Act: unit.drop\nOn: unit/a\nRefused: no unit a in the plans of wrnl\n")
         assert record.entry_message(refused, "x").split("\n")[0] == "runs(mac-studio): unit.drop unit/a refused (x)"
 
 
 E = [entry("20261005T100000Z-box-1-1", "2026-10-05T10:00:00Z", "capture", ["signals/s/01-c"], Session="chuck-herdr-alpha:sid-c2",
-           Commit=["WilldanGroup/willdan-blueprints@aaaaaaaa11"], By="swb-2-conductor", Host=BOX),
+           Commit=["WrenleyGroup/wrenley-blueprints@aaaaaaaa11"], By="swb-2-conductor", Host=BOX),
      entry("20261005T100500Z-box-1-2", "2026-10-05T10:05:00Z", "capture", ["signals/s/02-other"]),
      entry("20261005T103000Z-mac-1-1", "2026-10-05T10:30:00Z", "unit.add", ["unit/u", "queue/switchboard-kit"], ["signals/s/01-c"]),
      entry("20261005T103001Z-mac-1-2", "2026-10-05T10:30:01Z", "signal.move", ["signals/s/01-c", "unit/u"]),
@@ -414,7 +414,7 @@ class TestTrace:
                                               "  zoe sid-c2 on chuck-herdr-alpha")
         assert record.line(E[2]).endswith("unit/u queue/switchboard-kit ← signals/s/01-c")
         assert record.line(E[8]).endswith(" → review at bbbbbbb")
-        assert record.line(entry("x", "2026-10-05T10:00:00Z", "tell", ["agent/wldn-planner"], Chars="12")).endswith("(12 characters)")
+        assert record.line(entry("x", "2026-10-05T10:00:00Z", "tell", ["agent/wrnl-planner"], Chars="12")).endswith("(12 characters)")
         assert record.line(entry("x", "2026-10-05T10:00:00Z", "unit.drop", ["unit/a"], Refused="no unit a")).endswith("  refused: no unit a")
         assert record.line(entry("x", "2026-10-05T10:00:00Z", "bolt.land", ["bolt/b", "unit/a"], Repo="switchboard-kit", Head="c" * 40)).endswith(
             "bolt/b unit/a → switchboard-kit main at ccccccc")
@@ -437,56 +437,56 @@ class TestRoleRuns:
     def test_a_tell_that_is_an_ask_records_its_length_and_never_its_text(self, here):
         """run-record, A tell that is an ask."""
         words = "the forty characters of a tell, as typed"
-        record.emit("wldn", **record.ask_entry("wldn-planner", "tell", None, words))
+        record.emit("wrnl", **record.ask_entry("wrnl-planner", "tell", None, words))
         text = next(here.glob("*.rec")).read_text()
         e, = record.parse(text)
-        assert (e["Act"], e["On"], e["Chars"], e["Why"]) == ("ask", ["agent/wldn-planner"], "40", "ask wldn-planner: tell")
+        assert (e["Act"], e["On"], e["Chars"], e["Why"]) == ("ask", ["agent/wrnl-planner"], "40", "ask wrnl-planner: tell")
         assert words not in text and "Words" not in e
 
     def test_a_turn_traced_lists_its_asks_its_begin_taking_them_and_its_end(self, here):
         """run-record, A turn traced: the planner's run took two asks and ended. The record an ask names keeps the ask
         in its own trace, and brings nothing of its history into the run's."""
-        for e in (record.ask_entry("wldn-planner", "tell", None, "Go."), record.ask_entry("wldn-planner", "card", "proposal/12"),
-                  record.turn_begin_entry("wldn-planner", 1, 2), record.turn_end_entry("wldn-planner", 1)):
-            record.emit("wldn", **e)
+        for e in (record.ask_entry("wrnl-planner", "tell", None, "Go."), record.ask_entry("wrnl-planner", "card", "proposal/12"),
+                  record.turn_begin_entry("wrnl-planner", 1, 2), record.turn_end_entry("wrnl-planner", 1)):
+            record.emit("wrnl", **e)
         found = record.parse(next(here.glob("*.rec")).read_text()) + [
             entry("20261005T090000Z-mac-9-1", "2026-10-05T09:00:00Z", "plan.propose", ["proposal/12"])]
-        start, _ = record.trace_start(found, "agent/wldn-planner")
+        start, _ = record.trace_start(found, "agent/wrnl-planner")
         traced = record.lineage(found, start)
         assert [(e["Act"], e.get("Took"), e["Why"]) for e in traced] == [
-            ("ask", None, "ask wldn-planner: tell"), ("ask", None, "ask wldn-planner: card"), ("turn.begin", "2", "turn 1 of wldn-planner"),
-            ("turn.end", None, "turn 1 of wldn-planner ended")]
-        assert record.line(traced[2]).endswith(" agent/wldn-planner (took 2)") and record.line(traced[0]).endswith("(3 characters)")
+            ("ask", None, "ask wrnl-planner: tell"), ("ask", None, "ask wrnl-planner: card"), ("turn.begin", "2", "turn 1 of wrnl-planner"),
+            ("turn.end", None, "turn 1 of wrnl-planner ended")]
+        assert record.line(traced[2]).endswith(" agent/wrnl-planner (took 2)") and record.line(traced[0]).endswith("(3 characters)")
         assert [e["Act"] for e in record.lineage(found, "proposal/12")] == ["plan.propose", "ask"]
 
 
 class TestEvents:
     def test_events_are_shown_from_a_time_narrowed_to_one_object_and_a_branch_not_read_named(self):
-        out = record.events_text(E, {"wldn/main": "could not fetch wldn/main"}, "2026-10-05T10:40:00Z", "unit/u").splitlines()
+        out = record.events_text(E, {"wrnl/main": "could not fetch wrnl/main"}, "2026-10-05T10:40:00Z", "unit/u").splitlines()
         assert [l.split()[2] for l in out[:-1]] == ["unit.move", "stage.start", "stage.end"]
-        assert out[-1] == "wldn/main did not answer: could not fetch wldn/main"
+        assert out[-1] == "wrnl/main did not answer: could not fetch wrnl/main"
 
     def test_a_follow_prints_what_it_has_not_printed_in_time_order(self):
         assert [e["Id"] for e in record.fresh({E[0]["Id"], E[2]["Id"]}, [E[3], E[2], E[1], E[0]])] == [E[1]["Id"], E[3]["Id"]]
         assert record.fresh({e["Id"] for e in E}, E) == []
 
     @pytest.mark.parametrize("label, follower, last, now, fetches", [
-        ("wldn", "job", None, 0.0, False), ("wldn", "tab", 0.0, 600.0, False), ("wldn", "unknown", 0.0, 600.0, False),
-        ("wldn", "none", 0.0, 59.0, False), ("wldn", "none", 0.0, 60.0, True), ("wldn", "none", None, 1.0, True),
+        ("wrnl", "job", None, 0.0, False), ("wrnl", "tab", 0.0, 600.0, False), ("wrnl", "unknown", 0.0, 600.0, False),
+        ("wrnl", "none", 0.0, 59.0, False), ("wrnl", "none", 0.0, 60.0, True), ("wrnl", "none", None, 1.0, True),
         ("madswan", "job", 0.0, 60.0, True), ("madswan", "job", 0.0, 30.0, False), ("madswan", "job", None, 30.0, True)])
     def test_a_follow_fetches_once_a_minute_only_where_the_hosts_follower_does_not_and_at_once_when_told(self, label, follower, last, now, fetches):
-        """The run-record spec, Entries can be followed as they are written: the host's follower follows wldn here; last
+        """The run-record spec, Entries can be followed as they are written: the host's follower follows wrnl here; last
         None is a follow told to tick (SIGUSR1)."""
-        assert record.follow_fetches(label, {"wldn", "swancloud"}, follower, last, now) is fetches
+        assert record.follow_fetches(label, {"wrnl", "swancloud"}, follower, last, now) is fetches
 
-    @pytest.mark.parametrize("follower, fetched", [("job", []), ("tab", []), ("unknown", []), ("none", ["wldn/main"])])
+    @pytest.mark.parametrize("follower, fetched", [("job", []), ("tab", []), ("unknown", []), ("none", ["wrnl/main"])])
     def test_a_follows_start_fetches_nothing_the_hosts_follower_fetches(self, monkeypatch, follower, fetched, moves):
-        """The run-record spec, The host's follower fetches: the follow's first round, the host's follower following wldn
-        and not madswan, reads wldn from the cache as it stands and fetches madswan, as it does wldn when none follows."""
+        """The run-record spec, The host's follower fetches: the follow's first round, the host's follower following wrnl
+        and not madswan, reads wrnl from the cache as it stands and fetches madswan, as it does wrnl when none follows."""
         got = []
         monkeypatch.setattr(record.signal, "signal", lambda *a: None)
         monkeypatch.setattr(crew, "this_host", lambda: "mac-studio")
-        monkeypatch.setattr(board, "labels_here", lambda fleet, host: ["wldn"])
+        monkeypatch.setattr(board, "labels_here", lambda fleet, host: ["wrnl"])
         monkeypatch.setattr(board, "follower_here", lambda: follower)
         monkeypatch.setattr(plan, "state_of", lambda fleet, label: ("madswan/swancloud-state", f"{label}/main"))
         monkeypatch.setattr(plan, "tip_of", lambda repo, ref, fresh=False: got.append(ref))
@@ -495,7 +495,7 @@ class TestEvents:
         def stop(_):
             raise KeyboardInterrupt
         monkeypatch.setattr("time.sleep", stop)
-        record.follow(FLEET, ["wldn", "madswan"], None)
+        record.follow(FLEET, ["wrnl", "madswan"], None)
         assert got == fetched + ["madswan/main"]
 
     OLD, NEW, T, U = "a" * 40, "b" * 40, "1" * 40, "2" * 40
@@ -514,12 +514,12 @@ class TestEvents:
 
     @staticmethod
     def rec(*ids):
-        return "".join(f"Id: {i}\nAt: 2026-11-18T10:00:0{n}Z\nAct: capture\nBy: wldn-ops\nHost: deneb\nOn: signals/s/0{n}-x\n\n"
+        return "".join(f"Id: {i}\nAt: 2026-11-18T10:00:0{n}Z\nAct: capture\nBy: wrnl-ops\nHost: deneb\nOn: signals/s/0{n}-x\n\n"
                        for n, i in enumerate(ids))
 
     @pytest.fixture
     def branch(self, monkeypatch, moves):
-        """wldn's branch in crew's cache at U, where the host's follower does not follow it: its day's file at T holds
+        """wrnl's branch in crew's cache at U, where the host's follower does not follow it: its day's file at T holds
         entries a and b, and at U a, b and c; any other tip crew's cache can't read. The follow's clock stops after the
         rounds a case gives (self.rounds)."""
         listings = {self.T: {f"runs/deneb/{self.DAY}.rec": "blob-t"}, self.U: {f"runs/deneb/{self.DAY}.rec": "blob-u"}}
@@ -549,51 +549,51 @@ class TestEvents:
         monkeypatch.setenv(record.FOLLOWED, json.dumps({"day": day or self.DAY, "tips": tips}))
 
     @pytest.mark.parametrize("text, got", [
-        ('{"day": "2026-11-18", "tips": {"wldn": "' + "1" * 40 + '"}}', {"day": "2026-11-18", "tips": {"wldn": "1" * 40}}),
+        ('{"day": "2026-11-18", "tips": {"wrnl": "' + "1" * 40 + '"}}', {"day": "2026-11-18", "tips": {"wrnl": "1" * 40}}),
         ('{"day": "2026-11-18", "tips": {}}', {"day": "2026-11-18", "tips": {}}),
         (None, None), ("", None), ("not json", None), ("[]", None), ('{"tips": {}}', None),
         ('{"day": "18 November", "tips": {}}', None), ('{"day": "2026-11-18"}', None), ('{"day": "2026-11-18", "tips": []}', None),
-        ('{"day": "2026-11-18", "tips": {"wldn": "1234567"}}', None), ('{"day": "2026-11-18", "tips": {"wldn": null}}', None)])
+        ('{"day": "2026-11-18", "tips": {"wrnl": "1234567"}}', None), ('{"day": "2026-11-18", "tips": {"wrnl": null}}', None)])
     def test_what_a_follow_is_handed_is_read_field_by_field(self, text, got):
         assert record.handed(text) == got
 
     def test_a_follow_handed_a_tip_prints_each_entry_after_it_once(self, monkeypatch, capsys, branch):
         """run-record "A followed record that moves prints each entry once", Scenario: An entry arrives while the follow
-        moves: handed wldn's tip T, it prints at the branch's tip U the entry U holds that T does not, and nothing T
+        moves: handed wrnl's tip T, it prints at the branch's tip U the entry U holds that T does not, and nothing T
         holds."""
-        self.handing(monkeypatch, {"wldn": self.T})
-        record.follow(FLEET, ["wldn"], None)
+        self.handing(monkeypatch, {"wrnl": self.T})
+        record.follow(FLEET, ["wrnl"], None)
         out = capsys.readouterr().out.splitlines()
         assert len(out) == 1 and "signals/s/02-x" in out[0], out
         assert record.FOLLOWED not in os.environ
 
     def test_a_follow_handed_a_tip_it_cant_read_says_so_once_and_follows_from_the_branch_as_it_stands(self, monkeypatch, capsys, branch):
         """Scenario: A handed tip crew can't read."""
-        self.handing(monkeypatch, {"wldn": "3" * 40})
+        self.handing(monkeypatch, {"wrnl": "3" * 40})
         self.rounds = 3
-        record.follow(FLEET, ["wldn"], None)
+        record.follow(FLEET, ["wrnl"], None)
         got = capsys.readouterr()
         assert got.out == "", "a follow that could not read its handed tip printed what the branch held"
-        assert got.err.count("wldn/main: crew can't read where the follow was before it moved") == 1
+        assert got.err.count("wrnl/main: crew can't read where the follow was before it moved") == 1
         assert "it follows from the branch as it stands" in got.err
 
     def test_a_follow_with_nothing_handed_prints_nothing_at_its_first_read(self, capsys, branch):
         """Scenario: A follow with nothing handed."""
-        record.follow(FLEET, ["wldn"], None)
+        record.follow(FLEET, ["wrnl"], None)
         assert capsys.readouterr().out == "" and self.started == []
 
     def test_a_follow_that_moves_hands_on_its_day_and_the_tips_it_printed_to(self, monkeypatch, capsys, branch):
         """host-holds-and-updates "Each lasting process of crew's moves to the installed crew by itself": after its round's
         printing, the follow starts again through the installed command with its own words, handing on the day its follow
         began and the tip it printed to."""
-        self.handing(monkeypatch, {"wldn": self.T})
+        self.handing(monkeypatch, {"wrnl": self.T})
         self.now = self.NEW
-        monkeypatch.setattr(record.sys, "argv", ["record.py", "events", "--follow", "--label", "wldn"])
-        record.follow(FLEET, ["wldn"], None)
+        monkeypatch.setattr(record.sys, "argv", ["record.py", "events", "--follow", "--label", "wrnl"])
+        record.follow(FLEET, ["wrnl"], None)
         assert len(capsys.readouterr().out.splitlines()) == 1, "the follow moved before it printed what it read"
         [(argv, env)] = self.started
-        assert argv[2:] == ["events", "--follow", "--label", "wldn"] and env[crew.MOVED_TO] == self.NEW
-        assert json.loads(env[record.FOLLOWED]) == {"day": self.DAY, "tips": {"wldn": self.U}}
+        assert argv[2:] == ["events", "--follow", "--label", "wrnl"] and env[crew.MOVED_TO] == self.NEW
+        assert json.loads(env[record.FOLLOWED]) == {"day": self.DAY, "tips": {"wrnl": self.U}}
 
     def test_a_follow_reads_again_only_the_days_files_whose_blob_changed_since_it_began(self):
         was = {"runs/mac-studio/2026-10-27.rec": "a", "runs/mac-studio/2026-10-28.rec": "b", "runs/box/2026-10-28.rec": "c"}
@@ -617,15 +617,15 @@ class TestEvents:
             tips[label] = "c" * 40
             return [E[3], E[0], dict(E[0])]
         monkeypatch.setattr(record, "on_branch", branch)
-        found, missing = record.gather(FLEET, ["wldn"], "2026-10-05", tips)
-        assert [e["Id"] for e in found] == [E[0]["Id"], E[3]["Id"]] and missing == {} and tips == {"wldn": "c" * 40}
+        found, missing = record.gather(FLEET, ["wrnl"], "2026-10-05", tips)
+        assert [e["Id"] for e in found] == [E[0]["Id"], E[3]["Id"]] and missing == {} and tips == {"wrnl": "c" * 40}
 
     def test_a_branch_that_cannot_be_fetched_is_the_one_thing_named(self, monkeypatch):
         def refused(fleet, label, since_day, tips=None):
-            raise crew.Refusal(f"could not fetch {label}/main of WilldanGroup/crew-state over https: timed out")
+            raise crew.Refusal(f"could not fetch {label}/main of WrenleyGroup/crew-state over https: timed out")
         monkeypatch.setattr(record, "on_branch", refused)
-        assert record.gather(FLEET, ["wldn"], "2026-10-05") == (
-            [], {"wldn/main": "could not fetch wldn/main of WilldanGroup/crew-state over https: timed out"})
+        assert record.gather(FLEET, ["wrnl"], "2026-10-05") == (
+            [], {"wrnl/main": "could not fetch wrnl/main of WrenleyGroup/crew-state over https: timed out"})
 
 
 class TestPlanEntries:
@@ -633,7 +633,7 @@ class TestPlanEntries:
 
     def op(self, do):
         w = FactsWrite(self.W)
-        a = plan.do_args("wldn", do)
+        a = plan.do_args("wrnl", do)
         op = plan.OPS[(a.cmd, a.sub)](known(w), a)
         op.change(w)
         return op.act, op.on + w.on, op.frm + w.frm, op.subject
@@ -663,7 +663,7 @@ class TestPlanEntries:
     def test_a_refused_command_names_what_its_command_line_names(self):
         assert plan.named(plan.parser().parse_args(["unit", "drop", "a", "Gone."])) == ["unit/a"]
         assert plan.named(plan.parser().parse_args(["bolt", "start", TE])) == [f"bolt/{TE}"]
-        assert plan.named(plan.parser().parse_args(["state", "init", "wldn"])) == ["plan/wldn"]
+        assert plan.named(plan.parser().parse_args(["state", "init", "wrnl"])) == ["plan/wrnl"]
 
 
 class TestStateInit:

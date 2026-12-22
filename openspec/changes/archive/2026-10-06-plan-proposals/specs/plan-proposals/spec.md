@@ -10,11 +10,11 @@ Makes every change the planner would make to a flywheel's plan a proposal the us
 A command that would write the plan, run by a partition's planner, SHALL be refused with a message naming `crew plan propose`. The planner SHALL change the plan only by writing a proposal, which changes nothing until it is approved.
 
 #### Scenario: The planner adds a unit directly
-- **WHEN** `wldn-planner` runs `crew unit add <unit> "<intent>" --repo switchboard-kit`
+- **WHEN** `wrnl-planner` runs `crew unit add <unit> "<intent>" --repo switchboard-kit`
 - **THEN** it is refused, the plan is unchanged, and the message names `crew plan propose`
 
 #### Scenario: The planner creates a bolt directly
-- **WHEN** `wldn-planner` runs `crew bolt new <bolt> "<goal>" --repo switchboard-kit`
+- **WHEN** `wrnl-planner` runs `crew bolt new <bolt> "<goal>" --repo switchboard-kit`
 - **THEN** it is refused in the same way
 
 ### Requirement: Other agents write the plan only within their own job

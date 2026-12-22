@@ -25,7 +25,7 @@ over, and a records folder it cannot list is unread.
 It leans on two facts of Claude Code, which it does not document as a format. A PreToolUse hook's input holds
 session_id, transcript_path and tool_use_id (Claude Code's hooks reference, "PreToolUse" and "Common input fields").
 A call's answer, given, dismissed or abandoned, is a transcript record holding an object of type tool_result whose
-tool_use_id is the call's (wldn-ops' transcript of session 4ec81fa0, Claude Code 2.1.286, its AskUserQuestion of
+tool_use_id is the call's (wrnl-ops' transcript of session 4ec81fa0, Claude Code 2.1.286, its AskUserQuestion of
 2026-10-07 answered at 19:29:37). It finds that object anywhere in a record, walking every value as transcript.py
 does, and skips lines that are not JSON. When either fact stops holding, the mark is never written, or never reads
 as answered, and a tell to that agent is refused until its next start.

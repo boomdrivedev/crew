@@ -26,7 +26,7 @@ Main as it stands, read 2026-10-22 at 222d8206:
 
 ### 1. CLAUDE.md names the modes and the anchor, not the hosts' modes
 
-The section says what each mode loads from and when a landing reaches a host in it. It does not say which host is in which mode, because swancloud's hosts file sets that and it changes without a crew landing (record 0032 §5: every host starts live, and the box moves to released when wldn moves to main). It keeps the two anchor paths an agent meets, mac-studio's `~/Code/github_afterthought/crew/main` and the box's `/workspace/crew/main`, so an agent knows which folder is the anchor. *Considered:* naming each host's mode, which would be stale at the next swancloud deploy.
+The section says what each mode loads from and when a landing reaches a host in it. It does not say which host is in which mode, because swancloud's hosts file sets that and it changes without a crew landing (record 0032 §5: every host starts live, and the box moves to released when wrnl moves to main). It keeps the two anchor paths an agent meets, mac-studio's `~/Code/github_afterthought/crew/main` and the box's `/workspace/crew/main`, so an agent knows which folder is the anchor. *Considered:* naming each host's mode, which would be stale at the next swancloud deploy.
 
 ### 2. Checks are phrases, in the tests that already read the files
 
@@ -63,7 +63,7 @@ Drop "live at once", "by `git pull`, not a deploy" and the `read-tree` sentence.
 
 Add an `ok` line and extend the opening comment's sentence to name it (`plan.19`). Keep the `# Reads:` line.
 
-**2.1** In `tests/t-briefs.sh`, beside the herdr-prompt check, render every team brief for `swb-1` and every main-level brief for `wldn`. Hold each to lacking `/workspace/crew/main`, `crew/main/plugin`, `merge --ff-only` and `read-tree`, then add an `ok` line: no brief pulls, fast-forwards or levels crew's checkout (`plan.18`, `plan.19`, `tests.6`).
+**2.1** In `tests/t-briefs.sh`, beside the herdr-prompt check, render every team brief for `swb-1` and every main-level brief for `wrnl`. Hold each to lacking `/workspace/crew/main`, `crew/main/plugin`, `merge --ff-only` and `read-tree`, then add an `ok` line: no brief pulls, fast-forwards or levels crew's checkout (`plan.18`, `plan.19`, `tests.6`).
 
 ## Risks / Trade-offs
 

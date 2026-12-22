@@ -2,7 +2,7 @@
 
 ## Why
 
-A partition's design agent and planner are both Fable. With one session for the whole main level they draw on one Claude account. The user, on their card req_3da02d33 on 2026-10-20: a main-level role may run in a session of its own, so the two sit in two sessions on two accounts; and in their session the same day, of wldn: "i want to split wldn main as well".
+A partition's design agent and planner are both Fable. With one session for the whole main level they draw on one Claude account. The user, on their card req_3da02d33 on 2026-10-20: a main-level role may run in a session of its own, so the two sit in two sessions on two accounts; and in their session the same day, of wrnl: "i want to split [a client's] main as well".
 
 ## What Changes
 

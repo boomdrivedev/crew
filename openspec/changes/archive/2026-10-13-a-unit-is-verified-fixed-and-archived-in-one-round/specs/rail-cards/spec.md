@@ -126,7 +126,7 @@ Before a Pending You card is posted from a session crew started, crew SHALL refu
 - **THEN** the call is refused, naming the keys that are brd-2-conductor's
 
 #### Scenario: The planner posts a proposal's card
-- **WHEN** wldn-planner posts a card keyed `proposal/4` while proposal 4 of `wldn` is open
+- **WHEN** wrnl-planner posts a card keyed `proposal/4` while proposal 4 of `wrnl` is open
 - **THEN** the call goes through, and the card is recorded as before
 
 #### Scenario: A conductor posts a verify report's card
@@ -176,8 +176,8 @@ Each card a crew agent posts, updates, withdraws or closes in Pending You, throu
 - **THEN** the command refuses, saying crew sets `idempotencyKey`, `areaId` and `session` itself
 
 #### Scenario: No kit's area yet
-- **WHEN** Pending You matches no area to the worktree's remote `github.com/WilldanGroup/switchboard-kit`
-- **THEN** crew makes the area under `create-area:WilldanGroup/switchboard-kit`, named `switchboard-kit`, in the partition's group, and files the card there
+- **WHEN** Pending You matches no area to the worktree's remote `github.com/WrenleyGroup/switchboard-kit`
+- **THEN** crew makes the area under `create-area:WrenleyGroup/switchboard-kit`, named `switchboard-kit`, in the partition's group, and files the card there
 
 ### Requirement: A crew agent's card is changed, closed and read through crew
 `crew card change <key>` SHALL change the card the agent holds under the key with the fields given on its standard input, at the version Pending You reports, and SHALL refuse a change that takes a row's card out of its form, as the hook does. `crew card close <key>` SHALL close it with `--outcome` once the agent has acted on its answer, or withdraw it with `--reason`, and SHALL then end its plannotator session as a close through Pending You's tools does. `crew card read <key>` SHALL print the card's status, whose turn it is and, when it is the agent's, the user's answer and words, and SHALL record nothing. The card a key names SHALL be the agent's newest card posted under it on this host that no close has closed; with none, each command SHALL refuse, naming the key.
@@ -191,7 +191,7 @@ Each card a crew agent posts, updates, withdraws or closes in Pending You, throu
 - **THEN** `crew card read land/b1/<head>` prints that it is the agent's turn, the approval and the note
 
 #### Scenario: Closed on its answer
-- **WHEN** swb-1-conductor runs `crew card close land/b1/<head> --outcome "Told wldn-ops to land b1."`
+- **WHEN** swb-1-conductor runs `crew card close land/b1/<head> --outcome "Told wrnl-ops to land b1."`
 - **THEN** Pending You is told the answer was acted on at the card's version, a `card.close` entry names the card, and the card's plannotator session ends
 
 #### Scenario: Withdrawn

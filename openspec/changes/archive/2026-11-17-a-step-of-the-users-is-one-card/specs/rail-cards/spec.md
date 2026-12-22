@@ -3,7 +3,7 @@
 ### Requirement: A step of the user's is one card however many environments wait on it
 The user's steps that wait under one key on several environments SHALL be one rail row and one card, keyed `op/<env>/<n>` for the environment that recorded the step first. The card SHALL name every environment it carries, and its post and each change SHALL record them. It SHALL be the open step card on each. An agent's step held for the user's word, and a gate's step, SHALL stay one environment's.
 
-#### Scenario: One step for four hosts before the Willdan cutover
+#### Scenario: One step for four hosts before a client's cutover
 - **WHEN** afterthought's step `9c1f0e2a7b3d`, the user's, "Move the Archives disk from mac-studio to deneb.", is recorded waiting on mac-studio first, then on macbook-pro and deneb, and on chuck-herdr-alpha marked `before` under its open offer
 - **THEN** one card is posted, keyed `op/mac-studio/7`, its post recording the four environments' steps, the rail shows one row for it, and no card is posted under `op/macbook-pro/8`, `op/deneb/42` or `deploy/chuck-herdr-alpha`
 

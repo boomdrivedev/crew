@@ -22,16 +22,16 @@
 export PATH="$TESTS/stubs-sites:$PATH"
 bolt_world
 box=chuck-herdr-alpha
-ak=$(kit mac-studio willdan atlas-kit)
-kit $box willdan atlas-kit >/dev/null  # wldn's main level's checkout of it, where crew acts on it before a runner takes its work
-export CREW_LABEL=wldn
-tip() { git --git-dir "$ws" rev-parse wldn/main; }
+ak=$(kit mac-studio wrenley atlas-kit)
+kit $box wrenley atlas-kit >/dev/null  # wrnl's main level's checkout of it, where crew acts on it before a runner takes its work
+export CREW_LABEL=wrnl
+tip() { git --git-dir "$ws" rev-parse wrnl/main; }
 j() { jq -r "$1" <<<"$json"; }
 # lane <board> <heading>: the lines of one lane, up to the next heading; line_of <text> <words>: the lines holding them
 lane() { awk -v g="$2" '$0 == g {on = 1; next} /^[^ !✓]/ {on = 0} on' <<<"$1"; }
 line_of() { grep -F -- "$2" <<<"$1" || true; }
 st() { jq -r --arg u "$1" '[.drives[].plans[].bolts[].units[] | select(.unit == $u) | .stage] | first' <<<"$json"; }
-records() { cat "$(home_of mac-studio)"/.local/state/crew/wldn/runs/*/*.rec "$(home_of $box)"/.local/state/crew/wldn/runs/*/*.rec 2>/dev/null | wc -l; }
+records() { cat "$(home_of mac-studio)"/.local/state/crew/wrnl/runs/*/*.rec "$(home_of $box)"/.local/state/crew/wrnl/runs/*/*.rec 2>/dev/null | wc -l; }
 
 # The flow: a signal captured from a meeting and an exploration on the kit's main; apex-zones planned and a unit
 # queued; swb-1 given tenant-environments through Flume on the box, where the runner's records show a's place in code,
@@ -39,8 +39,8 @@ records() { cat "$(home_of mac-studio)"/.local/state/crew/wldn/runs/*/*.rec "$(h
 # mac-studio, its unit's place at construct there; and main-level ops's landings card for atlas-kit, raised on the box,
 # whose row has gone.
 flume_world
-w=$T/bp; clone WilldanGroup/willdan-blueprints "$w"; cap=2026-10-01-planning; mkdir -p "$w/signals/$cap"
-printf -- '---\ncapture: %s\nsource: meeting\ncaptured_by: wldn-planner\nevent_date: 2026-10-01\nsignals: 1\n---\n' "$cap" > "$w/signals/$cap/capture.md"
+w=$T/bp; clone WrenleyGroup/wrenley-blueprints "$w"; cap=2026-10-01-planning; mkdir -p "$w/signals/$cap"
+printf -- '---\ncapture: %s\nsource: meeting\ncaptured_by: wrnl-planner\nevent_date: 2026-10-01\nsignals: 1\n---\n' "$cap" > "$w/signals/$cap/capture.md"
 printf -- '---\nsignal: %s/01-zones\nkind: ask\n---\n\nEvery apex should be a zone of its own.\n' "$cap" > "$w/signals/$cap/01-zones.md"
 commit_all "$w" "signals: the planning meeting"; git -C "$w" push -q origin main
 mkdir -p "$k/openspec/explorations/command-cost"
@@ -70,7 +70,7 @@ runner_writes $box "$(request_of unit/a)" "$pa" "$(live "$pa" code 1 2)" "$(requ
 pm=$(dirname "$ak")/places/change--map-one
 keeps mac-studio atlas-kit "$ak"
 runner_writes mac-studio "$(request_of unit/map-one)" "$pm" "$(live "$pm" construct)"
-CREW_AGENT=wldn-ops as $box python3 "$CREW/plugin/lib/record.py" emit --label wldn --act card.post --on kit/atlas-kit \
+CREW_AGENT=wrnl-ops as $box python3 "$CREW/plugin/lib/record.py" emit --label wrnl --act card.post --on kit/atlas-kit \
   --field Card=req_lnd-1 --field Key=land/atlas-kit >/dev/null
 
 : > "$CREW_TEST_LOG"
@@ -78,7 +78,7 @@ expect_ok crew bolts --json; json=$out
 eq "$(grep -c ' ssh chuck-herdr-alpha ' "$CREW_TEST_LOG")" "1"
 eq "$(st a) $(st b) $(st c) $(st map-one) $(st zone-one)" "code construct verify construct ready"
 eq "$(j '.drives[0].plans[0].bolts[] | select(.bolt == "tenant-environments") | "\(.host) \(.state) \(.stream) \(.fixes[0].fix) \(.fixes[0].flume.stage)"')" \
-  "$box active wldn fix/tenant-environments/edge code"
+  "$box active wrnl fix/tenant-environments/edge code"
 eq "$(j '.drives[0].plans[0].queue[0] | "\(.unit) \(.stage)"')" "later queued"
 expect_ok crew bolts
 has "$out" "  a                                        code 1/2     flume/change--a"
@@ -87,31 +87,31 @@ has "$out" "apex-zones  switchboard-kit  not started  planned"; lacks "$out" "te
 eq "$(grep -c ' ssh ' "$CREW_TEST_LOG" || true)" "0"
 ok "crew bolts reads each unit's and fix's stage from the runner's records, one ssh for the host holding a bolt, and none for a planned bolt alone"
 
-expect_ok crew sites wldn --json; json=$out
+expect_ok crew sites wrnl --json; json=$out
 eq "$(j '[.drives[0].hosts[] | "\(.host) \([.bolts[] | "\(.bolt) \(.repo)"] | join(", "))"] | join("; ")')" \
   "$box tenant-environments switchboard-kit; mac-studio atlas-maps atlas-kit"
 ok "crew sites lists each started bolt under the host whose runner took its work"
 
-# A commit of atlas-kit's main on the box, wldn's main level's host, whose teams file names atlas-kit's deployer
+# A commit of atlas-kit's main on the box, wrnl's main level's host, whose teams file names atlas-kit's deployer
 # (record 0071).
-s1=$(git -C "$(space $box willdan)/atlas-kit/main" rev-parse HEAD)
-f=$(home_of $box)/.config/crew/teams.json; jq '.deployers = ["WilldanGroup/atlas-kit"]' "$f" > "$f.new" && mv "$f.new" "$f"
-expect_ok crew ops offer mac-studio --label wldn --from none --to "$s1"
+s1=$(git -C "$(space $box wrenley)/atlas-kit/main" rev-parse HEAD)
+f=$(home_of $box)/.config/crew/teams.json; jq '.deployers = ["WrenleyGroup/atlas-kit"]' "$f" > "$f.new" && mv "$f.new" "$f"
+expect_ok crew ops offer mac-studio --label wrnl --from none --to "$s1"
 before=$(tip); n=$(records)
-expect_ok crew board --label wldn; b=$out
-eq "$(line_of "$(lane "$b" Operation)" "deploy ${s1:0:7}")" "✓ mac-studio  deploy ${s1:0:7} from nothing deployed  waits on the user's word  carrying what can't be read: ${s1:0:7} is no landing's commit in the record  card open, asked by wldn-ops"
+expect_ok crew board --label wrnl; b=$out
+eq "$(line_of "$(lane "$b" Operation)" "deploy ${s1:0:7}")" "✓ mac-studio  deploy ${s1:0:7} from nothing deployed  waits on the user's word  carrying what can't be read: ${s1:0:7} is no landing's commit in the record  card open, asked by wrnl-ops"
 eq "$(grep -E '^[A-Za-z]' <<<"$b" | tail -n +2 | tr '\n' '|')" "Inception|Bolt plan|Construction|Operation|attention|"
 has "$(lane "$b" Inception)" "Every apex should be a zone of its own."
 has "$(lane "$b" Inception)" "exploration  switchboard-kit command-cost"
 eq "$(line_of "$(lane "$b" "Bolt plan")" "zone-one")" "    zone-one  ready"
 con=$(lane "$b" Construction)
-has "$(line_of "$con" "tenant-environments")" "tenant-environments  on $box  in Flume stream wldn"
+has "$(line_of "$con" "tenant-environments")" "tenant-environments  on $box  in Flume stream wrnl"
 eq "$(line_of "$con" "  a  ")" "    a  code 1/2"
 eq "$(line_of "$con" "  c  ")" "    c  verify 2/2"
 lacks "$b" $'\033'
 CREW_LABEL= expect_ok crew board
-eq "$(grep -oE '^[a-z]+ board, as of' <<<"$out" | tr '\n' '|')" "wldn board, as of|madswan board, as of|swancloud board, as of|"
-expect_ok crew board --label wldn --json; json=$out
+eq "$(grep -oE '^[a-z]+ board, as of' <<<"$out" | tr '\n' '|')" "wrnl board, as of|madswan board, as of|swancloud board, as of|"
+expect_ok crew board --label wrnl --json; json=$out
 eq "$(j 'keys | join(" ")')" "drives from read_at unread"
 eq "$(j '.drives[0].plan')" "$before"
 eq "$(tip) $(records)" "$before $n"; eq "$(git -C "$k" status --porcelain)" ""
@@ -125,14 +125,14 @@ ok "crew board draws the lanes from the plan, the signals, the kits, the runners
   for i in $(seq 1 16); do echo "Do: unit add page-$i \"Page $i.\" --bolt console-two"; done; } > "$T/p.rec"
 crew plan propose "$T/p.rec" >/dev/null 2>&1
 expect_ok crew card session proposal/1
-s=$(home_of mac-studio)/.local/state/crew/cards/wldn/proposal/1/session.json; pid=$(jq -r .pid "$s") port=$(jq -r .port "$s")
+s=$(home_of mac-studio)/.local/state/crew/cards/wrnl/proposal/1/session.json; pid=$(jq -r .pid "$s") port=$(jq -r .port "$s")
 jq -c '.started = "2026-01-01T00:00:00Z"' "$s" > "$s.new" && mv "$s.new" "$s"
 crew plan drop 1 "Not now." >/dev/null
-expect_ok crew board --label wldn
+expect_ok crew board --label wrnl
 kill -0 "$pid" 2>/dev/null || fail "crew board ended a card session"
-frame=$(home_of mac-studio)/.cache/crew/board/wldn.json
-expect_ok crew _board wldn --once; has "$out" "No board for wldn yet: the host's follower writes it each time it refreshes"
-expect_ok crew _rail wldn --once; has "$out" "No rail for wldn yet: the host's follower writes it each time it refreshes"
+frame=$(home_of mac-studio)/.cache/crew/board/wrnl.json
+expect_ok crew _board wrnl --once; has "$out" "No board for wrnl yet: the host's follower writes it each time it refreshes"
+expect_ok crew _rail wrnl --once; has "$out" "No rail for wrnl yet: the host's follower writes it each time it refreshes"
 # The follower's reads, counted by shims on git (a fetch, or any other git), on python3 piped a request (a host's
 # kits gathered, or only stamped) or running a host's card sweep, and in this process for this host's kits
 # (CREW_TEST_READS).
@@ -143,16 +143,16 @@ shim() {  # shim <command> <bash test of "$@"> <what it logs> [<test> <what>]...
   printf '#!/usr/bin/env bash\n%sfi\nexec %q "$@"\n' "$body" "$(command -v "$cmd")" > "$T/shim/$cmd"
   chmod +x "$T/shim/$cmd"
 }
-shim git '[[ " $* " == *" fetch "*refs/crew/wldn/main* ]]' fetch '[[ " $* " == *" fetch "* ]]' fetch-other '[[ " $* " != *" fetch "* ]]' git
-# written: each drive's rail, board and agents' frames on mac-studio by their files. The clock's fetch of wldn's
+shim git '[[ " $* " == *" fetch "*refs/crew/wrnl/main* ]]' fetch '[[ " $* " == *" fetch "* ]]' fetch-other '[[ " $* " != *" fetch "* ]]' git
+# written: each drive's rail, board and agents' frames on mac-studio by their files. The clock's fetch of wrnl's
 # state branch is the first read of each of the follower's ticks: there the git shim keeps each frame's file as the
 # tick found it, in tick-began, and marks the calls log, so the tick's own frames and reads are known (ticked,
 # tick_reads), whatever an earlier round read late on a loaded host
 printf '#!/usr/bin/env bash\nexec python3 -c %q %s\n' 'import os, sys; print(" ".join(str(os.stat(p).st_ino) for p in sys.argv[1:]))' \
-  "$(printf '%q ' "$(home_of mac-studio)"/.cache/crew/board/{wldn,swancloud}{.rail,,.agents}.json)" > "$T/written"
+  "$(printf '%q ' "$(home_of mac-studio)"/.cache/crew/board/{wrnl,swancloud}{.rail,,.agents}.json)" > "$T/written"
 chmod +x "$T/written"
 { head -1 "$T/shim/git"
-  printf '[[ " $* " == *" fetch "*refs/crew/wldn/main* ]] && { %q > %q 2>/dev/null; echo "${CREW_TEST_HOST:-?} tick" >> %q; }\n' \
+  printf '[[ " $* " == *" fetch "*refs/crew/wrnl/main* ]] && { %q > %q 2>/dev/null; echo "${CREW_TEST_HOST:-?} tick" >> %q; }\n' \
     "$T/written" "$T/tick-began" "$CREW_TEST_LOG"
   tail -n +2 "$T/shim/git"; } > "$T/shim/git.new" && mv "$T/shim/git.new" "$T/shim/git" && chmod +x "$T/shim/git"
 shim python3 '[[ ${1:-} == - && ${2:-} == *\"stamp\":\ true* ]]' stamp '[[ ${1:-} == - ]]' gather '[[ " $* " == *" card sweep "* ]]' sweep
@@ -161,12 +161,12 @@ reads() { grep -c "^$1 $2\$" "$T/reads.log" || true; }
 : > "$T/reads.log"
 CREW_TEST_READS=$T/reads.log PATH="$T/shim:$PATH" expect_ok crew _follow --once
 eq "$(reads mac-studio fetch) $(reads mac-studio gather) $(reads $box gather) $(reads $box fetch)" "1 1 1 0"
-has "$out" "wldn's rail, board and agents' views written on mac-studio"
+has "$out" "wrnl's rail, board and agents' views written on mac-studio"
 has "$out" "swancloud's rail, board and agents' views written on mac-studio"
 [[ -s $(home_of mac-studio)/.cache/crew/board/swancloud.rail.json && -s $(home_of mac-studio)/.cache/crew/board/swancloud.agents.json ]] ||
-  fail "the follower did not write swancloud's frames beside wldn's"
-views=$(jq -r .text "$(home_of mac-studio)/.cache/crew/board/wldn.rail.json")
-has "$views" $'card sessions ended:\n  proposal/1 (wldn) on mac-studio: its row is gone; ended proposal/1\'s reading, crit pid '"$pid on port $port"
+  fail "the follower did not write swancloud's frames beside wrnl's"
+views=$(jq -r .text "$(home_of mac-studio)/.cache/crew/board/wrnl.rail.json")
+has "$views" $'card sessions ended:\n  proposal/1 (wrnl) on mac-studio: its row is gone; ended proposal/1\'s reading, crit pid '"$pid on port $port"
 python3 -c 'import os, sys, time
 pid, give_up = int(sys.argv[1]), time.monotonic() + 600
 while True:
@@ -179,21 +179,21 @@ while True:
     time.sleep(0.05)' "$pid" || fail "the follower's round did not end the dead card session"
 # mask: a rail's lines with each row's age left out, since a minute can turn between two reads
 mask() { sed -E 's/^(  [0-9]{4}-.{11}  ).{7}/\1AGE    /'; }
-expect_ok crew rail --label wldn; rail=$out
+expect_ok crew rail --label wrnl; rail=$out
 eq "$(head -n "$(wc -l <<<"$rail")" <<<"$views" | tail -n +2 | mask)" "$(tail -n +2 <<<"$rail" | mask)"
-expect_ok crew _rail wldn --once
+expect_ok crew _rail wrnl --once
 eq "$(head -n "$(wc -l <<<"$rail")" <<<"$out" | tail -n +2 | mask)" "$(tail -n +2 <<<"$rail" | mask)"
 # aged: the board's JSON with each held bolt's age, shares and words left out, and unaged, its text with each head
 # line's age and shares left out, since a minute can turn between two reads, as mask leaves out a rail row's age
 aged() { jq -S 'del(.read_at, (.drives[].construction[].time | .age, .shares, .said))'; }
 unaged() { sed -E 's/  (<1m|[0-9]+m|[0-9]+h [0-9]{2}m|[0-9]+d [0-9]{2}h)(: [^;]*)?; /  AGE; /'; }
-eq "$(aged < "$frame")" "$(crew board --label wldn --json | aged)"
-agents=$(home_of mac-studio)/.cache/crew/board/wldn.agents.json
-eq "$(jq -r '.read_at' "$agents") $(jq -r '.views | has("wldn-ops") and has("wldn-planner")' "$agents")" "$(jq -r '.read_at' "$frame") true"
-has "$(jq -r '.cards["wldn-ops"][0] | map(.[0]) | join("")' "$agents")" "  your card  land/atlas-kit  req_lnd-1  open "
-has "$rail" "land/atlas-kit (wldn), asked by wldn-ops on $box"$'\n'"    left:   a rail read on $box closes it, under that host's sign-in"
-expect_ok crew _board wldn --once
-eq "$(tail -n +2 <<<"$out" | unaged)" "$(crew board --label wldn | tail -n +2 | unaged)"
+eq "$(aged < "$frame")" "$(crew board --label wrnl --json | aged)"
+agents=$(home_of mac-studio)/.cache/crew/board/wrnl.agents.json
+eq "$(jq -r '.read_at' "$agents") $(jq -r '.views | has("wrnl-ops") and has("wrnl-planner")' "$agents")" "$(jq -r '.read_at' "$frame") true"
+has "$(jq -r '.cards["wrnl-ops"][0] | map(.[0]) | join("")' "$agents")" "  your card  land/atlas-kit  req_lnd-1  open "
+has "$rail" "land/atlas-kit (wrnl), asked by wrnl-ops on $box"$'\n'"    left:   a rail read on $box closes it, under that host's sign-in"
+expect_ok crew _board wrnl --once
+eq "$(tail -n +2 <<<"$out" | unaged)" "$(crew board --label wrnl | tail -n +2 | unaged)"
 ok "the host's follower, with no tab open, writes each drive's frames there from one read, one fetch of the state branch and one read of each host's kits, the rail the rail tab draws as crew rail prints it, ends the dead session crew board left, and writes the frame the board tab draws as crew board does, with each agent's view and open cards beside it"
 
 # The follower running: its clock set past the test's length, so only a signal ticks it (tests.8). Its first read and
@@ -207,7 +207,7 @@ ok "the host's follower, with no tab open, writes each drive's frames there from
 # under test, puts `submitted #41` on a's row at the refresh after the clock's fetch, with no kit gathered and no sluice
 # run (crew-board "The runner reports the merge"; crew record 0056 points 1 and 4).
 # rewrote: a round whose every frame is new since the files given, its agents' views last, so the round reached its
-# end: a round goes on past wldn's rail, to swancloud's frames and, at its first write of each drive, a read of
+# end: a round goes on past wrnl's rail, to swancloud's frames and, at its first write of each drive, a read of
 # crew's version (board.here_read); ticked, the tick's own round, every frame new since the tick's fetch found them;
 # tick: the follower's clock ticked by a signal and waited for until its round is written; tick_reads <host> <what>:
 # what the follower read from the tick's fetch on
@@ -224,9 +224,9 @@ tick() {
   until_ok ticked || fail "$1: $(cat "$T/follower")"
 }
 tick_reads() { sed -n '/^mac-studio fetch$/,$p' "$T/reads.log" | grep -c "^$1 $2\$" || true; }
-railtext() { jq -r .text "$(home_of mac-studio)/.cache/crew/board/wldn.rail.json"; }
+railtext() { jq -r .text "$(home_of mac-studio)/.cache/crew/board/wrnl.rail.json"; }
 unit_of() { jq -c --arg u "$1" '.drives[0].construction[] | select(.bolt == "tenant-environments") | .units[] | select(.unit == $u)' "$frame"; }
-at=$(jq -r .read_at "$(home_of mac-studio)/.cache/crew/board/wldn.rail.json"); rm -f "$T/tick-began"; : > "$T/reads.log"; : > "$CREW_TEST_LOG"
+at=$(jq -r .read_at "$(home_of mac-studio)/.cache/crew/board/wrnl.rail.json"); rm -f "$T/tick-began"; : > "$T/reads.log"; : > "$CREW_TEST_LOG"
 ( export CREW_TEST_HOST=mac-studio HOME=$(home_of mac-studio) CREW_TEST_PERIOD=3600 CREW_TEST_READS=$T/reads.log PATH="$T/shim:$PATH"
   cd "$HOME" && exec "$CREW/plugin/bin/crew" _follow ) > "$T/follower" 2>&1 &
 fol=$!
@@ -238,7 +238,7 @@ eq "$(grep -c ' sluice ' "$CREW_TEST_LOG" || true)" "0"
 tick "the follower's tick wrote no frame"
 eq "$(grep -c ' sluice ' "$CREW_TEST_LOG" || true)" "0"
 tick "the follower's quiet tick wrote no frame"
-# one fetch of each repository: wldn's state, here with its drive's branch, and willdan's blueprints, afterthought's
+# one fetch of each repository: wrnl's state, here with its drive's branch, and wrenley's blueprints, afterthought's
 # blueprints and afterthought's state, fetched once more without madswan's branch, which is not made there, and the main
 # of switchboard-kit and of atlas-kit, the kits of the started bolts tenant-environments and atlas-maps, which their
 # landings are read on (a-landed-bolt-is-closed-and-offered-no-more, Decision 7); mac-studio's own stamps read in this
@@ -246,14 +246,14 @@ tick "the follower's quiet tick wrote no frame"
 eq "$(tick_reads mac-studio fetch) $(tick_reads mac-studio fetch-other)" "1 6"
 eq "$(sed -n '/^mac-studio fetch$/,$p' "$T/reads.log" | grep -v ' fetch\(-other\)\?$' || true)" "mac-studio stamp"
 eq "$(sed -n '/^mac-studio tick$/,$p' "$CREW_TEST_LOG" | tail -n +2)" ""
-[[ ! $(jq -r .read_at "$(home_of mac-studio)/.cache/crew/board/wldn.rail.json") < $at ]] || fail "the tick's frame is older than the last"
+[[ ! $(jq -r .read_at "$(home_of mac-studio)/.cache/crew/board/wrnl.rail.json") < $at ]] || fail "the tick's frame is older than the last"
 printf '%s\n' 'Case: The zones get a second unit.' 'Do: unit add zone-two "Zone two." --bolt apex-zones' > "$T/p2.rec"
 : > "$T/reads.log"
 crew plan propose "$T/p2.rec" >/dev/null 2>&1
 proposed() { railtext | grep -q "The zones get a second unit."; }
 until_ok proposed || fail "the follower did not show the proposal: $(cat "$T/follower")"
 eq "$(reads mac-studio fetch) $(reads mac-studio gather) $(reads $box gather)" "0 0 0"
-sent=$(home_of mac-studio)/.local/state/crew/cards/wldn/batch/9; mkdir -p "$sent"
+sent=$(home_of mac-studio)/.local/state/crew/cards/wrnl/batch/9; mkdir -p "$sent"
 was=$(written); : > "$T/reads.log"
 echo 'approved: true' > "$sent/err"
 until_ok rewrote "$was" || fail "the follower did not refresh at the reading sent back: $(cat "$T/follower")"
@@ -278,19 +278,19 @@ runner_writes $box "$(request_of unit/a)" "$pa" "$submitted"
 tick "the follower's tick after the box's runner reported wrote no frame"
 eq "$(unit_of a | jq -r '[.flume.stage, .flume.submission] | join(" ")')" "submitted 41"
 eq "$(tick_reads $box gather) $(tick_reads mac-studio gather) $(grep -c ' sluice ' "$CREW_TEST_LOG" || true)" "0 0 0"
-expect_ok crew _board wldn --once; has "$(line_of "$out" "  a  ")" "submitted #41"
+expect_ok crew _board wrnl --once; has "$(line_of "$out" "  a  ")" "submitted #41"
 kill "$fol"; wait "$fol" 2>/dev/null || true
 runner_writes $box "$(request_of unit/a)" "$pa" "$(live "$pa" code 1 2)"  # a's place back at code, as the views below read it
 ok "the running follower's first read and its ticks run no sluice on either host, its tick with nothing moved starts nothing but one fetch of each repository, no ssh, sluice, Pending You, herdr, portless or gather, a plan write on mac-studio is shown at its next look with nothing fetched and no kit gathered, a reading sent back there has mac-studio's card sessions swept and nothing gathered, a write to sluice's folder moves nothing, and the box's runner reporting a's place submitted as #41 puts submitted #41 on its row at the refresh after the clock's fetch, with no kit gathered"
 
 # crew page: the page written whole under the drive's state folder, its path and header printed, nothing
 # appended; a node's history on it, and its dock's, is what crew trace prints.
-mine=$(home_of mac-studio)/.local/state/crew/wldn
+mine=$(home_of mac-studio)/.local/state/crew/wrnl
 block() { python3 -c 'import re, sys; t = open(sys.argv[1]).read(); m = re.findall(r"<script type=\"application/json\" id=\"data\">(.*?)</script>", t, re.S); print(m[0] if len(m) == 1 else "")' "$1"; }
 n=$(records)
-expect_ok crew page wldn
+expect_ok crew page wrnl
 eq "$(sed -n 1p <<<"$out")" "$mine/page.html"
-[[ $(sed -n 2p <<<"$out") =~ ^as\ of\ [0-9-]{10}\ [0-9:]{5}Z\ ·\ wldn/main\ $(git --git-dir "$ws" rev-parse --short=7 wldn/main)$ ]] || fail "the header line: $out"
+[[ $(sed -n 2p <<<"$out") =~ ^as\ of\ [0-9-]{10}\ [0-9:]{5}Z\ ·\ wrnl/main\ $(git --git-dir "$ws" rev-parse --short=7 wrnl/main)$ ]] || fail "the header line: $out"
 json=$(block "$mine/page.html")
 eq "$(j .made.commit) $(j '[.board.construction[].bolt] | join(" ")')" "$(tip) tenant-environments atlas-maps"
 eq "$(j '.deploys[] | select(.env == "mac-studio") | .deploys[0] | "\(.to[:7]) \(.answer)"') $(j '.board.environments[0].deploys[0].row')" "${s1:0:7} waiting deploy/mac-studio"
@@ -305,12 +305,12 @@ ok "crew page writes the page whole, with the board as crew board reads it, the 
 # The drive links follow the page's own file: written as <label>.html, as swancloud's board serves them side by
 # side, it links <other>.html; written where its file and folder name no drive, it links none and says so.
 parts() { grep -o '<nav class="parts"[^>]*>.*</nav>' "$1"; }
-expect_ok crew page wldn --out "$T/served/wldn.html"
-nav=$(parts "$T/served/wldn.html"); has "$nav" 'href="madswan.html"'; has "$nav" 'href="swancloud.html"'
+expect_ok crew page wrnl --out "$T/served/wrnl.html"
+nav=$(parts "$T/served/wrnl.html"); has "$nav" 'href="madswan.html"'; has "$nav" 'href="swancloud.html"'
 lacks "$out" "not linked"
-expect_ok crew page wldn --out "$T/served/board.html"
+expect_ok crew page wrnl --out "$T/served/board.html"
 lacks "$(parts "$T/served/board.html")" "<a "
-eq "$(sed -n 3p <<<"$out")" "the other drives are not linked: $T/served/board.html is neither named wldn.html nor in a folder wldn"
+eq "$(sed -n 3p <<<"$out")" "the other drives are not linked: $T/served/board.html is neither named wrnl.html nor in a folder wrnl"
 ok "a page written as <label>.html links the other drives' pages beside it, and one whose file and folder name no drive links none and says so"
 
 # crew page --fleet: every drive of the teams file on one page, written beside the drives' folders, its path
@@ -324,24 +324,24 @@ expect_ok crew page --fleet
 eq "$(sed -n 1p <<<"$out")" "$fleet"
 eq "$(tail -n 1 <<<"$out")" "no subscription's use is published in $usage"
 eq "$(sed -n 2,4p <<<"$out" | sed -E 's/^as of [0-9-]{10} [0-9:]{5}Z · //' | tr '\n' '|')" \
-  "wldn/main $(git --git-dir "$ws" rev-parse --short=7 wldn/main)|madswan/main not started|swancloud/main not started|"
+  "wrnl/main $(git --git-dir "$ws" rev-parse --short=7 wrnl/main)|madswan/main not started|swancloud/main not started|"
 json=$(block "$fleet")
-eq "$(j '[.drives[].label] | join(" ")')" "wldn madswan swancloud"
-eq "$(j '.drives[0].link') $(j '.subscriptions.items[] | select(.account == "credits") | .drives[] | select(.label == "wldn") | .link')" \
-  "wldn/page.html wldn/page.html#dock=subscription:credits"
+eq "$(j '[.drives[].label] | join(" ")')" "wrnl madswan swancloud"
+eq "$(j '.drives[0].link') $(j '.subscriptions.items[] | select(.account == "credits") | .drives[] | select(.label == "wrnl") | .link')" \
+  "wrnl/page.html wrnl/page.html#dock=subscription:credits"
 eq "$(block "$mine/page.html" | jq -r '.docks["subscription:credits"].title') $(j '.drives[0] | has("teams")')" "credits false"
 eq "$(j '.drives[0].kits[] | select(.kit == "switchboard-kit") | .said[1]')" "tenant-environments in construction; 1 bolt planned; 1 unit queued"
 # The subscriptions are the accounts the drives' roles run under, as the teams file's `accounts` gives them (record
-# 0064): wldn's on credits, madswan's and swancloud's on madswan; a herdr session no drive's role runs in names none.
+# 0064): wrnl's on credits, madswan's and swancloud's on madswan; a herdr session no drive's role runs in names none.
 eq "$(j '[.subscriptions.items[] | .account + " " + .state] | join(", ")')" "credits none, madswan none"
 expect_ok crew page --fleet --out "$T/served/index.html"
-eq "$(block "$T/served/index.html" | jq -r '.drives[0].link')" "wldn.html"
+eq "$(block "$T/served/index.html" | jq -r '.drives[0].link')" "wrnl.html"
 lacks "$out" "not linked"
 expect_ok crew page --fleet --out "$T/served/fleet.html"
 has "$out" "the drives are not linked: $T/served/fleet.html is named neither index.html nor page.html"
-expect_ok crew page wldn --out "$T/served/wldn.html"
-has "$(parts "$T/served/wldn.html")" 'href="index.html"'
-expect_fail "crew page takes a drive's label or --fleet, not both" crew page wldn --fleet
+expect_ok crew page wrnl --out "$T/served/wrnl.html"
+has "$(parts "$T/served/wrnl.html")" 'href="index.html"'
+expect_fail "crew page takes a drive's label or --fleet, not both" crew page wrnl --fleet
 eq "$(records)" "$n"
 ok "crew page --fleet writes every drive on one page beside their folders, links each in the layout of its file and says when it can't, and a drive's page served beside it links back"
 
@@ -370,29 +370,29 @@ ok "crew page --fleet shows the use each host published by subscription, and nam
 # state branch and not from the box.
 echo $box > "$T/down"
 expect_ok crew bolts; has "$out" "$box did not answer"; has "$out" "  map-one"
-expect_ok crew board --label wldn
+expect_ok crew board --label wrnl
 has "$(lane "$out" attention)" "! $box did not answer (its kits: "; lacks "$(lane "$out" attention)" "run record"
 eq "$(line_of "$(lane "$out" Construction)" "  a  ")" "    a  code 1/2"
-expect_ok crew sites wldn; has "$out" "$box  did not answer"; has "$out" $'  mac-studio\n    atlas-maps'
-expect_ok crew page wldn; has "$(sed -n 3p <<<"$out")" "$box did not answer"
-expect_ok crew page --fleet; has "$out" "wldn: $box did not answer (its kits: "
+expect_ok crew sites wrnl; has "$out" "$box  did not answer"; has "$out" $'  mac-studio\n    atlas-maps'
+expect_ok crew page wrnl; has "$(sed -n 3p <<<"$out")" "$box did not answer"
+expect_ok crew page --fleet; has "$out" "wrnl: $box did not answer (its kits: "
 eq "$(block "$fleet" | jq -r --arg h $box '.drives[0].hosts[] | select(.host == $h) | .answered')" "false"
 rm "$T/down"
 ok "a host that does not answer is named by crew bolts, board, sites, page and the fleet page, for its kits alone, and the rest is shown"
 
 cp "$mine/page.html" "$T/earlier.html"
 mv "$ws" "$ws.away"
-expect_fail "no page is written: wldn/main of WilldanGroup/crew-state could not be read" crew page wldn
+expect_fail "no page is written: wrnl/main of WrenleyGroup/crew-state could not be read" crew page wrnl
 mv "$ws.away" "$ws"
 cmp -s "$mine/page.html" "$T/earlier.html" || fail "the earlier page was changed"
 ok "when the branch cannot be read crew page writes nothing and names the branch"
 
 # A hand edit that leaves a duplicated key: crew bolts refuses to read the plan, naming the commit and recfix's
 # message; crew board names it in the attention line and exits non-zero.
-h=$T/hand; git clone -q -b wldn/main "$ws" "$h"
+h=$T/hand; git clone -q -b wrnl/main "$ws" "$h"
 printf '\nUnit: a\nRepo: switchboard-kit\nIntent: twice\n' >> "$h/plan.rec"; commit_all "$h" "plan: a hand edit"; push_state "$h"
-expect_fail "wldn/main of WilldanGroup/crew-state at $(git -C "$h" rev-parse --short HEAD): plan.rec fails recfix --check" crew bolts
+expect_fail "wrnl/main of WrenleyGroup/crew-state at $(git -C "$h" rev-parse --short HEAD): plan.rec fails recfix --check" crew bolts
 has "$out" "duplicated key"
-expect_fail "wldn/main of WilldanGroup/crew-state" crew board --label wldn
-has "$(lane "$out" attention)" "! the plan, wldn/main of WilldanGroup/crew-state: "
+expect_fail "wrnl/main of WrenleyGroup/crew-state" crew board --label wrnl
+has "$(lane "$out" attention)" "! the plan, wrnl/main of WrenleyGroup/crew-state: "
 ok "a plan that fails its schema is refused by crew bolts, naming the commit, and named in the board's attention line"

@@ -49,15 +49,15 @@ One HTML file: a `<script type="application/json">` block with nodes, edges, his
 Layout:
 
 ```
- as of 2026-10-09 14:02Z · wldn/main 4119bf2 · mac-studio did not answer
+ as of 2026-10-09 14:02Z · wrnl/main 4119bf2 · mac-studio did not answer
  ┌ Signals ──┐ ┌ Agenda ───┐ ┌ Proposals ┐ ┌ Units ────┐ ┌ Bolts ────┐
  │ ▪ …       │─│ 8 plan    │─│ 3 approved│─│ cfn-nag…  │─│ cfn-checks│
  │ ▪ …       │─│ 7 design  │ │           │ │ devenv-…  │ │ smoke-2   │
  └───────────┘ └───────────┘ └───────────┘ └───────────┘ └───────────┘
  timeline ▁▂▁▁▅▂▁▁▁▃▁
  ┌ selected: unit cfn-nag-security-check ─────────────────────────────┐
- │ 10-06 14:02  plan.propose  wldn-planner  chuck-herdr-alpha  4119bf2 │
- │ 10-06 14:10  plan.approve  wldn-planner  …   zoe 7be1…              │
+ │ 10-06 14:02  plan.propose  wrnl-planner  chuck-herdr-alpha  4119bf2 │
+ │ 10-06 14:10  plan.approve  wrnl-planner  …   zoe 7be1…              │
  └─────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -102,7 +102,7 @@ None: crew has no dev environment, and the bolt's proof is its verification.
 
 Once the bolt has landed and every host has pulled:
 
-1. Ask the operator agent on mac-studio to show the flow of a partition whose signals have been routed into units (wldn once `curation-and-agenda`'s proof has run; swancloud's signals routed with `crew signal move` until then). The page opens beside its pane in terminal-browser, with nothing fetched from the network; each routed signal shows a line to its unit; selecting a unit marks its whole chain and lists the same entries `crew trace unit/<unit>` prints; and the header names the time and the commit, and the agent says them.
+1. Ask the operator agent on mac-studio to show the flow of a partition whose signals have been routed into units (wrnl once `curation-and-agenda`'s proof has run; swancloud's signals routed with `crew signal move` until then). The page opens beside its pane in terminal-browser, with nothing fetched from the network; each routed signal shows a line to its unit; selecting a unit marks its whole chain and lists the same entries `crew trace unit/<unit>` prints; and the header names the time and the commit, and the agent says them.
 2. Make the page with the box unreachable from the Mac. It is written, complete as far as the box had carried, and names the box.
 
 ## Task notes
@@ -137,7 +137,7 @@ README's "Seeing what happened": `crew page <label> [--out <file>] [--since <tim
 
 ### 3.1
 
-`plugin/roles/operator.md`, beside the `trace` paragraph: when the user wants to see how work flowed, run `{{TEAM_CMD}} page {{LABEL}}`, open the file it prints in terminal-browser beside the pane (on a Mac, as `{{SHOWING}}` has it for sites; on the box, give the path and say it opens from a Mac with the file copied there), and say as of when it is and any host it could not read. Pin the paragraph with a phrase in `tests/t-briefs.sh` (`tests.6`); `tests/t-operator.sh`'s check that the brief prints for `wldn` with no unfilled token passes.
+`plugin/roles/operator.md`, beside the `trace` paragraph: when the user wants to see how work flowed, run `{{TEAM_CMD}} page {{LABEL}}`, open the file it prints in terminal-browser beside the pane (on a Mac, as `{{SHOWING}}` has it for sites; on the box, give the path and say it opens from a Mac with the file copied there), and say as of when it is and any host it could not read. Pin the paragraph with a phrase in `tests/t-briefs.sh` (`tests.6`); `tests/t-operator.sh`'s check that the brief prints for `wrnl` with no unfilled token passes.
 
 ### 3.2
 

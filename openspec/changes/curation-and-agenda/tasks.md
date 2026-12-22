@@ -24,7 +24,7 @@
 
 ## 4. The curator and its batch
 
-- [ ] 4.1 `plugin/roles/curator.md` (`claude-fable-5-1`, `high`) with the brief of design.md; `crew-role` and the brief builder know the role; the teams file's `roles.curator` override applies. Verify the launch arguments for the `wldn` fixture, with and without an override, and that the brief prints with no unfilled token.
+- [ ] 4.1 `plugin/roles/curator.md` (`claude-fable-5-1`, `high`) with the brief of design.md; `crew-role` and the brief builder know the role; the teams file's `roles.curator` override applies. Verify the launch arguments for the `wrnl` fixture, with and without an override, and that the brief prints with no unfilled token.
 - [ ] 4.2 `crew curate <label> [--only <capture>...]`, forwarded to the main level's host: refuses a running curator; fixes the batch at the two commits; writes the work order (`order.md`, `signals/`, `agenda.md`, `plan.md`, `batch.rec`); opens the `curator` tab in the `<label>` workspace, starts the role and prompts it. Entry `curate.start`. Verify with the stubs: the work order's files for a batch spanning both homes, `--only`, the refusal while a curator is up, and "nothing to curate".
 - [ ] 4.3 The curator's tab is closed by the next `crew curate` or `crew main` command once its batch is delivered and its agent is not working; `crew main status` lists a running curator. Verify with the stub `herdr`.
 
@@ -39,13 +39,13 @@
 
 ## 7. Outside crew
 
-- [ ] 7.1 The blueprints repos' `signals/README.md` (willdan-blueprints first), as a reviewed commit: the six moves with `join` in place of `new-territory`; the two lanes and the agenda; that moves and items live on the drive's branch of the state repository and are written only through crew; that curation is a curator started with `crew curate`, on the user's word; that a decision record cites its agenda item and that item's signals. The `signal-capture` skill's sentence about "five curation moves" follows. Verify the README's move table matches `moves.rec`'s enum.
-- [ ] 7.2 A decision for the user: when to curate wldn's 192 unmoved meeting signals, as one batch or by capture with `--only`. It is an operation, not part of this change's proof.
+- [ ] 7.1 The blueprints repos' `signals/README.md` (wrenley-blueprints first), as a reviewed commit: the six moves with `join` in place of `new-territory`; the two lanes and the agenda; that moves and items live on the drive's branch of the state repository and are written only through crew; that curation is a curator started with `crew curate`, on the user's word; that a decision record cites its agenda item and that item's signals. The `signal-capture` skill's sentence about "five curation moves" follows. Verify the README's move table matches `moves.rec`'s enum.
+- [ ] 7.2 A decision for the user: when to curate wrnl's 192 unmoved meeting signals, as one batch or by capture with `--only`. It is an operation, not part of this change's proof.
 
 ## 8. Proof on real work
 
-- [ ] 8.1 Pull on every host and restart wldn's main level, conductors and operator agents. In a conductor's pane on the box, say one thing about work outside its bolt that is plainly plan-ready and one that raises a design question, and let it also record a finding from a tool's output. Verify three signals on `wldn/main`, each with a checked excerpt, and that the conductor told no agent.
-- [ ] 8.2 Tell the operator agent to curate, scoped to those captures. Verify `crew curate wldn --only …` starts the curator, its delivery is one commit, the plan-ready signal is routed to a plan item and the question joined to a design item, each move with a reason, and only the planner was told.
+- [ ] 8.1 Pull on every host and restart wrnl's main level, conductors and operator agents. In a conductor's pane on the box, say one thing about work outside its bolt that is plainly plan-ready and one that raises a design question, and let it also record a finding from a tool's output. Verify three signals on `wrnl/main`, each with a checked excerpt, and that the conductor told no agent.
+- [ ] 8.2 Tell the operator agent to curate, scoped to those captures. Verify `crew curate wrnl --only …` starts the curator, its delivery is one commit, the plan-ready signal is routed to a plan item and the question joined to a design item, each move with a reason, and only the planner was told.
 - [ ] 8.3 Verify the planner writes a proposal with `unit add … --item <n>`; that its page shows your words under the intent; and that on your approval the unit, the closed proposal and the item `planned` are one commit.
 - [ ] 8.4 In the design agent's pane, take up the design item. Verify it reads `crew agenda <n>` and not the unmoved signals, records the decision citing `agenda/<n>`, queues a unit with `--item <n>`, and closes the item; and that the planner then proposes that unit's placement.
 - [ ] 8.5 Run `crew trace signals/<id>` for each of the two signals on mac-studio. Verify each prints the whole chain (capture, move, item, proposal and approval or session close, unit), every line naming an agent, a host, a session and a time, with no agent asked. Then revive the third signal and replace one move, and verify both show in its trace.

@@ -15,7 +15,7 @@ This section records what was read on 2026-11-14, so the decisions below rest on
 - It takes an approval of risk high, many times a day.
 - It takes one list of up to five boxes carrying `highStakes` on the card.
 - It takes a card of questions carrying no `highStakes` anywhere.
-- It refuses a card of questions carrying `highStakes`, on the card (the Willdan box, 2026-11-10) or on each question (deneb, 2026-11-11), in the words "With questions, each question carries its own highStakes; leave the card’s highStakes out."
+- It refuses a card of questions carrying `highStakes`, on the card (a client's machine, 2026-11-10) or on each question (deneb, 2026-11-11), in the words "With questions, each question carries its own highStakes; leave the card’s highStakes out."
 - No card of questions carrying `highStakes` has ever posted. A list holds 2 to 5 options (`post_request`'s and `update_request`'s `options`, pendingyou 0.41.0, read 2026-11-12).
 
 **What the word must be.** The user's own decision, swancloud record 0038 (accepted 2026-10-26): "the user's word for that deploy is given only once each is ticked, so the card's yes with a step unticked is not the word". `plan.14` carries it: the word is "given only once each step of the user's the deploy waits on is ticked on that card". Record 0031 §5 makes a deploy's card held to send. Record 0059 is the code stage's reading of record 0038, each of its choices "cheap to change; none is the user's alone". Its Decision 2 gives "a box for each open step … five to a list", and its Decision 5 refuses an approval naming each step neither ticked nor done (`ops.ticked_refusal`).

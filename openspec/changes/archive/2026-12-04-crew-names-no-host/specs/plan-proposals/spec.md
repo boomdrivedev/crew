@@ -6,11 +6,11 @@
 `crew plan proposed <n> [--label L] --open` SHALL write the proposal, exactly as `crew plan proposed <n>` prints it, to a file on the host it runs on, and open that file in crit in the caller's terminal for the user to read and comment on, refusing, with the file's path, where crit is not on the host's path. It SHALL read only the drive's branch, so it works from any host. It SHALL write nothing to the branch or the run record.
 
 #### Scenario: Opened from the rail's shell
-- **WHEN** the user runs `crew plan proposed 3 --label wldn --open` in a herdr pane
-- **THEN** crit opens a review of a file holding the same text `crew plan proposed 3 --label wldn` prints
+- **WHEN** the user runs `crew plan proposed 3 --label wrnl --open` in a herdr pane
+- **THEN** crit opens a review of a file holding the same text `crew plan proposed 3 --label wrnl` prints
 
 #### Scenario: No crit on the host
-- **WHEN** crit is not on the host's path and the user runs `crew plan proposed 3 --label wldn --open`
+- **WHEN** crit is not on the host's path and the user runs `crew plan proposed 3 --label wrnl --open`
 - **THEN** it is refused, naming crit and the file the proposal was written to
 
 ## MODIFIED Requirements

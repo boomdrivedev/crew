@@ -8,12 +8,12 @@ The fleet page: every partition in the teams file at once, where it runs, the ki
 `crew page --fleet` SHALL write one page holding every partition in the teams file, in its order, each as a block of its own, from one read of all of them that is the read `crew board` makes. The page SHALL say when that read was made and, for each partition, the commit of its plan it was read at. A host that did not answer, or a plan that could not be read, SHALL be named in its partition's block and in what the command prints, and everything else SHALL still be shown.
 
 #### Scenario: Three partitions
-- **WHEN** the teams file holds madswan, swancloud and wldn and `crew page --fleet` is run
-- **THEN** the page holds a block for madswan, then swancloud, then wldn, and says as of when and which commit of each plan
+- **WHEN** the teams file holds madswan, swancloud and wrnl and `crew page --fleet` is run
+- **THEN** the page holds a block for madswan, then swancloud, then wrnl, and says as of when and which commit of each plan
 
 #### Scenario: A host that does not answer
-- **WHEN** one of wldn's hosts does not answer as the fleet page is made
-- **THEN** wldn's block names that host as not answering, the command prints it, and the other partitions and wldn's other hosts are shown in full
+- **WHEN** one of wrnl's hosts does not answer as the fleet page is made
+- **THEN** wrnl's block names that host as not answering, the command prints it, and the other partitions and wrnl's other hosts are shown in full
 
 ### Requirement: Each partition shows where it runs and on which account
 A partition's block SHALL name each host its teams and main level run on, one that did not answer marked so, and under each host each herdr session an agent of the partition runs in: the teams in it, its main-level agents in it (design agent, planner, ops, operator) and its dispatcher there, and the Claude account the hosts file gives the session. A session whose entry names no account SHALL say so, never be shown blank. A session no agent of the partition runs in SHALL not be shown.
@@ -67,7 +67,7 @@ Each partition's name on the fleet page SHALL link to that partition's page, and
 
 #### Scenario: Served beside the partitions' pages
 - **WHEN** `crew page --fleet --out <folder>/index.html` writes the page
-- **THEN** wldn's name links to `wldn.html`, and crw-6 to swancloud's page with crw-6's dock open
+- **THEN** wrnl's name links to `wrnl.html`, and crw-6 to swancloud's page with crw-6's dock open
 
 #### Scenario: A name that says no layout
 - **WHEN** `crew page --fleet --out <folder>/fleet.html` writes the page
@@ -78,7 +78,7 @@ Written with no `--out`, the fleet page SHALL be `page.html` in crew's state fol
 
 #### Scenario: Crew's own layout
 - **WHEN** `crew page --fleet` is run with no `--out`
-- **THEN** it writes `~/.local/state/crew/page.html` and prints that path, and wldn's name links to `wldn/page.html`
+- **THEN** it writes `~/.local/state/crew/page.html` and prints that path, and wrnl's name links to `wrnl/page.html`
 
 ### Requirement: The fleet page is one self-contained file that answers nothing
 The fleet page SHALL be one file that holds its own data, style and script and fetches nothing, light and dark as the viewer prefers, its blocks side by side on a desktop and stacked under 760 px. Every text it shows from the state SHALL be set as text, never as markup. It SHALL hold no control that answers a card or moves anything, and making it SHALL write nothing to any partition's state.

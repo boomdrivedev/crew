@@ -1,11 +1,11 @@
 ## MODIFIED Requirements
 
 ### Requirement: Partitions are declared in the teams file
-`teams.json` SHALL list each partition with a main level. Each entry gives the partition's label (`wldn`, `madswan`, `swancloud`), its swancloud name, its blueprints repos, its state repository (`state`, as `<owner>/<name>`), the machine and session its main level runs in, and, from version 4, `flume`, naming each of its five main-level roles, `design`, `planner`, `reviewer`, `ops` and `operator`, as `false` while it stands or as the Flume stream its runs run in on the main level's host. The first blueprints repo listed SHALL be the one the partition's signals and elaboration go to by default. A partition with no `state`, or at version 4 with no `flume`, SHALL be an error naming the field and the machine's configuration as the fix, never a default, and so SHALL a `flume` that leaves a role out, names another key, or gives a role anything but `false` or a stream's name. crew SHALL read versions 2, 3 and 4 of the file, every role standing in a file below 4. A partition's `roles.<role>` MAY name a `session` for a main-level role other than the dispatcher, a session of the main level's machine in the partition, where that role runs while it stands; any other session SHALL be an error naming it.
+`teams.json` SHALL list each partition with a main level. Each entry gives the partition's label (`wrnl`, `madswan`, `swancloud`), its swancloud name, its blueprints repos, its state repository (`state`, as `<owner>/<name>`), the machine and session its main level runs in, and, from version 4, `flume`, naming each of its five main-level roles, `design`, `planner`, `reviewer`, `ops` and `operator`, as `false` while it stands or as the Flume stream its runs run in on the main level's host. The first blueprints repo listed SHALL be the one the partition's signals and elaboration go to by default. A partition with no `state`, or at version 4 with no `flume`, SHALL be an error naming the field and the machine's configuration as the fix, never a default, and so SHALL a `flume` that leaves a role out, names another key, or gives a role anything but `false` or a stream's name. crew SHALL read versions 2, 3 and 4 of the file, every role standing in a file below 4. A partition's `roles.<role>` MAY name a `session` for a main-level role other than the dispatcher, a session of the main level's machine in the partition, where that role runs while it stands; any other session SHALL be an error naming it.
 
-#### Scenario: clients/willdan
-- **WHEN** `teams.json` lists `wldn` as `clients/willdan` with willdan-blueprints and `WilldanGroup/crew-state`, running on the box in `wldn-2`
-- **THEN** `crew main up wldn` starts its main level in `wldn-2` on the box, and wldn's plan is read from `wldn/main` of `WilldanGroup/crew-state`
+#### Scenario: clients/wrenley
+- **WHEN** `teams.json` lists `wrnl` as `clients/wrenley` with wrenley-blueprints and `WrenleyGroup/crew-state`, running on the box in `wrnl-2`
+- **THEN** `crew main up wrnl` starts its main level in `wrnl-2` on the box, and wrnl's plan is read from `wrnl/main` of `WrenleyGroup/crew-state`
 
 #### Scenario: A partition with no state repository
 - **WHEN** a partition's entry has no `state`
@@ -37,8 +37,8 @@
 Every agent crew starts outside a team, the main level's standing roles and each dispatcher, SHALL be greeted once it is up, exactly once per start, as a team's conductor is: told to read where the partition stands and carry on with what is its role's. The greeting SHALL be marked as crew's. An agent brought back by `crew revive` or `crew main up` after the main level was taken down SHALL be greeted the same way, so none sits idle until someone tells it what to do. `crew revive` SHALL bring back no role its partition runs as its kind.
 
 #### Scenario: The main level comes up
-- **WHEN** `crew main up wldn` runs and wldn's `flume` names every role `false`
-- **THEN** `wldn-design`, `wldn-planner`, `wldn-ops` and `wldn-operator` start in the `wldn` workspace, and `wldn-dispatch-chuck-herdr-alpha` starts on the box, and each is greeted once it is up
+- **WHEN** `crew main up wrnl` runs and wrnl's `flume` names every role `false`
+- **THEN** `wrnl-design`, `wrnl-planner`, `wrnl-ops` and `wrnl-operator` start in the `wrnl` workspace, and `wrnl-dispatch-chuck-herdr-alpha` starts on the box, and each is greeted once it is up
 
 #### Scenario: Two roles run as their kinds
 - **WHEN** madswan's `flume` names a stream for its reviewer and its planner, and `crew main up madswan` runs
@@ -53,16 +53,16 @@ Every agent crew starts outside a team, the main level's standing roles and each
 - **THEN** each of its standing agents starts and is greeted, and picks up its role from the rail and the bolts without the user or the operator telling it to
 
 #### Scenario: Brought up again while it is up
-- **WHEN** `crew main up wldn` runs while its agents and dispatchers are up
+- **WHEN** `crew main up wrnl` runs while its agents and dispatchers are up
 - **THEN** none is started and none is greeted
 
 #### Scenario: Revived after a restart
-- **WHEN** a host restarts, `wldn-design`'s pane comes back with no agent in it, and `crew revive` runs there
-- **THEN** `wldn-design` is brought back and greeted once, and no agent that came back by itself is greeted
+- **WHEN** a host restarts, `wrnl-design`'s pane comes back with no agent in it, and `crew revive` runs there
+- **THEN** `wrnl-design` is brought back and greeted once, and no agent that came back by itself is greeted
 
 #### Scenario: An agent waiting on a question
-- **WHEN** `crew main up wldn` starts `wldn-planner` stopped on a question in its pane
-- **THEN** the design agent and ops are greeted without waiting on it, the command says `wldn-planner` waits on a question and will be greeted once it is answered, and it is greeted once, after the answer
+- **WHEN** `crew main up wrnl` starts `wrnl-planner` stopped on a question in its pane
+- **THEN** the design agent and ops are greeted without waiting on it, the command says `wrnl-planner` waits on a question and will be greeted once it is answered, and it is greeted once, after the answer
 
 #### Scenario: An agent that never settles
 - **WHEN** an agent `crew main up` started is still not ready to greet when crew stops waiting for it
@@ -74,44 +74,44 @@ Every agent crew starts outside a team, the main level's standing roles and each
 A tell to a role its partition runs as its kind, `<label>-<role>`, whose standing agent is not up, SHALL NOT fail for it: it SHALL be written as an ask of the role, from the sender, `crew` for crew's own notice, carrying the text, and the command SHALL say it asked the role and type nothing. A standing agent of that role still up SHALL be told as today.
 
 #### Scenario: A conductor asks the design agent
-- **WHEN** swb-1's conductor on the box runs `crew tell wldn-design "<question>"`
-- **THEN** the design agent in `wldn-2` receives the question
+- **WHEN** swb-1's conductor on the box runs `crew tell wrnl-design "<question>"`
+- **THEN** the design agent in `wrnl-2` receives the question
 
 #### Scenario: The agent is waiting on a question
-- **WHEN** `crew tell wldn-ops "<text>"` runs while wldn-ops has a question open in its pane
-- **THEN** the command fails, says wldn-ops is waiting on a question in its pane, and nothing is typed there; the sender tells it again once the question is answered
+- **WHEN** `crew tell wrnl-ops "<text>"` runs while wrnl-ops has a question open in its pane
+- **THEN** the command fails, says wrnl-ops is waiting on a question in its pane, and nothing is typed there; the sender tells it again once the question is answered
 
 #### Scenario: A question herdr does not see
-- **WHEN** wldn-ops has a question open in its pane that herdr reports as idle, and `crew tell wldn-ops "<text>"` runs
+- **WHEN** wrnl-ops has a question open in its pane that herdr reports as idle, and `crew tell wrnl-ops "<text>"` runs
 - **THEN** the command fails the same way, and nothing is typed there
 
 #### Scenario: The question is answered
-- **WHEN** the user answers or dismisses wldn-ops' question, and `crew tell wldn-ops "<text>"` runs again
-- **THEN** wldn-ops receives the text as a prompt
+- **WHEN** the user answers or dismisses wrnl-ops' question, and `crew tell wrnl-ops "<text>"` runs again
+- **THEN** wrnl-ops receives the text as a prompt
 
 #### Scenario: crew cannot read whether a question is open
-- **WHEN** wldn-ops opened a question and crew cannot read its session to learn whether it has been answered
-- **THEN** `crew tell wldn-ops "<text>"` fails naming what it could not read, and nothing is typed there
+- **WHEN** wrnl-ops opened a question and crew cannot read its session to learn whether it has been answered
+- **THEN** `crew tell wrnl-ops "<text>"` fails naming what it could not read, and nothing is typed there
 
 #### Scenario: A conductor greeted while it waits on a question
 - **WHEN** crew greets a conductor that has a question open which herdr reports as idle
 - **THEN** the greeting waits until the question is answered, as it does for one herdr reports blocked, and is then sent once
 
 #### Scenario: A main-level agent herdr names no session for
-- **WHEN** wldn-planner sits idle in `wldn-2` after herdr's own restore resumed its pane, herdr names no Claude session for that pane, and the design agent runs `crew tell wldn-planner "<text>"`
-- **THEN** wldn-planner receives the text as a prompt, marked with who sent it
+- **WHEN** wrnl-planner sits idle in `wrnl-2` after herdr's own restore resumed its pane, herdr names no Claude session for that pane, and the design agent runs `crew tell wrnl-planner "<text>"`
+- **THEN** wrnl-planner receives the text as a prompt, marked with who sent it
 
 #### Scenario: A question open in a pane herdr names no session for
-- **WHEN** herdr names no Claude session for wldn-planner's pane and reports it idle, crew's record names the session that last started in that pane, that session has a question open, and `crew tell wldn-planner "<text>"` runs
-- **THEN** the command fails, says wldn-planner is waiting on a question in its pane, and nothing is typed there
+- **WHEN** herdr names no Claude session for wrnl-planner's pane and reports it idle, crew's record names the session that last started in that pane, that session has a question open, and `crew tell wrnl-planner "<text>"` runs
+- **THEN** the command fails, says wrnl-planner is waiting on a question in its pane, and nothing is typed there
 
 #### Scenario: Neither herdr nor crew names a session
-- **WHEN** herdr names no Claude session for wldn-planner's pane and crew holds no record of a session of wldn-planner starting in that pane
-- **THEN** `crew tell wldn-planner "<text>"` is typed unless herdr reports the agent blocked, and herdr's own refusal of a blocked agent at the moment of typing still fails it with nothing typed
+- **WHEN** herdr names no Claude session for wrnl-planner's pane and crew holds no record of a session of wrnl-planner starting in that pane
+- **THEN** `crew tell wrnl-planner "<text>"` is typed unless herdr reports the agent blocked, and herdr's own refusal of a blocked agent at the moment of typing still fails it with nothing typed
 
 #### Scenario: A pane crew cannot find
-- **WHEN** herdr on the agent's host lists no agent named wldn-planner in its session
-- **THEN** `crew tell wldn-planner "<text>"` fails saying it is not up, and nothing is sent
+- **WHEN** herdr on the agent's host lists no agent named wrnl-planner in its session
+- **THEN** `crew tell wrnl-planner "<text>"` fails saying it is not up, and nothing is sent
 
 #### Scenario: A role that runs as its kind
 - **WHEN** madswan's planner runs as its kind, herdr lists no agent named madswan-planner, and swc-3's conductor runs `crew tell madswan-planner "<text>"`

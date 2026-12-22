@@ -8,14 +8,14 @@ A drive's block SHALL name each host the board asked for it, its main level's an
 - **THEN** swancloud's block shows deneb with session swancloud, its design agent, planner and ops, account madswan, and session swancloud-3, its operator, account madswan-2
 
 #### Scenario: A runner's host
-- **WHEN** wldn's runner on chuck-herdr-alpha takes its work and its main level runs on mac-studio, which the board did not ask
-- **THEN** wldn's block shows chuck-herdr-alpha answered with no session under it, and mac-studio not asked with session wldn and its main-level agents
+- **WHEN** wrnl's runner on chuck-herdr-alpha takes its work and its main level runs on mac-studio, which the board did not ask
+- **THEN** wrnl's block shows chuck-herdr-alpha answered with no session under it, and mac-studio not asked with session wrnl and its main-level agents
 
 ### Requirement: A drive's block names no team
 A drive's block SHALL name no team.
 
 #### Scenario: A drive's block with no team
-- **WHEN** the fleet page is made for madswan, swancloud and wldn
+- **WHEN** the fleet page is made for madswan, swancloud and wrnl
 - **THEN** no drive's block names a team
 
 ### Requirement: Each drive lists its kits once, with each one's last landing and what is queued for its main

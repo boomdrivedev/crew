@@ -69,7 +69,7 @@ In `rail_record`, on a `card.post` with a `Card` and a `Key`, before `posted.set
 
 ### 2.2
 
-In `tests/t-rail.sh`: the lines that assert `open, asked by` with `eq` gain the id; one `has` asserts the id on a line, for example `proposal/1, open, asked by wldn-planner (req_prop-1)`. Add a case: the planner's `req_prop-1` under `proposal/1` left open, then `req_prop-2` posted under `proposal/1` by the same planner: the row's line names `req_prop-2`, `req_prop-1` is on no line, and no "open cards with no row" lists it; then once proposal 1 is approved, only `req_prop-2` is listed with no row. Add a case where another agent's card under the same key does not replace it, written as the hook would record it. Run `tests/suite t-rail t-board t-card-sweep`.
+In `tests/t-rail.sh`: the lines that assert `open, asked by` with `eq` gain the id; one `has` asserts the id on a line, for example `proposal/1, open, asked by wrnl-planner (req_prop-1)`. Add a case: the planner's `req_prop-1` under `proposal/1` left open, then `req_prop-2` posted under `proposal/1` by the same planner: the row's line names `req_prop-2`, `req_prop-1` is on no line, and no "open cards with no row" lists it; then once proposal 1 is approved, only `req_prop-2` is listed with no row. Add a case where another agent's card under the same key does not replace it, written as the hook would record it. Run `tests/suite t-rail t-board t-card-sweep`.
 
 ### 3.1
 

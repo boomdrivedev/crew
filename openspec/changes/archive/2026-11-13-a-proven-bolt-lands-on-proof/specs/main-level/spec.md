@@ -10,10 +10,10 @@ A bolt whose verification is green SHALL land by one procedure, main-level ops's
 
 #### Scenario: Landing
 - **WHEN** swb-1's bolt, not marked to stay, reads proven
-- **THEN** crew's next raise of willdan's landings card posts the bolt's land to the runner, no agent running anything for it, and once the runner reports the bolt's base place landed, crew's read closes the bolt and the plan no longer holds it
+- **THEN** crew's next raise of wrenley's landings card posts the bolt's land to the runner, no agent running anything for it, and once the runner reports the bolt's base place landed, crew's read closes the bolt and the plan no longer holds it
 
 #### Scenario: Landing a bolt marked to stay
-- **WHEN** the user sends swb-1's bolt, marked to stay, ticked on willdan's landings card
+- **WHEN** the user sends swb-1's bolt, marked to stay, ticked on wrenley's landings card
 - **THEN** crew's next raise of the card posts the bolt's land to the runner, no agent running anything for it
 
 #### Scenario: No word from the planner

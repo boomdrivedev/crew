@@ -13,7 +13,7 @@ plan.WRITE_WAIT, then refused naming it, nothing written, while a read of the dr
 (plan.tip_of, plan.read). A blob of the drive's plan or a runner's file is checked once on the host, whoever reads it
 first, the other readers waiting for its verdict, by the records changed since the newest of that file that passed, and
 never again by any read (plan.read_checked, plan.first_reader, plan.read, plan.runners). A recfix that does not end is ended
-at plan.RECFIX_FOR and its file refused as unread (plan.recfix). And, read by wldn-design on the same host the same day,
+at plan.RECFIX_FOR and its file refused as unread (plan.recfix). And, read by wrnl-design on the same host the same day,
 a `crew tell` whose message had arrived ran one recfix after another for 4 to 92 minutes, its entry's push carrying
 every entry the host kept, each commit checking the day whole: a delivered tell now ends in moments, the kept entries
 and its own checked once (plan.chained), or at once where another command holds the turn, which carries its entry
@@ -35,7 +35,7 @@ import plan
 import record
 from crew import Refusal
 
-REPO, LABEL, HOST = "WilldanGroup/crew-state", "wldn", "chuck-herdr-alpha"
+REPO, LABEL, HOST = "WrenleyGroup/crew-state", "wrnl", "chuck-herdr-alpha"
 LIB = pathlib.Path(plan.__file__).resolve().parent
 CALLS = 12
 SEEDED = 3000
@@ -55,8 +55,8 @@ def today():
 
 
 def entry(n, at):
-    return (f"Id: {at.replace('-', '')}T000000Z-{n:06d}-{HOST}-1-{n}\nAt: {at}T00:00:00Z\nHost: {HOST}\nBy: wldn-ops\n"
-            f"Act: tell\nOn: agent/wldn-planner\nWhy: tell wldn-planner\nChars: {n}\n")
+    return (f"Id: {at.replace('-', '')}T000000Z-{n:06d}-{HOST}-1-{n}\nAt: {at}T00:00:00Z\nHost: {HOST}\nBy: wrnl-ops\n"
+            f"Act: tell\nOn: agent/wrnl-planner\nWhy: tell wrnl-planner\nChars: {n}\n")
 
 
 @pytest.fixture
@@ -77,7 +77,7 @@ def recfix_log(tmp_path, monkeypatch):
 
 @pytest.fixture
 def branch(tmp_path, monkeypatch):
-    """A bare repository standing for WilldanGroup/crew-state on GitHub, its wldn/main holding a plan and this host's day
+    """A bare repository standing for WrenleyGroup/crew-state on GitHub, its wrnl/main holding a plan and this host's day
     of the run record with three thousand entries; crew's cache, the run record and this command's reading in scratch."""
     bare = tmp_path / "crew-state.git"
     git(tmp_path, "init", "-q", "--bare", str(bare))
@@ -115,7 +115,7 @@ crew.load = lambda: {"drives": {cfg["label"]: {"label": cfg["label"], "state": c
 plan.state_of = lambda fleet, label: (cfg["repo"], label + "/main")
 replays, wait = [], plan.replay_wait
 plan.replay_wait = lambda n, draw: replays.append(n) or wait(n, draw)
-eid = record.emit(cfg["label"], "tell", ["agent/wldn-planner"], why="tell wldn-planner", Chars=int(sys.argv[2]))
+eid = record.emit(cfg["label"], "tell", ["agent/wrnl-planner"], why="tell wrnl-planner", Chars=int(sys.argv[2]))
 print(json.dumps({"eid": eid, "replays": len(replays)}))
 """
 
@@ -124,7 +124,7 @@ def test_twelve_calls_at_once_each_end_within_the_bound_their_entries_landed_non
     """drive-state "Many calls at once on one host": record.emit, record.reach and plan.land as crew tell runs them,
     side by side on one host (state.1, plan.1 as this fix departs from it, code.9)."""
     cfg = dict(branch, lib=str(LIB), host=HOST, label=LABEL, repo=REPO)
-    env = dict(os.environ, CREW_SESSION="", CREW_AGENT="wldn-ops")
+    env = dict(os.environ, CREW_SESSION="", CREW_AGENT="wrnl-ops")
     started = time.monotonic()
     calls = [subprocess.Popen([sys.executable, "-c", CALL, json.dumps(cfg), str(n)], env=env, stdout=subprocess.PIPE,
                               stderr=subprocess.PIPE, text=True) for n in range(CALLS)]
@@ -174,7 +174,7 @@ def test_a_write_behind_one_that_does_not_end_is_refused_naming_it_while_a_read_
         made = []
         started = time.monotonic()
         with pytest.raises(Refusal) as e:
-            plan.land(REPO, f"{LABEL}/main", "plan.rec", lambda t: made.append(t) or (plan.HEADER, "plan: x (wldn-ops)"))
+            plan.land(REPO, f"{LABEL}/main", "plan.rec", lambda t: made.append(t) or (plan.HEADER, "plan: x (wrnl-ops)"))
         assert 1.0 <= time.monotonic() - started < 10
         assert made == []
         said = str(e.value)
@@ -185,7 +185,7 @@ def test_a_write_behind_one_that_does_not_end_is_refused_naming_it_while_a_read_
     finally:
         holder.stdin.close()
         holder.wait(timeout=BOUND)
-    sha = plan.land(REPO, f"{LABEL}/main", "plan.rec", lambda t: (plan.HEADER + "\nUnit: b\nRepo: k\nIntent: i\n", "plan: b (wldn-ops)"))
+    sha = plan.land(REPO, f"{LABEL}/main", "plan.rec", lambda t: (plan.HEADER + "\nUnit: b\nRepo: k\nIntent: i\n", "plan: b (wrnl-ops)"))
     assert git(branch["bare"], "rev-parse", f"{LABEL}/main") == sha
 
 
@@ -194,12 +194,12 @@ def test_a_write_that_waited_its_turn_is_made_on_the_tip_the_one_before_pushed(b
     cache's mark of that push, so its own push is not refused (state.1)."""
     old = plan.tip_of(REPO, f"{LABEL}/main")
     plan.READ = plan.Reading()
-    first = plan.land(REPO, f"{LABEL}/main", "plan.rec", lambda t: (plan.HEADER + "\nUnit: a\nRepo: k\nIntent: i\n", "plan: a (wldn-ops)"))
+    first = plan.land(REPO, f"{LABEL}/main", "plan.rec", lambda t: (plan.HEADER + "\nUnit: a\nRepo: k\nIntent: i\n", "plan: a (wrnl-ops)"))
     plan.READ = plan.Reading()
     plan.READ.keep_tip(REPO, f"{LABEL}/main", old)  # this command read the branch before the first write pushed
     tips = []
     second = plan.land(REPO, f"{LABEL}/main", "plan.rec",
-                       lambda t: tips.append(t) or (plan.HEADER + "\nUnit: a\nRepo: k\nIntent: i\n\nUnit: b\nRepo: k\nIntent: j\n", "plan: b (wldn-ops)"))
+                       lambda t: tips.append(t) or (plan.HEADER + "\nUnit: a\nRepo: k\nIntent: i\n\nUnit: b\nRepo: k\nIntent: j\n", "plan: b (wrnl-ops)"))
     assert tips == [first]
     assert git(branch["bare"], "rev-parse", f"{second}^") == first
 
@@ -255,7 +255,7 @@ FLEET = {"drives": {LABEL: {"label": LABEL, "state": REPO, "machine": HOST, "ses
 
 @pytest.fixture
 def delivered(monkeypatch):
-    """crew tell to wldn-planner on this host, its reading of the agent and its typing into the pane standing in for
+    """crew tell to wrnl-planner on this host, its reading of the agent and its typing into the pane standing in for
     herdr: the agent idle with no question open, and every prompt typed, so the tell's message is delivered. What was
     typed is kept."""
     typed = []
@@ -266,12 +266,12 @@ def delivered(monkeypatch):
     monkeypatch.setattr(crew, "on_machine", lambda fleet, host, argv, input=None: typed.append(argv) or
                         subprocess.CompletedProcess(argv, 0, "", ""))
     monkeypatch.setenv("CREW_SESSION", "")
-    monkeypatch.setenv("CREW_AGENT", "wldn-ops")
+    monkeypatch.setenv("CREW_AGENT", "wrnl-ops")
     return typed
 
 
 def test_a_delivered_tell_ends_in_moments_carrying_the_hosts_kept_entries_in_one_check(branch, recfix_log, delivered):
-    """drive-state "A delivered tell ends at once": wldn-design's reading on chuck-herdr-alpha of 2026-12-03, each
+    """drive-state "A delivered tell ends at once": wrnl-design's reading on chuck-herdr-alpha of 2026-12-03, each
     stuck `crew tell` with its message already arrived and one recfix child at a time for 4 to 92 minutes: on main, a
     tell's entry push (crew.tell, record.emit, record.reach, plan.land) carried every entry the host had kept from
     refused pushes, one commit each, each checking the day whole, the whole chain again on every replay. Here forty kept
@@ -280,9 +280,9 @@ def test_a_delivered_tell_ends_in_moments_carrying_the_hosts_kept_entries_in_one
     day.parent.mkdir(parents=True)
     day.write_text(record.DESCRIPTOR + "".join(entry(n, today()) + "\n" for n in range(SEEDED, SEEDED + 40)))  # as append writes
     started = time.monotonic()
-    assert crew.tell(FLEET, f"{LABEL}-planner", "the planner's words", sender="wldn-ops")
+    assert crew.tell(FLEET, f"{LABEL}-planner", "the planner's words", sender="wrnl-ops")
     assert time.monotonic() - started < BOUND / 2
-    assert len(delivered) == 1 and delivered[0][-1] == "[crew tell from wldn-ops] the planner's words"
+    assert len(delivered) == 1 and delivered[0][-1] == "[crew tell from wrnl-ops] the planner's words"
     assert len(recfix_log()) == 1  # the chain's one check, never one a commit or a replay
     tip = git(branch["bare"], "rev-parse", f"{LABEL}/main")
     pushed = record.parse(git(branch["bare"], "show", f"{tip}:runs/{HOST}/{today()}.rec"))
@@ -314,7 +314,7 @@ def test_a_delivered_tell_whose_turn_another_holds_ends_at_once_and_the_holder_c
     command of the host ends without waiting and runs no recfix, its entry in the host's file, and the holder pushes it
     once its turn ends (plan.one_writer without wait, record.reach)."""
     cfg = dict(branch, lib=str(LIB), host=HOST, label=LABEL, repo=REPO)
-    env = dict(os.environ, CREW_SESSION="", CREW_AGENT="wldn-planner")
+    env = dict(os.environ, CREW_SESSION="", CREW_AGENT="wrnl-planner")
     holder = subprocess.Popen([sys.executable, "-c", HOLD_THEN_REACH, "plan", "approve", json.dumps(cfg)], stdin=subprocess.PIPE,
                               stdout=subprocess.PIPE, text=True, env=env)
     try:
@@ -323,7 +323,7 @@ def test_a_delivered_tell_whose_turn_another_holds_ends_at_once_and_the_holder_c
         gits, git_of = [], plan.git
         monkeypatch.setattr(plan, "git", lambda repo, *args, **kw: gits.append(args[0]) or git_of(repo, *args, **kw))
         started = time.monotonic()
-        assert crew.tell(FLEET, f"{LABEL}-planner", "words", sender="wldn-ops")
+        assert crew.tell(FLEET, f"{LABEL}-planner", "words", sender="wrnl-ops")
         assert time.monotonic() - started < 10  # no wait for the turn: well inside plan.WRITE_WAIT
         assert recfix_log() == [] and gits == []  # no check, and no fetch or push: the branch is read only with the turn
         assert git(branch["bare"], "rev-parse", f"{LABEL}/main") == before

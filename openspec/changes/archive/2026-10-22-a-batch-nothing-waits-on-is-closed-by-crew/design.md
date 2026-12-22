@@ -66,7 +66,7 @@ It is written:
 
 A refused or failed `record.emit` is said, as `emit` says it, and the next read tries again.
 
-The sweep's result gains one `done` item per close, `did` "closed", `card` None, `new` None, with the words; one card withdrawn under such a key is its own `done` item, as today. `rail_text` prints a close with no card as `batch/3 (wldn), wldn-planner, no card: closed: <words>` rather than naming a card `None`.
+The sweep's result gains one `done` item per close, `did` "closed", `card` None, `new` None, with the words; one card withdrawn under such a key is its own `done` item, as today. `rail_text` prints a close with no card as `batch/3 (wrnl), wrnl-planner, no card: closed: <words>` rather than naming a card `None`.
 
 ### 5. The documents
 
@@ -80,7 +80,7 @@ The board's batch rows and the agents' bands are drawn from the same rows, in th
 
 - [A unit landed more than 60 days after its batch falls outside `BATCH_DAYS`] → the batch itself falls out of the window first, since a batch is always older than the landing of its units; nothing to do.
 - [A host's uncarried entries are missing from the read] → the decision only ever closes on entries it holds, so a missing landing keeps a batch a row, never the other way (`read.1`), and the sweep records nothing for such a partition.
-- [wldn's 23 open cards] → they are crew's, posted on the box in the planner's name; the first rail read there after landing withdraws each one whose batch waits on nothing, with its words. A batch among them holding a unit that has neither landed nor been batched again stays a row and keeps its card, as the user asked.
+- [wrnl's 23 open cards] → they are crew's, posted on the box in the planner's name; the first rail read there after landing withdraws each one whose batch waits on nothing, with its words. A batch among them holding a unit that has neither landed nor been batched again stays a row and keeps its card, as the user asked.
 
 ## Task notes
 

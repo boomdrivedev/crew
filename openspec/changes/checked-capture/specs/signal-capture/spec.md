@@ -78,17 +78,17 @@ A capture and its signals recorded through `crew signal` SHALL be written, in on
 
 #### Scenario: A conductor's finding
 - **WHEN** swb-2's conductor records a signal
-- **THEN** it is a commit on `wldn/main` of `WilldanGroup/crew-state`, and willdan-blueprints receives no commit
+- **THEN** it is a commit on `wrnl/main` of `WrenleyGroup/crew-state`, and wrenley-blueprints receives no commit
 
 #### Scenario: A meeting's signal
 - **WHEN** a command names a signal the daily pass wrote
-- **THEN** crew finds it in willdan-blueprints' `signals/`
+- **THEN** crew finds it in wrenley-blueprints' `signals/`
 
 ### Requirement: The user's own note is its own excerpt
 `crew signal <slug> "<text>"` run by the user at a shell SHALL write a capture whose source is the user and one signal of kind `ask` unless another kind is given, whose assertion and excerpt are both the text. No transcript SHALL be read.
 
 #### Scenario: A note at a shell
-- **WHEN** the user types `crew signal check-templates "Templates should be checked for open security groups" --label wldn`
+- **WHEN** the user types `crew signal check-templates "Templates should be checked for open security groups" --label wrnl`
 - **THEN** a capture and one signal hold that sentence as assertion and excerpt, asserted by the user
 
 ### Requirement: A signal is read back by its id

@@ -9,7 +9,7 @@
 
 Nothing of crew's makes a bolt proven: the rail reads the proof from the runner's report. So the rail's read is the first act that can see a proof on the main level's host.
 
-**What it cost, and what the user decided.** Bolts proven overnight on wldn's switchboard-kit waited 400 to 1,055 minutes for a card and the user's send (record 0067's sources). The user decided on 2026-11-12 that a proven bolt lands on proof, and that a bolt they keep working on is marked ahead of time to stay (record 0067, accepted). agentplot-design chose the rest of record 0067: the card tells and asks only about marked bolts; the mark is the plan's and the user lifts it; every drive lands on proof, with no setting; and a hold the user put on the drive or the kit stops it. `plan.16`, `briefs.11` and `state.3` carry the amendment.
+**What it cost, and what the user decided.** Bolts proven overnight on wrnl's switchboard-kit waited 400 to 1,055 minutes for a card and the user's send (record 0067's sources). The user decided on 2026-11-12 that a proven bolt lands on proof, and that a bolt they keep working on is marked ahead of time to stay (record 0067, accepted). agentplot-design chose the rest of record 0067: the card tells and asks only about marked bolts; the mark is the plan's and the user lifts it; every drive lands on proof, with no setting; and a hold the user put on the drive or the kit stops it. `plan.16`, `briefs.11` and `state.3` carry the amendment.
 
 **What crew holds today of a hold.** Nothing at a drive's or a kit's level.
 - `crew hold <host>` holds a host's agents, not a drive's landings, and a drive's kits run on several hosts.

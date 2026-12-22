@@ -4,14 +4,14 @@
 `crew record`'s check of the kit SHALL read nothing beyond the teams file.
 
 #### Scenario: Checked with the plan unread
-- **WHEN** wldn-design runs `crew record atlas-kit 21 --proposed` while wldn's plan can't be read
+- **WHEN** wrnl-design runs `crew record atlas-kit 21 --proposed` while wrnl's plan can't be read
 - **THEN** the card is raised on the teams file alone
 
 ### Requirement: A record card's acts are recorded on the record
 A record card's acts SHALL be recorded in the run record on `record/<kit>/<number>` with the card's key in `Key`, and closing one SHALL end no plannotator session.
 
 #### Scenario: A record's card closed
-- **WHEN** wldn-design runs `crew record atlas-kit 21 --accepted` once the user said yes
+- **WHEN** wrnl-design runs `crew record atlas-kit 21 --accepted` once the user said yes
 - **THEN** the run record has a `card.close` entry on `record/atlas-kit/0021` with that key, and no plannotator session is ended
 
 ### Requirement: A record's card is an approval
@@ -34,7 +34,7 @@ After its groups, `crew rail` SHALL list each open record card under a heading o
 
 #### Scenario: A record waiting on the user
 - **WHEN** `record/atlas-kit/0021`'s card is open
-- **THEN** `crew rail` lists it under the record heading, in wldn-design's name, and not among the cards whose row is gone
+- **THEN** `crew rail` lists it under the record heading, in wrnl-design's name, and not among the cards whose row is gone
 
 #### Scenario: A record answered
 - **WHEN** that card has been closed
