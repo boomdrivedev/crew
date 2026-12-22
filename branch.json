@@ -1,0 +1,16 @@
+{
+  "schema": "sluice/branch@1",
+  "branch": "bolt/crews-specs-are-checked-by-one-program",
+  "log": "sluice/log@1",
+  "base": null,
+  "verified": false,
+  "window": 0,
+  "next_place": 1,
+  "next_candidate": 1,
+  "candidates": [],
+  "landing": null,
+  "release": [],
+  "outbox": [],
+  "landed": "0a9c7aeca601d3598f570d97d235907a798738f1",
+  "made_from": "main"
+}
