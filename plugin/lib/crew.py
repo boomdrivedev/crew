@@ -1837,6 +1837,19 @@ def tab_holds(info, words):
     return "other", shlex.join(argvs[0]) if argvs else f"process group {group}"
 
 
+def start_holds(info, scope, role):
+    """What a role's pane holds as a start finds it (teams.2), from herdr's process-info of the pane (info): "shell"
+    when its shell alone is in the foreground, where alone crew types; "starting" when a crew-role of the role runs
+    there, or the claude it handed the pane to, which herdr reads no agent of yet; else as tab_holds answers. As (what,
+    words). A decision of facts alone (code.7)."""
+    if tab_holds(info, [scope, role, "resume"])[0] == "running":
+        return "starting", None
+    held, what = tab_holds(info, [scope, role])
+    if held == "running" or held == "other" and pathlib.Path(what.split(" ", 1)[0]).name == "claude":
+        return "starting", None
+    return held, what
+
+
 def dead_said(scope, role, item, status):
     """What crew says of a role's pane that herdr lists but holds no terminal for, or None when crew can drive it or
     herdr lists none (teams.2): item is the pane's in herdr's pane list, and status its agent's. herdr 0.9.3 lists a
@@ -4015,7 +4028,8 @@ class Agents:
     """The agents crew starts in one herdr session of this host and their panes, as one crew command acts on them there
     (code.3): a main level's, or a console's (standing). The panes and layout files of its state folder change only by
     writing a new file over the old (teams.9), and its herdr session is read through the command's Herdr. A working agent is ended only when force is given (teams.2); `ended` names each
-    role whose agent this command ended, and `fresh` each it started with a new conversation, none picked up."""
+    role whose agent this command ended, `fresh` each it started with a new conversation, none picked up, and
+    `starting` each whose pane it left to a start still running there."""
 
     def __init__(self, fleet, kind, scope, label, session, state, standing, cwd, machine, host=None, force=False):
         self.fleet, self.kind, self.scope, self.label, self.force = fleet, kind, scope, label, force
@@ -4028,7 +4042,7 @@ class Agents:
             host,
         )
         self.herdr = herdr_in(session)
-        self.ended, self.fresh = [], []
+        self.ended, self.fresh, self.starting = [], [], []
 
     def ensure(self):
         """Its state folder, with the session its panes are in (`where`): panes another session's ids name are set
@@ -4223,7 +4237,8 @@ class Agents:
 
     def start(self, role, stage=None):
         """Start a role in its pane, fresh, or picking up its last conversation with "resume"
-        (teams.2, teams.6): never over an agent still running. Its shell is cleared and moved to the folder the role
+        (teams.2, teams.6): never over an agent still running or still starting, so only in a pane whose shell alone is
+        in the foreground (start_holds), looked for a few seconds as a new pane's shell comes up. Its shell is cleared and moved to the folder the role
         runs in, which herdr keeps for the pane and Claude finds its conversation from; crew-role starts it there, it is
         given its name, and Claude's folder-trust question alone is answered for it, never the Bypass Permissions
         warning (teams.8). Nothing is started on a host crew hold holds (teams.19), nor in a pane herdr lists with no
@@ -4241,6 +4256,8 @@ class Agents:
         dead = dead_said(self.scope, role, self.herdr.item(pane), None)
         if dead:
             print(f"{dead}; crew starts nothing in it", file=sys.stderr)
+            return False
+        if not self.clear(pane, name, role):
             return False
         try:
             l, session = resolve(self.fleet, self.scope, role, stage)
@@ -4286,6 +4303,29 @@ class Agents:
         print(started_said(name, pane, stage))
         return True
 
+    def clear(self, pane, name, role):
+        """Whether a role's pane holds its shell alone (start_holds), said on standard error when not. One still
+        starting, or that herdr can't tell of (read.1), is kept in `starting`."""
+        for look in range(5):
+            held, what = start_holds(self.herdr.process_info(pane), self.scope, role)
+            if held in ("shell", "starting"):
+                break
+            if look < 4:
+                nap(1)
+        if held == "shell":
+            return True
+        if held == "other":
+            print(f"{pane} runs {what}; crew does not start {name} over it", file=sys.stderr)
+            return False
+        self.starting.append(role)
+        print(
+            f"{name} is still starting in {pane}; crew types nothing there"
+            if held
+            else f"crew takes {name} as still starting in {pane} and types nothing there: {what}",
+            file=sys.stderr,
+        )
+        return False
+
     def give_name(self, pane, name, words):
         """herdr drops an agent's name whenever its session changes: the agent is given it once it is up, looked for
         each second for a minute and for as long as naming_left gives more, its start, crew-role, still running in the
@@ -4311,16 +4351,17 @@ class Agents:
         return False
 
     def start_standing(self):
-        """Each standing role started that is not up, said when one is: the roles started. One that can't start stops
-        the command."""
+        """Each standing role started that is not up, said when one is: the roles started. One still starting counts as
+        up; one that can't start stops the command."""
         started = []
         for role in self.standing:
             if self.status(role):
                 print(f"{self.agent_of(role)} is already up")
             else:
-                if not self.start(role):
+                if self.start(role):
+                    started.append(role)
+                elif role not in self.starting:
                     raise Stopped(1)
-                started.append(role)
         return started
 
     def close_pane(self, role):

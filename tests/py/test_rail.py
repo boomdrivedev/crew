@@ -2106,6 +2106,25 @@ class TestSweep:
                           answers={"list_pending": self.listing(("req_57", "you"))})
         assert [t for _, t, _ in acts.calls] == ["get_request", "list_pending"] and acts.emitted == [] and out["done"] == []
 
+    @pytest.mark.parametrize("answer, entries", [({"done": True}, ()), (None, ()),
+                                                 (None, [did("card.answer", Card="req_b7", Key="batch/7", Answer="done")])])
+    def test_an_answered_batch_card_still_open_is_told_to_the_planner_once(self, monkeypatch, tmp_path, answer, entries):
+        """review-batches "Answered and not read" and "The planner is not up": willdan's batches 467 and 468, answered
+        and left open since the planner never ran the read; the tell that fails is tried again."""
+        monkeypatch.setattr(plan, "CARDS", tmp_path)
+        told, up = [], [False]
+        monkeypatch.setattr(Acts, "tell", lambda self, name, text: (told.append((name, text)) or True) if up[0] else False)
+        got = lambda args: (None, "refused") if args["name"] == "crew" else (dict(self.APPROVED, answer=answer), None)
+
+        def refresh():
+            out, _ = swept(rows_=[row("batch/7", "batches")], cards_=[card("batch/7", "req_b7", "wldn-planner")], entries=entries,
+                           answers={"get_request": got, "list_pending": self.listing(("req_b7", "agent"))})
+            return [d["did"] for d in out["done"] if d["did"] != "answered"]
+        assert refresh() == ["left"] and told == []
+        up[0] = True
+        assert refresh() == ["told"] and refresh() == []
+        assert told == [("wldn-planner", "The user answered batch/7's card, which stays open until you read it. Run crew card read batch/7.")]
+
     def test_an_answered_question_and_record_card_have_their_answers_recorded_on_their_askers_and_records(self):
         """rail-cards "A question answered": a question's answer on agent/<asker>; a record card's open, its record not
         settled, asked after too."""

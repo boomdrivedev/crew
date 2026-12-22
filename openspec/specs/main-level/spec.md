@@ -139,6 +139,21 @@ A gate's step SHALL be recorded done when the deployer's run shows the gate pass
 - **WHEN** swancloud's planner runs in `swancloud-2` and the rest of its main level in `swancloud-1`, and `crew main up swancloud` runs
 - **THEN** `swancloud-planner` starts in the `swancloud` workspace of `swancloud-2`, and the design agent, ops and the operator in `swancloud-1`'s
 
+### Requirement: A role is started only in a pane whose shell alone runs
+Before crew starts a role in its pane, it SHALL read what runs in the pane's foreground, and SHALL press and type nothing unless the pane's shell alone runs there. Where the role's start still runs there, or herdr cannot say what runs, crew SHALL say the agent is still starting. `crew main up` SHALL count that agent as up, greet it nothing, and go on with the others.
+
+#### Scenario: A resume still launching
+- **WHEN** `crew go` started `wldn-design`'s resume, herdr reads no agent in its pane yet, and `crew main up wldn` runs
+- **THEN** nothing is pressed or typed in that pane, crew says `wldn-design` is still starting, and the other roles are started
+
+#### Scenario: What runs in the pane cannot be read
+- **WHEN** herdr's answer of what runs in `wldn-ops`'s pane cannot be read, and `crew main up wldn` runs
+- **THEN** nothing is pressed or typed in that pane, crew says it takes `wldn-ops` as still starting and why, and goes on
+
+#### Scenario: Something else runs in the pane
+- **WHEN** `less` runs in `wldn-ops`'s pane and `crew main up wldn` runs
+- **THEN** nothing is pressed or typed in that pane, and the command fails naming what runs there
+
 ### Requirement: A role is never started twice when its session changes
 `crew main up` SHALL refuse while a role's agent still runs in a session it no longer stands in, naming it, and `crew main down` SHALL end it there. Panes a state folder recorded in another session than the one its agents run in now SHALL be set aside and said, never taken for that session's.
 

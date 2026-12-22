@@ -328,6 +328,7 @@
 #                                      of the session each runs in, the main level's unless its drive's roles name
 #                                      another, and nothing else; each agent up starts is greeted to read where the drive stands and carry on;
 #                                      a pane herdr brought back dead is closed and opened again in its workspace, said.
+#                                      One whose start still runs in its pane counts as up, and nothing is typed there.
 #                                      A role that runs as its kind gets no tab and no agent: up writes its record in
 #                                      roles.rec and ends a standing agent of it once not working. Status says each
 #                                      role in its drive's runs' own word: standing, with its agent's status, or
@@ -357,7 +358,8 @@
 #                                      nothing, when the Claude session that started it ends. A summary written to the
 #                                      batch's report path is the reviewer's work whatever crew read of its take: --wait
 #                                      records it, and waits on a refused start the reviewer took after all, and crew
-#                                      review starts no batch over one not yet recorded. A reviewer that runs as its
+#                                      review starts no batch over one not yet recorded. --wait is refused while a change
+#                                      is due a batch none was started for. A reviewer that runs as its
 #                                      kind is asked the batch instead, a batch ask with the batch's words, no tab
 #                                      opened, and --wait is refused
 #   crew review   delivered [--label L]

@@ -346,6 +346,21 @@ Once a batch is answered in a pane, crew SHALL treat it exactly as a batch whose
 - **WHEN** the operator answers batch 16 in its pane, and the planner then runs `crew card read batch/16`
 - **THEN** the read says batch 16 was answered in swancloud-operator's pane, without the words, and the card it holds is closed
 
+### Requirement: The planner is told once that an answered batch card waits to be read
+When the rail's refresh finds a batch's card answered and still open, crew SHALL tell the planner once, through `crew tell`, to run `crew card read batch/<n>`, with no word of the user's. It SHALL mark the card told only once the tell goes through, trying again at a later refresh when it does not, and SHALL NOT tell again a planner already told of the batch's reading. crew's refusal of the planner's `ack_answer` on a batch's card SHALL name the same command.
+
+#### Scenario: Answered and not read
+- **WHEN** the user taps batch 7's card, the planner replies in its thread and does not read it, and the rail refreshes twice
+- **THEN** the planner is told once to run `crew card read batch/7`
+
+#### Scenario: The planner is not up
+- **WHEN** batch 7's card is answered and the refresh's tell to the planner fails
+- **THEN** the card stays untold, and a later refresh tells the planner once it is up
+
+#### Scenario: The planner acks the card itself
+- **WHEN** the planner calls `ack_answer` on batch 7's card
+- **THEN** crew refuses it, naming `crew card read batch/7`
+
 ### Requirement: Sending a batch's reading session records the batch read, with or without a card
 When the user sends a batch's reading session, approved or annotated, crew SHALL record the batch read whether or not the planner holds a card of it on the main level's host: at the planner's `crew card read batch/<n>`, which prints the notes as it does when it closes the card, and, for a send with no annotations, at the rail's refresh on that host. A send with annotations SHALL be recorded read only by the planner's read, and its notes hold its bolts until the planner answers them.
 
@@ -404,6 +419,17 @@ A summary written to a batch's report path since its last start SHALL be the rev
 #### Scenario: No batch over a summary not yet recorded
 - **WHEN** no reviewer is up, batch 7's summary is written since its start, no `review.batch` records it, and the planner runs `crew review wldn`
 - **THEN** crew refuses, naming `crew review wldn --wait`, and starts no batch
+
+### Requirement: A wait for a batch never started is refused
+When the last batch is recorded and a change is still due a batch, `crew review <label> --wait` SHALL refuse, exiting non-zero and printing no summary, saying no batch is started for what is due and naming `crew review <label>`. With nothing due, it SHALL give the recorded batch's summary.
+
+#### Scenario: The due batch was never started
+- **WHEN** batch 7 is recorded, `x1`'s latest change has been in no batch, no batch is started since, and `crew review wldn --wait` runs
+- **THEN** it refuses, naming `x1` and `crew review wldn`, and prints no summary
+
+#### Scenario: Nothing due
+- **WHEN** batch 7 is recorded, no change is due a batch, and `crew review wldn --wait` runs
+- **THEN** it gives batch 7's summary at once
 
 ### Requirement: A batch taken late is never sent again, and a reviewer at work is pressed nothing
 Before crew sends a standing reviewer's batch a second time, it SHALL read the reviewer's transcript for the first sending, past where the transcript ended when that sending was made. A first sending received there SHALL be taken and never sent again. A stop whose `/exit` the reviewer took as a message and went to work on SHALL press nothing more into it, and SHALL leave it running, saying so.
