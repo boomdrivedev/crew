@@ -18,7 +18,7 @@
 ## 4. The host module writes `unit_kind` `change`
 
 - [x] 4.1 The host module writes `unit_kind = "change"` into each drive's entry, a host's own value winning, the runner's account taking none, and the three pinned files hold it (design Decision 5; Task notes 4.1): verify `devenv shell -- moon run nix:test` passes.
-- [ ] 4.2 crew loads each pinned file of the host module with each drive's `unit_kind` `change` (Task notes 4.2): verify `devenv shell -- moon run tests:test-files -- tests/py/test_module_file.py` passes.
+- [x] 4.2 crew loads each pinned file of the host module with each drive's `unit_kind` `change` (Task notes 4.2): verify `devenv shell -- moon run tests:test-files -- tests/py/test_module_file.py` passes.
 
 ## 5. The planner's brief
 
