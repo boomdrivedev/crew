@@ -36,4 +36,4 @@ None.
 - `plugin/lib/crew.py`: `fleet_of` checks `unit_kind`, and `drive_given` takes `--unit-kind`; `plan.py`'s parser takes the flag.
 - `nix/modules/host.nix`, and the pinned files `nix/tests/files/developer.json`, `developer-cloud.json` and `developer-drives.json`.
 - `plugin/roles/planner.md`; `README.md`, `plugin/skills/crew/SKILL.md` and `plugin/bin/crew`'s usage, which describe the teams file's keys and `crew drive set`'s flags.
-- Tests: `tests/py/test_cross.py`, `tests/py/test_teams.py`, `tests/py/test_module_file.py`, `tests/py/facts.py`, `tests/py/test_drive_set.py`, `tests/contract/test_recfix.py`, `tests/lib.sh`, `tests/t-drive-set.sh`, `nix/tests/host-darwin.nix`.
+- Tests: `tests/py/test_cross.py`, `tests/py/test_teams.py`, `tests/py/test_module_file.py`, `tests/py/facts.py`, `tests/py/test_bolt_submissions.py`, `tests/py/test_landing.py`, `tests/py/test_rail.py`, `tests/py/test_drive_set.py`, `tests/contract/test_recfix.py`, `tests/lib.sh`, `tests/t-drive-set.sh`, `tests/t-briefs.sh`, `nix/tests/host-darwin.nix`.

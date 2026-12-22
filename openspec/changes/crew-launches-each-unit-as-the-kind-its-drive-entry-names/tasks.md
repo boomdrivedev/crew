@@ -10,6 +10,7 @@
 - [x] 2.1 `runner.reach` launches each unit as the drive's `unit_kind` and each chore as `chore`, `reach_places` passing the drive entry's `unit_kind`, and the test fleet's madswan names `change` (design Decision 4; Task notes 2.1): verify `devenv shell -- moon run tests:test-files -- tests/py/test_cross.py` passes.
 - [x] 2.2 A write that would launch a unit with no launch standing, for a drive that names no `unit_kind`, is refused naming the drive and the key with nothing appended, while a drop and a chore's launch go on (design Decision 4; Task notes 2.2): verify `devenv shell -- moon run tests:test-files -- tests/py/test_cross.py tests/py/test_runner.py` passes.
 - [x] 2.3 Every drive of the end-to-end tests' teams files names `unit_kind` `change` (Task notes 2.3): verify `tests/run t-journey-cross` ends with "0 failed".
+- [x] 2.4 Every fleet a logic case launches units under names `unit_kind` `change`, so each case that starts a bolt or adds a unit to a started one reads as before (Task notes 2.4): verify `devenv shell -- moon run tests:test-files -- tests/py/test_bolt_commands.py tests/py/test_bolt_submissions.py tests/py/test_chores.py tests/py/test_landing.py tests/py/test_proposal_card.py tests/py/test_proposals.py tests/py/test_rail.py tests/py/test_unit_commands.py` passes.
 
 ## 3. The teams file's `unit_kind`
 

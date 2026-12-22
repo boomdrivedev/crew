@@ -92,7 +92,7 @@ STANDING = {r: "standing" for r in ("design", "planner", "reviewer", "ops", "ope
 # The teams file at version 6 as crew.load reads it: wldn's main level runs on mac-studio, its folder /w keeping its
 # kits, every role on account madswan.
 FLEET = {"drives": {"wldn": dict({"label": "wldn", "machine": "mac-studio", "review": {"after_changes": 5, "after_hours": 4}, "runs": STANDING,
-                                  "accounts": {r: "madswan" for r in STANDING}},
+                                  "accounts": {r: "madswan" for r in STANDING}, "unit_kind": "change"},
                                  **keeping("/w", "WilldanGroup/atlas-kit", "WilldanGroup/breadboard-kit", "WilldanGroup/switchboard-kit"))},
          "hosts": {"mac-studio": HOSTS["mac-studio"]}, "consoles": {}}
 

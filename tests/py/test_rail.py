@@ -19,7 +19,7 @@ import crew
 import plan
 
 BOX = "chuck-herdr-alpha"
-FLEET = {"drives": {"wldn": {"label": "wldn", "machine": BOX}},
+FLEET = {"drives": {"wldn": {"label": "wldn", "machine": BOX, "unit_kind": "change"}},
          "hosts": {BOX: {"ssh": "box", "kind": "nixos"}, "mac-studio": {"ssh": "mac-studio", "kind": "darwin"}}}
 KIT = "switchboard-kit"
 NOW = START + datetime.timedelta(hours=4)

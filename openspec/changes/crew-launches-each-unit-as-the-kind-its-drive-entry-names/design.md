@@ -73,7 +73,7 @@ Not taken:
 
 ### 7. The planner's brief points to plugin-openspec's `change-or-fix` skill
 
-`plugin/roles/planner.md`'s paragraph **Unit, fix or chore.** holds the rule for when work is a unit, a fix or a chore, its three questions in order. Boom's decision `plugin-openspec-gives-openspecs-skills-and-the-change-or-fix-skill@9bd52addafac` has no repository's own words carry that rule, which `a-fix-or-a-chore-edits-a-specs-text-and-writes-no-openspec-change@805359061827` states, and names crew's planner role among its copies. The paragraph's first sentences become one sentence sending the planner to plugin-openspec's `change-or-fix` skill to tell a unit, an OpenSpec change, from a fix or a chore. What is crew's own stays in the paragraph: a fix is the planner's or main-level ops's to start; a chore is built in its bolt as a Flume place of the chore kind with no change to write; its words say what is done; it is never split or amended; and a batch of chores is one proposal of one bolt (`briefs.3`). `tests/t-briefs.sh` pins no phrase of the paragraph's rule (`tests.6`).
+`plugin/roles/planner.md`'s paragraph **Unit, fix or chore.** holds the rule for when work is a unit, a fix or a chore, its three questions in order. Boom's decision `plugin-openspec-gives-openspecs-skills-and-the-change-or-fix-skill@9bd52addafac` has no repository's own words carry that rule, which `a-fix-or-a-chore-edits-a-specs-text-and-writes-no-openspec-change@805359061827` states, and names crew's planner role among its copies. The paragraph's first sentences become one sentence sending the planner to plugin-openspec's `change-or-fix` skill to tell a unit, an OpenSpec change, from a fix or a chore. What is crew's own stays in the paragraph: a fix is the planner's or main-level ops's to start; a chore is built in its bolt as a Flume place of the chore kind with no change to write; its words say what is done; it is never split or amended; and a batch of chores is one proposal of one bolt (`briefs.3`). `tests/t-briefs.sh` pins the pointer to the skill, and that the rule is not copied (`tests.6`).
 
 ### 8. `crew drive set` requires `--unit-kind`
 
@@ -98,7 +98,7 @@ None: every outcome is a case in crew's tiers or the flake's checks, and each wr
 
 ## Size
 
-The person lifted crew work for this unit at about +40/-5 lines with its tests. Counted by task, as a diff counts a changed line once each way, it adds about 88 lines past the +40:
+The person lifted crew work for this unit at about +40/-5 lines with its tests. Counted by task, as a diff counts a changed line once each way, it adds about 92 lines past the +40:
 
 | Task | Code and docs | Tests |
 |---|---|---|
@@ -107,14 +107,15 @@ The person lifted crew work for this unit at about +40/-5 lines with its tests. 
 | 2.1 a unit launches as `unit_kind` | +5 -2 | +12 -1 |
 | 2.2 a new unit with no kind is refused | +12 | +22 |
 | 2.3 the end-to-end teams files | | +3 -3 |
+| 2.4 the logic tier's fleets | | +4 -4 |
 | 3.1 the load checks `unit_kind`, README and the skill | +7 -2 | +12 |
 | 4.1 the host module writes `change` | +1 | +13 -3 |
 | 4.2 crew reads the pinned files | | +2 |
 | 5.1 the planner's brief | +1 -1 | |
 | 6.1 `crew drive set --unit-kind` | +10 -5 | +14 -3 |
-| **Total** | **+38 -12** | **+90 -12** |
+| **Total** | **+38 -12** | **+94 -16** |
 
-So about +128 -24, of which `crew drive set`'s `--unit-kind` is +24 -8. The specs gain about +90 -11 more at the archive, `drive-setup`'s +18 -3 among them.
+So about +132 -28, of which `crew drive set`'s `--unit-kind` is +24 -8. The specs gain about +90 -11 more at the archive, `drive-setup`'s +18 -3 among them.
 
 ## Task notes
 
@@ -127,6 +128,8 @@ So about +128 -24, of which `crew drive set`'s `--unit-kind` is +24 -8. The spec
 **2.2** `runner.unkinded(asked, label)`: the refusal's words, or None, for `asked` as `reach` returns it: None unless a launch names no `Kind`; else naming each such work, the drive `label`, `unit_kind` and `~/.config/crew/teams.json`, saying a drive's entry names the kind its units launch as and its writer names it. `plan.reach_places` calls it right after `runner.reach`, beside `unset`, and `fail`s on its words before any `request`. `tests/py/test_cross.py`: under a fleet whose madswan names no `unit_kind`, a start of `x` holding unit `a` is refused naming madswan and `unit_kind`, with `requests(w)` empty; a drop of `a` with `b` after it, each launched as `change`, appends the drops of `a` and `b` and a launch of `b` of `change` with no After, as `test_a_unit_dropped_drops_its_launch_and_a_dependent_held_for_it_is_launched_again_without_it` does; and chore `c` added to started `x` launches as `chore` (bolt-teams "A drive whose entry names no unit kind launches no new unit"). One case of `runner.unkinded` itself in `tests/py/test_runner.py`: None for drops and for launches that name a kind, its words for one that names none.
 
 **2.3** `tests/lib.sh` `teams_json`: every drive of each host's file names `"unit_kind": "change"`, so the end-to-end tests that start bolts launch as before. `tests/run t-journey-cross` proves it on a start.
+
+**2.4** `tests/py/facts.py` `FLEET`, wldn's, and the fleets of `tests/py/test_bolt_submissions.py` and `tests/py/test_rail.py` name `"unit_kind": "change"`; `tests/py/test_landing.py`'s of madswan is `madswan_fleet()`.
 
 **3.1** `crew.fleet_of`: after `review_of`, where `"unit_kind" in p`, the value is a `str` that `UNIT_KIND.fullmatch`es, `UNIT_KIND = re.compile(r"(change|[a-z0-9][a-z0-9-]*/[a-z0-9][a-z0-9-]*@[0-9]+)")`, else `fail` with `f"{what} in {TEAMS}: 'unit_kind' is the kind its units launch as, change or a kind's identity <source>/<name>@<version>, not {json.dumps(v)}: {fix}"`. `tests/py/test_teams.py`, class `TestLoad`: `boomdrive-alpha/change@1` and `change` load, the entry's `unit_kind` kept on the drive; an entry with none loads; each of `Change`, `change@11`, `boomdrive-alpha/change`, `chore`, `""` and `5` is refused naming madswan, `unit_kind` and the fix (main-level "A drive's entry may name the kind its units launch as"). `README.md`'s first paragraph on the teams file and `plugin/skills/crew/SKILL.md`'s on a drive's keys each gain one sentence: a drive may name `unit_kind`, `change` or a kind's identity, the kind each of its units that is not a chore launches as; a drive that names none launches no new unit, crew refusing the write naming the key; a chore launches as `chore`.
 
