@@ -5,12 +5,12 @@
 # policy, .config/timber.toml, read as TOML, declares crew as its one component, with no outputs, the prefix v and as
 # its paths what a host takes, keeps crew's bump, which cliff.toml no longer holds, and counts a version only on the
 # provenance that timber's workflow on main signs; and cliff.toml names no output, so crew takes no release commit.
-# crew's workflows are sluice.yml and sluice-pr.yml, sluice's pool, and timber.yml, timber's one workflow, and no other
-# file, a folder with a fourth or with one of the three left out failing the case. crew's CI makes no version, tag or
+# crew's one workflow is timber.yml, timber's, and the folder holds no other file, so no check of crew runs on GitHub, a
+# folder with a second workflow or with timber.yml left out failing the case. crew's CI makes no version, tag or
 # release of its own: timber.yml's one job, timber, on each push to main and at the cloud's dispatch, uses
 # boomdrivedev/timber-action@v1, its one step, the action publishing the pushed commit and following each version it
 # named, so the job holds no other step and no run: and no line runs timber, a copy with a run: step, a second uses:
-# step, the action at @main or a line that runs timber failing the case; no line of any workflow installs Nix or a
+# step, the action at @main or a line that runs timber failing the case; no line of it installs Nix or a
 # setup, naming install-nix-action, cachix, nix, devenv, setup-toolchain, proto or moon, a copy with a step that uses
 # cachix/install-nix-action or moonrepo/setup-toolchain or runs proto install moon failing the case; timber judges
 # whether sluice landed the pushed commit, so no step of the job reads a Sluice-Tested trailer and neither the job nor a
@@ -19,9 +19,8 @@
 # gives the action registry from the variable TIMBER_REGISTRY, drive from TIMBER_DRIVE and the credentials, and no other
 # input, the action logging in with the job's own token, so no line writes a Docker configuration, a copy with another
 # input, without drive or naming DOCKER_CONFIG failing the case; no line tags, pushes, commits, or runs gh release,
-# set-version.sh or release.sh, and the tree holds no release.sh. `timber init actions` writes timber.yml and sluice's
-# setup the pool's two, so the case reads no more of those two than their names and their setups. What git-cliff
-# renders under cliff.toml is the contract tier's (tests/contract/test_release.py).
+# set-version.sh or release.sh, and the tree holds no release.sh. `timber init actions` writes timber.yml. What
+# git-cliff renders under cliff.toml is the contract tier's (tests/contract/test_release.py).
 # Reads: plugin/.claude-plugin/plugin.json .github/workflows nix/templates/darwin/flake.nix .config/timber.toml
 # Reads: cliff.toml
 . "${TESTS:?run crew tests through tests/run, which puts stub herdr, ssh and claude first}/lib.sh" || exit 2
@@ -60,36 +59,33 @@ ok "a version of crew counts on the provenance timber's workflow on main signs, 
 eq "$(toml "$CREW/cliff.toml" '"output" in t.get("changelog", {})')" false
 ok "cliff.toml names no output, so crew takes no release commit"
 
-# crew's workflows are sluice's pool, sluice.yml and sluice-pr.yml, and timber's one workflow, timber.yml, and no other
-# file (Boom: sluice-runs-in-a-workflow-by-its-own-action, every-merge-and-each-deploy-runs-one-timber-workflow).
+# crew's one workflow is timber's, timber.yml, and the folder holds no other file (Boom:
+# every-merge-and-each-deploy-runs-one-timber-workflow): crew's checks run on its hosts, so sluice has no workflow here.
 workflows="$CREW/.github/workflows"
-# folder <dir>: a line for each of the three workflows the folder lacks and for each other file it holds, none where it
-# holds the three alone
+# folder <dir>: a line where the folder lacks timber.yml and for each other file it holds, none where it holds
+# timber.yml alone
 folder() {
   local dir=$1 f
-  for f in sluice.yml sluice-pr.yml timber.yml; do
-    [[ -f $dir/$f ]] || echo "the folder holds no $f"
-  done
+  [[ -f $dir/timber.yml ]] || echo "the folder holds no timber.yml"
   for f in "$dir"/* "$dir"/.[!.]*; do
     [[ -e $f || -L $f ]] || continue
-    case ${f##*/} in
-      sluice.yml | sluice-pr.yml | timber.yml) ;;
-      *) echo "the folder holds ${f##*/}, which is no workflow of sluice's pool or of timber's" ;;
-    esac
+    [[ ${f##*/} == timber.yml ]] || echo "the folder holds ${f##*/}, which is not timber's workflow"
   done
   return 0
 }
 
 eq "$(folder "$workflows")" ""
-ok "crew's workflows are sluice.yml, sluice-pr.yml and timber.yml, and the folder holds no other file"
+ok "crew's one workflow is timber.yml, and the folder holds no other file"
 
-mkdir "$T/fourth" "$T/poolless"
-cp "$workflows"/*.yml "$T/fourth/"
-echo 'name: release' > "$T/fourth/release.yml"
-eq "$(folder "$T/fourth")" "the folder holds release.yml, which is no workflow of sluice's pool or of timber's"
-cp "$workflows/timber.yml" "$workflows/sluice-pr.yml" "$T/poolless/"
-eq "$(folder "$T/poolless")" "the folder holds no sluice.yml"
-ok "a folder with a fourth workflow, or with sluice.yml left out, fails the case"
+mkdir "$T/timberless"
+for w in release sluice; do
+  mkdir "$T/second-$w"
+  cp "$workflows/timber.yml" "$T/second-$w/"
+  echo "name: $w" > "$T/second-$w/$w.yml"
+  eq "$(folder "$T/second-$w")" "the folder holds $w.yml, which is not timber's workflow"
+done
+eq "$(folder "$T/timberless")" "the folder holds no timber.yml"
+ok "a folder with a second workflow, release.yml or sluice.yml, or with timber.yml left out, fails the case"
 
 # job <name>: the lines of timber.yml's job, from its key to the next job's, or the comment above it
 workflow="$workflows/timber.yml"
@@ -148,9 +144,8 @@ ok "a timber job with a run: step added, a second uses: step, the action at @mai
 # No job installs Nix or enters a shell Nix builds, since none builds a Nix package (Boom:
 # nix-is-installed-on-a-github-hosted-runner-only-to-build-nix-packages), and none installs proto, moon or another tool
 # by a setup step of its own (Boom: a-tool-runs-in-a-workflow-only-as-one-step-of-its-own-action): crew's component
-# declares no outputs, so its publish runs no build tool (Boom: a-publish-runs-no-build-tool), and sluice's action
-# installs what the pool's run needs. nix, proto and moon are matched as whole words, so timber-action and TIMBER_ match
-# none.
+# declares no outputs, so its publish runs no build tool (Boom: a-publish-runs-no-build-tool). nix, proto and moon
+# are matched as whole words, so timber-action and TIMBER_ match none.
 # setups <workflow>: a line for each line of the workflow, its comments left out, that names Nix or a setup
 setups() {
   grep -v '^ *#' "$1" |
@@ -159,10 +154,8 @@ setups() {
   return 0
 }
 
-for w in "$workflows"/*.yml; do
-  eq "$(setups "$w")" ""
-done
-ok "no line of sluice.yml, sluice-pr.yml or timber.yml names install-nix-action, cachix, nix, devenv, setup-toolchain, proto or moon"
+eq "$(setups "$workflow")" ""
+ok "no line of timber.yml names install-nix-action, cachix, nix, devenv, setup-toolchain, proto or moon"
 
 for step in 'uses: cachix/install-nix-action@v31' 'uses: moonrepo/setup-toolchain@966619d7b96f9e64b8b672ae3e1f70dc3aeb6dfc' 'run: proto install moon'; do
   { cat "$workflow"; echo "      - $step"; } > "$T/setup.yml"

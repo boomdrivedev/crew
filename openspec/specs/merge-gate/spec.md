@@ -80,11 +80,11 @@ A bolt's landing on main SHALL be the runner's submission of the bolt's base pla
 - **THEN** the stubs' log holds no `sluice`, `wt` or `gh` call, and no scratch kit's `HEAD`, index or refs moved but its remotes'
 
 ### Requirement: crew's own policy gates every branch on its static checks and its fast tier alone
-crew's `.config/sluice.toml` SHALL require `#check-static` and `#check-fast` alone of every branch it names, for the projects a submission affects, run open on the host, and SHALL accept no replayed task, so no slow tier runs in any gate. It SHALL name the signer `sessions`, by deneb's key, and every branch it names SHALL trust `sessions` alone, so its gates count the runs deneb signs and main's pull requests are taken in. The live test SHALL be no task.
+crew's `.config/sluice.toml` SHALL require `#check-static` and `#check-fast` alone of every branch it names, for the projects a submission affects, run open on the host, and SHALL accept no replayed task, so no slow tier runs in any gate. It SHALL name one signer, `sessions`, by deneb's key, which every branch it names SHALL trust, so main's pull requests are taken in, and no pool, so no check runs on GitHub. The live test SHALL be no task.
 
 #### Scenario: crew's policy
 - **WHEN** crew's `.config/sluice.toml` is read
-- **THEN** `[branches."bolt/*"]`, `[branches.main]` and `[branches."teamless/deneb"]` each require `#check-static` and `#check-fast` and nothing else, its executor is `open`, `[signers.sessions]` names deneb's key, and every branch it names trusts `sessions` alone
+- **THEN** `[branches."bolt/*"]`, `[branches.main]` and `[branches."teamless/deneb"]` each require `#check-static` and `#check-fast` and nothing else, its executor is `open`, `[signers.sessions]` names deneb's key and is its one signer, every branch it names trusts `sessions` alone, and it holds no `[pools]` table
 
 #### Scenario: The static checks are every check that reads only what a change declares
 - **WHEN** moon lists every project's tasks in crew's checkout
