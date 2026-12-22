@@ -13,15 +13,15 @@ crew's tree SHALL hold no release file, `plugin/release.json`, and no script tha
 - **THEN** it finds no `plugin/release.json` and no `set-version.sh`, a manifest with no `version` key, and the template's crew input `github:boomdrivedev/crew` with no tag
 
 ### Requirement: crew's CI makes no version, tag or release of its own
-`.github/workflows/` SHALL hold `sluice.yml` and `sluice-pr.yml`, sluice's pool, and `timber.yml`, timber's one workflow, and no other file (`sluice-runs-in-a-workflow-by-its-own-action`, `every-merge-and-each-deploy-runs-one-timber-workflow`). `timber.yml` SHALL run no `git tag`, push no ref, run no `gh release`, `set-version.sh` or `release.sh`, and commit nothing. crew's tree SHALL hold no `release.sh`. Only timber's publish SHALL name, tag and record a version of crew.
+`.github/workflows/` SHALL hold `timber.yml`, timber's one workflow, and no other file (`every-merge-and-each-deploy-runs-one-timber-workflow`), so no check of crew runs on GitHub. `timber.yml` SHALL run no `git tag`, push no ref, run no `gh release`, `set-version.sh` or `release.sh`, and commit nothing. crew's tree SHALL hold no `release.sh`. Only timber's publish SHALL name, tag and record a version of crew.
 
 #### Scenario: The workflows as they land
 - **WHEN** `tests/t-release.sh` reads `.github/workflows/`
-- **THEN** it holds `sluice-pr.yml`, `sluice.yml` and `timber.yml` and no other file
+- **THEN** it holds `timber.yml` and no other file
 - **AND** `timber.yml` holds the job `timber` and no other, and no line runs `git tag`, `git push`, `git commit`, `gh release`, `set-version.sh` or `release.sh`
 
-#### Scenario: A fourth workflow
-- **WHEN** `tests/t-release.sh` reads a copy of the folder with a `release.yml` beside the three, or with `sluice.yml` left out
+#### Scenario: A second workflow
+- **WHEN** `tests/t-release.sh` reads a copy of the folder with a `release.yml` or a `sluice.yml` beside `timber.yml`, or with `timber.yml` left out
 - **THEN** the case names the file the folder holds or lacks
 
 ### Requirement: crew is one component of timber's policy
@@ -108,11 +108,11 @@ After git-cliff's groups, the notes SHALL hold `### Moving a host`: one line for
 - **WHEN** `tests/t-release.sh` reads a copy of the workflow with a `run:` step added to the `timber` job, with a second `uses:` step, or with the action at a ref other than `v1`
 - **THEN** the case names each break
 
-### Requirement: crew's workflows install no Nix and no setup
-No job of crew's workflows SHALL install Nix or enter a shell that Nix builds, since none builds a Nix package (`nix-is-installed-on-a-github-hosted-runner-only-to-build-nix-packages`). No job SHALL install proto, moon or another tool by a setup step of its own (`a-tool-runs-in-a-workflow-only-as-one-step-of-its-own-action`). crew's component declares no outputs, so its publish runs no build tool (`a-publish-runs-no-build-tool`).
+### Requirement: crew's workflow installs no Nix and no setup
+No job of crew's workflow SHALL install Nix or enter a shell that Nix builds, since none builds a Nix package (`nix-is-installed-on-a-github-hosted-runner-only-to-build-nix-packages`). No job SHALL install proto, moon or another tool by a setup step of its own (`a-tool-runs-in-a-workflow-only-as-one-step-of-its-own-action`). crew's component declares no outputs, so its publish runs no build tool (`a-publish-runs-no-build-tool`).
 
-#### Scenario: The workflows as they land
-- **WHEN** `tests/t-release.sh` reads `sluice.yml`, `sluice-pr.yml` and `timber.yml`, their comments left out
+#### Scenario: The workflow as it lands
+- **WHEN** `tests/t-release.sh` reads `timber.yml`, its comments left out
 - **THEN** no line names `install-nix-action`, `cachix`, `nix`, `devenv`, `setup-toolchain`, `proto` or `moon`
 
 #### Scenario: A workflow with Nix or a setup
