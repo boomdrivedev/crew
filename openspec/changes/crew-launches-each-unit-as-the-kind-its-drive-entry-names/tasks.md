@@ -13,7 +13,7 @@
 
 ## 3. The teams file's `unit_kind`
 
-- [ ] 3.1 `crew.fleet_of` loads an entry with no `unit_kind` or with `change` or a kind's identity, and refuses any other value naming the drive, `unit_kind` and the fix, and README and the crew skill say what the key is (design Decision 2; Task notes 3.1): verify `devenv shell -- moon run tests:test-files -- tests/py/test_teams.py` passes.
+- [x] 3.1 `crew.fleet_of` loads an entry with no `unit_kind` or with `change` or a kind's identity, and refuses any other value naming the drive, `unit_kind` and the fix, and README and the crew skill say what the key is (design Decision 2; Task notes 3.1): verify `devenv shell -- moon run tests:test-files -- tests/py/test_teams.py` passes.
 
 ## 4. The host module writes `unit_kind` `change`
 
