@@ -20,6 +20,9 @@ def team(flume, name="crw-4"):
 # ------------------------------------------------------------------------------------- a crossed team's bolt launched
 
 FLEET = madswan_fleet()
+# madswan's fleet with its units of boomdrive-alpha's change kind (bolt-teams "A unit launches as the kind its drive's
+# entry names").
+ALPHA = {"drives": {"madswan": dict(FLEET["drives"]["madswan"], unit_kind="boomdrive-alpha/change@1")}, "hosts": {}}
 
 
 def unit(name, bolt="x", after=(), kind="unit", sources=()):
@@ -60,13 +63,13 @@ def given(*bolts, work=(), files=None, runners=None):
     return FactsWrite(flume_plan(bolts, work), files=files, runners=runners, label="madswan")
 
 
-def start(w, bolt):
+def start(w, bolt, fleet=FLEET):
     """What a start's change function does for the bolt's pieces (plan.op_bolt_start; runner.bolt_launch, test_runner.py's
     TestBoltLaunch), its base place's launch left out: Path: flume set, no Team, and the bolt's work launched in its
     repository at the number the start gives it (runner.numbering; plan.reach_places)."""
     from facts import numbered
     w.plan.bolt(bolt).set("Path", "flume")
-    return plan.reach_places(FLEET, w, bolt, priority=numbered(w, bolt))
+    return plan.reach_places(fleet, w, bolt, priority=numbered(w, bolt))
 
 
 class TestStart:
@@ -83,6 +86,18 @@ class TestStart:
                                launch(2, "unit/b", "b", after=[1]), launch(3, "chore/c", "c", kind="chore")]
         assert (w.plan.bolt("x").get("Team"), w.plan.bolt("x").get("Path")) == (None, "flume")
         assert plan.started(w.plan.bolt("x"))
+
+    def test_a_drive_whose_units_are_boomdrive_alphas_change_kind(self):
+        """madswan's entry names boomdrive-alpha/change@1 and x holds unit a and chore c: a launches as that kind, c as
+        chore (bolt-teams "A unit launches as the kind its drive's entry names")."""
+        w = given(("x", None, None), work=[unit("a"), unit("c", kind="chore")])
+        assert start(w, "x", ALPHA) == [(1, "unit/a"), (2, "chore/c")]
+        assert requests(w) == [launch(1, "unit/a", "a", kind="boomdrive-alpha/change@1"), launch(2, "chore/c", "c", kind="chore")]
+
+    def test_a_unit_added_to_a_started_bolt_launches_as_its_drives_kind(self):
+        w = launched("x", work=[unit("a")], fleet=ALPHA)
+        ops(w, 'unit add d "Build d." --bolt x', fleet=ALPHA)
+        assert requests(w)[1] == launch(2, "unit/d", "d", kind="boomdrive-alpha/change@1")
 
     def test_a_dependent_listed_first_is_launched_after_its_after_work(self):
         w = given(("x", None, None), work=[unit("b", after=["a"]), unit("a")])
@@ -118,18 +133,18 @@ class TestStart:
             "names it to take, in the stream its host maps it to, and crew bolts shows their places")
 
 
-def ops(w, *dos, stages=None, n=None):
+def ops(w, *dos, stages=None, n=None, fleet=FLEET):
     """Plan commands applied to the write as a proposal holds them, in madswan's drive (facts.apply)."""
     from facts import apply, known
-    return apply(w, *dos, ctx=known(w, stages=stages, n=n, fleet=FLEET))
+    return apply(w, *dos, ctx=known(w, stages=stages, n=n, fleet=fleet))
 
 
-def launched(*bolts, work=(), runners=None):
+def launched(*bolts, work=(), runners=None, fleet=FLEET):
     """A write at a tip whose bolts are each started, their work launched as the start launches it by an earlier write,
     so the launches stand on the branch and none is the write's own (plan.Write.requested)."""
     w = given(*[(b, None, None) for b in bolts], work=work, runners=runners)
     for b in bolts:
-        start(w, b)
+        start(w, b, fleet)
     from facts import FactsWrite
     return FactsWrite(w.plan.text(), files=w.files, runners=runners, label="madswan")
 

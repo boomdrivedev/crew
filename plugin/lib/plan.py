@@ -3674,7 +3674,8 @@ def reach_places(fleet, w, bolt, again=(), priority=None):
     b = w.plan.bolt(bolt)
     b is None or started(b) or fail(f"bolt {bolt} is not started, so nothing of its work is launched")
     launched = []
-    asked = runner.reach(w.plan, requests_of(w).recs("Request"), bolt, w.label, again, priority)
+    kind = crew.drive_of(fleet, w.label).get("unit_kind")
+    asked = runner.reach(w.plan, requests_of(w).recs("Request"), bolt, w.label, kind, again, priority)
     unset = [work for act, work, given in asked if act == "launch" and given.get("Priority") is None]
     not unset or fail(
         f"crew can't launch {', '.join(unset)}: no request of bolt {bolt}'s sets its priority, which its start "

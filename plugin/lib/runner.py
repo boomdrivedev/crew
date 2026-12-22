@@ -1556,10 +1556,11 @@ def restart(plan, requests, reads, bolt, label):
     return drops + [bolt_launch(plan, bolt, label, priority_of(requests, bolt))], None
 
 
-def reach(plan, requests, bolt, label, again=(), priority=None):
+def reach(plan, requests, bolt, label, unit_kind, again=(), priority=None):
     """What a plan write asks of the runners for a started bolt (Decisions 5 and 7), as the requests to append in order,
     each (act, work, its fields as plan.request takes them), from facts: plan, as the write leaves it; requests,
-    requests.rec's records before them; label, the bolt's drive; again, the work (as requests name it) whose launch
+    requests.rec's records before them; label, the bolt's drive; unit_kind, the kind its drive's entry names for its
+    units, None where it names none; again, the work (as requests name it) whose launch
     is dropped and launched anew, an amendment of a unit no place of which can stand (amending's again). Each unit and chore of the bolt
     with no launch standing is launched, as a start launches them: in the file's order, each after the work its After
     names, cut from the bolt's branch, carrying the bolt's repository as the plan names it, for a runner whose
@@ -1569,7 +1570,9 @@ def reach(plan, requests, bolt, label, again=(), priority=None):
     its After work's standing launches, one of them dropped, launched anew or gone from its After, is dropped and the
     work launched again, so no place waits on a launch that will never land; and each unit's or chore's launch on the
     bolt whose work has left it is dropped, every launch on the bolt's branch, its fixes' too, once the bolt has left
-    the plan. The drops come first, numbered from the next request, then the launches."""
+    the plan. The drops come first, numbered from the next request, then the launches. A chore launches as chore and a
+    unit as unit_kind, or, where that is None, as its standing launch named, a unit with none naming no kind, which
+    unkinded refuses (design Decision 4 of crew-launches-each-unit-as-the-kind-its-drive-entry-names)."""
     base = f"bolt/{bolt}"
     on = [r for r in standing(requests) if r.get("Base") == base]
     newest = {r.get("Work"): r for r in on}
@@ -1602,13 +1605,14 @@ def reach(plan, requests, bolt, label, again=(), priority=None):
             num[u.name()] = number(newest[wk].get("Request"))
             continue
         num[u.name()], n = n, n + 1
+        kind = unit_kind or (newest[wk].get("Kind") if wk in newest else None)
         out.append(
             (
                 "launch",
                 wk,
                 {
                     "Repo": plan.bolt(bolt).get("Repo"),
-                    "Kind": "chore" if u.get("Kind") == "chore" else "change",
+                    "Kind": "chore" if u.get("Kind") == "chore" else kind,
                     "Name": u.name(),
                     "Base": base,
                     "Priority": priority,

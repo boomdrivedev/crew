@@ -239,8 +239,8 @@ CREW_KIT = {"name": "crew", "repo": "afterthought/crew"}
 
 def madswan_fleet():
     """madswan's fleet as crew.load reads it, its main level on deneb, whose runner takes crew's work (afterthought/crew)
-    in stream madswan, as ran reports it."""
-    return {"drives": {"madswan": {"label": "madswan", "machine": "deneb"}}, "hosts": {}}
+    in stream madswan, as ran reports it, its units launched as change."""
+    return {"drives": {"madswan": {"label": "madswan", "machine": "deneb", "unit_kind": "change"}}, "hosts": {}}
 
 
 # Where madswan's started bolts of crew run, as plan.bolt_at gives it from the runner's report (ran): deneb, stream
