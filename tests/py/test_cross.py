@@ -23,6 +23,8 @@ FLEET = madswan_fleet()
 # madswan's fleet with its units of boomdrive-alpha's change kind (bolt-teams "A unit launches as the kind its drive's
 # entry names").
 ALPHA = {"drives": {"madswan": dict(FLEET["drives"]["madswan"], unit_kind="boomdrive-alpha/change@1")}, "hosts": {}}
+# madswan's fleet whose entry names no unit_kind.
+UNKINDED = {"drives": {"madswan": {"label": "madswan", "machine": "deneb"}}, "hosts": {}}
 
 
 def unit(name, bolt="x", after=(), kind="unit", sources=()):
@@ -98,6 +100,24 @@ class TestStart:
         w = launched("x", work=[unit("a")], fleet=ALPHA)
         ops(w, 'unit add d "Build d." --bolt x', fleet=ALPHA)
         assert requests(w)[1] == launch(2, "unit/d", "d", kind="boomdrive-alpha/change@1")
+
+    def test_a_start_in_a_drive_that_names_no_unit_kind_is_refused_and_appends_nothing(self):
+        """bolt-teams "A drive whose entry names no unit kind launches no new unit"."""
+        w = given(("x", None, None), work=[unit("c", kind="chore"), unit("a")])
+        with pytest.raises(plan.Refusal, match=r"^crew can't launch unit/a: drive madswan's entry .* names no 'unit_kind'"):
+            start(w, "x", UNKINDED)
+        assert requests(w) == []
+
+    def test_a_drop_in_a_drive_that_names_no_unit_kind_launches_the_dependent_again_as_it_was(self):
+        w = launched("x", work=[unit("a"), unit("b", after=["a"])])
+        ops(w, 'unit drop a "Not needed."', fleet=UNKINDED)
+        assert [(r["Act"], r["Work"], r.get("Of"), r.get("Kind"), r.get("After")) for r in requests(w)[2:]] == [
+            ("drop", "unit/a", "1", None, None), ("drop", "unit/b", "2", None, None), ("launch", "unit/b", None, "change", None)]
+
+    def test_a_chore_added_in_a_drive_that_names_no_unit_kind_is_launched(self):
+        w = launched("x", work=[unit("a")])
+        ops(w, 'chore add c "Tidy c." --bolt x', fleet=UNKINDED)
+        assert [(r["Work"], r["Kind"]) for r in requests(w)[1:]] == [("chore/c", "chore")]
 
     def test_a_dependent_listed_first_is_launched_after_its_after_work(self):
         w = given(("x", None, None), work=[unit("b", after=["a"]), unit("a")])

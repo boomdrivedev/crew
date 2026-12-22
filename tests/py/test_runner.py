@@ -1754,6 +1754,17 @@ class TestBoltLaunch:
         assert asked is None and why.startswith("bolt x is started already, and crew can't tell whether the runner refused its launch")
 
 
+class TestUnkinded:
+    """bolt-teams "A drive whose entry names no unit kind launches no new unit": the refusal's words, from what reach asks."""
+
+    def test_drops_and_launches_that_name_a_kind_pass(self):
+        assert runner.unkinded([("drop", "unit/a", {"Of": "1"}), ("launch", "unit/b", {"Kind": "change"})], "madswan") is None
+
+    def test_a_launch_of_no_kind_is_refused_naming_the_work_the_drive_and_the_key(self):
+        said = runner.unkinded([("launch", "chore/c", {"Kind": "chore"}), ("launch", "unit/a", {"Kind": None})], "madswan")
+        assert said.startswith("crew can't launch unit/a: drive madswan's entry in ~/.config/crew/teams.json names no 'unit_kind'")
+
+
 class TestLandingOf:
     """bolt-teams "A landing's outcome is read from the runner's report" (crew-lands-each-bolt-through-flumes-base-place,
     Decision 6): runner.landing_of reads a bolt's landing from its base place as the runner that took its launch

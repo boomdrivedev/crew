@@ -1626,6 +1626,19 @@ def reach(plan, requests, bolt, label, unit_kind, again=(), priority=None):
     return out
 
 
+def unkinded(asked, label):
+    """Why a plan write whose asked requests (reach's answer) launch work of no kind is refused, or None: only a unit
+    with no launch standing, in a drive (label) whose entry names no unit_kind, is asked for with none, since a chore is
+    always chore and crew guesses no kind (read.1; design Decision 4 of crew-launches-each-unit-as-the-kind-its-drive-
+    entry-names). Names the work, the drive, the key and the file that gives it."""
+    none = [work for act, work, given in asked if act == "launch" and not given.get("Kind")]
+    return none and (
+        f"crew can't launch {', '.join(none)}: drive {label}'s entry in ~/.config/crew/teams.json names no 'unit_kind', "
+        "the kind its units launch as, change or a kind's identity <source>/<name>@<version>: whatever writes that file "
+        "must name it; nothing was written"
+    ) or None
+
+
 def priorities(requests, reads, numbers):
     """The priority requests a start or a move appends (a-bolt-keeps-its-priority-until-it-is-moved, Decisions 3, 5 and
     6), from plain facts (code.7): requests, requests.rec's records; reads, the drive's runners as crew read them
