@@ -44,19 +44,20 @@
         "rust-overlay": "rust-overlay",
         "sluice": "sluice",
         "timber": "timber",
+        "timber-publish": "timber-publish",
         "worktrunk": "worktrunk"
       },
       "locked": {
-        "lastModified": 1797855915,
-        "narHash": "sha256-20Vw1UCgM2gRpv2rDp/XDfMKc1Fi2Dfso3tw9GaJTow=",
+        "lastModified": 1797961515,
+        "narHash": "sha256-N5Eoo5B33QDtm2BPIPD14c/+b+RIVTx4T9fwPVaNMpE=",
         "owner": "boomdrivedev",
         "repo": "boomdrive",
-        "rev": "8d582a2aca3a06be276e28f0901efc72dadf5181",
+        "rev": "8f27edff8cb2932bcb4f229293728ce35d73cd89",
         "type": "github"
       },
       "original": {
         "owner": "boomdrivedev",
-        "ref": "v0.65.6",
+        "ref": "v0.66.3",
         "repo": "boomdrive",
         "type": "github"
       }
@@ -406,16 +407,16 @@
         ]
       },
       "locked": {
-        "lastModified": 1797777698,
-        "narHash": "sha256-F8sOZXdY4dBdkgn8upLaianDguNXV3ILdLdElMtK7hw=",
+        "lastModified": 1797901107,
+        "narHash": "sha256-gLESblnVLKiy4Wn9qt1rXuLmdQpIvaau1ex9wjfAtYU=",
         "owner": "boomdrivedev",
         "repo": "sluice",
-        "rev": "ea25c304f37bac64787bd8a63c30c4ed330ab1f1",
+        "rev": "41d5fe19ef29f738f9f91d45e0b53b9039245998",
         "type": "github"
       },
       "original": {
         "owner": "boomdrivedev",
-        "ref": "v0.138.10",
+        "ref": "v0.139.1",
         "repo": "sluice",
         "type": "github"
       }
@@ -467,6 +468,19 @@
         "ref": "v0.16.0",
         "repo": "timber",
         "type": "github"
+      }
+    },
+    "timber-publish": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797952501,
+        "narHash": "sha256-40ixDh1K1yZRHY+G3tnLgM937p0WHOOSE+C4tnEe5TQ=",
+        "type": "tarball",
+        "url": "https://github.com/boomdrivedev/timber/releases/download/v0.24.4/timber-x86_64-linux.tar.gz"
+      },
+      "original": {
+        "type": "tarball",
+        "url": "https://github.com/boomdrivedev/timber/releases/download/v0.24.4/timber-x86_64-linux.tar.gz"
       }
     },
     "worktrunk": {
