@@ -2685,9 +2685,11 @@ def main_fixes_waiting(requests, reads):
     requests.rec's order, read from the runner that took each (reads, by host; taken, piece_stage): each whose launch
     stands and whose code has delivered with its submission waiting held, and each crew posted a land of on the user's
     send (lands_of) that the runner does not report dropped, so a land the runner or Flume refused, withdrew or could
-    not submit keeps it on its kit's row. Each {kit, repo, name, host, brief, since, carried, head, launch, sent,
-    landing}: kit, the kit its launch's Repo names, and repo, that Repo; host, the runner's that took it, None where crew
-    can't read one; since, when Flume read it waiting, in seconds, or None; carried, when the runner carried that
+    not submit keeps it on its kit's row; and each no land was posted of whose stage runs, which is one of its rows only
+    once a card of the kit offered it (plan.fixes_shown). Each {kit, repo, name, host, brief, since, carried, head,
+    launch, launched, running, sent, landing}: launched, its launch's Date; running, whether Flume holds an agent running
+    in a stage of its place (flume_facts' running), when it has no box; kit, the kit its launch's Repo
+    names, and repo, that Repo; host, the runner's that took it, None where crew can't read one; since, when Flume read it waiting, in seconds, or None; carried, when the runner carried that
     status, or None; head, the head Flume's status names its place at, or None; launch, its launch's number; sent, the
     number of the land that carries the user's send of it (sent_of), None while it waits on that send and once its land
     was stopped, which spends the send; landing, None while its submission waits held and no land of it was stopped,
@@ -2707,11 +2709,14 @@ def main_fixes_waiting(requests, reads):
         if s["stage"] in ("waits", "stalled") and s.get("held"):
             # its submission waits held: a land not yet carried is the send standing; one the runner refused is a stop
             landing = landing if (landing or {}).get("outcome") == "stopped" else None
-        elif landing is None or landing["outcome"] == "dropped":
+        elif (landing or {}).get("outcome") == "dropped":
             continue
         reading = taken(reads, n)[0]
         place = reading["places"].get(n) if reading else None
         f = flume_facts(place["status"], place["place"]) if place and not place.get("why") else None
+        running = bool((f or {}).get("running")) and f["phase"] == "live"
+        if landing is None and not running and not (s["stage"] in ("waits", "stalled") and s.get("held")):
+            continue
         sent = None if (landing or {}).get("outcome") == "stopped" else sent_of(requests, reads, l)
         _, _, kit, name = work.split("/", 3)
         out.append(
@@ -2725,6 +2730,8 @@ def main_fixes_waiting(requests, reads):
                 carried=place["at"] if place else None,
                 head=(f or {}).get("head"),
                 launch=n,
+                launched=l.get("Date"),
+                running=running,
                 sent=number(sent.get("Request")) if sent is not None else None,
                 landing=landing,
             )

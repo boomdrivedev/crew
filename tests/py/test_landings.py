@@ -3460,13 +3460,13 @@ class TestAFixOfMainLeavesItsCardOnlyOnMain:
         reads = TestLandsDue().reads(launched={4: "flume-0.17.0/main-fix-submission-refused"}, done=(5,))
         f, = runner.main_fixes_waiting(requests, reads)
         assert (f["landing"]["outcome"], f["landing"]["words"], f["sent"]) == ("stopped", self.WORDS, None)
-        rows, landing, landed = plan.fix_rows("crew", [f], set(), {})
+        posted = [dict(work=self.FIX, card="req_k1", head=self.HEAD, request="5")]
+        rows, landing, landed = plan.fix_rows("crew", [f], set(), {}, posted)
         assert ([(r["bolt"], r["box"], r["facts"]["stopped"]) for r in rows], landing, landed) == (
             [("main--red", True, (self.HEAD, self.WORDS))], [], {})
-        posted = [dict(work=self.FIX, card="req_k1", head=self.HEAD, request="5")]
         assert runner.lands_due(rows, {self.FIX: ("req_k1", "bf67379")}, requests, reads, posted) == []
         assert runner.lands_due(rows, {self.FIX: ("req_k2", "bf67379")}, requests, reads, posted) == [(self.FIX, 4)]
-        line = plan.main_fix_line("swancloud", "crew", f)
+        line = plan.main_fix_line("swancloud", "crew", f, posted)
         assert line["can"] and line["stopped"] and line["line"].endswith(
             f"; its landing at bf67379 was stopped, nothing of the fix's: {self.WORDS}; it lands again on your send of land/crew")
 
@@ -3557,6 +3557,179 @@ class TestAFixOfMainLeavesItsCardOnlyOnMain:
         assert plan.fix_rows("crew", [f], set(), {}) == ([], [], {})
         assert plan.fix_rows("crew", [f], {"main--red"}, {"main--red": (1, "o/crew's main does not hold d185a87")}) == (
             [], ["main--red"], {})
+
+
+class TestASendOfAFixIsAnsweredByItsOwnLand:
+    """rail-cards "A fix of main's land that did not land comes back on its kit's card", on what was read of a drive on
+    2026-12-23, its names invented: the fix main--a-check-draws-its-fonts of orders, a kit of the drive acme, went back to
+    its builder; the person sent it four times while the builder worked, each land stopped by the runner and each stop
+    followed by a new card with a box; and once the builder had delivered, crew called the person's next send spent, in the
+    words of the stop before it, before the runner had answered that send's land."""
+    NAME = "main--a-check-draws-its-fonts"
+    FIX = "fix/main/orders/a-check-draws-its-fonts"
+    OLD, NEW = "0d1e2f3" + "0" * 33, "4a5b6c7" + "0" * 33
+    FLEET = {"drives": {"acme": dict(FLEET["drives"]["swancloud"])}}
+    WORKING = "its builder is at work on it again, and it comes back here once that delivers"
+    ANSWER = {"status": "answered", "turn": "agent", "version": 3, "answer": {"approved": True}}
+    WAITS = {"status": "open", "turn": "human", "version": 1}
+
+    @staticmethod
+    def stop(n):
+        return f"flume refused {n}: the place's agent is at work"
+
+    def reads(self, head, running=False, answered=(), at="held"):
+        """The runner's report: the fix's place at the fixture named, moved to head, its code stage begun again where
+        running, with the submission still held; each land in answered refused."""
+        from facts import ran
+        reads = ran({1: at}, label="acme", refused={n: self.stop(n) for n in answered})
+        for p in next(iter(reads.values()))["places"][1]["status"]["status"]["places"]:
+            p["head"] = head
+            if running:
+                p.update(delivered=False, waiting_on=None, stages=[dict(p["stages"][0], state="begun", starts=2)])
+        return reads
+
+    def requests(self, *lands):
+        from test_runner import held, rec
+        return held(rec(1, "launch", self.FIX, Repo="o/orders", Kind="fix", Name=self.NAME, Base="main", Hold="submission",
+                        Intent="acme/main/orders", Recipient="acme/ops"), *[rec(n, "land", self.FIX, Of=1) for n in lands])
+
+    def asked(self, n, card, head):
+        return dict(Act="fix.merge", On=[self.FIX], Card=card, Head=head, Request=str(n), Outcome="asked")
+
+    def card(self, card, head, act="card.post", **more):
+        return dict(Act=act, Key="land/orders", By="acme-ops", Card=card, Heads=f"{self.NAME}@{head[:7]}", **more)
+
+    def raised(self, mp, entries, lands, reads, answer=ANSWER, text="%rec: Bolt\n\n%rec: Unit\n\n", rows=None):
+        """One raise of the kit's card: (acts, the cards it closed, posted or changed as (act, words, heads))."""
+        acts = LandActs(rows or {}, entries, answers=dict(ANEW, get_request=(answer, None)))
+        requests = self.requests(*lands)
+        acts.requests = TestTheRaisePostsTheLands().write(requests).files["requests.rec"]
+        mp.setattr(crew, "this_host", lambda: "mac-studio")
+        mp.setenv("CREW_AGENT", "acme-ops")
+        mp.setattr(plan, "runner_facts", lambda fleet, label: (requests, reads))
+        mp.setattr(plan, "plan_of", lambda fleet, label: plan.Plan(text))
+        plan.raise_landings(self.FLEET, "acme", "orders", acts)
+        return acts, [(e["Act"], e.get("Outcome") or e.get("Reason"), e.get("Heads")) for e in acts.emitted
+                      if e["Act"] in ("card.post", "card.update", "card.close")]
+
+    def line(self, requests, reads, entries):
+        f, = plan.fixes_shown(runner_of().main_fixes_waiting(requests, reads), entries)
+        return plan.main_fix_line("acme", "orders", f, plan.lands_posted(entries))
+
+    def test_a_stop_while_its_builder_works_closes_the_card_and_posts_none_until_the_stage_delivers(self, monkeypatch):
+        """Requests 2365 to 2370: one card, and no second one until the stage delivers."""
+        entries = [self.asked(2365, "req_1", self.OLD), self.card("req_1", self.OLD)]
+        # the land not answered yet: the card is left
+        acts, got = self.raised(monkeypatch, entries, [2365], self.reads(self.OLD, running=True))
+        assert got == [] and getattr(acts, "posts", []) == []
+        # the runner stopped it, the builder at work: the card closes saying both, and no card follows
+        working = self.reads(self.OLD, running=True, answered=[2365])
+        acts, got = self.raised(monkeypatch, entries, [2365], working)
+        (act, said, heads), = got
+        assert (act, heads) == ("card.close", None) and getattr(acts, "posts", []) == []
+        assert said.startswith(f"{self.NAME}'s landing at 0d1e2f3 was stopped, nothing of the fix's: {self.stop(2365)}; your "
+                               f"send of it is spent. Held: {self.NAME}, {self.WORKING}")
+        # each raise after it posts none while the stage runs, and the rail's line offers no send
+        closed = entries + [dict(Act="card.close", Key="land/orders", By="acme-ops", Card="req_1", State="closed")]
+        assert self.raised(monkeypatch, closed, [2365], working)[1] == []
+        line = self.line(self.requests(2365), working, closed)
+        assert (line["can"], line["working"]) == (False, True) and line["line"].endswith("; " + self.WORKING)
+        # delivered at its new head: one card, with its box, naming the stop at the head that was sent
+        done = self.reads(self.NEW, answered=[2365])
+        acts, got = self.raised(monkeypatch, closed, [2365], done)
+        assert [(a, h) for a, _, h in got] == [("card.post", f"{self.NAME}@4a5b6c7")]
+        assert "Its last landing at 0d1e2f3 was stopped" in [a for t, a in acts.calls if t == "post_request"][-1]["summary"]
+        line = self.line(self.requests(2365), done, closed)
+        assert line["can"] and "its landing at 0d1e2f3 was stopped" in line["line"] and "4a5b6c7" not in line["line"]
+
+    def test_a_card_that_waits_is_withdrawn_while_its_builder_works(self, monkeypatch):
+        """Sent before or never, the fix alone on a waiting card: withdrawn, and no card posted."""
+        for lands, before in (([2365], [self.asked(2365, "req_0", self.OLD)]), ([], [])):
+            entries = before + [self.card("req_1", self.OLD)]
+            reads = self.reads(self.OLD, running=True, answered=lands)
+            acts, got = self.raised(monkeypatch, entries, lands, reads, answer=self.WAITS)
+            assert [a for a, _, _ in got] == ["card.close"] and "cancel_request" in [t for t, _ in acts.calls]
+            line = self.line(self.requests(*lands), reads, entries)
+            assert not line["can"] and line["line"].endswith("; " + self.WORKING)
+
+    def test_a_fix_at_its_first_delivery_is_no_row(self):
+        fixes = runner_of().main_fixes_waiting(self.requests(), self.reads(self.OLD, running=True))
+        assert plan.fixes_shown(fixes, []) == []
+        old = dict(self.card("req_1", self.OLD), At="2020-01-01T00:00:00Z")  # a fix of that name, launched before this one
+        assert plan.fixes_shown([dict(fixes[0], launched="2026-12-23T00:00:00Z")], [old]) == []
+
+    def test_a_working_fix_is_a_row_with_no_box_beside_one_that_has_one(self):
+        f, = runner_of().main_fixes_waiting(self.requests(2365), self.reads(self.OLD, running=True, answered=[2365]))
+        (row,), landing, _ = plan.fix_rows("orders", [f], set(), {}, plan.lands_posted([self.asked(2365, "req_0", self.OLD)]))
+        assert (row["box"], row["why"], landing) == (False, self.WORKING, [])
+        other = dict(bolt="main--b", work="fix/main/orders/b", box=True, facts=dict(bolt="main--b", kit="orders", fix=True, head=self.NEW, brief="b"))
+        card = {"status": "waiting", "heads": [(self.NAME, "0d1e2f3", False), ("main--b", "4a5b6c7", False)]}
+        step = plan.landings_step([row, other], card, None, {self.NAME, "main--b"})
+        assert step[0] == "change" and f"{self.NAME}: {self.WORKING}" in step[1]
+        built = cards.landings_card(dict(kit="orders", rows=[other["facts"]], held=[dict(bolt=self.NAME, why=self.WORKING)], ops="acme-ops"))
+        assert self.WORKING in str(built)
+
+    def test_an_answered_card_stays_until_the_runner_answers_its_own_land(self, monkeypatch):
+        """Request 2382, sent at 16:50:56 and answered at 16:52:56, after 2371's stop at the older head."""
+        entries = [self.asked(2371, "req_1", self.OLD), self.card("req_1", self.OLD),
+                   dict(Act="card.close", Key="land/orders", By="acme-ops", Card="req_1", State="closed"), self.card("req_2", self.NEW)]
+        reads = self.reads(self.NEW, answered=[2371])
+        # the raise that posts the send's land, its rows still holding the stop before
+        acts, got = self.raised(monkeypatch, entries, [2371], reads)
+        assert [(a, on, f["Card"], f["Head"]) for _, a, on, f, _ in acts.posts] == [("fix.merge", [self.FIX], "req_2", self.NEW)]
+        assert got == []
+        # the land asked and not answered, though the report was read before it was posted
+        after = entries + [self.asked(2382, "req_2", self.NEW)]
+        for lands in ([2371, 2382], [2371]):
+            acts, got = self.raised(monkeypatch, after, lands, reads)
+            assert got == []
+        # the runner refuses it: that stop spends the send, and one card follows
+        acts, got = self.raised(monkeypatch, after, [2371, 2382], self.reads(self.NEW, answered=[2371, 2382]))
+        assert [(a, h) for a, _, h in got] == [("card.close", None), ("card.post", f"{self.NAME}@4a5b6c7")]
+        assert f"landing at 4a5b6c7 was stopped, nothing of the fix's: {self.stop(2382)}" in got[0][1]
+
+    def test_a_new_send_under_a_hold_stands(self, monkeypatch):
+        """No land is posted while the hold stands, and the stop before spends nothing of the new send."""
+        entries = [self.asked(2371, "req_1", self.OLD), self.card("req_2", self.NEW)]
+        hold = "%rec: Bolt\n\n%rec: Unit\n\n%rec: Hold\n\nWhy: Cutover\n"
+        acts, got = self.raised(monkeypatch, entries, [2371], self.reads(self.NEW, answered=[2371]), text=hold)
+        assert got == [] and getattr(acts, "posts", []) == []
+
+    def test_a_stop_whose_land_the_record_lacks_spends_the_send_and_names_no_head(self, monkeypatch):
+        acts, got = self.raised(monkeypatch, [self.card("req_2", self.NEW)], [2371], self.reads(self.NEW, answered=[2371]))
+        assert [(a, h) for a, _, h in got] == [("card.close", None), ("card.post", f"{self.NAME}@4a5b6c7")]
+        assert got[0][1].startswith(f"{self.NAME}'s landing was stopped, nothing of the fix's")
+
+    def test_a_refusal_at_submit_has_its_box_once_delivered(self):
+        """Flume says held false and the code delivered: the box never hangs on the submission waiting held."""
+        from facts import ran
+        f, = runner_of().main_fixes_waiting(self.requests(5), ran({1: "flume-0.17.0/main-fix-submission-refused"}, label="acme", done=(5,)))
+        (row,), _, _ = plan.fix_rows("orders", [f], set(), {}, plan.lands_posted([self.asked(5, "req_1", f["head"])]))
+        assert (f["running"], row["box"], row["facts"]["stopped"][0]) == (False, True, f["head"])
+
+    def test_the_rails_read_raises_a_card_that_offers_a_working_fix_and_none_for_another_sends_stop(self):
+        def named(entries, working, answered):
+            fix = dict(fix=self.NAME, host="deneb", can=not working, send="land/orders", stopped=True, working=working, request=2371)
+            read = {"logs": {"acme": entries},
+                    "cards": [dict(label="acme", host="mac-studio", by="acme-ops", key="land/orders", card="req_2",
+                                   answered={"heads": f"{self.NAME}@4a5b6c7"} if answered else None)],
+                    "rows": [dict(label="acme", group="land", key="land/orders", bolts=[], lands={}, fixes=[fix])]}
+            return [names for _, names in plan.landings_unoffered(read, "acme", "mac-studio", ("orders",))]
+        shown = [self.asked(2371, "req_1", self.OLD), self.card("req_2", self.NEW)]
+        assert named(shown, True, False) == named(shown, True, True) == [[self.NAME]]
+        assert named(shown, False, True) == []
+        assert named([self.asked(2371, "req_2", self.NEW), shown[1]], False, True) == [[self.NAME]]
+
+    def test_a_send_a_closed_card_keeps_is_spent_by_its_own_stops_alone(self):
+        posted = plan.lands_posted([self.asked(1, "req_1", self.OLD), self.asked(2, "req_2", self.NEW), self.asked(3, "req_3", self.NEW)])
+        head, spent = plan.fix_stop(posted, "orders", self.NAME[len("main--"):], 2)
+        assert head == self.NEW and [plan.fix_spends(spent, c) for c in ("req_1", "req_2", "req_3")] == [True, True, False]
+        assert plan.fix_stop(posted, "orders", "another", 2) == ("", None) and plan.fix_spends(None, "req_3")
+
+
+def runner_of():
+    import runner
+    return runner
 
 
 def test_a_send_is_spent_for_good_once_a_land_it_posted_was_stopped():

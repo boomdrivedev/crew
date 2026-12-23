@@ -1110,21 +1110,7 @@ def landing_card(f):
         if f.get("told")
         else []
     )
-    shown = (
-        landed
-        + [lands]
-        + (
-            [
-                markdown(
-                    f"Held on {f['kit']}'s main, with no box",
-                    f"held-{f['kit']}.md",
-                    "\n\n".join(f"**{h['bolt']}**: {h['why']}" for h in held),
-                )
-            ]
-            if held
-            else []
-        )
-    )
+    shown = landed + [lands] + held_shown(f["kit"], held)
     room = ARTIFACTS - len(shown) - len(read) - len(pulled)  # the face's lists, the reading and the pull request kept
     return built(
         f.get("key") or f"land/{f['bolt']}",
@@ -1160,6 +1146,19 @@ def fix_said(f):
     )
 
 
+def held_shown(kit, held):
+    """The rows held with no box beside a landings card's one row, each with why, as its one artifact; [] for none."""
+    if not held:
+        return []
+    return [
+        markdown(
+            f"Held on {kit}'s main, with no box",
+            f"held-{kit}.md",
+            "\n\n".join(f"**{h['bolt']}**: {h['why']}" for h in held),
+        )
+    ]
+
+
 def fix_card(f):
     """A kit's landings card whose one row is a fix of main (landings_card's approve form; Decision 5): an approval of
     risk high, the fix's words on its face, its send the word to land it."""
@@ -1168,7 +1167,7 @@ def fix_card(f):
     background = "A note on this card goes to main-level ops; it holds nothing of the fix."
     shown = [
         text_list(f"What lands: fix {f['bolt']}", f"land-{f['bolt']}.txt", [f"{f['bolt']}: {f.get('brief') or ''}"])
-    ]
+    ] + held_shown(f["kit"], held)
     return built(
         f.get("key") or f"land/{f['kit']}",
         f"Land the fix {f['bolt']} on {f['kit']}'s main",
@@ -1413,9 +1412,9 @@ def stopped_said(r):
     if not r.get("stopped"):
         return ""
     head, words = r["stopped"]
-    if r.get("fix"):  # a fix of main's land, posted on a send alone (state.3)
+    if r.get("fix"):  # a fix of main's land, posted on a send alone (state.3); its head "" where crew can't tell it
         return (
-            f"Its last landing at {head[:7]} was stopped, nothing of the fix's: {words.rstrip('.')}. "
+            f"Its last landing{f' at {head[:7]}' if head else ''} was stopped, nothing of the fix's: {words.rstrip('.')}. "
             "Your send of it is spent: ticked again, it lands on this send."
         )
     if (
