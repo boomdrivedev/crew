@@ -2092,7 +2092,7 @@ While a step of the user's that a deploy waits on is open, the deploy SHALL have
 - **THEN** it is withdrawn, naming the step's card; were the step done, it would be followed by the hold-to-approve
 
 ### Requirement: A fix of main's land that did not land comes back on its kit's card
-A fix of main whose land crew posted SHALL stay on its kit's landings card until GitHub's main holds the commit Flume reports it landed at, or the runner reports it dropped. In flight, it SHALL hold the answered card open with no row. A land the runner or Flume stopped, a refusal at submit among them, SHALL give it its row back with its box in their words, its send spent; one Flume's verdict refused SHALL be held with no box.
+A fix of main whose land crew posted SHALL stay on its kit's landings card until GitHub's main holds the commit Flume reports it landed at, or the runner reports it dropped. In flight, it SHALL hold the answered card open with no row. A land the runner or Flume stopped, a refusal at submit among them, SHALL give it its row back with its box in their words, at the head sent, spending only that land's send, but no box while a stage of its place runs. One Flume's verdict refused SHALL have none.
 
 #### Scenario: Sluice refuses the fix's land at submit
 - **WHEN** the user sent `land/crew` with `main--red` ticked at `bf67379`, crew posted its land, the runner answered it done, and Flume's status of the fix's place carries the merge queue's refusal at submit, `the merge queue refused the submission: sluice submit: GitHub's allowance of calls for app 5719968 is spent until 15:56`
@@ -2101,6 +2101,19 @@ A fix of main whose land crew posted SHALL stay on its kit's landings card until
 #### Scenario: The rail's read raises the card after the stop
 - **WHEN** the user's send on `land/crew` ticked `main--red`, its land was stopped, and no act of crew's has raised the card since
 - **THEN** the rail's next read names `main--red` as a row the card does not offer as it stands, and raises the card, which closes naming the stop; while the land is in flight, the read raises nothing for it
+
+#### Scenario: Its builder at work on it again
+- **WHEN** `main--red`'s land was stopped at `bf67379`, or `land/crew` showed it with no land posted, and Flume's status has a stage of its place running
+- **THEN** a sent card is closed naming the stop, a waiting one with no other box is withdrawn, and no card is posted for `main--red` alone; beside a row with a box it is held on the card, saying `its builder is at work on it again, and it comes back here once that delivers`
+- **AND** the rail's read raises a card still offering it, and once no stage runs it has its box at the head Flume names, whether its submission waits held or sluice refused it at submit
+
+#### Scenario: A new send before the runner answers it
+- **WHEN** `main--red`'s land on `req_k1`'s send was stopped at `bf67379`, the user sent `req_k2` with it ticked at `def5678`, and the runner has not answered the land that send posted, or a hold stands and none is posted
+- **THEN** `req_k2` is left as it is and no card is posted; once the runner stops that land, `req_k2` is closed naming the stop at `def5678`
+
+#### Scenario: A stop whose land the record lacks
+- **WHEN** the runner's report has `main--red`'s land stopped and the run record holds no post of that land
+- **THEN** the answered card's send is spent, and the stop is said with no head
 
 #### Scenario: Asked again on a new send
 - **WHEN** `main--red`'s land on `req_k1`'s send was stopped at `bf67379`, and the user sends the card that follows with `main--red` ticked
