@@ -1,6 +1,6 @@
 # crew
 
-New to crew? Start with the Boomdrive family's [quick start](https://boomdrivedev.github.io/boomdrive/start/), on an Apple silicon Mac or a NixOS machine. On a Mac its one line has your coding agent follow crew's setup skill, `setting-up-crew`, which installs Nix, writes your Mac's own flake from crew's template, sets up a drive and starts its agents, which build a change you ask for and land it on your repository's main branch; the same skill keeps that flake after. The rest of this page is crew's reference.
+New to crew? Start with the Boomdrive family's [quick start](https://boomdrive.dev/start/), on an Apple silicon Mac or a NixOS machine. On a Mac its one line has your coding agent follow crew's setup skill, `setting-up-crew`, which installs Nix, writes your Mac's own flake from crew's template, sets up a drive and starts its agents, which build a change you ask for and land it on your repository's main branch; the same skill keeps that flake after. The rest of this page is crew's reference.
 
 Each drive's plan of bolts, its main level of Claude agents in herdr, and its bolts' work as Flume runs it.
 
