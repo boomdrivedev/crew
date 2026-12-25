@@ -2446,15 +2446,28 @@ def crew_argv(fleet, host, *args):
     return ["env", f"CREW_AGENT={who}", f"CREW_LABEL={label}", f"CREW_SESSION={session}", "bash", crew_command(), *args]
 
 
+def own_kit(drive, kit):
+    """A kit's name as one drive means it, for a read of what a host keeps (kits_kept): a name alone that exactly one
+    repository of the drive's own `repos` has is that repository's address, <owner>/<name>, whatever other drives of the
+    host keep by it. An address, and a name that none or several of them have, stay as they are, for kit_kept to answer
+    or refuse (read.1). Never for a write of the plan (plan.main_kit), whose short name a runner that keeps two
+    repositories by it would refuse."""
+    if "/" in kit:
+        return kit
+    own = {r for r in drive.get("repos") or [] if r.split("/")[-1] == kit}
+    return own.pop() if len(own) == 1 else kit
+
+
 def kits_on(fleet, label, host, fetch=False):
     """The main checkouts on a host of a drive's kits, the repositories its plan and its landings name
-    (plan.kits_read), each as the host keeps it (kit_kept), each once, a kit the host keeps no checkout of left
+    (plan.kits_read), each as the drive means it (own_kit) and the host keeps it (kit_kept), each once, a kit the host keeps no checkout of left
     out: the kit folders its main level reaches on its host (the user's ruling of 2026-11-01). Read from the drive's
     branch as crew's cache holds it, with no fetch (plan.12), as a standing agent's due restart reads it at each stop,
     or fetched first with fetch, as a role's start reads it."""
     import plan  # plan imports this module
 
-    return [k["main"] for k in kits_kept(fleet, host, plan.kits_read(fleet, label, fetch))]
+    p = drive_of(fleet, label)
+    return [k["main"] for k in kits_kept(fleet, host, [own_kit(p, k) for k in plan.kits_read(fleet, label, fetch)])]
 
 
 def kits_kept(fleet, host, kits):
@@ -2709,9 +2722,10 @@ def main_tokens(fleet, p, role, self_name):
 
     label, host, cmd = p["label"], this_host(), crew_command()
     # The drive's kits, the repositories its plan and its landings name, as crew's cache holds its branch (plan.12),
-    # and those its main level's host keeps a checkout of (Decision 3 of the-team-machinery-leaves).
+    # and those its main level's host keeps a checkout of (Decision 3 of the-team-machinery-leaves), a name alone the
+    # drive's own repository's (own_kit).
     named = plan.kits_read(fleet, label, False)
-    kept = kits_kept(fleet, p["machine"], named)
+    kept = kits_kept(fleet, p["machine"], [own_kit(p, k) for k in named])
     names = {
         "design": f"{label}-design",
         "planner": f"{label}-planner",

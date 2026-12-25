@@ -12,11 +12,12 @@ import re
 
 import pytest
 
+import crew
 import plan
 import record
 import runner
 
-from facts import FLUME, flume_plan, plan_text
+from facts import HOSTS, STANDING, FLUME, flume_plan, plan_text
 
 
 def landing(repo, refused=None, act="bolt.land"):
@@ -367,6 +368,59 @@ class TestBeforeARunnerTookIt:
         assert crew.kits_on(self.FLEET, "madswan", "deneb") == ["/d/madswan/crew/main", "/d/agentplot/flume/main"]
         assert crew.kits_on(self.FLEET, "madswan", "deneb", fetch=True) == ["/d/madswan/crew/main", "/d/agentplot/flume/main"]
         assert asked == [("madswan", False), ("madswan", True)]
+
+
+class TestANameSeveralDrivesShare:
+    """drive-state, A name that repositories of several drives share (crew.own_kit): each drive's short name is its own
+    repository in the reads of its main level, crew.kits_on, crew.main_tokens and plan.land_named. A name its `repos`
+    do not settle is refused as before, and so is one that a write of the plan goes through (plan.main_kit)."""
+    OWNERS = {"agentplot": "agentplot", "madswan": "afterthought", "boomdrive": "boomdrivedev"}
+    BOTH = ("^the teams file's drives on deneb keep {} and {} by the name blueprints, so crew can't tell which is meant$")
+
+    def fleet(self, **repos):
+        """Three drives on deneb, each listing its own blueprints, or the repositories given for its label."""
+        def one(label, owner):
+            return dict(drive("deneb", f"/d/{label}", *repos.get(label, [f"{owner}/blueprints"])), label=label,
+                        blueprints=[f"{owner}/plans"], checkout=f"/d/{label}/plans/main", session=label, state=f"{owner}/crew-state",
+                        accounts={r: "a" for r in STANDING}, runs=STANDING, sessions={r: label for r in STANDING},
+                        review={"after_changes": 5, "after_hours": 4}, roles={})
+        return dict(FLEET, drives={l: one(l, o) for l, o in self.OWNERS.items()}, hosts={"deneb": HOSTS["deneb"]})
+
+    def reads(self, monkeypatch, fleet, label, kits):
+        """What each of the three callers reads of a drive whose plan and landings name kits, each a call."""
+        monkeypatch.setattr(plan, "kits_read", lambda fleet, label, fresh=True: kits)
+        monkeypatch.setattr(plan, "boom_kits_read", lambda fleet, label, kept: [(k["name"], {}) for k in kept])  # read no git
+        monkeypatch.setattr(crew, "this_host", lambda: "deneb")
+        return {"kits_on": lambda: crew.kits_on(fleet, label, "deneb"),
+                "main_tokens": lambda: {r: crew.main_tokens(fleet, crew.drive_of(fleet, label), r, "")["KIT_CHECKOUTS"]
+                                        for r in crew.MAIN_ROLES},
+                "land_named": lambda: plan.land_named(fleet, label, kits) - {f"{o}/plans" for o in self.OWNERS.values()}}
+
+    # the name alone, as a landing holds it, and beside the full address the plan holds: the repository once either way
+    @pytest.mark.parametrize("full", [False, True])
+    @pytest.mark.parametrize("label", OWNERS)
+    def test_each_drives_short_name_is_its_own_repository_once(self, monkeypatch, label, full):
+        repo = f"{self.OWNERS[label]}/blueprints"
+        read = self.reads(monkeypatch, self.fleet(), label, ([repo] if full else []) + ["blueprints"])
+        assert read["kits_on"]() == [f"/d/{label}/blueprints/main"]
+        assert read["main_tokens"]() == dict.fromkeys(
+            crew.MAIN_ROLES, f"`/d/{label}/blueprints/main` (its folder `/d/{label}/blueprints`)")
+        assert read["land_named"]() == {repo}
+
+    @pytest.mark.parametrize("caller", ["kits_on", "main_tokens", "land_named"])
+    @pytest.mark.parametrize("repos, both", [
+        ({"madswan": ["afterthought/crew"]}, ("agentplot/blueprints", "boomdrivedev/blueprints")),
+        ({"madswan": ["afterthought/blueprints", "x/blueprints"], "agentplot": [], "boomdrive": []},
+         ("afterthought/blueprints", "x/blueprints"))], ids=["lists none", "lists two"])
+    def test_a_name_the_drives_repos_do_not_settle_is_refused_naming_both(self, monkeypatch, caller, repos, both):
+        read = self.reads(monkeypatch, self.fleet(**repos), "madswan", ["blueprints"])
+        with pytest.raises(plan.Refusal, match=self.BOTH.format(*both)):
+            read[caller]()
+
+    def test_a_write_of_the_plan_by_the_shared_name_is_refused_though_the_drive_lists_one(self):
+        """A short name main_kit took would enter the plan, and the runner would start none of its work."""
+        with pytest.raises(plan.Refusal, match=self.BOTH.format("agentplot/blueprints", "afterthought/blueprints")):
+            plan.main_kit(self.fleet(boomdrive=[]), "madswan", "blueprints")
 
 
 class TestInTheRunnersCopy:
