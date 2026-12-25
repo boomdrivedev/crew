@@ -9436,11 +9436,12 @@ def role_open(fleet, a):
 def land_named(fleet, label, kits):
     """The repositories a role's work may land in (runner.role_launch), as owner/name: every drive's blueprints
     repositories, which the teams file names, and the drive's kits (kits, drive_kits), a kit its plan names by
-    its name alone as the drive's main-level host keeps it (crew.kits_kept), where the role's work is launched. Not
+    its name alone as the drive means it (crew.own_kit) and its main-level host keeps it (crew.kits_kept), where the role's work is launched. Not
     a state repository, whose branches crew's own commands alone write (state.1)."""
     named = {b for p in fleet["drives"].values() for b in p["blueprints"]}
-    host = crew.drive_of(fleet, label)["machine"]
-    named |= {k["repo"] for k in crew.kits_kept(fleet, host, [k for k in kits if "/" not in k])}
+    p = crew.drive_of(fleet, label)
+    kits = [crew.own_kit(p, k) for k in kits]
+    named |= {k["repo"] for k in crew.kits_kept(fleet, p["machine"], [k for k in kits if "/" not in k])}
     return named | {k for k in kits if "/" in k}
 
 

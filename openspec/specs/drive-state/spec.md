@@ -371,6 +371,10 @@ Nothing SHALL be asked of a runner for that work, and no file but the teams file
 - **WHEN** madswan's plan names crew and sluice, deneb keeps both and a role of madswan's main level starts there
 - **THEN** it may reach deneb's checkouts of crew and sluice, and a kit its plan names that deneb keeps none of is left out
 
+#### Scenario: A name that repositories of several drives share
+- **WHEN** a landing of madswan's names `blueprints` alone, madswan's `repos` list `afterthought/blueprints` and no other repository of that name, and agentplot's, on deneb too, list `agentplot/blueprints`
+- **THEN** madswan's main level reaches deneb's checkout of `afterthought/blueprints` by it, and no role's start is refused for the shared name
+
 ### Requirement: What comes before a runner takes a kit's work is done in the main-level host's checkout of it
 What comes before a runner takes a kit's work SHALL be done in the checkout the drive's main-level host keeps of the kit, found by the kit's forge address or, for a kit the plan names by its name alone, by that name.
 
