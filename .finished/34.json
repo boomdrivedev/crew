@@ -1,0 +1,25 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 34,
+  "branch": "main",
+  "head": "5d6783f8e504a2b250d0b83679e5e22af078906c",
+  "from": {
+    "agent": "fix/main--a-deploy-card-crew-lost-is-closed",
+    "worktree": "pull/379",
+    "head": "fix/main--a-deploy-card-crew-lost-is-closed"
+  },
+  "submitted": "2026-12-09T19:33:32Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "landed_as": "96501b7cd2f64bff68948782083ea8f548d719bf",
+  "subject": "fix/main--a-deploy-card-crew-lost-is-closed",
+  "beside": true,
+  "covered_by": {
+    "at": "ec0cb3da97f20d576b004c671c09f31a5f776ffd",
+    "result": "passed",
+    "ran": 3,
+    "replayed": 0
+  }
+}

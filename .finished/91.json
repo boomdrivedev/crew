@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 91,
+  "branch": "main",
+  "head": "984860acf25118c51df602122509ba2d3b5ae408",
+  "from": {
+    "agent": "bolt/crew-launches-its-places-through-flume",
+    "worktree": "pull/414",
+    "head": "bolt/crew-launches-its-places-through-flume"
+  },
+  "submitted": "2026-12-19T00:01:42Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "f8ef7912a6e585fede40c0cb7aa1dad6a9ae3687",
+    "on": "914d8702d213bfba2094b1700dea482b90aa9cec",
+    "submissions": [
+      91
+    ]
+  },
+  "result": "passed",
+  "landed_as": "d6faee78f6594144ad49187b4cef5c00fe1d146e",
+  "subject": "bolt/crew-launches-its-places-through-flume",
+  "under_test_ms": 27000,
+  "span": "00-7e44828a0f436154daffbd8746fde7b8-a3b60ed26446d4db-01"
+}

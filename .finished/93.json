@@ -1,0 +1,34 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 93,
+  "branch": "main",
+  "head": "6dfe0aff3166368cc49e6833d4292ef64cbfa80b",
+  "from": {
+    "agent": "fix/main--crews-flake-takes-boomdrive-v0-65-1",
+    "worktree": "pull/415",
+    "head": "fix/main--crews-flake-takes-boomdrive-v0-65-1"
+  },
+  "submitted": "2026-12-19T00:18:19Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "withdrawn",
+  "conflict": {
+    "paths": [
+      "flake.nix",
+      "nix/modules/host-activate.sh",
+      "nix/tests/runner-file.nix"
+    ],
+    "with": []
+  },
+  "withdrawn": {
+    "by": "resubmission",
+    "at": "2026-12-19T01:16:36Z"
+  },
+  "subject": "fix/main--crews-flake-takes-boomdrive-v0-65-1",
+  "span": "00-7a05c13c65ea09897500e9a779ff7bc7-59cdd5c480f5ac6d-01",
+  "sent_back": {
+    "name": "conflicting",
+    "at": "2026-12-19T00:18:23Z"
+  }
+}

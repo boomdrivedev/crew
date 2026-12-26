@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 112,
+  "branch": "main",
+  "head": "f49e64e1be88eef9c403f857369cd63bba4afdf7",
+  "from": {
+    "agent": "fix/main--a-short-name-is-the-drives-own-repository",
+    "worktree": "pull/428",
+    "head": "fix/main--a-short-name-is-the-drives-own-repository"
+  },
+  "submitted": "2026-12-25T16:50:29Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "682b80a9bf8ce5ffc5b54d4c1e62f427b900a8d5",
+    "on": "6c79157636f423d2b46e2ac9008a157ea58a40d5",
+    "submissions": [
+      112
+    ]
+  },
+  "result": "passed",
+  "landed_as": "3f07dcafcea23c67017556e1f11ad9783f57393d",
+  "subject": "fix/main--a-short-name-is-the-drives-own-repository",
+  "under_test_ms": 287000,
+  "span": "00-6969badb70c016e2868b37f64ef13719-ee8c734fec6ebff8-01"
+}

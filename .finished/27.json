@@ -1,0 +1,27 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 27,
+  "branch": "main",
+  "head": "bdcb4e36a107550f79f76474cd4b575d53329686",
+  "from": {
+    "agent": "bolt/crews-flake-pins-boomdrive-v0-52-1",
+    "worktree": "pull/372",
+    "head": "bolt/crews-flake-pins-boomdrive-v0-52-1"
+  },
+  "submitted": "2026-12-08T03:33:54Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "c926979c7e90bb7b906672f3355cafa3142b2ec2",
+    "on": "788f175b791c963fd6a851db6fa5cdc2e50f29e6",
+    "submissions": [
+      27
+    ]
+  },
+  "result": "passed",
+  "landed_as": "a33dd89b5af96da6ac62b070c9d7213aa3336acc",
+  "subject": "bolt/crews-flake-pins-boomdrive-v0-52-1",
+  "under_test_ms": 30000
+}

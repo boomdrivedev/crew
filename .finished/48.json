@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 48,
+  "branch": "main",
+  "head": "285cc2315622dd6eb0e48f15934d8a2b6415679b",
+  "from": {
+    "agent": "bolt/the-mac-setup-says-each-step-plainly",
+    "worktree": "pull/387",
+    "head": "bolt/the-mac-setup-says-each-step-plainly"
+  },
+  "submitted": "2026-12-11T21:58:55Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "3f04a66f8017991fea56ca90aadf65d2a4c19001",
+    "on": "f80e91fc0cab4a7b002c09b078ab82c4c0477ed0",
+    "submissions": [
+      48
+    ]
+  },
+  "result": "passed",
+  "landed_as": "5c3f9eecb3e8ad04a03a88eaa2a291fce3d4ce93",
+  "subject": "bolt/the-mac-setup-says-each-step-plainly",
+  "under_test_ms": 43000,
+  "span": "00-e205af71f6e1fd6dcf515ac8caaf2f07-e8ffe6ba4c836dc5-01"
+}

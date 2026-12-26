@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 110,
+  "branch": "main",
+  "head": "89419628d84200abced467a47f8eb266a8e9410f",
+  "from": {
+    "agent": "fix/main--a-landings-card-tells-the-truth-about-a-send",
+    "worktree": "pull/426",
+    "head": "fix/main--a-landings-card-tells-the-truth-about-a-send"
+  },
+  "submitted": "2026-12-23T20:40:01Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "c5f2881e4e73535f55ab959846cbacea22b8f3ad",
+    "on": "3b633ee30e26d9a8b274afd810f263aa2ffa59b5",
+    "submissions": [
+      110
+    ]
+  },
+  "result": "passed",
+  "landed_as": "2268edffa367a76e82375621817651316c864fbc",
+  "subject": "fix/main--a-landings-card-tells-the-truth-about-a-send",
+  "under_test_ms": 184000,
+  "span": "00-452b133cecac6f8fe47d694845014ccf-e53c1e4c4f93cc79-01"
+}

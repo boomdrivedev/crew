@@ -1,0 +1,26 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 50,
+  "branch": "main",
+  "head": "f7eadf8d6de3aedb7c3777664be2044111836030",
+  "from": {
+    "agent": "boomdrive-design",
+    "worktree": "pull/389",
+    "head": "design/crews-source-on-every-host"
+  },
+  "submitted": "2026-12-11T22:08:42Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "landed_as": "7396d701f2a8ae32a4927818c7b9f38f20fa2d7b",
+  "subject": "design/crews-source-on-every-host",
+  "beside": true,
+  "covered_by": {
+    "at": "041a15fad7029e08f3f047bc455089e55345ea0c",
+    "result": "passed",
+    "ran": 3,
+    "replayed": 0
+  },
+  "span": "00-a71a643c1554ad21e1859bc734a9b07d-89809c8eab5274b6-01"
+}

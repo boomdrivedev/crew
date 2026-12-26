@@ -1,0 +1,26 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 111,
+  "branch": "main",
+  "head": "e38d772044b27943cc91b0152bd46bc78a792d20",
+  "from": {
+    "agent": "fix/main--the-readmes-quick-start-link-goes-to-boomdrive-dev",
+    "worktree": "pull/427",
+    "head": "fix/main--the-readmes-quick-start-link-goes-to-boomdrive-dev"
+  },
+  "submitted": "2026-12-25T16:16:11Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "landed_as": "6c79157636f423d2b46e2ac9008a157ea58a40d5",
+  "subject": "fix/main--the-readmes-quick-start-link-goes-to-boomdrive-dev",
+  "beside": true,
+  "covered_by": {
+    "at": "2268edffa367a76e82375621817651316c864fbc",
+    "result": "passed",
+    "ran": 1,
+    "replayed": 11
+  },
+  "span": "00-c5740c84be57f1c5daf42fe68a41d1c8-c800929b27bf1b3b-01"
+}

@@ -1,0 +1,25 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 15,
+  "branch": "main",
+  "head": "c040c008277766fb8f994ab13741f93ea4ea2844",
+  "from": {
+    "agent": "boomdrive-design",
+    "worktree": "pull/360",
+    "head": "design/0072-proposed"
+  },
+  "submitted": "2026-12-05T01:56:34Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "landed_as": "849235d1e62ed610e677fac50a3310b389a1947c",
+  "subject": "design/0072-proposed",
+  "beside": true,
+  "covered_by": {
+    "at": "60d09f1b960fc9df871fd00f04a21266ef4c85e9",
+    "result": "passed",
+    "ran": 0,
+    "replayed": 3
+  }
+}

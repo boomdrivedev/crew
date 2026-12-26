@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 103,
+  "branch": "main",
+  "head": "e1d44407d32c924863d657dd551f8494ad9f75e8",
+  "from": {
+    "agent": "bolt/crew-launches-each-unit-as-its-drives-kind",
+    "worktree": "pull/422",
+    "head": "bolt/crew-launches-each-unit-as-its-drives-kind"
+  },
+  "submitted": "2026-12-22T05:33:08Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "d7aaaa6683e24721b814da0766920944cfca4037",
+    "on": "e9de9c042dd451af0d924b8a7946f51704dd6b16",
+    "submissions": [
+      103
+    ]
+  },
+  "result": "passed",
+  "landed_as": "3869186887c5bdf9f5ad77575608eaf7445a29d0",
+  "subject": "bolt/crew-launches-each-unit-as-its-drives-kind",
+  "under_test_ms": 265000,
+  "span": "00-6b153a55a671506e8be472ebe356bf7b-64ec6d14604c0616-01"
+}

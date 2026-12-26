@@ -1,0 +1,25 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 5,
+  "branch": "main",
+  "head": "aa3c8eba73a743850f8bbf2a7d1a04522a46ecca",
+  "from": {
+    "agent": "fix/main--a-new-release-raises-its-own-deploy-card",
+    "worktree": "pull/355",
+    "head": "fix/main--a-new-release-raises-its-own-deploy-card"
+  },
+  "submitted": "2026-12-04T21:18:51Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "landed_as": "5f99f1b4af9d6c30d312b7a055a98ff7d8f0502c",
+  "subject": "fix/main--a-new-release-raises-its-own-deploy-card",
+  "beside": true,
+  "covered_by": {
+    "at": "a77e645437eed4d1fdfa308598dccff1ce50763c",
+    "result": "passed",
+    "ran": 3,
+    "replayed": 3
+  }
+}

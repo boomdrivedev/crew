@@ -1,0 +1,26 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 114,
+  "branch": "main",
+  "head": "d6c04c6ff69e9c3dbb45ffb2f0d370dd29625656",
+  "from": {
+    "agent": "boomdrive-ops",
+    "worktree": "pull/430",
+    "head": "docs/sluice-exec-is-what-a-merge-reuses"
+  },
+  "submitted": "2026-12-26T02:09:11Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "landed_as": "cee2d10ed7643594f3b74a5715546d6922c0f0c1",
+  "subject": "docs/sluice-exec-is-what-a-merge-reuses",
+  "beside": true,
+  "covered_by": {
+    "at": "3f07dcafcea23c67017556e1f11ad9783f57393d",
+    "result": "passed",
+    "ran": 0,
+    "replayed": 9
+  },
+  "span": "00-f8e42677e52c053a7ef31439f8b5e3cb-69840e95dcd0b50f-01"
+}

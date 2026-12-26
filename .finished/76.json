@@ -1,0 +1,26 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 76,
+  "branch": "main",
+  "head": "40c71ed20529c112a7b4b206db6fcab74d96f625",
+  "from": {
+    "agent": "fix/main--the-publish-job-logs-in-to-the-registry",
+    "worktree": "pull/403",
+    "head": "fix/main--the-publish-job-logs-in-to-the-registry"
+  },
+  "submitted": "2026-12-14T22:08:46Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "landed_as": "7e3cfafd61f990f2a660b989dda3a70d80cc2277",
+  "subject": "fix/main--the-publish-job-logs-in-to-the-registry",
+  "beside": true,
+  "covered_by": {
+    "at": "76582f4425d7b2514e9d70103f1d4ae1e8d6aaa2",
+    "result": "passed",
+    "ran": 0,
+    "replayed": 6
+  },
+  "span": "00-ee4043b927688c6f29c639c595fc7d4d-a5940bf22029d9cb-01"
+}

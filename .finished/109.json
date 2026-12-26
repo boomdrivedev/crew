@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 109,
+  "branch": "main",
+  "head": "e6fc975c8a8f577dd3f727f9d539eb29082f5742",
+  "from": {
+    "agent": "bolt/crews-runs-on-github-use-sluices-own-action",
+    "worktree": "pull/425",
+    "head": "bolt/crews-runs-on-github-use-sluices-own-action"
+  },
+  "submitted": "2026-12-22T22:51:56Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "08c28503df2b3f9690cfe75c008f3239493f19d6",
+    "on": "a1d3a015fb65a1df57e39ec8ceabf95b0eef2805",
+    "submissions": [
+      109
+    ]
+  },
+  "result": "passed",
+  "landed_as": "3b633ee30e26d9a8b274afd810f263aa2ffa59b5",
+  "subject": "bolt/crews-runs-on-github-use-sluices-own-action",
+  "under_test_ms": 440000,
+  "span": "00-11ed68a8cca41687cfd581b07f9506ee-54f3b62e69af2df1-01"
+}

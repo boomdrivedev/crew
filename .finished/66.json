@@ -1,0 +1,48 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 66,
+  "branch": "main",
+  "head": "1f276fb8ec792b7344b2085b33d4d6793845fb27",
+  "from": {
+    "agent": "bolt/a-mac-runs-the-drives-its-person-picks",
+    "worktree": "pull/397",
+    "head": "bolt/a-mac-runs-the-drives-its-person-picks"
+  },
+  "submitted": "2026-12-13T18:59:52Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "withdrawn",
+  "conflict": {
+    "paths": [
+      "README.md",
+      "openspec/specs/crew-flake/spec.md",
+      "openspec/specs/host-setup/spec.md",
+      "plugin/skills/setting-up-crew/SKILL.md"
+    ],
+    "with": [
+      {
+        "id": 65,
+        "from": {
+          "agent": "bolt/crew-is-released-by-timbers-publish",
+          "worktree": "pull/396",
+          "head": "bolt/crew-is-released-by-timbers-publish"
+        }
+      }
+    ]
+  },
+  "withdrawn": {
+    "by": "resubmission",
+    "at": "2026-12-13T20:13:48Z"
+  },
+  "subject": "bolt/a-mac-runs-the-drives-its-person-picks",
+  "beside": {
+    "behind": 65,
+    "why": "conflict"
+  },
+  "span": "00-5705cd2a7808764bb3b3f668fdb21e4c-1599b4a1e7eefb1a-01",
+  "sent_back": {
+    "name": "conflicting",
+    "at": "2026-12-13T18:59:57Z"
+  }
+}

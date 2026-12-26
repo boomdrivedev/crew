@@ -1,0 +1,27 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 30,
+  "branch": "main",
+  "head": "91964faa3212d0b855b934008739902c398c0bf6",
+  "from": {
+    "agent": "fix/main--a-reviewers-written-summary-moves-its-batch-on",
+    "worktree": "pull/375",
+    "head": "fix/main--a-reviewers-written-summary-moves-its-batch-on"
+  },
+  "submitted": "2026-12-09T13:46:58Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "77a904f3a9b1878da005c76f9925ee3f0cdb8f0d",
+    "on": "394cf4dc3d4048b45ff097f99fbc613407bd21fd",
+    "submissions": [
+      30
+    ]
+  },
+  "result": "passed",
+  "landed_as": "dc6e0014e99206c88c1b0167573f95234db20901",
+  "subject": "fix/main--a-reviewers-written-summary-moves-its-batch-on",
+  "under_test_ms": 44000
+}

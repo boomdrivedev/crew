@@ -1,0 +1,25 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 13,
+  "branch": "main",
+  "head": "9db531d6713d89e628c9086eb5a963212924b165",
+  "from": {
+    "agent": "fix/main--a-refused-amendment-retry-is-posted-again",
+    "worktree": "pull/358",
+    "head": "fix/main--a-refused-amendment-retry-is-posted-again"
+  },
+  "submitted": "2026-12-04T23:46:55Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "landed_as": "15e6132030d17952b1a07f991a4bd7c8938e0b08",
+  "subject": "fix/main--a-refused-amendment-retry-is-posted-again",
+  "beside": true,
+  "covered_by": {
+    "at": "60d09f1b960fc9df871fd00f04a21266ef4c85e9",
+    "result": "passed",
+    "ran": 0,
+    "replayed": 3
+  }
+}
